@@ -9,6 +9,7 @@ source_files:
   - src/game/callsign.ts
   - src/scenes/pilots.ts
   - src/scenes/new-pilot.ts
+  - src/game/pilot-cards.ts
   - src/scenes/pilot-code.ts
   - src/game/pilot-code.ts
   - src/core/persist.ts
@@ -34,8 +35,9 @@ test_files:
   - tests/unit/pilot-card.test.ts
   - tests/unit/settings.test.ts
   - tests/unit/pixel-cast.test.ts
+  - tests/unit/pilot-cards.test.ts
 data_flow: writes-existing
-last_synced: 2026-10-26
+last_synced: 2026-11-14
 status: complete
 phase: all
 mdd_version: 11
@@ -108,6 +110,16 @@ profile. On the start menu, CONTINUE shows the list of pilots to choose from.
 > **pilot19 (2026-10-27, owner):** the curly-haired blond boy with the gap-toothed grin, "second to last in row 3,
 > shift the rest": row 3 = pilot12, pilot13, pilot15, pilot19, pilot14; row 4 = pilot11, pilot16, pilot17, pilot18,
 > CREATE YOUR OWN — four full rows of five.
+
+> **pilot20, five rows (2026-11-14, owner):** the straight-haired blond boy with the side-swept fringe and freckles
+> (a photo the owner supplied, consent given): "einfach eine neue Reihe anfangen, CREATE YOUR OWN immer als letztes".
+> He fills row 4 after pilot18 (row 4 = pilot11, pilot16, pilot17, pilot18, pilot20); CREATE YOUR OWN moves alone into
+> a new row 5, first column, and stays the very last card whatever is added later. The grid's card size now follows
+> its row count (`gridCard()` in `src/game/pilot-cards.ts`, pure): the rows share the screen height between 18 px
+> margins with 6 px gaps, each card the largest 5:6 size on a 6 px step that fits, never larger than 135 × 162 (so the
+> grid never reaches the left column) — five rows give 110 × 132, four still give 135 × 162. The left column is
+> unchanged. ↓ from any card in row 4 lands on CREATE YOUR OWN (clamped to the last card), ↓ on it still opens the
+> builder. pilot20 is also a valid ladder avatar key (doc 27, `parseAvatar`).
 
 ## Architecture
 

@@ -1,11 +1,12 @@
 import type { CampaignId } from '../data/types';
 import type { SaveData } from './save';
 
-// A new world's welcome (doc 97): Duke's short film of four key frames, each panned slowly with his line in the speech
-// box, then the WELCOME TO card. It plays once when the map first shows the world, and again from the TV. Pure.
+// A world's welcome (doc 97): a short film of four key frames, each panned slowly with Duke's line in the speech box
+// (the first world's: the admiral's, then Duke's), then the WELCOME TO card. It plays once when the map first shows the
+// world — the first world only for a new pilot — and again from the TV. Pure.
 
-/** The worlds that open with a welcome: every world after the first (the second front since 2026-11-13). */
-export const INTRO_WORLDS: readonly CampaignId[] = Object.freeze([2, 3, 4, 5, 6, 7] as const);
+/** The worlds that open with a welcome: all of them (the second front since 2026-11-13, the first since 2026-11-14). */
+export const INTRO_WORLDS: readonly CampaignId[] = Object.freeze([1, 2, 3, 4, 5, 6, 7] as const);
 
 export const INTRO = Object.freeze({
   /** Seconds per shot, the cross-fade between shots, when Duke's line comes up in a shot, the card's start, the end. */
@@ -56,8 +57,12 @@ export function introNext(t: number): number {
   return Math.min(INTRO.cardAt, (Math.floor(t / INTRO.shot) + 1) * INTRO.shot);
 }
 
-/** The pilot has not yet been welcomed to this world. */
-export const introDue = (save: SaveData, world: CampaignId): boolean => INTRO_WORLDS.includes(world) && !save.intros.includes(world);
+/** A pilot who has not flown yet: no mission won, no sortie flown. */
+export const freshPilot = (save: SaveData): boolean => Object.keys(save.progress).length === 0 && save.sorties.length === 0;
+
+/** The pilot has not yet been welcomed to this world; the first world's welcome is for new pilots only. */
+export const introDue = (save: SaveData, world: CampaignId): boolean =>
+  INTRO_WORLDS.includes(world) && !save.intros.includes(world) && (world !== 1 || freshPilot(save));
 
 /** The save with the world's welcome seen (the same save if it was). */
 export const markIntroSeen = (save: SaveData, world: CampaignId): SaveData =>
@@ -69,6 +74,7 @@ type Pan = readonly [number, number, number, number];
 export const WINDOW = Object.freeze({ w: 256, h: 144, scale: 5 });
 
 const PANS: Readonly<Record<number, readonly Pan[]>> = {
+  1: [[10, 0, 50, 34], [0, 24, 64, 20], [0, 18, 64, 18], [32, 36, 32, 0]],
   2: [[56, 4, 10, 30], [0, 24, 64, 20], [0, 10, 60, 20], [32, 36, 32, 4]],
   3: [[0, 30, 56, 14], [60, 8, 10, 20], [32, 0, 32, 36], [0, 18, 64, 18]],
   4: [[20, 0, 40, 36], [0, 20, 64, 12], [64, 6, 14, 28], [32, 0, 32, 36]],

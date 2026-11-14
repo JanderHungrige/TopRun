@@ -1,6 +1,10 @@
 // Duke's welcome to each new world (doc 97): one line per shot of the film, a to d — the welcome, the world, the enemies,
 // the send-off. {callsign} in the first; German in lines-intro-de.ts.
 export const INTRO_LINES_EN = {
+  'adm.intro1a': ['Welcome aboard, {callsign}. Admiral Kincaid. This carrier is your home now, and the Pacific is your classroom.'],
+  'adm.intro1b': ["Out here the catapult throws you off the deck, and you come home to a postage stamp. Fly sharp and you'll earn your wings."],
+  'duke.intro1c': ['Duke here, your wingman. Then it gets real: the Persian Gulf, the Arctic ice and the Red Canyon. Every front has a nasty surprise.'],
+  'duke.intro1d': ["And at the end waits Operation Leviathan, their fleet in the storm. Stay on my wing and we'll finish this war. Let's go!"],
   'duke.intro2a': ["Welcome to the second front, {callsign}! Duke here. Same carrier, colder water, and a meaner enemy."],
   'duke.intro2b': ['We get new birds for this one: the A-10, the F-35 and the Tornado. Each has a trick of its own. Learn them.'],
   'duke.intro2c': ['North Sea rigs, the roof of the world, a green hell of a jungle and the desert at night. They guard every one with a monster.'],

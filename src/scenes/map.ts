@@ -116,7 +116,7 @@ export class MapScene implements Scene {
     ];
   }
 
-  /** The first time the map shows a world after the first two, Duke welcomes the pilot there (doc 97). */
+  /** The first time the map shows a world, its welcome film plays — the first world's only for a new pilot (doc 97). */
   private welcome(): boolean {
     if (!introDue(this.game.save, this.campaign)) return false;
     this.game.go({ to: 'intro', world: this.campaign, then: { to: 'map', select: this.selected.id } });

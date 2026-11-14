@@ -10,11 +10,11 @@ export const MAX_PROFILES = 6;
 
 export type AvatarId = 'pilot1' | 'pilot2' | 'pilot3' | 'pilot4' | 'pilot5' | 'pilot6' | 'pilot7' | 'pilot8' | 'pilot9'
   | 'pilot10' | 'pilot11' | 'pilot12' | 'pilot13' | 'pilot14' | 'pilot15' | 'pilot16' | 'pilot17' | 'pilot18' | 'pilot19'
-  | 'pilot20';
+  | 'pilot20' | 'pilot21';
 export const AVATAR_IDS: readonly AvatarId[] = Object.freeze([
   'pilot1', 'pilot2', 'pilot3', 'pilot4', 'pilot5', 'pilot6', 'pilot7', 'pilot8', 'pilot9',
   'pilot10', 'pilot11', 'pilot12', 'pilot13', 'pilot14', 'pilot15', 'pilot16', 'pilot17', 'pilot18', 'pilot19',
-  'pilot20',
+  'pilot20', 'pilot21',
 ] as const);
 
 export interface Profile {

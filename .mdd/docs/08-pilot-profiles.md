@@ -121,6 +121,12 @@ profile. On the start menu, CONTINUE shows the list of pilots to choose from.
 > unchanged. ↓ from any card in row 4 lands on CREATE YOUR OWN (clamped to the last card), ↓ on it still opens the
 > builder. pilot20 is also a valid ladder avatar key (doc 27, `parseAvatar`).
 
+> **pilot21 (2026-11-14, owner):** the grown-up with the navy trucker cap worn backwards, the moustache and the
+> little goatee (a photo the owner supplied, consent given; portrait with the cap, "Gesicht nah am Original"). He opens
+> row 5 (row 5 = pilot21, CREATE YOUR OWN); CREATE YOUR OWN moves one place on and stays last. Five rows, so the cards
+> keep 110 × 132. ↓ from row 4 lands on the card below in the same column, or — where row 5 ends — on CREATE YOUR OWN.
+> pilot21 is a valid ladder avatar key too (doc 27).
+
 ## Architecture
 
 ```

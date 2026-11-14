@@ -65,6 +65,7 @@ export const PRESET_LOOKS: Readonly<Record<AvatarId, Readonly<AvatarLook>>> = Ob
   pilot18: { age: 'adult', gender: 'female', skin: 'fair', hair: 'brown', length: 'long', face: 'f1' },
   pilot19: { age: 'kid', gender: 'male', skin: 'fair', hair: 'blond', length: 'short', face: 'f1' },
   pilot20: { age: 'kid', gender: 'male', skin: 'fair', hair: 'blond', length: 'short', face: 'f1' },
+  pilot21: { age: 'adult', gender: 'male', skin: 'fair', hair: 'brown', length: 'short', face: 'f1' },
 });
 
 /** The preset a custom pilot is filed under (profile.avatar) where only presets exist, e.g. the ladder colour. */

@@ -115,6 +115,9 @@ export const PLAYER_LOOKS: Readonly<Record<AvatarId, PersonLook>> = Object.freez
   /** The straight-haired blond boy with the side-swept fringe and freckles (2026-11-14). */
   pilot20: sporty({ style: 'bob', base: '#e2c27a', light: '#f6e2ae', shadow: '#b0924e', brow: '#b49660' }, '#6a8296',
     tone('#3a6ea8', '#5a8cc4', '#28507c')),
+  /** The grown-up with the trucker cap worn backwards, the moustache and the goatee (2026-11-14). */
+  pilot21: sporty({ style: 'crew', base: '#7a5a3e', light: '#9c7a5a', shadow: '#543c28', brow: '#6a4e36' }, '#7aa2c4',
+    tone('#2c3a52', '#40506c', '#1e2838'), SKIN.tan),
 });
 
 export const RIVAL_LOOK: PersonLook = Object.freeze<PersonLook>({

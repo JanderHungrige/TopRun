@@ -1,6 +1,6 @@
 ---
 id: 97-world-intros
-title: World Intros - Duke Welcomes the Pilot to Each New World in a Short Pixel-Art Film, Worlds 2 to 6
+title: World Intros - Duke Welcomes the Pilot to Each World in a Short Pixel-Art Film, the First World with the Admiral
 edition: TopRun
 depends_on: [64-world-celebrations, 76-world-looks, 06-talking-characters, 63-hangar-tv]
 relates: [64-world-celebrations, 76-world-looks, 63-hangar-tv, 98-ceremony-looks]
@@ -11,6 +11,7 @@ source_files:
   - src/game/tapes.ts
   - src/scenes/intro.ts
   - src/scenes/map.ts
+  - src/game/dialogue-scripts.ts
   - src/scenes/tapes.ts
   - src/scenes/routes.ts
   - src/render/intro.ts
@@ -27,11 +28,11 @@ models:
 test_files:
   - tests/unit/intro.test.ts
 data_flow: writes-existing
-last_synced: 2026-11-13
+last_synced: 2026-11-14
 status: complete
 phase: all
 mdd_version: 11
-tags: [intro, cut-scene, key-frames, comfyui, duke, wingman, portraits, tapes, map-2, map-3, map-4, map-5, map-6]
+tags: [intro, cut-scene, key-frames, comfyui, duke, wingman, admiral, new-pilot, portraits, tapes, map-1, map-2, map-3, map-4, map-5, map-6]
 path: Game/Campaign/World Intros
 integration_contracts: []
 satisfies_contracts: []
@@ -151,6 +152,41 @@ them."* · *"North Sea rigs, the roof of the world, a green hell of a jungle and
 one with a monster."* · *"And somewhere in the storm waits their flying fortress, the Colossus. Let's go bring it down.
 Wheels up!"*
 
+## The first world (2026-11-14)
+
+Owner, 2026-11-14: *"Können wir noch ein Intro für Welt 1 hinkriegen? Für Neustarter? Nach dem Aussuchen des Piloten?"*
+Question round: **only new pilots** see it; **the admiral, then Duke** narrate; the four frames as proposed.
+
+- **Who sees it:** world 1 joins `INTRO_WORLDS` (1–7), but `introDue(save, 1)` is only true for a **fresh pilot** — no
+  progress entry and no sortie yet (`freshPilot(save)`, pure). So a new pilot sees it right after REPORT FOR DUTY: NEW
+  PILOT goes to the map as before, the map opens on world 1 and hands over to the film (the same hand-over as every
+  world), and back on the map the pilot picks the first mission. Pilots who have flown before never get it pushed at
+  them; it does not go into their `save.intros` either, so their TV tape of world 1 keeps only the victory side.
+  A new pilot who skips it with ESC has still seen it (as for every world) and finds it on the TV.
+- **Narrators:** Admiral Kincaid speaks shots a and b (`adm.intro1a`, `adm.intro1b`: the welcome aboard, the carrier
+  and the catapult), Duke shots c and d (`duke.intro1c`, `duke.intro1d`: the fronts, Operation Leviathan). The speech
+  box shows whoever speaks the line (`introLine` returns the speaker's line ref); both in the carrier look.
+- **Card:** WELCOME TO / THE FLEET / WORLD 1 · THEATER OF OPERATIONS (DE: WILLKOMMEN / IN DER FLOTTE / WELT 1 ·
+  EINSATZGEBIET). **Overlay:** sea spray drifting across the screen.
+
+| a | b | c | d |
+|---|---|---|---|
+| dawn over the Pacific: the carrier at an angle on calm blue water, jets with folded wings on deck, escorts on the horizon | the flight deck at sunrise: a jet on the catapult with steam rising, the blast deflector up, deck crew in coloured jerseys, the shooter signalling the launch | one panorama of the fronts: the Gulf's desert with a burning oil well, Arctic pack ice, the red canyon, two jets flying low | Operation Leviathan: an enemy fleet in a storm at night, a colossal battleship, searchlights, flak, lightning |
+
+Lines (EN): *"Welcome aboard, {callsign}. Admiral Kincaid. This carrier is your home now, and the Pacific is your
+classroom."* · *"Out here the catapult throws you off the deck, and you come home to a postage stamp. Fly sharp and
+you'll earn your wings."* (admiral) · *"Duke here, your wingman. Then it gets real: the Persian Gulf, the Arctic ice and
+the Red Canyon. Every front has a nasty surprise."* · *"And at the end waits Operation Leviathan, their fleet in the
+storm. Stay on my wing and we'll finish this war. Let's go!"* (Duke)
+
+Renders ("Top Gun pixel scene 16:9" on the PC, the intros' style sentence): 1a and 1d seed 7; 1b seed 11 with "stands
+with all its wheels on the deck, its nose wheel hooked to the catapult in a long groove … no ramp, no stand, no scaffold
+… no writing on the jerseys" (seed 7 put the jet on a scaffold and painted an insignia, numbers and letters on it and on
+the jerseys); 1c seed 7 — asked for one continuous landscape, it drew three panels side by side (desert | pack ice |
+canyon), which the owner chose over seed 11's continuous coast as an overview of the three fronts. 1d's battleship
+carries a smear of fake lettering on its hull that the 320 × 180 grid turns into a few dark pixels. Pans: 1a from the
+sun down to the carrier, 1b along the jet, 1c across the three fronts, 1d up from the waves to the lightning.
+
 ## Fixes to world 3's frames (2026-11-13)
 
 Owner: *"In the heli video pictures 2 and 3 aren't right. Picture 2 is great, but there are too many tail parts.
@@ -170,9 +206,11 @@ Picture 3 has odd-looking roads in the mountains."*
 ## Business Rules
 
 - Route `{ to: 'intro'; world: CampaignId; then: Route }`.
+- `INTRO_WORLDS` = 1–7; `introDue(save, world)` = in `INTRO_WORLDS`, not yet seen, and for world 1 a fresh pilot
+  (no `progress` entry, no `sorties`).
 - `SaveData.intros`: parsed from untrusted JSON as the distinct members of `INTRO_WORLDS` (anything else dropped),
   `[]` by default; the admin view keeps it.
-- Lines: `duke.intro<w><a–d>` in `src/i18n/lines-intro-en.ts` / `-de.ts`, `{callsign}` in the first; UI strings
+- Lines: `duke.intro<w><a–d>` (world 1: `adm.intro1a`, `adm.intro1b`, `duke.intro1c`, `duke.intro1d`) in `src/i18n/lines-intro-en.ts` / `-de.ts`, `{callsign}` in the first; UI strings
   `intro.*` in both UI files.
 - Generated illustrations of nobody real; Duke is the game's own fictional wingman.
 

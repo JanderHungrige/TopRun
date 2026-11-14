@@ -2,6 +2,10 @@ import type { INTRO_LINES_EN } from './lines-intro-en';
 
 // Dukes Willkommen in jeder neuen Welt (doc 97). Same {placeholders} as English.
 export const INTRO_LINES_DE: Readonly<Record<keyof typeof INTRO_LINES_EN, readonly string[]>> = {
+  'adm.intro1a': ['Willkommen an Bord, {callsign}. Admiral Kincaid. Dieser Träger ist jetzt dein Zuhause, und der Pazifik dein Klassenzimmer.'],
+  'adm.intro1b': ['Hier draußen schleudert dich das Katapult vom Deck, und landen musst du auf einer Briefmarke. Flieg sauber, dann verdienst du dir deine Schwingen.'],
+  'duke.intro1c': ['Hier Duke, dein Flügelmann. Danach wird es ernst: der Persische Golf, das Eis der Arktis und der Rote Canyon. Jede Front hat eine böse Überraschung.'],
+  'duke.intro1d': ["Und am Ende wartet Operation Leviathan, ihre Flotte im Sturm. Bleib an meinem Flügel, dann beenden wir diesen Krieg. Los geht's!"],
   'duke.intro2a': ['Willkommen an der zweiten Front, {callsign}! Hier Duke. Derselbe Träger, kälteres Wasser und ein fieserer Gegner.'],
   'duke.intro2b': ['Dafür kriegen wir neue Vögel: die A-10, die F-35 und den Tornado. Jeder hat seinen eigenen Trick. Lern sie kennen.'],
   'duke.intro2c': ['Bohrinseln in der Nordsee, das Dach der Welt, eine grüne Dschungelhölle und die Wüste bei Nacht. Überall wartet ein Monster auf uns.'],

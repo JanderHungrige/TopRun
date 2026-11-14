@@ -2,22 +2,23 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { CampaignId } from '../../src/data/types';
 import { crewLook, portraitKey } from '../../src/game/crew-looks';
-import { INTRO, INTRO_WORLDS, introBeat, introCamera, introDue, introNext, markIntroSeen } from '../../src/game/intro';
+import { introLine } from '../../src/game/dialogue-scripts';
+import { freshPilot, INTRO, INTRO_WORLDS, introBeat, introCamera, introDue, introNext, markIntroSeen } from '../../src/game/intro';
 import { defaultSave, parseSave } from '../../src/game/save';
 import { tapeShelf, tapeSides } from '../../src/game/tapes';
 import { LINES_DE } from '../../src/i18n/lines-de';
 import { LINES_EN, type LineKey } from '../../src/i18n/lines-en';
 
-// Duke's welcome to each new world (doc 97).
+// The welcome film of each world (doc 97): Duke's, the first world's opened by the admiral and only for new pilots.
 
 const SHOTS = ['a', 'b', 'c', 'd'] as const;
 
 describe('World intros (doc 97)', () => {
-  it('welcomes the pilot to worlds 2 to 6, once each', () => {
-    expect(INTRO_WORLDS).toEqual([2, 3, 4, 5, 6, 7]);
+  it('welcomes the pilot to every world, once each', () => {
+    expect(INTRO_WORLDS).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const save = defaultSave();
     expect(save.intros).toEqual([]);
-    expect(([1, 2, 3, 4, 5, 6] as CampaignId[]).map((w) => introDue(save, w))).toEqual([false, true, true, true, true, true]);
+    expect(([1, 2, 3, 4, 5, 6, 7] as CampaignId[]).map((w) => introDue(save, w))).toEqual([true, true, true, true, true, true, true]);
     const seen = markIntroSeen(save, 6);
     expect(introDue(seen, 6)).toBe(false);
     expect(introDue(seen, 5)).toBe(true);
@@ -25,9 +26,22 @@ describe('World intros (doc 97)', () => {
     expect(save.intros).toEqual([]); // pure
   });
 
+  it('welcomes only a new pilot to the first world: no mission won, no sortie flown', () => {
+    const fresh = defaultSave();
+    expect(freshPilot(fresh)).toBe(true);
+    expect(introDue(fresh, 1)).toBe(true);
+    const won = { ...fresh, progress: { m1: { stars: 1 } } };
+    expect(freshPilot(won)).toBe(false);
+    expect(introDue(won, 1)).toBe(false);
+    expect(introDue(won, 2)).toBe(true); // the other worlds' welcomes stay for everyone
+    const flown = { ...fresh, sorties: [{} as (typeof fresh.sorties)[number]] };
+    expect(introDue(flown, 1)).toBe(false);
+    expect(introDue(markIntroSeen(fresh, 1), 1)).toBe(false);
+  });
+
   it('keeps only the welcome worlds from an untrusted save, each once', () => {
     const raw = JSON.parse(JSON.stringify(defaultSave())) as Record<string, unknown>;
-    expect(parseSave({ ...raw, intros: [6, 6, 1, 'x', 9, 3, null, 2] })?.intros).toEqual([6, 3, 2]);
+    expect(parseSave({ ...raw, intros: [6, 6, 1, 'x', 9, 3, null, 2, 0] })?.intros).toEqual([6, 1, 3, 2]);
     expect(parseSave({ ...raw, intros: 'all' })?.intros).toEqual([]);
     delete raw.intros;
     expect(parseSave(raw)?.intros).toEqual([]);
@@ -83,16 +97,24 @@ describe('World intros (doc 97)', () => {
     expect(portraitKey('admiral', 'jungle')).toBe('admiral');
   });
 
-  it('gives Duke four lines per world in English and German, the first greeting the pilot by callsign', () => {
+  it('has four lines per world in English and German, the first greeting the pilot by callsign', () => {
     for (const w of INTRO_WORLDS) {
-      for (const s of SHOTS) {
-        const key = `duke.intro${w}${s}` as LineKey;
+      for (let s = 0; s < SHOTS.length; s++) {
+        const key: LineKey | undefined = introLine(w, s)?.key;
+        if (!key) throw new Error(`no line for ${w}${SHOTS[s]}`);
         expect(LINES_EN[key]?.length, key).toBeGreaterThan(0);
         expect(LINES_DE[key]?.length, key).toBeGreaterThan(0);
       }
-      expect(LINES_EN[`duke.intro${w}a` as LineKey][0]).toContain('{callsign}');
-      expect(LINES_DE[`duke.intro${w}a` as LineKey][0]).toContain('{callsign}');
+      expect(LINES_EN[introLine(w, 0)?.key ?? 'duke.intro2a'][0]).toContain('{callsign}');
+      expect(LINES_DE[introLine(w, 0)?.key ?? 'duke.intro2a'][0]).toContain('{callsign}');
     }
+  });
+
+  it('lets the admiral open the first world\'s film and Duke finish it; Duke tells every other world', () => {
+    expect([0, 1, 2, 3].map((s) => introLine(1, s)?.speaker)).toEqual(['admiral', 'admiral', 'wingman', 'wingman']);
+    expect(introLine(1, 0)?.gesture).toBe('salute');
+    for (const w of INTRO_WORLDS.filter((x) => x !== 1)) for (let s = 0; s < 4; s++) expect(introLine(w, s)?.speaker).toBe('wingman');
+    expect(introLine(1, 4)).toBeNull();
   });
 
   it('puts both recordings of a world on its tape: the welcome once seen, the victory once finished', () => {

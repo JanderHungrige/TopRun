@@ -2,7 +2,7 @@ import type { Scene } from '../core/scene';
 import { isAdminPilot } from '../game/admin';
 import { lookPreset, randomLook, type AvatarLook } from '../game/avatar-look';
 import { CALLSIGN_MAX, filterCallsignInput, validateCallsign, type CallsignCheck } from '../game/callsign';
-import { CARD_ORDER, cardCell, moveCard, NEW_PILOT_COLS } from '../game/pilot-cards';
+import { CARD_ORDER, cardCell, GRID_GAP, gridCard, moveCard, NEW_PILOT_COLS } from '../game/pilot-cards';
 import { MAX_PROFILES, type AvatarId } from '../game/profiles';
 import type { GameContext, NewPilotDraft } from '../game/state';
 import { t } from '../i18n/i18n';
@@ -21,15 +21,13 @@ const START: Button = { id: 'start', label: '', x: 48, y: 506, w: 440, h: 48, pr
 const BACK: Button = { id: 'back', label: '', x: 48, y: 566, w: 212, h: 44 };
 /** Bring a pilot from another device by callsign (doc 34); the pilot code is switched off for now (doc 08). */
 const LOAD: Button = { id: 'load', label: '', x: 276, y: 566, w: 212, h: 44 };
-/** Right: four rows of five cards at 135 × 162 (the portraits' 5:6), CREATE YOUR OWN last (doc 08). */
-const CARD_W = 135;
-const CARD_H = 162;
-const CARD_GAP = 8;
-const GRID_X = 1280 - 24 - (CARD_W * NEW_PILOT_COLS + CARD_GAP * (NEW_PILOT_COLS - 1));
-const GRID_Y = 24;
 const ORDER = CARD_ORDER;
 const OWN = ORDER.indexOf('own');
 const CARDS = ORDER.length;
+/** Right: rows of five cards in the portraits' 5:6, sized to fit every row, CREATE YOUR OWN last (doc 08). */
+const { w: CARD_W, h: CARD_H, rows: ROWS } = gridCard(CARDS);
+const GRID_X = 1280 - 24 - (CARD_W * NEW_PILOT_COLS + GRID_GAP * (NEW_PILOT_COLS - 1));
+const GRID_Y = (720 - (CARD_H * ROWS + GRID_GAP * (ROWS - 1))) / 2;
 
 const ERRORS: Readonly<Record<Exclude<CallsignCheck, 'ok'>, UiKey>> = {
   'too-short': 'newPilot.tooShort',
@@ -40,7 +38,7 @@ const ERRORS: Readonly<Record<Exclude<CallsignCheck, 'ok'>, UiKey>> = {
 
 const cardRect = (i: number): Rect => {
   const { row, col } = cardCell(i);
-  return { x: GRID_X + col * (CARD_W + CARD_GAP), y: GRID_Y + row * (CARD_H + CARD_GAP), w: CARD_W, h: CARD_H };
+  return { x: GRID_X + col * (CARD_W + GRID_GAP), y: GRID_Y + row * (CARD_H + GRID_GAP), w: CARD_W, h: CARD_H };
 };
 
 /** NEW PILOT: type a callsign, pick a preset avatar or build your own, report for duty (docs 08, 29). */

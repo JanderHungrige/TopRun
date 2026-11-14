@@ -112,6 +112,9 @@ export const PLAYER_LOOKS: Readonly<Record<AvatarId, PersonLook>> = Object.freez
   /** The curly-haired blond boy with the gap-toothed grin (2026-10-27). */
   pilot19: sporty({ style: 'messy', base: '#dcbf7e', light: '#f2dcaa', shadow: '#ad9152', brow: '#b0925a' }, '#4a3020',
     tone('#e8c33a', '#f6dc6a', '#b8962a')),
+  /** The straight-haired blond boy with the side-swept fringe and freckles (2026-11-14). */
+  pilot20: sporty({ style: 'bob', base: '#e2c27a', light: '#f6e2ae', shadow: '#b0924e', brow: '#b49660' }, '#6a8296',
+    tone('#3a6ea8', '#5a8cc4', '#28507c')),
 });
 
 export const RIVAL_LOOK: PersonLook = Object.freeze<PersonLook>({

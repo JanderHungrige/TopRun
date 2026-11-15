@@ -37,7 +37,7 @@ test_files:
   - tests/unit/pixel-cast.test.ts
   - tests/unit/pilot-cards.test.ts
 data_flow: writes-existing
-last_synced: 2026-11-14
+last_synced: 2026-11-15
 status: complete
 phase: all
 mdd_version: 11
@@ -126,6 +126,13 @@ profile. On the start menu, CONTINUE shows the list of pilots to choose from.
 > row 5 (row 5 = pilot21, CREATE YOUR OWN); CREATE YOUR OWN moves one place on and stays last. Five rows, so the cards
 > keep 110 × 132. ↓ from row 4 lands on the card below in the same column, or — where row 5 ends — on CREATE YOUR OWN.
 > pilot21 is a valid ladder avatar key too (doc 27).
+
+> **pilot22 and pilot23 (2026-11-15, owner):** two more grown-ups from photos the owner supplied (consent given):
+> pilot22 the man with the receding hairline, the dark hair combed back and the short grey-white beard; pilot23 the
+> woman with the dark hair pulled back in a bun and the blue-grey eyes (a boy in the background of her photo is cropped
+> out). They follow pilot21 in row 5 (row 5 = pilot21, pilot22, pilot23, CREATE YOUR OWN); CREATE YOUR OWN stays last.
+> Still five rows, so the cards keep 110 × 132. ↓ from row 4 lands on the card below in the same column, or — in the
+> last column, where row 5 ends — on CREATE YOUR OWN. Both are valid ladder avatar keys (doc 27).
 
 ## Architecture
 

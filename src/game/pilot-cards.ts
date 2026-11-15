@@ -13,7 +13,7 @@ export const CARD_ORDER: readonly PilotCard[] = Object.freeze([
   'pilot5', 'pilot6', 'pilot7', 'pilot8', 'pilot9',
   'pilot12', 'pilot13', 'pilot15', 'pilot19', 'pilot14',
   'pilot11', 'pilot16', 'pilot17', 'pilot18', 'pilot20',
-  'pilot21', 'own',
+  'pilot21', 'pilot22', 'pilot23', 'own',
 ] as const);
 
 export const cardCell = (i: number, cols = NEW_PILOT_COLS): { row: number; col: number } =>

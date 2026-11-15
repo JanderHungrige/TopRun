@@ -118,6 +118,12 @@ export const PLAYER_LOOKS: Readonly<Record<AvatarId, PersonLook>> = Object.freez
   /** The grown-up with the trucker cap worn backwards, the moustache and the goatee (2026-11-14). */
   pilot21: sporty({ style: 'crew', base: '#7a5a3e', light: '#9c7a5a', shadow: '#543c28', brow: '#6a4e36' }, '#7aa2c4',
     tone('#2c3a52', '#40506c', '#1e2838'), SKIN.tan),
+  /** The grown-up with the receding hairline, the dark hair combed back and the grey-white beard (2026-11-15). */
+  pilot22: sporty({ style: 'crew', base: '#3e2c20', light: '#5c4434', shadow: '#281a12', brow: '#3a2a1e' }, '#4a3020',
+    tone('#3d4048', '#565a64', '#2a2c32'), SKIN.light),
+  /** The woman with the dark hair in a bun and the blue-grey eyes (2026-11-15). */
+  pilot23: sporty({ style: 'long', base: '#4a3424', light: '#6a4e3a', shadow: '#2e2016', brow: '#40301f' }, '#7a94a8',
+    tone('#2a5cb8', '#4a7ad4', '#1c4288')),
 });
 
 export const RIVAL_LOOK: PersonLook = Object.freeze<PersonLook>({

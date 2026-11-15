@@ -23,6 +23,8 @@ describe('ceremony stage (layered)', () => {
     expect(pilotBase(PRESET_LOOKS.pilot19)).toBe('adultMaleShort'); // a kid, shown grown-up
     expect(pilotBase(PRESET_LOOKS.pilot20)).toBe('adultMaleShort');
     expect(pilotBase(PRESET_LOOKS.pilot21)).toBe('adultMaleShort');
+    expect(pilotBase(PRESET_LOOKS.pilot22)).toBe('adultMaleShort');
+    expect(pilotBase(PRESET_LOOKS.pilot23)).toBe('adultFemaleLong'); // bun
     expect(pilotBase(PRESET_LOOKS.pilot2)).toBe('adultFemaleLong'); // a kid, shown grown-up
     expect(PRESET_LOOKS.pilot3.hair).toBe('brown'); // golden brown, not red
     expect(PRESET_LOOKS.pilot16.hair).toBe('brown'); // light brown with a bun

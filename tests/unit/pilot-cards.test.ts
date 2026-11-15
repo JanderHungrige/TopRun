@@ -12,10 +12,10 @@ describe('NEW PILOT cards (doc 08)', () => {
       ['pilot5', 'pilot6', 'pilot7', 'pilot8', 'pilot9'],
       ['pilot12', 'pilot13', 'pilot15', 'pilot19', 'pilot14'],
       ['pilot11', 'pilot16', 'pilot17', 'pilot18', 'pilot20'],
-      ['pilot21', 'own'],
+      ['pilot21', 'pilot22', 'pilot23', 'own'],
     ]);
     expect(CARD_ORDER.at(-1)).toBe('own');
-    expect(cardCell(CARD_ORDER.indexOf('own'))).toEqual({ row: 4, col: 1 });
+    expect(cardCell(CARD_ORDER.indexOf('own'))).toEqual({ row: 4, col: 3 });
   });
 
   it('sizes the cards so every row fits the screen, in 5:6 and never above 135 × 162', () => {
@@ -43,9 +43,10 @@ describe('NEW PILOT cards (doc 08)', () => {
   it('changes row with ↑/↓ in the same column, clamped to the last card', () => {
     const count = CARD_ORDER.length;
     const own = CARD_ORDER.indexOf('own');
-    expect(moveCard(15, 0, 1, count)).toBe(CARD_ORDER.indexOf('pilot21')); // row 4 ↓ → the card below …
-    for (let i = 16; i < 20; i++) expect(moveCard(i, 0, 1, count)).toBe(own); // … or, past row 5's end, CREATE YOUR OWN
-    expect(moveCard(own, 0, -1, count)).toBe(16);
+    for (let i = 15; i < 19; i++) expect(moveCard(i, 0, 1, count)).toBe(i + 5); // row 4 ↓ → the card below …
+    expect(moveCard(19, 0, 1, count)).toBe(own); // … or, past row 5's end, CREATE YOUR OWN
+    expect(CARD_ORDER[moveCard(16, 0, 1, count)]).toBe('pilot22');
+    expect(moveCard(own, 0, -1, count)).toBe(18);
     expect(moveCard(2, 0, 1, 20)).toBe(7);
     expect(moveCard(19, 0, -1, 20)).toBe(14);
     expect(moveCard(14, 0, 1, 20)).toBe(19);
@@ -57,10 +58,10 @@ describe('NEW PILOT cards (doc 08)', () => {
   });
 
   it('accepts every preset id in saved profiles', () => {
-    expect(AVATAR_IDS).toHaveLength(21);
+    expect(AVATAR_IDS).toHaveLength(23);
     const profile = (avatar: string, id: string): Record<string, unknown> =>
       ({ id, callsign: `ACE ${id.toUpperCase()}`, avatar, createdAt: 1, playedAt: 1, save: defaultSave() });
-    const store = parseStore({ version: 1, activeId: null, profiles: [profile('pilot21', 'a'), profile('pilot22', 'b')] });
-    expect(store?.profiles.map((p) => p.avatar)).toEqual(['pilot21', 'pilot1']);
+    const store = parseStore({ version: 1, activeId: null, profiles: [profile('pilot23', 'a'), profile('pilot24', 'b')] });
+    expect(store?.profiles.map((p) => p.avatar)).toEqual(['pilot23', 'pilot1']);
   });
 });

@@ -1,10 +1,10 @@
 import { MARKS, toMark } from '../data/arsenal';
-import { LASER_LEVELS, MAX_LASER_LEVEL, MAX_SHIP_MARK, MODULES, SHIELD, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
+import { LASER_LEVELS, MAX_LASER_LEVEL, maxShipMark, MODULES, REACTOR_MARKS, SHIELD, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
 import { SECONDARIES } from '../data/weapons';
 import { weaponStats } from './arsenal';
 import { mapOpen } from './progress';
 import type { SaveData } from './save';
-import { markGain, MAX_STOCK } from './ship';
+import { markGain, MAX_STOCK, modulePower } from './ship';
 
 // The shipyard's shop (doc 55): modules bought into stock — each further copy of a module costs a quarter more —,
 // laser power, and Mk II–V marks per module family (doc 57). On sale once map 4 is open. Pure; works on any save (the
@@ -53,11 +53,13 @@ export function buyLaser(save: SaveData): SaveData {
 /** A module family's mark (doc 57). */
 export const shipMarkOf = (save: SaveData, f: ShipMarkFamily): number => save.ship.marks[f];
 
-/** The next mark's price: the module's first-copy price × the deep arsenal's factor; null at Mk V. */
+/** The next mark's price: the module's first-copy price × the deep arsenal's factor, the reactor's its own linear
+ *  ladder (doc 57); null at the top mark (Mk V, the reactor's Mk XV). */
 export function shipMarkPrice(save: SaveData, f: ShipMarkFamily): number | null {
   const mark = shipMarkOf(save, f);
-  if (mark >= MAX_SHIP_MARK) return null;
-  return Math.round((MODULES[f].price * MARKS[toMark(mark + 1)].priceMul) / 1000) * 1000;
+  if (mark >= maxShipMark(f)) return null;
+  const factor = f === 'reactor' ? REACTOR_MARKS.priceStep * mark : MARKS[toMark(mark + 1)].priceMul;
+  return Math.round((MODULES[f].price * factor) / 1000) * 1000;
 }
 
 export const canBuyShipMark = (save: SaveData, f: ShipMarkFamily): ShipCheck => check(save, shipMarkPrice(save, f));
@@ -69,7 +71,7 @@ export function buyShipMark(save: SaveData, f: ShipMarkFamily): SaveData {
 }
 
 /** What a family's mark gives, for the shipyard's "now → next" line: hull per plate, thrust per engine, shield per
- *  generator, damage per rocket or torpedo. */
+ *  generator, damage per rocket or torpedo, power per reactor. */
 export function markValue(f: ShipMarkFamily, mark: number): number {
   switch (f) {
     case 'plate': return Math.round(MODULES.plate.hull * markGain(mark));
@@ -77,6 +79,7 @@ export function markValue(f: ShipMarkFamily, mark: number): number {
     case 'shield': return Math.round(SHIELD.points * markGain(mark));
     case 'rockets': return weaponStats(SECONDARIES.spacerocket, toMark(mark)).damage;
     case 'torpedo': return weaponStats(SECONDARIES.torpedo, toMark(mark)).damage;
+    case 'reactor': return modulePower('reactor', { reactor: mark });
     default: throw new Error(`unhandled: ${f satisfies never}`);
   }
 }

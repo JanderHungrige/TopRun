@@ -1,5 +1,5 @@
 import { MARKS, toMark } from '../data/arsenal';
-import { CELL_PX, GRID, MAX_SHIP_MARK, MODULES, PLACEABLE, SHIELD, SHIP_MARK_FAMILIES, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
+import { CELL_PX, GRID, MAX_SHIP_MARK, maxShipMark, MODULES, PLACEABLE, REACTOR_MARKS, SHIELD, SHIP_MARK_FAMILIES, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
 
 // The spacecraft (doc 54): modules placed on a 21 × 25 grid around a fixed core, anywhere that touches the ship. The
 // layout's rules (connected, power, one capsule), its stats, hitbox and barrels. Pure.
@@ -87,17 +87,28 @@ export function wingSide(m: Placed, list: readonly Placed[]): -1 | 1 {
   return m.col < CORE.col ? -1 : 1;
 }
 
-export const powerBalance = (list: readonly Placed[]): number => list.reduce((sum, m) => sum + MODULES[m.id].power, 0);
+/** The marks a rule reads; missing families count as Mk I. */
+export type Marks = Partial<Record<ShipMarkFamily, number>>;
 
-/** A whole layout (core included) keeps every rule. */
-export function isValidLayout(list: readonly Placed[]): boolean {
+/** What a module supplies (+) or draws (−) in power: a reactor 4, +3 a mark (doc 57); the core always 4. */
+export const modulePower = (id: ModuleId, marks: Marks = {}): number =>
+  (id === 'reactor' ? MODULES.reactor.power + REACTOR_MARKS.step * (Math.min(REACTOR_MARKS.max, marks.reactor ?? 1) - 1) : MODULES[id].power);
+
+export const powerBalance = (list: readonly Placed[], marks: Marks = {}): number => list.reduce((sum, m) => sum + modulePower(m.id, marks), 0);
+
+/** The whole supply: the core and every reactor at its mark. */
+export const powerSupply = (list: readonly Placed[], marks: Marks = {}): number =>
+  list.reduce((sum, m) => sum + Math.max(0, modulePower(m.id, marks)), 0);
+
+/** A whole layout (core included) keeps every rule; the reactor's mark counts for the power. */
+export function isValidLayout(list: readonly Placed[], marks: Marks = {}): boolean {
   const cells = new Set(list.map((m) => `${m.col},${m.row}`));
   if (cells.size !== list.length || !list.every((m) => inGrid(m.col, m.row))) return false;
   for (const id of PLACEABLE) {
     const max = MODULES[id].max;
     if (max > 0 && list.filter((m) => m.id === id).length > max) return false;
   }
-  return reachable(list).size === list.length && powerBalance(list) >= 0;
+  return reachable(list).size === list.length && powerBalance(list, marks) >= 0;
 }
 
 export type PlaceFailure = 'no-stock' | 'occupied' | 'invalid';
@@ -106,7 +117,7 @@ export function canPlace(s: ShipKit, id: ModuleId, col: number, row: number): { 
   if (id === 'core' || (s.stock[id] ?? 0) <= 0) return { ok: false, reason: 'no-stock' };
   const list = allModules(s);
   if (!inGrid(col, row) || at(list, col, row)) return { ok: false, reason: 'occupied' };
-  return isValidLayout([...list, { id, col, row }]) ? { ok: true } : { ok: false, reason: 'invalid' };
+  return isValidLayout([...list, { id, col, row }], s.marks) ? { ok: true } : { ok: false, reason: 'invalid' };
 }
 
 export function place(s: ShipKit, id: ModuleId, col: number, row: number): ShipKit {
@@ -115,9 +126,9 @@ export function place(s: ShipKit, id: ModuleId, col: number, row: number): ShipK
 }
 
 /** A stored layout cut back to its valid part (a forged save): modules are kept in order while the layout holds. */
-export function trimLayout(modules: readonly Placed[]): Placed[] {
+export function trimLayout(modules: readonly Placed[], marks: Marks = {}): Placed[] {
   const kept: Placed[] = [];
-  for (const m of modules) if (isValidLayout([CORE, ...kept, m])) kept.push(m);
+  for (const m of modules) if (isValidLayout([CORE, ...kept, m], marks)) kept.push(m);
   return kept;
 }
 
@@ -146,14 +157,14 @@ export interface ShipStats {
 const offset = (m: Placed): { dx: number; dy: number } => ({ dx: (m.col - CORE.col) * CELL_PX, dy: (m.row - CORE.row) * CELL_PX });
 
 /** A module's hull and thrust at its family's mark: plates and engines grow with theirs (doc 57). */
-function markedValue(id: ModuleId, marks: Partial<Record<ShipMarkFamily, number>>): { hull: number; thrust: number } {
+function markedValue(id: ModuleId, marks: Marks): { hull: number; thrust: number } {
   const def = MODULES[id];
   if (id === 'plate') return { hull: Math.round(def.hull * markGain(marks.plate ?? 1)), thrust: 0 };
   if (id === 'engine') return { hull: def.hull, thrust: def.thrust * markGain(marks.engine ?? 1) };
   return { hull: def.hull, thrust: def.thrust };
 }
 
-export function shipStats(s: Pick<ShipKit, 'modules'> & { marks?: Partial<Record<ShipMarkFamily, number>> }): ShipStats {
+export function shipStats(s: Pick<ShipKit, 'modules'> & { marks?: Marks }): ShipStats {
   const list = allModules(s);
   const marks = s.marks ?? {};
   const sum = (f: (id: ModuleId) => number): number => list.reduce((acc, m) => acc + f(m.id), 0);
@@ -164,7 +175,7 @@ export function shipStats(s: Pick<ShipKit, 'modules'> & { marks?: Partial<Record
   return {
     hull: sum((id) => markedValue(id, marks).hull), shield: Math.round(SHIELD.points * shieldGain) * count('shield'),
     shieldRegen: SHIELD.regen * shieldGain,
-    speed: Math.min(420, Math.round(160 + (260 * thrust) / mass)), mass, thrust, power: powerBalance(list),
+    speed: Math.min(420, Math.round(160 + (260 * thrust) / mass)), mass, thrust, power: powerBalance(list, marks),
     cells: list.map(offset), barrels: list.filter((m) => m.id === 'laser' || m.id === 'core').map(offset),
     rocketWings: count('rockets'), torpedoBays: count('torpedo'), pointDefence: count('pointdef'), radar: count('capsule') > 0,
     modules: [...s.modules],
@@ -185,11 +196,12 @@ export function parseShip(v: unknown): ShipKit {
     if (id && isRecord(m) && Number.isInteger(m.col) && Number.isInteger(m.row)) modules.push({ id, col: Number(m.col), row: Number(m.row) });
   }
   const stock = isRecord(v.stock) ? v.stock : {};
-  const marks = isRecord(v.marks) ? v.marks : {};
+  const rawMarks = isRecord(v.marks) ? v.marks : {};
+  const marks = Object.fromEntries(SHIP_MARK_FAMILIES.map((f) => [f, whole(rawMarks[f], 1, maxShipMark(f), 1)])) as Record<ShipMarkFamily, number>;
   return {
-    modules: trimLayout(modules),
+    modules: trimLayout(modules, marks),
     stock: Object.fromEntries(PLACEABLE.map((id) => [id, whole(stock[id], 0, MAX_STOCK, 0)])) as Record<ModuleId, number>,
     laserLevel: whole(v.laserLevel, 1, 10, 1),
-    marks: Object.fromEntries(SHIP_MARK_FAMILIES.map((f) => [f, whole(marks[f], 1, MAX_SHIP_MARK, 1)])) as Record<ShipMarkFamily, number>,
+    marks,
   };
 }

@@ -257,7 +257,7 @@ export function twinAction(save: SaveData, item: ShopItem): { label: string; ena
   return { label: t('hangar.buyTwin', { price: priceText(save, SECONDARIES[item.id].price) }), enabled: canBuyTwin(save, item.id).ok };
 }
 
-const ROMAN: readonly string[] = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const ROMAN: readonly string[] = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 
 /** "Mk II" … "Mk VI". */
 export const markName = (mark: number): string => t('arsenal.mark', { n: ROMAN[mark - 1] ?? String(mark) });

@@ -1,6 +1,6 @@
 ---
 id: 57-space-arsenal
-title: Space Arsenal - Torpedo Bay, Rocket Wings on the AIR Key, Mk II–V Marks for the Ship's Modules
+title: Space Arsenal - Torpedo Bay, Rocket Wings on the AIR Key, Mk II–V Marks for the Ship's Modules, Reactor Mk I–XV
 edition: TopRun
 depends_on: [54-spacecraft, 55-shipyard, 43-deep-arsenal]
 relates: [54-spacecraft, 55-shipyard, 58-map-four-campaign]
@@ -13,6 +13,8 @@ source_files:
   - src/game/ship-loadout.ts
   - src/scenes/shipyard.ts
   - src/scenes/shipyard-view.ts
+  - src/scenes/shipyard-canvas.ts
+  - src/game/ship-build.ts
   - src/scenes/mission/world.ts
   - src/scenes/mission/weapons-fire.ts
   - src/render/ship.ts
@@ -26,7 +28,7 @@ source_files:
   - dev/playtest.ts
 routes: []
 models:
-  - "SaveData.ship.marks: Record<'plate'|'engine'|'shield'|'rockets'|'torpedo', 1–5> (new; missing = all Mk I)"
+  - "SaveData.ship.marks: Record<'plate'|'engine'|'shield'|'rockets'|'torpedo', 1–5> & { reactor: 1–15 } (missing = Mk I)"
 test_files:
   - tests/unit/ship.test.ts
   - tests/unit/space-arsenal.test.ts
@@ -35,7 +37,7 @@ last_synced: 2026-12-19
 status: complete
 phase: all
 mdd_version: 11
-tags: [spacecraft, torpedo, rockets, marks, upgrades, shipyard, map-4, space-weapons]
+tags: [spacecraft, torpedo, rockets, marks, upgrades, reactor, power, shipyard, map-4, space-weapons]
 path: Game/Hangar/SpaceArsenal
 integration_contracts: []
 satisfies_contracts: []
@@ -79,13 +81,31 @@ The shipyard sells a **mark** per module family; it upgrades **every** copy of t
 | Shield Generator | points per generator 25 → 31 → 38 → 44 → 50, regrowth 6 → 12 /s in step |
 | Rocket Wing | the deep-arsenal marks (doc 43): damage ×1.25 … ×2, +1 … +4 rockets per wing, faster and sharper |
 | Torpedo Bay | the same: damage ×1.25 … ×2, +1 … +4 torpedoes per bay |
+| Reactor | power per reactor 4 → 7 → 10 → … → 46: +3 a mark, **Mk I–XV** (see below) |
 
 - The gain is the deep arsenal's damage factor (`MARKS[mark].damageMul`: 1, 1.25, 1.5, 1.75, 2), rounded where a
   whole number is shown (hull, shield points).
 - **Price** of the next mark = the module's first-copy price × the deep arsenal's price factor (Mk II 1.5, Mk III 4,
   Mk IV 6, Mk V 9). Plate marks cost $45,000 / $120,000 / $180,000 / $270,000.
 - A mark can be bought before owning the module (it waits for the first copy).
-- Capsule, reactor and laser have no marks (the laser's ladder is laser power).
+- Capsule and laser have no marks (the laser's ladder is laser power).
+
+### Reactor marks (2026-12-19)
+
+Owner, 2026-12-19: *"Can the generator also be upgraded? So that one level then powers two more parts… several
+levels. So the power doesn't limit us and take too much space."* Question round: *"+3 up to level 15 to not hit the
+ceiling"*; only the Reactor parts, not the core's small built-in reactor.
+
+- Every reactor on the ship (and in the tray) gives **4 + 3 × (mark − 1)** power: Mk I 4, II 7, III 10, IV 13, V 16,
+  VI 19, VII 22, VIII 25, IX 28, X 31, XI 34, XII 37, XIII 40, XIV 43, XV 46. The core stays at 4.
+- **Price** of the next reactor mark: its own ladder, $39,000 a step — Mk *n* costs 0.6 × the reactor's price
+  ($65,000) × (*n* − 1): Mk II $39,000, III $78,000, IV $117,000, V $156,000 … XV $546,000; all fourteen
+  $4,095,000. Why not the deep arsenal's factors: those climb to ×9 at Mk V and would put a 15-step ladder out of
+  reach; this way Mk II costs less than a second reactor ($81,000 for the second copy) and saves its cell, which is
+  the point (owner: power should not take too much space). Late map-5 missions pay about $75,000–$180,000.
+- Marks only go up, so a layout that held stays valid; selling or losing marks does not exist.
+- The reactor row shows its mark and the UPGRADE button like the other families, the line "per reactor: 7 → 10
+  power", MAX at Mk XV.
 
 ## Shipyard
 
@@ -100,5 +120,9 @@ The shipyard sells a **mark** per module family; it upgrades **every** copy of t
   `torpedo` secondary in `src/data/weapons.ts` (role `ground`), `spacerocket` role → `air`.
 - Pure: `shipStats(ship)` reads the marks (hull, thrust, shield points and regrowth); `shipPlayerStats` builds one
   station per weapon (`spacerocket`, `torpedo`) with ammo = per-slot ammo at the mark × copies; `markPrice`,
-  `canBuyShipMark`, `buyShipMark` in `src/game/ship-shop.ts` (needs map 4 open; `max` at Mk V).
-- `parseShip` clamps marks to 1–5 (missing → 1).
+  `canBuyShipMark`, `buyShipMark` in `src/game/ship-shop.ts` (needs map 4 open; `max` at Mk V, the reactor at
+  Mk XV: `maxShipMark(f)`).
+- Power: `modulePower(id, marks)` and `powerBalance(list, marks)` in `src/game/ship.ts`; `isValidLayout`,
+  `trimLayout`, `canPlace`, `shipStats` and the shipyard's drag and drop (doc 55) count the reactor's mark;
+  `REACTOR_MARKS` (`max` 15, `step` 3, `priceStep` 0.6) in `src/data/ship-modules.ts`.
+- `parseShip` clamps marks to 1–5, the reactor's to 1–15 (missing → 1), before it trims the layout with them.

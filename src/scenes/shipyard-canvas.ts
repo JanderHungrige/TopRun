@@ -1,6 +1,6 @@
-import { GRID, MODULES, PLACEABLE, type ModuleId } from '../data/ship-modules';
+import { GRID, PLACEABLE, type ModuleId } from '../data/ship-modules';
 import { powerShort, type Cell } from '../game/ship-build';
-import { allModules, powerBalance, type Placed, type ShipKit } from '../game/ship';
+import { allModules, powerBalance, powerSupply, type Placed, type ShipKit } from '../game/ship';
 import { t } from '../i18n/i18n';
 import type { Look } from '../render/livery-art';
 import { drawModuleIcon, drawShip } from '../render/ship';
@@ -92,15 +92,22 @@ export function drawTray(ctx: CanvasRenderingContext2D, ship: ShipKit, look: Loo
   });
 }
 
-/** The power bar: one segment per unit of supply, the used ones lit. */
+/** The power bar: one segment per unit of supply, the used ones lit; past 40 units one smooth bar. */
 export function drawPowerBar(ctx: CanvasRenderingContext2D, ship: ShipKit): void {
   const list = allModules(ship);
-  const supply = list.reduce((sum, m) => sum + Math.max(0, MODULES[m.id].power), 0);
-  const used = supply - powerBalance(list);
+  const supply = powerSupply(list, ship.marks);
+  const used = supply - powerBalance(list, ship.marks);
   drawPanel(ctx, POWER_BAR, { fill: 'rgba(8,14,30,0.92)' });
   text(ctx, t('shipyard.powerBar', { used, supply }), POWER_BAR.x + 14, POWER_BAR.y + 26, { size: 13, display: true, color: COLORS.ink });
   const x0 = POWER_BAR.x + 160;
   const w = POWER_BAR.w - 174;
+  if (supply > 40) {
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x0, POWER_BAR.y + 12, w, 16);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillRect(x0, POWER_BAR.y + 12, (w * used) / supply, 16);
+    return;
+  }
   const seg = Math.min(18, w / Math.max(1, supply));
   for (let i = 0; i < supply; i++) {
     ctx.fillStyle = i < used ? COLORS.gold : 'rgba(255,255,255,0.12)';

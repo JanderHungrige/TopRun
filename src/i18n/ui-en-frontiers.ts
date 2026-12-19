@@ -49,7 +49,7 @@ export const UI_EN_FRONTIERS = {
   'shipyard.noStock': 'None in the tray: buy one first',
   'shipyard.cantGo': 'No room there: put it right next to the ship',
   'shipyard.keepReactor': "The other parts need this reactor's power",
-  'shipyard.noPower': 'Not enough power: add a Reactor',
+  'shipyard.noPower': 'Not enough power: add or upgrade a Reactor',
   'shipyard.fell': '{n} more came off with it',
   'shipyard.tray': 'PARTS',
   'shipyard.trayEmpty': 'Buy a part, then drag it onto the ship',
@@ -79,7 +79,7 @@ export const UI_EN_FRONTIERS = {
   'moduleDesc.laser': 'One more barrel, firing straight ahead from where it sits. Draws 1 power.',
   'moduleDesc.rockets': 'A wing with six homing space rockets (AIR key).',
   'moduleDesc.shield': '25 shield points that take hits first and grow back after two quiet seconds. Draws 2 power.',
-  'moduleDesc.reactor': 'Four more units of power for engines, lasers and shields.',
+  'moduleDesc.reactor': 'Four more units of power for engines, lasers and shields. Each upgrade adds three to every reactor, up to Mk XV.',
   // The space arsenal (doc 57).
   'module.torpedo': 'Torpedo Bay',
   'moduleDesc.torpedo': 'Two homing plasma torpedoes (GROUND key) for warships, stations and bosses. Draws 1 power.',
@@ -90,6 +90,7 @@ export const UI_EN_FRONTIERS = {
   'shipyard.gainShield': 'Per generator: {now} → {next} shield',
   'shipyard.gainRockets': 'Per rocket: {now} → {next} damage',
   'shipyard.gainTorpedo': 'Per torpedo: {now} → {next} damage',
+  'shipyard.gainReactor': 'Per reactor: {now} → {next} power',
   'shipyard.markTop': '{mark}: the top mark',
   // Point defence (doc 60).
   'module.pointdef': 'Point Defence',

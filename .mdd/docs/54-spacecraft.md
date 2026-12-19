@@ -70,14 +70,15 @@ the shipyard; a placed module — the starter's too — returns to stock when ta
 | Laser | 2 | −1 | +6 | one more barrel, firing from its cell |
 | Rocket wing | 2 | 0 | +6 | a station with 6 space rockets (homing, any target) |
 | Shield | 2 | −2 | +6 | +25 shield points (soak damage first, regrow 6 /s after 2 s without a hit) |
-| Reactor | 3 | +4 | +10 | power for more modules |
+| Reactor | 3 | +4 | +10 | power for more modules; +3 a mark up to Mk XV (doc 57) |
 
 - **Anywhere (2026-12-19):** owner, *"There is no specific placement needed. Everything can go everywhere."* Every
   module may sit on any free cell; the old rules (lasers, torpedo bays and the capsule clear ahead, engines clear
   behind, rocket wings on an open side) are gone. A laser behind another part still fires from its cell, an engine
   with a part behind it still pushes.
 - **Connected:** every module must touch the core through a chain of side-by-side modules.
-- **Power:** the modules' draw may not exceed the supply (core 4 + 4 per reactor). Kept on purpose (owner: "Keep it,
+- **Power:** the modules' draw may not exceed the supply (core 4 + 4 per reactor, 7 … 46 per reactor with its
+  marks, doc 57). Kept on purpose (owner: "Keep it,
   make it obvious"); the shipyard shows it (doc 55).
 - **One capsule** at most.
 - The shipyard only lets valid layouts be made (doc 55); a stored layout that breaks a rule (a forged save) is

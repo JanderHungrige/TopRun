@@ -4,7 +4,8 @@ import { SECONDARY_ROLES } from '../../src/data/weapons';
 import { kitView } from '../../src/game/kit';
 import { derivePlayerStats } from '../../src/game/loadout';
 import { defaultSave, parseSave, type SaveData } from '../../src/game/save';
-import { canPlace, freshShip, place, shipStats, type ShipKit } from '../../src/game/ship';
+import { canPlace, freshShip, isValidLayout, modulePower, place, powerSupply, shipStats, trimLayout, type ShipKit } from '../../src/game/ship';
+import { addPart, powerShort } from '../../src/game/ship-build';
 import { pointDefenceInterval, pointDefenceTarget } from '../../src/game/point-defence';
 import { buyShipMark, canBuyShipMark, markValue, shipMarkPrice } from '../../src/game/ship-shop';
 
@@ -81,7 +82,66 @@ describe('Space arsenal (doc 57)', () => {
     expect(markValue('engine', 5)).toBe(6);
     expect(markValue('torpedo', 5)).toBe(600);
     const raw = JSON.parse(JSON.stringify({ ...defaultSave(), ship: { modules: [], stock: {}, laserLevel: 1, marks: { plate: 9, shield: -3, rockets: 'x' } } }));
-    expect(parseSave(raw)?.ship.marks).toEqual({ plate: 5, engine: 1, shield: 1, rockets: 1, torpedo: 1 });
+    expect(parseSave(raw)?.ship.marks).toEqual({ plate: 5, engine: 1, shield: 1, rockets: 1, torpedo: 1, reactor: 1 });
+  });
+});
+
+describe('Reactor marks (doc 57, 2026-12-19)', () => {
+  it('gives every reactor 4 power, +3 a mark up to Mk XV; the core stays at 4', () => {
+    expect([1, 2, 3, 5, 15].map((m) => modulePower('reactor', { reactor: m }))).toEqual([4, 7, 10, 16, 46]);
+    expect(modulePower('core', { reactor: 15 })).toBe(4);
+    expect(modulePower('reactor', { reactor: 99 })).toBe(46);
+    const two = bare({}, { reactor: 4 });
+    const ship: ShipKit = { ...two, modules: [{ id: 'reactor', col: C + 1, row: R }, { id: 'reactor', col: C - 1, row: R }] };
+    expect(powerSupply([{ id: 'core', col: C, row: R }, ...ship.modules], ship.marks)).toBe(4 + 2 * 13);
+    expect(shipStats(ship).power).toBe(30);
+    expect(markValue('reactor', 1)).toBe(4);
+    expect(markValue('reactor', 15)).toBe(46);
+  });
+
+  it('lets one upgraded reactor power what took several before, also in the drag and drop', () => {
+    let s = bare({ reactor: 1, shield: 6 });
+    s = place(s, 'reactor', C, R + 1);
+    for (const [c, r] of [[C - 1, R], [C + 1, R], [C - 1, R + 1], [C + 1, R + 1]] as const) s = place(s, 'shield', c, r);
+    expect(shipStats(s).power).toBe(0);
+    expect(powerShort(s, 'shield')).toBe(true);
+    expect(addPart(s, 'shield', { col: C, row: R - 1 })).toEqual({ ok: false, reason: 'power' });
+    const up = { ...s, marks: { ...s.marks, reactor: 2 } };
+    expect(powerShort(up, 'shield')).toBe(false);
+    expect(addPart(up, 'shield', { col: C, row: R - 1 })).toMatchObject({ ok: true });
+    expect(canPlace(up, 'shield', C, R - 1)).toEqual({ ok: true });
+    expect(canPlace(s, 'shield', C, R - 1)).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('sells reactor marks on their own ladder: $39,000 a step, Mk II–XV for $4,095,000', () => {
+    let s = mapFive(10_000_000);
+    const prices: (number | null)[] = [];
+    for (let k = 0; k < 14; k++) {
+      prices.push(shipMarkPrice(s, 'reactor'));
+      s = buyShipMark(s, 'reactor');
+    }
+    expect(prices.slice(0, 4)).toEqual([39000, 78000, 117000, 156000]);
+    expect(prices[13]).toBe(546000);
+    expect(s.ship.marks.reactor).toBe(15);
+    expect(s.money).toBe(10_000_000 - 4_095_000);
+    expect(shipMarkPrice(s, 'reactor')).toBeNull();
+    expect(canBuyShipMark(s, 'reactor')).toEqual({ ok: false, reason: 'max' });
+  });
+
+  it('parses reactor marks into 1–15 and keeps a layout its reactor mark can power', () => {
+    // A reactor behind the core and five shields: 10 power drawn, 8 supplied at Mk I, 11 at Mk II.
+    const shields = [[C - 1, R], [C + 1, R], [C, R - 1], [C - 1, R + 1], [C + 1, R + 1]].map(([col, row]) => ({ id: 'shield', col, row }) as const);
+    const modules = [{ id: 'reactor', col: C, row: R + 1 } as const, ...shields];
+    const core = { id: 'core', col: C, row: R } as const;
+    expect(isValidLayout([core, ...modules])).toBe(false);
+    expect(isValidLayout([core, ...modules], { reactor: 2 })).toBe(true);
+    expect(trimLayout(modules)).toHaveLength(5);
+    expect(trimLayout(modules, { reactor: 2 })).toHaveLength(6);
+    const raw = JSON.parse(JSON.stringify({ ...defaultSave(), ship: { modules, stock: {}, laserLevel: 1, marks: { reactor: 2 } } }));
+    expect(parseSave(raw)?.ship.marks.reactor).toBe(2);
+    expect(parseSave(raw)?.ship.modules).toHaveLength(6);
+    const forged = JSON.parse(JSON.stringify({ ...defaultSave(), ship: { modules: [], stock: {}, laserLevel: 1, marks: { reactor: 40, plate: 12 } } }));
+    expect(parseSave(forged)?.ship.marks).toMatchObject({ reactor: 15, plate: 5 });
   });
 });
 

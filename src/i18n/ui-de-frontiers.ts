@@ -49,7 +49,7 @@ export const UI_DE_FRONTIERS = {
   'shipyard.noStock': 'Keins in der Kiste: erst eins kaufen',
   'shipyard.cantGo': 'Kein Platz: direkt ans Schiff setzen',
   'shipyard.keepReactor': 'Die anderen Teile brauchen die Energie dieses Reaktors',
-  'shipyard.noPower': 'Zu wenig Energie: einen Reaktor dazu',
+  'shipyard.noPower': 'Zu wenig Energie: einen Reaktor dazu oder aufrüsten',
   'shipyard.fell': '{n} weitere kamen mit ab',
   'shipyard.tray': 'TEILE',
   'shipyard.trayEmpty': 'Ein Teil kaufen und ans Schiff ziehen',
@@ -79,7 +79,7 @@ export const UI_DE_FRONTIERS = {
   'moduleDesc.laser': 'Ein Lauf mehr, der von seinem Platz geradeaus feuert. Braucht 1 Energie.',
   'moduleDesc.rockets': 'Ein Flügel mit sechs zielsuchenden Weltraumraketen (LUFT-Taste).',
   'moduleDesc.shield': '25 Schildpunkte, die Treffer zuerst abfangen und nach zwei ruhigen Sekunden nachwachsen. Braucht 2 Energie.',
-  'moduleDesc.reactor': 'Vier Energie mehr für Triebwerke, Laser und Schilde.',
+  'moduleDesc.reactor': 'Vier Energie mehr für Triebwerke, Laser und Schilde. Jede Aufrüstung gibt jedem Reaktor drei dazu, bis Mk XV.',
   // The space arsenal (doc 57).
   'module.torpedo': 'Torpedoschacht',
   'moduleDesc.torpedo': 'Zwei zielsuchende Plasmatorpedos (BODEN-Taste) für Kriegsschiffe, Stationen und Bosse. Braucht 1 Energie.',
@@ -90,6 +90,7 @@ export const UI_DE_FRONTIERS = {
   'shipyard.gainShield': 'Pro Generator: {now} → {next} Schild',
   'shipyard.gainRockets': 'Pro Rakete: {now} → {next} Schaden',
   'shipyard.gainTorpedo': 'Pro Torpedo: {now} → {next} Schaden',
+  'shipyard.gainReactor': 'Pro Reaktor: {now} → {next} Energie',
   'shipyard.markTop': '{mark}: die höchste Stufe',
   // Nahbereichsabwehr (Doc 60).
   'module.pointdef': 'Nahbereichsabwehr',

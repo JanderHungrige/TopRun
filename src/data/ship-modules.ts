@@ -30,7 +30,7 @@ export const MODULES: Readonly<Record<ModuleId, ModuleDef>> = Object.freeze({
   torpedo: { id: 'torpedo', name: 'Torpedo Bay', mass: 3, power: -1, hull: 8, thrust: 0, max: 0, price: 70000, description: 'Two homing plasma torpedoes for warships, stations and bosses.' },
   shield: { id: 'shield', name: 'Shield Generator', mass: 2, power: -2, hull: 6, thrust: 0, max: 0, price: 75000, description: '25 shield points that take hits first and grow back after two quiet seconds.' },
   pointdef: { id: 'pointdef', name: 'Point Defence', mass: 2, power: -1, hull: 6, thrust: 0, max: 0, price: 50000, description: 'A small turret that shoots down an incoming missile near the ship every few seconds.' },
-  reactor: { id: 'reactor', name: 'Reactor', mass: 3, power: 4, hull: 10, thrust: 0, max: 0, price: 65000, description: 'Four more units of power for engines, lasers and shields.' },
+  reactor: { id: 'reactor', name: 'Reactor', mass: 3, power: 4, hull: 10, thrust: 0, max: 0, price: 65000, description: 'Four more units of power for engines, lasers and shields; each mark adds three.' },
 });
 
 /** The building grid (doc 54): 21 × 25 cells, up to 10 to each side of the core, 12 ahead and 12 behind. The core
@@ -44,10 +44,15 @@ export const POINT_DEFENCE = Object.freeze({ range: 150, cooldown: 2.5 });
 /** Mission pixels per grid cell. */
 export const CELL_PX = 13;
 
-/** The module families with Mk I–V marks (doc 57): each mark upgrades every copy of the module. */
-export type ShipMarkFamily = 'plate' | 'engine' | 'shield' | 'rockets' | 'torpedo';
-export const SHIP_MARK_FAMILIES: readonly ShipMarkFamily[] = Object.freeze(['plate', 'engine', 'shield', 'rockets', 'torpedo'] as const);
+/** The module families with marks (doc 57): each mark upgrades every copy of the module. */
+export type ShipMarkFamily = 'plate' | 'engine' | 'shield' | 'rockets' | 'torpedo' | 'reactor';
+export const SHIP_MARK_FAMILIES: readonly ShipMarkFamily[] = Object.freeze(['plate', 'engine', 'shield', 'rockets', 'torpedo', 'reactor'] as const);
 export const MAX_SHIP_MARK = 5;
+/** The reactor's own ladder (doc 57; owner, 2026-12-19: "+3 up to level 15 to not hit the ceiling"): +3 power per
+ *  reactor a mark up to Mk XV; the next mark costs `priceStep` × the reactor's price × (mark − 1). */
+export const REACTOR_MARKS = Object.freeze({ max: 15, step: 3, priceStep: 0.6 });
+/** A family's top mark: Mk V, the reactor's Mk XV. */
+export const maxShipMark = (f: ShipMarkFamily): number => (f === 'reactor' ? REACTOR_MARKS.max : MAX_SHIP_MARK);
 
 /** Laser power, levels 1–10 (doc 55): every barrel (the core's and each laser module) fires at this rate and damage. */
 export const LASER_LEVELS: readonly { level: number; price: number; shotsPerSec: number; damage: number }[] = Object.freeze([

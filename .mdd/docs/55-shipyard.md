@@ -57,11 +57,13 @@ round: placement "Where I drop it. But it should snap to not overlay other parts
 - **Left: the ship canvas** — the ship on a dark panel, no grid lines. It zooms to fit: the view is the ship's extent
   plus two free cells on every side (at least 7 × 9 cells, at most the whole 21 × 25 grid of doc 54), a cell at most
   54 px, centred in the panel. While something is dragged the view holds still.
-- **Under the canvas: the power bar** — one segment per unit of supply (core 4, +4 per reactor), the used ones lit,
-  and "POWER used / supply". Over the supply is impossible (doc 54), so the bar never runs over.
+- **Under the canvas: the power bar** — one segment per unit of supply (core 4, +4 per reactor, more with the
+  reactor's marks, doc 57), the used ones lit, and "POWER used / supply"; past 40 units one smooth bar instead of
+  segments. Over the supply is impossible (doc 54), so the bar never runs over.
 - **Next to the canvas: the parts tray** — a column with one slot per part type in the tray (bought, not on the ship),
   in the shop list's order: its icon and ×N. An empty tray says "Buy a part, then drag it onto the ship". A part that
-  needs more power than is left is dimmed with a lightning sign, and then the shop list's Reactor row glows.
+  needs more power than is left is dimmed with a lightning sign, and then the shop list's Reactor row glows (more
+  reactors, or a reactor mark, doc 57).
 - **Middle: the shop list** — Laser Power first, then the parts, each with its icon, price (or MAX) and "N in the
   tray · N on the ship" (with the mark for the families of doc 57).
 - **Right:** the picked row's name, description and the whole ship's stats (hull, shield, speed, power left, mass,

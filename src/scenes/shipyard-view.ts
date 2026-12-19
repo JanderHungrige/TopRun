@@ -68,6 +68,7 @@ function rowSub(v: YardView, row: YardRow): string {
 
 const GAIN: Readonly<Record<ShipMarkFamily, UiKey>> = {
   plate: 'shipyard.gainPlate', engine: 'shipyard.gainEngine', shield: 'shipyard.gainShield', rockets: 'shipyard.gainRockets', torpedo: 'shipyard.gainTorpedo',
+  reactor: 'shipyard.gainReactor',
 };
 
 /** The family's value now and at the next mark, and the UPGRADE button (doc 57). */

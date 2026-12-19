@@ -1,8 +1,8 @@
 import { MARKS, toMark } from '../data/arsenal';
 import { CELL_PX, GRID, MAX_SHIP_MARK, MODULES, PLACEABLE, SHIELD, SHIP_MARK_FAMILIES, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
 
-// The spacecraft (doc 54): modules placed on a 7 × 9 grid around a fixed core. Placement rules, the layout's stats,
-// its hitbox and barrels. Pure.
+// The spacecraft (doc 54): modules placed on a 21 × 25 grid around a fixed core, anywhere that touches the ship. The
+// layout's rules (connected, power, one capsule), its stats, hitbox and barrels. Pure.
 
 export interface Placed { id: ModuleId; col: number; row: number }
 
@@ -23,6 +23,9 @@ export const freshMarks = (): Record<ShipMarkFamily, number> =>
 /** What a family's mark multiplies (hull per plate, thrust per engine, shield, rocket and torpedo damage). */
 export const markGain = (mark: number): number => MARKS[toMark(Math.min(MAX_SHIP_MARK, mark))].damageMul;
 
+/** The most of one part the tray keeps (doc 54). */
+export const MAX_STOCK = 99;
+
 export const CORE: Placed = { id: 'core', col: GRID.core.col, row: GRID.core.row };
 
 /** A new ship: the core with a laser on each side and an engine behind (doc 54) — enough to fly the first sortie. */
@@ -38,34 +41,18 @@ export const freshShip = (): ShipKit =>
 /** Every module on the ship, the core first. */
 export const allModules = (s: Pick<ShipKit, 'modules'>): Placed[] => [CORE, ...s.modules];
 
-const at = (list: readonly Placed[], col: number, row: number): Placed | undefined => list.find((m) => m.col === col && m.row === row);
-const inGrid = (col: number, row: number): boolean => col >= 0 && col < GRID.cols && row >= 0 && row < GRID.rows;
+export const at = (list: readonly Placed[], col: number, row: number): Placed | undefined => list.find((m) => m.col === col && m.row === row);
+export const inGrid = (col: number, row: number): boolean => col >= GRID.minCol && col <= GRID.maxCol && row >= GRID.minRow && row <= GRID.maxRow;
+export const SIDES: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/** Nothing in front (rows above) in the same column. */
-const clearAhead = (list: readonly Placed[], m: Placed): boolean => !list.some((o) => o !== m && o.col === m.col && o.row < m.row);
-/** Nothing behind (rows below) in the same column. */
-const clearBehind = (list: readonly Placed[], m: Placed): boolean => !list.some((o) => o !== m && o.col === m.col && o.row > m.row);
-const openSide = (list: readonly Placed[], m: Placed): boolean => !at(list, m.col - 1, m.row) || !at(list, m.col + 1, m.row);
-
-/** Each module's placement rule against the rest of the layout. */
-function placementOk(list: readonly Placed[], m: Placed): boolean {
-  const rule = MODULES[m.id].placement;
-  switch (rule) {
-    case 'fixed':
-    case 'any': return true;
-    case 'front': return clearAhead(list, m);
-    case 'rear': return clearBehind(list, m);
-    case 'side': return openSide(list, m);
-    default: throw new Error(`unhandled: ${rule satisfies never}`);
-  }
-}
-
-/** Every module reaches the core through side-by-side neighbours. */
-function connected(list: readonly Placed[]): boolean {
-  const seen = new Set<Placed>([CORE]);
-  const queue: Placed[] = [CORE];
+/** The modules that reach the core through side-by-side neighbours (the core among them, when it is in the list). */
+export function reachable(list: readonly Placed[]): Set<Placed> {
+  const core = list.find((m) => m.id === 'core');
+  if (!core) return new Set();
+  const seen = new Set<Placed>([core]);
+  const queue: Placed[] = [core];
   for (let m = queue.shift(); m; m = queue.shift()) {
-    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    for (const [dc, dr] of SIDES) {
       const n = at(list, m.col + dc, m.row + dr);
       if (n && !seen.has(n)) {
         seen.add(n);
@@ -73,8 +60,12 @@ function connected(list: readonly Placed[]): boolean {
       }
     }
   }
-  return seen.size === list.length;
+  return seen;
 }
+
+/** Whether the cell right in front of / right behind a module is taken: the art fits the part to it (doc 54). */
+export const partFit = (m: Placed, list: readonly Placed[]): { ahead: boolean; behind: boolean } =>
+  ({ ahead: !!at(list, m.col, m.row - 1), behind: !!at(list, m.col, m.row + 1) });
 
 /** Every side-by-side pair of modules, once each: the struts the art draws between them (doc 54). */
 export function moduleLinks(list: readonly Placed[]): [Placed, Placed][] {
@@ -106,7 +97,7 @@ export function isValidLayout(list: readonly Placed[]): boolean {
     const max = MODULES[id].max;
     if (max > 0 && list.filter((m) => m.id === id).length > max) return false;
   }
-  return connected(list) && powerBalance(list) >= 0 && list.every((m) => placementOk(list, m));
+  return reachable(list).size === list.length && powerBalance(list) >= 0;
 }
 
 export type PlaceFailure = 'no-stock' | 'occupied' | 'invalid';
@@ -121,15 +112,6 @@ export function canPlace(s: ShipKit, id: ModuleId, col: number, row: number): { 
 export function place(s: ShipKit, id: ModuleId, col: number, row: number): ShipKit {
   if (!canPlace(s, id, col, row).ok) return s;
   return { ...s, modules: [...s.modules, { id, col, row }], stock: { ...s.stock, [id]: s.stock[id] - 1 } };
-}
-
-/** Takes the module at a cell off, back into stock — only if what is left still holds together. */
-export function remove(s: ShipKit, col: number, row: number): ShipKit {
-  const m = at(s.modules, col, row);
-  if (!m) return s;
-  const rest = s.modules.filter((o) => o !== m);
-  if (!isValidLayout([CORE, ...rest])) return s;
-  return { ...s, modules: rest, stock: { ...s.stock, [m.id]: s.stock[m.id] + 1 } };
 }
 
 /** A stored layout cut back to its valid part (a forged save): modules are kept in order while the layout holds. */
@@ -206,7 +188,7 @@ export function parseShip(v: unknown): ShipKit {
   const marks = isRecord(v.marks) ? v.marks : {};
   return {
     modules: trimLayout(modules),
-    stock: Object.fromEntries(PLACEABLE.map((id) => [id, whole(stock[id], 0, 40, 0)])) as Record<ModuleId, number>,
+    stock: Object.fromEntries(PLACEABLE.map((id) => [id, whole(stock[id], 0, MAX_STOCK, 0)])) as Record<ModuleId, number>,
     laserLevel: whole(v.laserLevel, 1, 10, 1),
     marks: Object.fromEntries(SHIP_MARK_FAMILIES.map((f) => [f, whole(marks[f], 1, MAX_SHIP_MARK, 1)])) as Record<ShipMarkFamily, number>,
   };

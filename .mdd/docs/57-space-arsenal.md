@@ -31,7 +31,7 @@ test_files:
   - tests/unit/ship.test.ts
   - tests/unit/space-arsenal.test.ts
 data_flow: writes-existing
-last_synced: 2026-11-07
+last_synced: 2026-12-19
 status: complete
 phase: all
 mdd_version: 11
@@ -57,7 +57,7 @@ the big targets and a mark ladder for the modules.
 
 | module | mass | power | hull | placement | price |
 |---|---|---|---|---|---|
-| Torpedo Bay | 3 | −1 | +8 | nothing in front of it (the tube fires ahead) | $70,000 |
+| Torpedo Bay | 3 | −1 | +8 | anywhere (until 2026-12-19: nothing in front of it; doc 54) | $70,000 |
 
 - Each bay carries **2 plasma torpedoes** on the **GROUND** key: slow homing bolts (speed 340, turn 1.2 rad/s) for
   ground-layer targets — in space that is anything big and slow: satellites, warships, stations, bosses. 300 damage.

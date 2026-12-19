@@ -20,7 +20,10 @@ export interface Paint {
   throttle: number;
 }
 
-type PartFn = (ctx: Ctx, s: number, p: Paint, side: -1 | 1) => void;
+/** Whether the cell right in front of / right behind the part is taken (doc 54: parts fit their neighbours). */
+export interface Fit { ahead: boolean; behind: boolean }
+
+type PartFn = (ctx: Ctx, s: number, p: Paint, side: -1 | 1, fit: Fit) => void;
 
 const sc = (pts: readonly number[], s: number): number[] => pts.map((v) => v * s);
 
@@ -43,15 +46,17 @@ const core: PartFn = (ctx, s, p) => {
   pane(ctx, 0, -0.18 * s, 0.13 * s, 0.24 * s, p);
 };
 
-/** The front capsule: a long nose cone reaching past its cell, canopy slits, a chevron, the radar light. */
-const capsule: PartFn = (ctx, s, p) => {
-  fillSym(ctx, sc([0, -1.0, 0.16, -0.66, 0.32, -0.1, 0.4, 0.5, 0, 0.52], s), p.hull, p.line);
+/** The front capsule: a long nose cone reaching past its cell (a short one with a part in front), canopy slits, a
+ *  chevron, the radar light. */
+const capsule: PartFn = (ctx, s, p, _side, fit) => {
+  const tip = fit.ahead ? -0.5 : -1.0;
+  fillSym(ctx, sc([0, tip, 0.16, tip * 0.66, 0.32, -0.1, 0.4, 0.5, 0, 0.52], s), p.hull, p.line);
   if (p.solid) return;
-  fillSym(ctx, sc([0, -0.92, 0.07, -0.66, 0.12, 0.45, 0, 0.46], s), p.shade);
+  fillSym(ctx, sc([0, tip * 0.92, 0.07, tip * 0.66, 0.12, 0.45, 0, 0.46], s), p.shade);
   fillSym(ctx, sc([0, 0.02, 0.3, 0.26, 0.3, 0.36, 0, 0.12], s), p.accent);
   for (const dx of [-0.13, 0.13]) pane(ctx, dx * s, -0.28 * s, 0.07 * s, 0.14 * s, p);
   const blink = Math.sin(p.t * 5) > 0.2;
-  ellipse(ctx, 0, -0.78 * s, 0.05 * s, 0.05 * s, blink ? '#ff5a4a' : '#5a1a14');
+  ellipse(ctx, 0, tip * 0.78 * s, 0.05 * s, 0.05 * s, blink ? '#ff5a4a' : '#5a1a14');
 };
 
 /** Armour: a bevelled, chamfered hull section with panel lines. */
@@ -71,9 +76,10 @@ const plate: PartFn = (ctx, s, p) => {
   stripe(ctx, [-0.24, -0.38, 0.24, -0.38, 0.3, -0.3, -0.3, -0.3], s, p);
 };
 
-/** An engine nacelle: intake in front, bell nozzle behind, a blue plume that grows with the throttle. */
-const engine: PartFn = (ctx, s, p) => {
-  if (!p.solid) {
+/** An engine nacelle: intake in front, bell nozzle behind, a blue plume that grows with the throttle (none with a part
+ *  right behind it). */
+const engine: PartFn = (ctx, s, p, _side, fit) => {
+  if (!p.solid && !fit.behind) {
     const f = p.throttle * (0.8 + Math.sin(p.t * 40) * 0.2);
     ellipse(ctx, 0, (0.75 + f * 0.25) * s, 0.2 * s, (0.2 + f * 0.35) * s, 'rgba(110,180,255,0.5)');
     ellipse(ctx, 0, (0.66 + f * 0.12) * s, 0.1 * s, (0.1 + f * 0.16) * s, 'rgba(225,245,255,0.9)');
@@ -92,8 +98,10 @@ const engine: PartFn = (ctx, s, p) => {
   stripe(ctx, [-0.26, 0.08, 0.26, 0.08, 0.26, 0.15, -0.26, 0.15], s, p);
 };
 
-/** A laser: a mount, a long barrel with a cooling ring and a glowing emitter tip. */
-const laser: PartFn = (ctx, s, p) => {
+/** A laser: a mount, a long barrel with a cooling ring and a glowing emitter tip; with a part in front the barrel ends
+ *  at its own cell. */
+const laser: PartFn = (ctx, s, p, _side, fit) => {
+  const end = fit.ahead ? -0.46 : -0.86;
   ctx.beginPath();
   ctx.roundRect(-0.22 * s, -0.05 * s, 0.44 * s, 0.4 * s, 0.1 * s);
   ctx.fillStyle = p.hull;
@@ -101,11 +109,11 @@ const laser: PartFn = (ctx, s, p) => {
   ctx.strokeStyle = p.line;
   ctx.lineWidth = Math.max(0.4, s * 0.025);
   ctx.stroke();
-  fillPoly(ctx, sc([-0.06, 0.05, 0.06, 0.05, 0.06, -0.86, -0.06, -0.86], s), p.dark);
+  fillPoly(ctx, sc([-0.06, 0.05, 0.06, 0.05, 0.06, end, -0.06, end], s), p.dark);
   fillPoly(ctx, sc([-0.11, -0.36, 0.11, -0.36, 0.11, -0.24, -0.11, -0.24], s), p.solid ? p.dark : p.shade);
   if (p.solid) return;
-  fillPoly(ctx, sc([0.02, 0.0, 0.05, 0.0, 0.05, -0.82, 0.02, -0.82], s), 'rgba(255,255,255,0.25)');
-  ellipse(ctx, 0, -0.88 * s, 0.07 * s, 0.07 * s, 'rgba(120,230,255,0.95)');
+  fillPoly(ctx, sc([0.02, 0.0, 0.05, 0.0, 0.05, end + 0.04, 0.02, end + 0.04], s), 'rgba(255,255,255,0.25)');
+  ellipse(ctx, 0, (end - 0.02) * s, 0.07 * s, 0.07 * s, 'rgba(120,230,255,0.95)');
   stripe(ctx, [-0.22, 0.2, 0.22, 0.2, 0.22, 0.26, -0.22, 0.26], s, p);
 };
 

@@ -4,7 +4,7 @@ import { SECONDARIES } from '../data/weapons';
 import { weaponStats } from './arsenal';
 import { mapOpen } from './progress';
 import type { SaveData } from './save';
-import { markGain } from './ship';
+import { markGain, MAX_STOCK } from './ship';
 
 // The shipyard's shop (doc 55): modules bought into stock — each further copy of a module costs a quarter more —,
 // laser power, and Mk II–V marks per module family (doc 57). On sale once map 4 is open. Pure; works on any save (the
@@ -18,7 +18,7 @@ export const owned = (save: SaveData, id: ModuleId): number =>
 
 export function modulePrice(save: SaveData, id: ModuleId): number | null {
   const def = MODULES[id];
-  if (id === 'core' || (def.max > 0 && owned(save, id) >= def.max)) return null;
+  if (id === 'core' || (def.max > 0 && owned(save, id) >= def.max) || (save.ship.stock[id] ?? 0) >= MAX_STOCK) return null;
   return Math.round((def.price * (1 + COPY_STEP * owned(save, id))) / 1000) * 1000;
 }
 

@@ -17,10 +17,10 @@ const mapFive = (money: number): SaveData =>
   ({ ...defaultSave(), money, progress: Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`m${String(i + 1).padStart(2, '0')}`, { stars: 1 }])) });
 
 describe('Space arsenal (doc 57)', () => {
-  it('fits a torpedo bay with a clear line ahead; it draws one power', () => {
+  it('fits a torpedo bay anywhere on the ship (doc 54, 2026-12-19); it draws one power', () => {
     let s = bare({ torpedo: 2, plate: 1 });
     s = place(s, 'torpedo', C - 1, R);
-    expect(canPlace(s, 'plate', C - 1, R - 1)).toEqual({ ok: false, reason: 'invalid' }); // in front of the tube
+    expect(canPlace(s, 'plate', C - 1, R - 1)).toEqual({ ok: true }); // in front of the tube
     const st = shipStats(s);
     expect(st).toMatchObject({ torpedoBays: 1, power: 3, hull: 80 + 8 });
   });

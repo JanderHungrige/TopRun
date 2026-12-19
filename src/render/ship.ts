@@ -1,6 +1,6 @@
 import { TAU } from '../core/math';
 import { CELL_PX, GRID, type ModuleId } from '../data/ship-modules';
-import { allModules, moduleLinks, wingSide, type Placed } from '../game/ship';
+import { allModules, moduleLinks, partFit, wingSide, type Placed } from '../game/ship';
 import type { Look } from './livery-art';
 import { ellipse, fillPoly } from './shapes';
 import { LAYER, PARTS, type Paint } from './ship-parts';
@@ -30,6 +30,7 @@ export const DISPLAY_SHIP: readonly Placed[] = Object.freeze([
 ]);
 
 const ACCENT = '#3f74ff';
+const OPEN = Object.freeze({ ahead: false, behind: false });
 const DARK = '#2b3140';
 const GLASS = '#7fd0ff';
 
@@ -67,7 +68,8 @@ function fairing(ctx: Ctx, a: Placed, b: Placed, s: number, p: Paint): void {
   ctx.stroke();
 }
 
-/** The whole ship: the fairings first, then every module's part back to front. */
+/** The whole ship: the fairings first, then every module's part back to front — by layer, and within a layer the parts
+ *  further forward over the ones behind them — each fitted to the neighbours in front of and behind it. */
 export function drawShip(ctx: Ctx, modules: readonly Placed[], look: Look, d: ShipDraw = {}): void {
   const s = d.cell ?? CELL_PX;
   const list = allModules({ modules: [...modules] });
@@ -76,10 +78,10 @@ export function drawShip(ctx: Ctx, modules: readonly Placed[], look: Look, d: Sh
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(0.4, s * 0.025);
   for (const [a, b] of moduleLinks(list)) fairing(ctx, a, b, s, p);
-  for (const m of [...list].sort((a, b) => LAYER[a.id] - LAYER[b.id])) {
+  for (const m of [...list].sort((a, b) => LAYER[a.id] - LAYER[b.id] || b.row - a.row)) {
     ctx.save();
     ctx.translate(cx(m, s), cy(m, s));
-    PARTS[m.id](ctx, s, p, m.id === 'rockets' ? wingSide(m, list) : 1);
+    PARTS[m.id](ctx, s, p, m.id === 'rockets' ? wingSide(m, list) : 1, partFit(m, list));
     ctx.restore();
   }
   ctx.restore();
@@ -116,6 +118,6 @@ export function drawModuleIcon(ctx: Ctx, id: ModuleId, x: number, y: number, s: 
   ctx.translate(x, y);
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(0.4, s * 0.025);
-  PARTS[id](ctx, s, paint(look, { t, throttle: 0.6 }), 1);
+  PARTS[id](ctx, s, paint(look, { t, throttle: 0.6 }), 1, OPEN);
   ctx.restore();
 }

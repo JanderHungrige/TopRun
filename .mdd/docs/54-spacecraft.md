@@ -25,7 +25,7 @@ routes: []
 models:
   - "SaveData.ship: { modules: Placed[], stock: Record<ModuleId, number>, laserLevel } — the spacecraft (new, missing = the starter ship)"
 data_flow: writes-existing
-last_synced: 2026-11-07
+last_synced: 2026-12-19
 status: complete
 phase: all
 mdd_version: 11
@@ -51,27 +51,35 @@ question round: **the shape is the hitbox**, mass slows the ship.
 
 ## The grid
 
-The ship is a grid of **7 columns × 9 rows**, nose up. The **core** (cockpit and a small reactor) sits fixed at column
-3, row 5 (counting from 0, top-left). A new ship comes with the **starter layout**: a laser on each side of the core
+The ship is built on a grid of **21 columns × 25 rows**, nose up: up to 10 cells to each side of the **core** (cockpit
+and a small reactor), 12 ahead of it and 12 behind. The core sits fixed at the stored column 3, row 5, so cells left
+of or above it have negative numbers (the grid was 7 × 9 from column 0, row 0 until 2026-12-19; stored layouts keep
+their numbers). Owner, 2026-12-19: *"We can create a ridiculous large spaceship."* A new ship comes with the **starter layout**: a laser on each side of the core
 and an engine behind it (three barrels, 98 hull, speed 290) — the bare core alone was far too weak for map 4's first
 sortie (bot playtest, see doc 56). Further modules are bought into **stock** (doc 55) and placed or taken off freely in
 the shipyard; a placed module — the starter's too — returns to stock when taken off.
 
 ## The modules
 
-| module | mass | power | hull | what it does | placement |
-|---|---|---|---|---|---|
-| Core | 4 | +4 | 80 | cockpit, thrust 2, one built-in laser | fixed |
-| Capsule | 3 | 0 | +40 | armoured nose: +40 hull, the radar (doc 02's early warning) | at most one; nothing in front of it |
-| Armour plate | 3 | 0 | +25 | hull | anywhere |
-| Engine | 2 | −1 | +6 | thrust 3 | nothing behind it (the exhaust needs room) |
-| Laser | 2 | −1 | +6 | one more barrel, firing from its cell | nothing in front of it |
-| Rocket wing | 2 | 0 | +6 | a station with 6 space rockets (homing, any target) | an open side (left or right) |
-| Shield | 2 | −2 | +6 | +25 shield points (soak damage first, regrow 6 /s after 2 s without a hit) | anywhere |
-| Reactor | 3 | +4 | +10 | power for more modules | anywhere |
+| module | mass | power | hull | what it does |
+|---|---|---|---|---|
+| Core | 4 | +4 | 80 | cockpit, thrust 2, one built-in laser; fixed in place |
+| Capsule | 3 | 0 | +40 | armoured nose: +40 hull, the radar (doc 02's early warning); at most one |
+| Armour plate | 3 | 0 | +25 | hull |
+| Engine | 2 | −1 | +6 | thrust 3 |
+| Laser | 2 | −1 | +6 | one more barrel, firing from its cell |
+| Rocket wing | 2 | 0 | +6 | a station with 6 space rockets (homing, any target) |
+| Shield | 2 | −2 | +6 | +25 shield points (soak damage first, regrow 6 /s after 2 s without a hit) |
+| Reactor | 3 | +4 | +10 | power for more modules |
 
+- **Anywhere (2026-12-19):** owner, *"There is no specific placement needed. Everything can go everywhere."* Every
+  module may sit on any free cell; the old rules (lasers, torpedo bays and the capsule clear ahead, engines clear
+  behind, rocket wings on an open side) are gone. A laser behind another part still fires from its cell, an engine
+  with a part behind it still pushes.
 - **Connected:** every module must touch the core through a chain of side-by-side modules.
-- **Power:** the modules' draw may not exceed the supply (core 4 + 4 per reactor).
+- **Power:** the modules' draw may not exceed the supply (core 4 + 4 per reactor). Kept on purpose (owner: "Keep it,
+  make it obvious"); the shipyard shows it (doc 55).
+- **One capsule** at most.
 - The shipyard only lets valid layouts be made (doc 55); a stored layout that breaks a rule (a forged save) is
   trimmed back to its valid part on load.
 
@@ -80,7 +88,9 @@ the shipyard; a placed module — the starter's too — returns to stock when ta
 - **Hull** = the sum of the modules' hull; **shield** = 25 per shield module.
 - **Speed** = 160 + 260 × thrust ÷ mass, at most 420 (core alone and the starter ship: 290; heavy ships are slow).
 - **Hitbox** = the occupied cells: 13 px each in the mission (the core's centre at the ship's position). A bullet hits
-  if it touches any cell — a bigger ship is a bigger target (owner's choice).
+  if it touches any cell — a bigger ship is a bigger target (owner's choice). A giant ship keeps its real size too
+  (owner, 2026-12-19: "Real size"): the whole grid would be 273 × 325 px in the 640 px wide playfield. The ship's
+  centre stays clamped to the playfield as before, so parts of a giant ship may reach past the edge.
 - **Guns:** every laser (the core's own included) is a barrel at its cell's x, all firing together at the laser
   level's rate and damage (`laserLevel` 1–10, bought in the shipyard).
 - **Stations:** every rocket wing is one secondary station (space rockets, doc 55).
@@ -92,9 +102,10 @@ bought), its own `SaveData.ship`; the jets' and helicopters' kits stay untouched
 
 ## Business Rules
 
-- Pure in `src/game/ship.ts`: `STARTER`, `freshShip`, `canPlace` (`no-stock` / `occupied` / `invalid`), `place`,
-  `remove` (refused when the rest would fall apart), `shipStats`, `isValidLayout`, `trimLayout`, `powerBalance`,
-  `parseShip`; module table, grid, shield and laser-level tables in `src/data/ship-modules.ts`.
+- Pure in `src/game/ship.ts`: `STARTER`, `freshShip`, `inGrid`, `canPlace` (`no-stock` / `occupied` / `invalid`),
+  `place`, `shipStats`, `isValidLayout` (cells unique and in the grid, one capsule, connected, power ≥ 0),
+  `trimLayout`, `powerBalance`, `parseShip`; the shipyard's drag and drop is `src/game/ship-build.ts` (doc 55); module
+  table, grid, shield and laser-level tables in `src/data/ship-modules.ts`.
 - In the mission (`src/scenes/mission/player.ts`, `src/game/ship-loadout.ts`): the player's `touches()` tests the
   cells, `damage()` soaks the shield first, the shield regrows after `SHIELD.delay` quiet seconds; every barrel fires a
   laser bolt (`Bullet.laser`) at the laser level's rate and damage. Drawn from its modules by `src/render/ship.ts`.
@@ -123,11 +134,15 @@ stay the hitbox (doc 54 above); the art may reach a little past a cell (a nose, 
   `src/render/ship-parts.ts` (`PARTS`, drawn back to front by `LAYER`).
 - A **solid** pass (shadow, hit flash) draws the same silhouettes in one colour without details.
 - The side view (launch, lists) is a matching sleek hull with a canopy, a swept wing and an engine plume.
-- Pure helpers in `src/game/ship.ts`: `moduleLinks(list)` (each side-by-side pair once, for the fairings) and
-  `wingSide(module, list)` (−1 left, +1 right).
+- **Wherever a part sits (2026-12-19)** it keeps facing the right way and is drawn to fit its neighbours: an engine
+  with a part right behind it shows no plume; a laser or the capsule with a part right in front ends at its own cell
+  (no barrel or nose cone reaching over the neighbour); a rocket wing sweeps to its open side. Parts in front are drawn
+  over the parts behind them within a layer, so overlaps read front over back.
+- Pure helpers in `src/game/ship.ts`: `moduleLinks(list)` (each side-by-side pair once, for the fairings),
+  `wingSide(module, list)` (−1 left, +1 right) and `partFit(module, list)` (`ahead` / `behind` taken).
 
 ## Save
 
 `SaveData.ship` — parsed by `parseShip`: unknown modules dropped, the layout trimmed to its valid part in stored order,
-stock clamped 0–40, `laserLevel` 1–10; a save without it gets the starter ship. The admin pilot's view (doc 47) never
+stock clamped 0–99 (0–40 until 2026-12-19), `laserLevel` 1–10; a save without it gets the starter ship. The admin pilot's view (doc 47) never
 changes it.

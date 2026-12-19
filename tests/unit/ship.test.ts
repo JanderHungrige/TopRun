@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { CELL_PX, GRID, MODULES, type ModuleId } from '../../src/data/ship-modules';
-import { CORE, canPlace, freshShip, isValidLayout, moduleLinks, place, remove, shipStats, trimLayout, wingSide, type ShipKit } from '../../src/game/ship';
+import { CORE, canPlace, freshShip, inGrid, isValidLayout, moduleLinks, partFit, place, shipStats, trimLayout, wingSide, type ShipKit } from '../../src/game/ship';
+import { takeOff } from '../../src/game/ship-build';
 import { buyLaser, buyModule, canBuyLaser, canBuyModule, modulePrice, owned } from '../../src/game/ship-shop';
 import { kitView } from '../../src/game/kit';
 import { derivePlayerStats } from '../../src/game/loadout';
 import { defaultSave, parseSave, type SaveData } from '../../src/game/save';
 
-// The spacecraft (doc 54): modules on a 7 × 9 grid around a fixed core; shape is the hitbox.
+// The spacecraft (doc 54): modules anywhere on a 21 × 25 grid around a fixed core; shape is the hitbox.
 
 /** The rules on an empty core (a new ship comes with a starter layout). */
 const stocked = (stock: Partial<Record<ModuleId, number>>): ShipKit => ({ ...freshShip(), modules: [], stock: { ...freshShip().stock, ...stock } });
@@ -34,25 +35,37 @@ describe('Spacecraft (doc 54)', () => {
     expect(canPlace(s, 'plate', C, R)).toEqual({ ok: false, reason: 'occupied' });
     const st = shipStats(s);
     expect(st.barrels.map((b) => b.dx).sort((a, b) => a - b)).toEqual([-CELL_PX, 0, CELL_PX]);
-    s = remove(s, C - 1, R);
+    const off = takeOff(s, { col: C - 1, row: R });
+    if (!off.ok) throw new Error('took nothing off');
+    s = off.ship;
     expect(s.stock.laser).toBe(1);
     expect(s.modules).toHaveLength(1);
   });
 
-  it('keeps lasers and the capsule clear ahead, engines clear behind, rocket wings on an open side', () => {
+  it('lets every module sit anywhere next to the ship (2026-12-19), but only one capsule', () => {
     let s = stocked({ laser: 1, plate: 2, engine: 2, capsule: 2, rockets: 2, reactor: 1 });
     s = place(s, 'laser', C, R - 1);
-    expect(canPlace(s, 'plate', C, R - 2)).toEqual({ ok: false, reason: 'invalid' }); // in front of the laser
+    expect(canPlace(s, 'plate', C, R - 2)).toEqual({ ok: true }); // in front of the laser
+    s = place(s, 'plate', C, R - 2);
     s = place(s, 'engine', C, R + 1);
-    expect(canPlace(s, 'plate', C, R + 2)).toEqual({ ok: false, reason: 'invalid' }); // behind the engine
-    expect(canPlace(s, 'capsule', C - 1, R)).toEqual({ ok: true });
+    expect(canPlace(s, 'engine', C, R + 2)).toEqual({ ok: true }); // behind the engine
+    s = place(s, 'engine', C, R + 2);
     s = place(s, 'capsule', C - 1, R);
     s = place(s, 'reactor', C + 1, R);
     expect(canPlace(s, 'capsule', C + 1, R - 1)).toEqual({ ok: false, reason: 'invalid' }); // only one capsule
-    s = place(s, 'plate', C - 1, R + 1);
-    expect(canPlace(s, 'rockets', C - 2, R + 1)).toEqual({ ok: true });
-    s = place(s, 'rockets', C - 2, R + 1);
-    expect(s.modules).toHaveLength(6);
+    s = place(s, 'rockets', C + 1, R - 1);
+    s = place(s, 'rockets', C + 1, R + 1);
+    expect(s.modules).toHaveLength(8);
+    expect(isValidLayout([CORE, ...s.modules])).toBe(true);
+  });
+
+  it('builds out to 10 cells each side and 12 ahead and behind the core, no further', () => {
+    expect(inGrid(C - 10, R - 12)).toBe(true);
+    expect(inGrid(C + 10, R + 12)).toBe(true);
+    expect(inGrid(C - 11, R)).toBe(false);
+    expect(inGrid(C, R + 13)).toBe(false);
+    expect(GRID.maxCol - GRID.minCol + 1).toBe(GRID.cols);
+    expect(GRID.maxRow - GRID.minRow + 1).toBe(GRID.rows);
   });
 
   it('needs power for engines, lasers and shields: four from the core, four per reactor', () => {
@@ -77,14 +90,13 @@ describe('Spacecraft (doc 54)', () => {
     expect(st.mass).toBe(4 + 4 * MODULES.plate.mass + MODULES.capsule.mass);
   });
 
-  it('refuses to take off a module others hang on, and trims a forged layout to its valid part', () => {
-    let s = stocked({ plate: 2 });
-    s = place(s, 'plate', C + 1, R);
-    s = place(s, 'plate', C + 2, R);
-    expect(remove(s, C + 1, R)).toBe(s);
+  it('needs every module to reach the core, and trims a forged layout to its valid part', () => {
     expect(isValidLayout([CORE, { id: 'plate', col: C + 2, row: R }])).toBe(false);
+    expect(isValidLayout([CORE, { id: 'plate', col: C, row: R }])).toBe(false); // on the core
     expect(trimLayout([{ id: 'plate', col: C + 2, row: R }, { id: 'plate', col: C + 1, row: R }, { id: 'laser', col: 99, row: 0 }]))
       .toEqual([{ id: 'plate', col: C + 1, row: R }]);
+    expect(trimLayout([{ id: 'plate', col: C - 1, row: R }, { id: 'plate', col: C - 2, row: R }]))
+      .toEqual([{ id: 'plate', col: C - 1, row: R }, { id: 'plate', col: C - 2, row: R }]); // negative cells are fine
   });
 });
 
@@ -129,7 +141,9 @@ describe('Shipyard shop (doc 55)', () => {
     expect(stats.ship?.shield).toBe(25);
     expect(stats.secondaries).toEqual([expect.objectContaining({ id: 'spacerocket', ammo: 6 })]);
     const raw = JSON.parse(JSON.stringify({ ...defaultSave(), ship: { modules: [{ id: 'plate', col: 0, row: 0 }, { id: 'core', col: 1, row: 1 }], stock: { laser: 99 }, laserLevel: 42 } }));
-    expect(parseSave(raw)?.ship).toMatchObject({ modules: [], laserLevel: 10, stock: { laser: 40 } });
+    expect(parseSave(raw)?.ship).toMatchObject({ modules: [], laserLevel: 10, stock: { laser: 99 } });
+    const tooMany = JSON.parse(JSON.stringify({ ...defaultSave(), ship: { modules: [], stock: { plate: 500 }, laserLevel: 1 } }));
+    expect(parseSave(tooMany)?.ship.stock.plate).toBe(99);
   });
 });
 
@@ -150,5 +164,14 @@ describe('Starfighter art helpers (doc 54)', () => {
     const below = { id: 'rockets', col: C, row: R + 1 } as const;
     const blocker = { id: 'plate', col: C - 1, row: R + 1 } as const;
     expect(wingSide(below, [CORE, below, blocker])).toBe(1);
+  });
+  it('tells each part whether the cells right in front of and behind it are taken, so the art can fit it', () => {
+    const laser = { id: 'laser', col: C, row: R - 1 } as const;
+    const nose = { id: 'capsule', col: C, row: R - 2 } as const;
+    const engine = { id: 'engine', col: C, row: R + 1 } as const;
+    const list = [CORE, laser, nose, engine];
+    expect(partFit(laser, list)).toEqual({ ahead: true, behind: true });
+    expect(partFit(nose, list)).toEqual({ ahead: false, behind: true });
+    expect(partFit(engine, list)).toEqual({ ahead: true, behind: false });
   });
 });

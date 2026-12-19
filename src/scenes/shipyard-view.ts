@@ -1,18 +1,21 @@
 import { formatMoney } from '../core/math';
-import { GRID, MAX_LASER_LEVEL, PLACEABLE, SHIP_MARK_FAMILIES, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
-import { canPlace, shipStats } from '../game/ship';
+import { MAX_LASER_LEVEL, PLACEABLE, SHIP_MARK_FAMILIES, type ModuleId, type ShipMarkFamily } from '../data/ship-modules';
+import { shipStats } from '../game/ship';
+import { powerShort } from '../game/ship-build';
 import { canBuyLaser, canBuyModule, canBuyShipMark, laserPrice, markValue, modulePrice, shipMarkPrice } from '../game/ship-shop';
 import type { SaveData } from '../game/save';
 import { t } from '../i18n/i18n';
 import type { UiKey } from '../i18n/ui-en';
 import { liveryLook } from '../render/livery-art';
-import { drawModuleIcon, drawShip } from '../render/ship';
+import { drawModuleIcon } from '../render/ship';
 import { drawLoadoutBackdrop } from '../render/loadout-backdrop';
 import { COLORS, paragraph, text } from '../render/text';
 import { drawButton, drawPanel, type Rect } from '../ui/widgets';
 import { markName } from './hangar-items';
+import { trayParts } from './shipyard-canvas';
 
-// The shipyard's screen (doc 55): the grid with the ship on it, the module list, the stats and the BUY button.
+// The shipyard's screen (doc 55): the shop list, the stats and the BUY button; the ship canvas, the parts tray and the
+// power bar are shipyard-canvas.ts's.
 
 export type YardRow = 'power' | ModuleId;
 
@@ -26,16 +29,12 @@ export interface YardView {
   row: YardRow;
   rowIndex: number;
   mode: 'list' | 'grid';
-  cursor: { col: number; row: number };
   note: string;
   time: number;
 }
 
-const CELL = 54;
-const GRID_X = 40;
-const GRID_Y = 110;
-const LIST = { x: 450, y: 110, w: 400, row: 54 };
-const DETAIL: Rect = { x: 870, y: 110, w: 370, h: 540 };
+const LIST = { x: 538, y: 96, w: 332, row: 55 };
+const DETAIL: Rect = { x: 884, y: 96, w: 368, h: 550 };
 export const BTN = Object.freeze({
   map: { x: 1150, y: 22, w: 110, h: 44 },
   base: { x: 1030, y: 22, w: 110, h: 44 },
@@ -59,38 +58,6 @@ const MODULE_KEY: Readonly<Record<YardRow, { name: UiKey; desc: UiKey }>> = {
 };
 
 export const rowRect = (i: number): Rect => ({ x: LIST.x, y: LIST.y + i * LIST.row, w: LIST.w, h: LIST.row - 6 });
-const cellRect = (col: number, row: number): Rect => ({ x: GRID_X + col * CELL, y: GRID_Y + row * CELL, w: CELL, h: CELL });
-
-export function cellAt(p: { x: number; y: number }): { col: number; row: number } | null {
-  const col = Math.floor((p.x - GRID_X) / CELL);
-  const row = Math.floor((p.y - GRID_Y) / CELL);
-  return col >= 0 && col < GRID.cols && row >= 0 && row < GRID.rows ? { col, row } : null;
-}
-
-function drawGrid(ctx: CanvasRenderingContext2D, v: YardView): void {
-  drawPanel(ctx, { x: GRID_X - 12, y: GRID_Y - 12, w: GRID.cols * CELL + 24, h: GRID.rows * CELL + 24 }, { fill: 'rgba(8,14,30,0.92)' });
-  const picked = v.row === 'power' || v.row === 'core' ? null : v.row;
-  for (let col = 0; col < GRID.cols; col++) {
-    for (let row = 0; row < GRID.rows; row++) {
-      const r = cellRect(col, row);
-      const ok = v.mode === 'grid' && picked !== null && v.save.ship.stock[picked] > 0 && canPlace(v.save.ship, picked, col, row).ok;
-      ctx.fillStyle = ok ? 'rgba(91,227,125,0.22)' : 'rgba(255,255,255,0.03)';
-      ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    }
-  }
-  ctx.save();
-  const core = cellRect(GRID.core.col, GRID.core.row);
-  ctx.translate(core.x + CELL / 2, core.y + CELL / 2);
-  drawShip(ctx, v.save.ship.modules, liveryLook('starship', v.save.livery.starship), { cell: CELL, t: v.time, throttle: 0.5 });
-  ctx.restore();
-  if (v.mode === 'grid') {
-    const c = cellRect(v.cursor.col, v.cursor.row);
-    ctx.strokeStyle = COLORS.gold;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
-  }
-}
-
 function rowSub(v: YardView, row: YardRow): string {
   if (row === 'power' || row === 'core') return t('shipyard.powerSub', { level: v.save.ship.laserLevel, max: MAX_LASER_LEVEL });
   const placed = v.save.ship.modules.filter((m) => m.id === row).length;
@@ -118,17 +85,22 @@ function drawMark(ctx: CanvasRenderingContext2D, v: YardView, f: ShipMarkFamily)
 const priceOf = (v: YardView, row: YardRow): number | null =>
   (row === 'power' || row === 'core' ? laserPrice(v.save) : modulePrice(v.save, row));
 
+/** The Reactor row glows while a part in the tray needs more power than the ship has left (doc 55). */
+const reactorWanted = (save: SaveData): boolean => trayParts(save.ship).some((id) => powerShort(save.ship, id));
+
 function drawList(ctx: CanvasRenderingContext2D, v: YardView, rows: readonly YardRow[]): void {
   const look = liveryLook('starship', v.save.livery.starship);
+  const glow = reactorWanted(v.save) && 0.5 + Math.sin(v.time * 5) * 0.5;
   rows.forEach((row, i) => {
     const r = rowRect(i);
     const on = i === v.rowIndex;
-    drawPanel(ctx, r, { fill: on ? 'rgba(30,52,80,0.95)' : 'rgba(10,18,30,0.9)', edge: on ? COLORS.gold : COLORS.panelEdge, radius: 8 });
-    drawModuleIcon(ctx, row === 'power' ? 'laser' : row, r.x + 32, r.y + r.h / 2, 30, look, v.time);
-    text(ctx, t(MODULE_KEY[row].name), r.x + 64, r.y + 20, { size: 16, display: true, color: on ? COLORS.gold : COLORS.ink, maxWidth: 230 });
-    text(ctx, rowSub(v, row), r.x + 64, r.y + 38, { size: 12, color: COLORS.dim, maxWidth: 230 });
+    const edge = row === 'reactor' && glow !== false ? `rgba(242,201,76,${(0.35 + glow * 0.65).toFixed(2)})` : on ? COLORS.gold : COLORS.panelEdge;
+    drawPanel(ctx, r, { fill: on ? 'rgba(30,52,80,0.95)' : 'rgba(10,18,30,0.9)', edge, radius: 8 });
+    drawModuleIcon(ctx, row === 'power' ? 'laser' : row, r.x + 30, r.y + r.h / 2, 30, look, v.time);
+    text(ctx, t(MODULE_KEY[row].name), r.x + 58, r.y + 20, { size: 15, display: true, color: on ? COLORS.gold : COLORS.ink, maxWidth: r.w - 150 });
+    text(ctx, rowSub(v, row), r.x + 58, r.y + 38, { size: 11, color: COLORS.dim, maxWidth: r.w - 66 });
     const price = priceOf(v, row);
-    text(ctx, price === null ? t('hangar.maxed') : formatMoney(price), r.x + r.w - 12, r.y + 29, { size: 14, align: 'right', color: price === null ? COLORS.dim : COLORS.green });
+    text(ctx, price === null ? t('hangar.maxed') : formatMoney(price), r.x + r.w - 12, r.y + 21, { size: 14, align: 'right', color: price === null ? COLORS.dim : COLORS.green });
   });
 }
 
@@ -176,7 +148,6 @@ export function drawShipyard(ctx: CanvasRenderingContext2D, v: YardView, rows: r
   text(ctx, formatMoney(v.save.money), 950, 56, { size: 26, display: true, align: 'right', color: COLORS.green });
   drawButton(ctx, { id: 'base', label: t('hangar.base'), ...BTN.base, hint: 'B' }, false, v.time);
   drawButton(ctx, { id: 'map', label: t('shipyard.map'), ...BTN.map, hint: 'ESC' }, false, v.time);
-  drawGrid(ctx, v);
   drawList(ctx, v, rows);
   drawDetail(ctx, v);
   const hint = t(v.mode === 'grid' ? 'shipyard.hintGrid' : 'shipyard.hintList');

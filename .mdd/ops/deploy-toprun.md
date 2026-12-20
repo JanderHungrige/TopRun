@@ -42,6 +42,7 @@ known_issues:
   - "Fully automatic prod deploy on every push to main that changes the image (no approval gate) — same as the other apps on this host."
   - "The root cron needs a one-time sudo step by the owner (sudo needs a password on the host)."
   - "First rollout on 2026-10-25 was started by hand from ~/toprun-bootstrap (compose project toprun-prod); the /opt/toprun cron adopts the same project — the bootstrap checkout is removed in Step 1."
+  - "2026-12-20: the unlocked per-minute `docker image prune -f` here kept aborting pdf2audiobook's pull of a large new image (pull-vs-prune race). It now prunes only under the host-wide /tmp/docker-image-deploy.lock and only layers older than 24 h; the same line was changed in /opt/toprun on the host by hand that day."
   - "NPM proxy host 25 has a certificate but Force SSL is off, so plain http:// is served too — enable Force SSL (and HSTS) in NPM."
   - "2026-10-25: the owner moved the site from toprun.questenterprise.de to topgun.questenterprise.de (same NPM upstream 172.17.0.1:8081); the old name no longer has a proxy host."
   - "The host never pulls the repo by itself: changes to deploy/compose.app.yml or deploy/*.sh only arrive with a manual `git pull` in /opt/toprun (Step 2b)."

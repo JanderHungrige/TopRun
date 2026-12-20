@@ -129,5 +129,9 @@ status=0
 for svc in "${SERVICES[@]}"; do
   roll "$svc" || status=1
 done
-docker image prune -f >/dev/null 2>&1 || true
+# Every project on this host shares one containerd: an unlocked `docker image prune` mid-pull of
+# another project deletes its half-unpacked layers ("failed to Lchown … no such file or directory",
+# pdf2audiobook 2026-12-20). So prune only under the host-wide lock the other projects' auto-deploys
+# hold while they pull (/tmp/docker-image-deploy.lock), and only layers older than 24 h.
+flock -w 300 /tmp/docker-image-deploy.lock docker image prune -f --filter "until=24h" >/dev/null 2>&1 || true
 exit "$status"

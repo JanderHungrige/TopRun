@@ -1,4 +1,4 @@
-// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136). Working
+// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140). Working
 // names; the faction's real names and looks come with the art pass (initiative ground-command, wave 6). Distances in
 // cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost` minerals and
 // `fuel` fuel.
@@ -11,7 +11,7 @@ export type UnitKind =
   | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard';
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
-  | 'fence' | 'wall' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
+  | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
   | 'hive' | 'nest' | 'tap';
 
 export interface Weapon {
@@ -87,6 +87,10 @@ export interface BuildingStats {
   line?: boolean;
   /** Stands on a fuel vent and pumps it (doc 133). */
   onVent?: boolean;
+  /** How far it sees beyond its edge when finished (doc 139). */
+  sight: number;
+  /** Open for its own side's units, a wall to the enemy (doc 140). */
+  gate?: boolean;
 }
 
 const melee = (damage: number, cooldown: number): Weapon => ({ damage, range: 0.3, cooldown, look: 'melee' });
@@ -147,44 +151,48 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
   }),
 };
 
-type Plain = Omit<BuildingStats, 'side' | 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel'> &
-  Partial<Pick<BuildingStats, 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel'>>;
+type Defaulted = 'side' | 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel' | 'sight';
+type Plain = Omit<BuildingStats, Defaulted> & Partial<Pick<BuildingStats, Exclude<Defaulted, 'side'>>>;
 
 const ours = (b: Plain): BuildingStats => ({
-  side: 0, solid: true, targetable: true, trains: [], dropOff: false, supply: 0, power: 0, fuel: 0, ...b,
+  side: 0, solid: true, targetable: true, trains: [], dropOff: false, supply: 0, power: 0, fuel: 0, sight: 6, ...b,
 });
 const theirs = (b: Plain): BuildingStats => ({ ...ours(b), side: 1 });
-const lineOf = (cost: number, time: number, hp: number, armour: number): Plain => ({ cost, time, hp, armour, size: 1, line: true });
+const lineOf = (cost: number, time: number, hp: number, armour: number): Plain => ({
+  cost, time, hp, armour, size: 1, line: true, sight: 3,
+});
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
-  hq: ours({ cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['engineer'], dropOff: true }),
+  hq: ours({ cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['engineer'], dropOff: true, sight: 10 }),
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
   pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
-  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket'] }),
-  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery'] }),
+  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket'], sight: 7 }),
+  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery'], sight: 7 }),
   armoury: ours({ cost: 150, time: 40, power: -2, hp: 900, armour: 1, size: 2 }),
-  lab: ours({ cost: 150, fuel: 100, time: 50, power: -3, hp: 800, armour: 1, size: 2 }),
-  airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship'] }),
+  lab: ours({ cost: 150, fuel: 100, time: 50, power: -3, hp: 800, armour: 1, size: 2, sight: 7 }),
+  airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship'], sight: 8 }),
   fence: ours(lineOf(10, 4, 120, 0)),
   wall: ours(lineOf(30, 8, 600, 4)),
+  gate: ours({ ...lineOf(40, 10, 600, 4), gate: true }),
   sandbags: ours({ ...lineOf(15, 5, 250, 2), cover: { reach: 1.5, share: 0.5 } }),
   trench: ours({ ...lineOf(20, 8, 400, 0), solid: false, targetable: false, cover: { reach: 0.5, share: 0.5 } }),
   mg: ours({
-    cost: 100, time: 25, hp: 500, armour: 2, size: 2, weapon: { damage: 4, range: 6, cooldown: 0.2, look: 'mg' },
+    cost: 100, time: 25, hp: 500, armour: 2, size: 2, sight: 7, weapon: { damage: 4, range: 6, cooldown: 0.2, look: 'mg' },
   }),
-  bunker: ours({ cost: 150, time: 30, hp: 1200, armour: 4, size: 2, holds: 4 }),
+  bunker: ours({ cost: 150, time: 30, hp: 1200, armour: 4, size: 2, holds: 4, sight: 7 }),
   tower: ours({
-    cost: 175, time: 35, power: -3, hp: 900, armour: 3, size: 2, powered: true,
+    cost: 175, time: 35, power: -3, hp: 900, armour: 3, size: 2, powered: true, sight: 9,
     weapon: { damage: 35, range: 8, cooldown: 2.4, splash: 0.7, look: 'cannon' },
   }),
   flak: ours({
-    cost: 125, time: 25, power: -2, hp: 600, armour: 2, size: 2, powered: true,
+    cost: 125, time: 25, power: -2, hp: 600, armour: 2, size: 2, powered: true, sight: 10,
     weapon: { damage: 12, range: 9, cooldown: 0.5, splash: 0.6, hits: 'air', look: 'flak' },
   }),
-  hive: theirs({ cost: 400, time: 90, supply: 10, hp: 2000, armour: 1, size: 3, trains: ['drone'], dropOff: true }),
+  hive: theirs({ cost: 400, time: 90, supply: 10, hp: 2000, armour: 1, size: 3, trains: ['drone'], dropOff: true, sight: 10 }),
   nest: theirs({
-    cost: 150, time: 35, supply: 8, hp: 800, armour: 1, size: 2, trains: ['warrior', 'spitter', 'glider', 'brute', 'bombard'],
+    cost: 150, time: 35, supply: 8, hp: 800, armour: 1, size: 2, sight: 7,
+    trains: ['warrior', 'spitter', 'glider', 'brute', 'bombard'],
   }),
   tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
 };
@@ -193,12 +201,12 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
 export const BUILDS: Readonly<Record<Side, readonly BuildingKind[]>> = {
   0: [
     'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
-    'fence', 'wall', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
+    'fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
   ],
   1: ['nest', 'tap', 'hive'],
 };
 export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
-export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'];
+export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'];
 
 /** Which weapons can hit which targets (doc 130). */
 export function canHit(w: Weapon, air: boolean): boolean {

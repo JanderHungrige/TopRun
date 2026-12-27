@@ -1,13 +1,14 @@
-import { BUILDINGS, canHit, UNITS, type Weapon } from '../../data/rts/match-kinds';
+import { BUILDINGS, canHit, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
+import { seesThing } from './fog';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
-import { fieldTo, footprintClear, steerTo, TURRET_SPEED } from './match-move';
+import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
 import { edgeDist, gap, rectDist, type Body } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 
-// Fighting in a match (docs 124, 129, 130): looking for targets, chasing, firing, damage, cover, breaking through
-// walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
+// Fighting in a match (docs 124, 129, 130, 139): looking for targets (only those the side sees), chasing, firing,
+// damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
 
 const SCAN_EVERY = 0.25;
 const LEASH = 2; // a found target further than sight + this is let go
@@ -31,12 +32,15 @@ function tier(m: Match, t: Target, w: Weapon): number {
   return armed(m, t) || w.vsBuilding ? 0 : 2;
 }
 
-/** The best enemy target a gun can hit within `reach` of its body. */
-export function lookFor(m: Match, side: number, body: Body, w: Weapon, reach: number, buckets: Buckets): Target | null {
+/** Whether a side may keep fighting a target: a unit while it is seen, a building while it stands (doc 139). */
+export const inSight = (m: Match, side: Side, t: Target): boolean => !isUnit(t) || seesThing(m, side, t);
+
+/** The best enemy target a gun can hit within `reach` of its body, among those the side sees. */
+export function lookFor(m: Match, side: Side, body: Body, w: Weapon, reach: number, buckets: Buckets): Target | null {
   let best: Target | null = null;
   let bestKey = Infinity;
   const consider = (t: Target): void => {
-    if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t))) return;
+    if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t)) || !seesThing(m, side, t)) return;
     if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable) return;
     const d = gap(body, t);
     if (d > reach || (w.minRange && d < w.minRange)) return;
@@ -65,12 +69,12 @@ function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   const w = weaponOf(m, u.side, u.kind);
   if (o.type === 'attack') {
     const t = targetOf(m, o.target);
-    if (t && canHit(w, isAir(t))) return void ([u.target, u.chosen] = [t.id, true]);
+    if (t && canHit(w, isAir(t)) && inSight(m, u.side, t)) return void ([u.target, u.chosen] = [t.id, true]);
     u.order = { type: 'idle' };
   }
   const hitter = u.hitBy ? targetOf(m, u.hitBy) : null;
   u.hitBy = 0;
-  if (hitter && hitter.side !== u.side && u.order.type === 'idle' && canHit(w, isAir(hitter))) {
+  if (hitter && hitter.side !== u.side && u.order.type === 'idle' && canHit(w, isAir(hitter)) && seesThing(m, u.side, hitter)) {
     return void ([u.target, u.chosen] = [hitter.id, false]);
   }
   u.scan -= dt;
@@ -138,7 +142,7 @@ export function letGo(u: Unit): void {
  * tight) does not touch the building. A crowd queueing at a gap is not shut out. */
 function breachFor(m: Match, u: Unit, t: Target): Target | null {
   if (UNITS[u.kind].air) return null;
-  const f = fieldTo(m, Math.floor(t.x), Math.floor(t.y));
+  const f = fieldTo(m, u.side, Math.floor(t.x), Math.floor(t.y));
   const left = f.dist[Math.floor(u.y) * m.cells + Math.floor(u.x)] ?? -1;
   const walled = isBuilding(t) && rectDist(f.gx + 0.5, f.gy + 0.5, t) > TOUCH;
   if (left !== -1 && !walled) return null;
@@ -161,6 +165,13 @@ function shutOut(u: Unit, d: number, dt: number): boolean {
   return true;
 }
 
+/** A target gone into the fog (doc 139): an ordered chase goes on as an attack-move to where it was last seen. */
+function lost(m: Match, u: Unit, t: Target): void {
+  const chased = u.chosen;
+  letGo(u);
+  if (chased) orderGroup(m, [u], t.x, t.y, true);
+}
+
 /** A target inside a gun's minimum range (doc 135): an ordered one is held (the unit waits), a found one let go. */
 function tooClose(u: Unit): boolean {
   if (u.chosen) return true;
@@ -173,7 +184,8 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
   u.cooldown -= dt;
   const s = UNITS[u.kind];
   let t = u.target ? targetOf(m, u.target) : null;
-  if (u.target && (!t || t.side === u.side)) letGo(u);
+  if (u.target && t && t.side !== u.side && !inSight(m, u.side, t)) lost(m, u, t);
+  else if (u.target && (!t || t.side === u.side)) letGo(u);
   if (!u.target) pickTarget(m, u, buckets, dt);
   t = u.target ? targetOf(m, u.target) : null;
   if (!t) return false;

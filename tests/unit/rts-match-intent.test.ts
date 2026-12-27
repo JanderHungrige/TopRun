@@ -8,7 +8,7 @@ import { AIR_RISE, boxSelect, intentAt, linePlan, sameKind, siteAt, thingAt } fr
 const plain = { attack: false, command: false };
 
 function setup() {
-  const m = makeMatch(SKIRMISH_MAP, 1);
+  const m = makeMatch(SKIRMISH_MAP, 1, { fog: false }); // picking what is hidden is doc 139's
   const hq = m.buildings[0];
   const engineer = m.units[0];
   const rifle = addUnit(m, 0, 'rifleman', 30, 40);

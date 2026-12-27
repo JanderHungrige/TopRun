@@ -14,8 +14,9 @@ import { armourOf, weaponOf } from '../../src/game/rts/match-tech';
 const run = (m: Match, seconds: number): void => {
   for (let i = 0; i < seconds * 20 && !m.result; i++) stepMatch(m);
 };
-const arena = (): Match => {
-  const m = makeMatch(SKIRMISH_MAP, 1);
+/** An empty skirmish map; range tests turn the fog off (spotting is doc 139's, tested in rts-fog). */
+const arena = (fog = true): Match => {
+  const m = makeMatch(SKIRMISH_MAP, 1, { fog });
   for (const u of m.units) m.byId.delete(u.id);
   m.units = [];
   return m;
@@ -54,7 +55,7 @@ describe('Alien tiers (doc 136)', () => {
   });
 
   it('a bombard shells a cannon tower from 10 cells, out of its reach; artillery reaches the bombard', () => {
-    const m = arena();
+    const m = arena(false);
     const tower = addBuilding(m, 0, 'tower', 30, 46, true);
     const b = addUnit(m, 1, 'bombard', 31, 35.5);
     b.order = { type: 'stop' };

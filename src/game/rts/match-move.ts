@@ -1,12 +1,14 @@
-import { UNITS } from '../../data/rts/match-kinds';
+import { UNITS, type Side } from '../../data/rts/match-kinds';
 import { angleDiff, angleOf, turnToward } from './facing';
 import { flowDir, flowField, isOpen, nearestOpen, type FlowField } from './flow';
 import { assignSlots, formationSlots } from './formation';
 import type { Match, Unit } from './match';
+import { pathGrid } from './paths';
 import type { Buckets } from './spatial';
 
-// How units get about in a match (docs 123, 130): group moves to formation slots as in the look test (doc 122), single
-// trips along cached flow fields, pushing apart, sliding along blocked cells, and leaving cells a building took.
+// How units get about in a match (docs 123, 130, 140): group moves to formation slots as in the look test (doc 122),
+// single trips along cached flow fields, pushing apart, sliding along blocked cells, and leaving cells a building took.
+// Each side moves on its own path grid (its gates open).
 
 const FIELDS_MAX = 64;
 const STRAIGHT = 3; // cells: closer than this a unit heads straight for its goal
@@ -20,16 +22,16 @@ const HULL_TURN = 3;
 const BODY_TURN = 12;
 const TURRET_TURN = 4;
 
-/** The flow field to a goal cell, from the cache. */
-export function fieldTo(m: Match, cx: number, cy: number): FlowField {
-  const key = cy * m.cells + cx;
+/** A side's flow field to a goal cell, from the cache. */
+export function fieldTo(m: Match, side: Side, cx: number, cy: number): FlowField {
+  const key = (side * m.cells + cy) * m.cells + cx;
   const have = m.fields.get(key);
   if (have) {
     m.fields.delete(key);
     m.fields.set(key, have);
     return have;
   }
-  const f = flowField(m.grid, cx + 0.5, cy + 0.5);
+  const f = flowField(pathGrid(m, side), cx + 0.5, cy + 0.5);
   m.fields.set(key, f);
   if (m.fields.size > FIELDS_MAX) {
     const first = m.fields.keys().next();
@@ -45,8 +47,9 @@ function slide(m: Match, u: Unit, dx: number, dy: number): void {
     u.y = Math.min(m.cells - 0.01, Math.max(0, u.y + dy));
     return;
   }
-  if (isOpen(m.grid, Math.floor(u.x + dx), Math.floor(u.y))) u.x += dx;
-  if (isOpen(m.grid, Math.floor(u.x), Math.floor(u.y + dy))) u.y += dy;
+  const g = pathGrid(m, u.side);
+  if (isOpen(g, Math.floor(u.x + dx), Math.floor(u.y))) u.x += dx;
+  if (isOpen(g, Math.floor(u.x), Math.floor(u.y + dy))) u.y += dy;
 }
 
 /** One step in direction (dx, dy) (a unit vector): vehicles turn their hull first, others face it at once. */
@@ -67,11 +70,12 @@ export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, s
 
 /** No blocked cell on the way from (x0, y0) to (x1, y1), apart from those within `endClear` of the end (the goal's own
  * patch or building). */
-function lineClear(m: Match, x0: number, y0: number, x1: number, y1: number, endClear: number): boolean {
+function lineClear(m: Match, side: Side, x0: number, y0: number, x1: number, y1: number, endClear: number): boolean {
+  const g = pathGrid(m, side);
   const d = Math.hypot(x1 - x0, y1 - y0);
   for (let s = 0.25; s < d - endClear; s += 0.25) {
     const t = s / d;
-    if (!isOpen(m.grid, Math.floor(x0 + (x1 - x0) * t), Math.floor(y0 + (y1 - y0) * t))) return false;
+    if (!isOpen(g, Math.floor(x0 + (x1 - x0) * t), Math.floor(y0 + (y1 - y0) * t))) return false;
   }
   return true;
 }
@@ -82,8 +86,8 @@ export function steerTo(m: Match, u: Unit, x: number, y: number, dt: number, end
   const d = Math.hypot(x - u.x, y - u.y);
   if (d < 1e-3) return;
   let dir = { x: (x - u.x) / d, y: (y - u.y) / d };
-  if (!UNITS[u.kind].air && (d >= STRAIGHT || !lineClear(m, u.x, u.y, x, y, endClear))) {
-    const f = fieldTo(m, Math.max(0, Math.min(m.cells - 1, Math.floor(x))), Math.max(0, Math.min(m.cells - 1, Math.floor(y))));
+  if (!UNITS[u.kind].air && (d >= STRAIGHT || !lineClear(m, u.side, u.x, u.y, x, y, endClear))) {
+    const f = fieldTo(m, u.side, Math.max(0, Math.min(m.cells - 1, Math.floor(x))), Math.max(0, Math.min(m.cells - 1, Math.floor(y))));
     const along = flowDir(f, u.x, u.y);
     if (along.x !== 0 || along.y !== 0) dir = along;
   }
@@ -95,14 +99,16 @@ export const footprintClear = (size: number): number => size * 0.71 + 0.1;
 
 /** Sends units to a point as one group, each to its own slot around it (doc 122). */
 export function orderGroup(m: Match, units: readonly Unit[], x: number, y: number, attack: boolean): void {
-  if (units.length === 0) return;
+  const side = units[0]?.side;
+  if (side === undefined) return;
+  const g = pathGrid(m, side);
   const cx = Math.max(0, Math.min(m.cells - 1, Math.floor(x)));
   const cy = Math.max(0, Math.min(m.cells - 1, Math.floor(y)));
-  const [ox, oy] = isOpen(m.grid, cx, cy) ? [cx, cy] : nearestOpen(m.grid, cx, cy);
+  const [ox, oy] = isOpen(g, cx, cy) ? [cx, cy] : nearestOpen(g, cx, cy);
   const goal = ox === cx && oy === cy ? { x, y } : { x: ox + 0.5, y: oy + 0.5 };
-  const field = fieldTo(m, ox, oy);
+  const field = fieldTo(m, side, ox, oy);
   const spacing = Math.max(...units.map((u) => UNITS[u.kind].radius * 2 + 0.3));
-  const slots = formationSlots(m.grid, field, goal.x, goal.y, units.length, spacing);
+  const slots = formationSlots(g, field, goal.x, goal.y, units.length, spacing);
   const pick = assignSlots(units, slots, goal.x, goal.y);
   const group = m.nextGroup++;
   units.forEach((u, i) => {
@@ -174,8 +180,9 @@ export function eject(m: Match): void {
   for (const u of m.units) {
     const cx = Math.floor(u.x);
     const cy = Math.floor(u.y);
-    if (u.hp <= 0 || u.inside !== 0 || UNITS[u.kind].air || isOpen(m.grid, cx, cy)) continue;
-    const [ox, oy] = nearestOpen(m.grid, cx, cy);
+    const g = pathGrid(m, u.side);
+    if (u.hp <= 0 || u.inside !== 0 || UNITS[u.kind].air || isOpen(g, cx, cy)) continue;
+    const [ox, oy] = nearestOpen(g, cx, cy);
     u.x = ox + 0.5 + ((u.id % 5) - 2) * 0.08;
     u.y = oy + 0.5;
   }

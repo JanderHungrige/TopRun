@@ -4,10 +4,10 @@ import { t } from '../../i18n/i18n';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
-// The match's top bar, its messages and the end screen (docs 127, 128, 138).
+// The match's top bar (with the difficulty beside the clock), its messages and the end screen (docs 127, 128, 138, 143).
 
 export const HUD_BUTTONS = {
-  restart: { id: 'restart', x: 1110, y: 8, w: 160, h: 40 },
+  menu: { id: 'menu', x: 1110, y: 8, w: 160, h: 40 },
   army: { id: 'army', x: 940, y: 8, w: 160, h: 40 },
   again: { id: 'again', x: 540, y: 420, w: 200, h: 54 },
 } as const;
@@ -24,7 +24,7 @@ export const clock = (seconds: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number, fps: number): void {
+export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number, fps: number, level: string): void {
   ctx.fillStyle = 'rgba(6,10,18,0.72)';
   ctx.fillRect(0, 0, 1280, 56);
   const { used, cap } = supply(m, 0);
@@ -41,10 +41,12 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
     text(ctx, p.s, x, 36, { size, display: true, shadow: true, color: p.color, maxWidth: 180 });
     x += Math.min(180, measure(ctx, p.s, size, true)) + 20;
   }
-  text(ctx, clock(m.time), Math.max(x + 10, 800), 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
+  const cx = Math.max(x + 10, 760);
+  text(ctx, clock(m.time), cx, 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
+  text(ctx, level, cx + 72, 35, { size: 14, color: COLORS.dim, maxWidth: 90 });
   text(ctx, `${fps.toFixed(0)} fps`, 930, 52, { size: 10, align: 'right', color: COLORS.dim });
-  const restart: Button = { ...HUD_BUTTONS.restart, label: t('rts.m.restart') };
-  drawButton(ctx, restart, false, time);
+  const menu: Button = { ...HUD_BUTTONS.menu, label: t('rts.m.menu') };
+  drawButton(ctx, menu, false, time);
   drawButton(ctx, { ...HUD_BUTTONS.army, label: t('rts.m.army') }, false, time);
 }
 

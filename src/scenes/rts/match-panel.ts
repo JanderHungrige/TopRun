@@ -1,4 +1,5 @@
 import { BASE_KINDS, BUILDINGS, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { hotkeyLabel } from '../../game/rts/control-groups';
 import { isBuilding, isPatch, isUnit, isVent, type Building, type Match, type Thing } from '../../game/rts/match';
 import { inside } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
@@ -12,7 +13,8 @@ import { planOf, type Mode } from './match-place';
 export { nameKey } from './match-panel-tech';
 
 // The match's bottom panel (docs 127, 132, 138): what is selected, and big buttons for what it can do; more than five
-// buttons go in two rows. panelButtons() is the layout the scene hit-tests; drawMatchPanel() paints it.
+// buttons go in two rows, each with its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
+// drawMatchPanel() paints it.
 
 const TOP = 618;
 const BW = 150;
@@ -143,7 +145,11 @@ export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: rea
   });
   const p = progressOf(m, things);
   if (p !== null) drawBar(ctx, { x: 24, y: TOP + 72, w: 400, h: 8 }, p, COLORS.gold);
-  for (const b of panelButtons(m, ids, mode)) drawButton(ctx, b, false, time);
+  panelButtons(m, ids, mode).forEach((b, i) => {
+    drawButton(ctx, b, false, time);
+    const key = hotkeyLabel(i);
+    if (key) text(ctx, key, b.x + 7, b.y + 13, { size: 10, color: COLORS.dim });
+  });
 }
 
 export const PANEL_TOP = TOP;

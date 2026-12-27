@@ -3,14 +3,16 @@ import { panBy, zoomAt, type Camera, type Point } from '../../game/rts/view';
 
 // The strategy camera's hands (docs 122, 127): one finger or the mouse drags the ground, two fingers pinch and pan, the
 // wheel zooms at the cursor; a press that never moved more than 10 px is a tap, queued for the scene. With boxes on, a
-// long press (or shift) and then a drag draws a selection box instead of panning; a right click is a command tap.
+// long press (or shift) and then a drag draws a selection box instead of panning; a right click is a command tap. A
+// press in the grab area (the minimap, doc 142) is the scene's while it lasts and never pans.
 
 const TAP_SLOP = 10;
 const LONG_PRESS = 0.35; // seconds
 
-/** A tap; `alt` for a right click (a command that never selects). */
+/** A tap; `alt` for a right click (a command that never selects), `long` for a long press. */
 export interface Tap extends Point {
   alt: boolean;
+  long: boolean;
 }
 
 /** A selection box in logical px. */
@@ -29,6 +31,7 @@ interface Track {
   t0: number;
   alt: boolean;
   shift: boolean;
+  grab: boolean;
 }
 
 export class TouchCamera {
@@ -44,6 +47,8 @@ export class TouchCamera {
     private readonly viewport: () => Viewport,
     private readonly change: (fn: (c: Camera) => Camera) => void,
     private readonly boxesOn = false,
+    /** Takes a press at p (and the drag that follows) when it returns true. */
+    private readonly grab: ((p: Point) => boolean) | null = null,
   ) {}
 
   attach(): void {
@@ -89,7 +94,9 @@ export class TouchCamera {
   private down(e: PointerEvent): void {
     const p = this.at(e);
     const t0 = performance.now() / 1000;
-    this.tracks.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y, t0, alt: e.button === 2, shift: e.shiftKey });
+    const alt = e.button === 2;
+    const grab = !alt && this.tracks.size === 0 && (this.grab?.(p) ?? false);
+    this.tracks.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y, t0, alt, shift: e.shiftKey, grab });
     if (this.tracks.size > 1) [this.dragging, this.boxing] = [true, null];
   }
 
@@ -98,6 +105,7 @@ export class TouchCamera {
     if (!t) return;
     const p = this.at(e);
     if (this.tracks.size >= 2) return this.pinch(e.pointerId, p);
+    if (t.grab) return void this.grab?.(p);
     if (this.boxing) {
       [this.boxing.x1, this.boxing.y1, t.x, t.y] = [p.x, p.y, p.x, p.y];
       return;
@@ -134,7 +142,9 @@ export class TouchCamera {
     const t = this.tracks.get(e.pointerId);
     this.tracks.delete(e.pointerId);
     if (this.boxing && counts) this.boxes.push(this.boxing);
-    else if (t && counts && !this.dragging) this.taps.push({ x: t.x, y: t.y, alt: t.alt });
+    else if (t && counts && !this.dragging && !t.grab) {
+      this.taps.push({ x: t.x, y: t.y, alt: t.alt, long: performance.now() / 1000 - t.t0 >= LONG_PRESS });
+    }
     if (this.tracks.size === 0) [this.dragging, this.boxing] = [false, null];
   }
 

@@ -1,6 +1,7 @@
 import { BUILDINGS, BUILDS, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
 import { isBuilding, isPatch, isVent, targetOf, type Match, type Refusal, type Unit } from './match';
+import { spotted } from './fog';
 import { isAir } from './match-combat';
 import { lack, pay, priceOf, refund } from './match-cost';
 import { unload } from './match-defence';
@@ -92,9 +93,10 @@ function cancel(m: Match, side: Side, id: number): Refusal | null {
   return null;
 }
 
-function attack(m: Match, units: Unit[], target: number): Refusal | null {
+/** An attack on a building, or on a unit the side sees (doc 139). */
+function attack(m: Match, side: Side, units: Unit[], target: number): Refusal | null {
   const t = targetOf(m, target);
-  if (!t) return 'kind';
+  if (!t || (t.cat === 'unit' && !spotted(m, side, t.x, t.y))) return 'kind';
   for (const u of units) {
     if (t.side === u.side || !canHit(weaponOf(m, u.side, u.kind), isAir(t))) continue;
     reset(m, u);
@@ -125,7 +127,7 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
     case 'attackMove':
       return moveUnits(m, own(m, side, c.ids), c.x, c.y, true);
     case 'attack':
-      return attack(m, own(m, side, c.ids), c.target);
+      return attack(m, side, own(m, side, c.ids), c.target);
     case 'stop':
       for (const u of own(m, side, c.ids)) {
         reset(m, u);

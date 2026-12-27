@@ -1,42 +1,50 @@
 import type { Scene } from '../../core/scene';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
+import { HIVES, type Difficulty } from '../../data/rts/difficulty';
 import { loadLookTestArt } from '../../data/rts/look-test-art';
-import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
-import type { ResearchKind } from '../../data/rts/research';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
+import type { KeyAction } from '../../game/rts/control-groups';
 import { hiveBrain } from '../../game/rts/hive-ai';
-import { DT, isUnit, makeMatch, type Match, type MatchEvent, type Refusal } from '../../game/rts/match';
-import { boxSelect, intentAt, sameKind } from '../../game/rts/match-intent';
-import { issue, type Command } from '../../game/rts/match-orders';
+import { DT, makeMatch, type Brain, type Match } from '../../game/rts/match';
 import { tickMatch } from '../../game/rts/match-step';
+import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
 import { duePrints } from '../../game/rts/tracks';
-import { clampCamera, panBy, screenToWorld, zoomAt, type Camera, type Point } from '../../game/rts/view';
+import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
-import type { UiKey } from '../../i18n/ui-en';
-import { t } from '../../i18n/i18n';
-import { GroundMarks } from '../../render/rts/ground-marks';
-import { MatchFx } from '../../render/rts/match-fx';
+import { FogLayer } from '../../render/rts/fog-layer';
+import { Minimap } from '../../render/rts/minimap';
 import { hit } from '../../ui/widgets';
-import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS, type Message } from './match-hud';
-import { drawMatchPanel, nameKey, panelButtons, PANEL_TOP } from './match-panel';
-import { researchKey } from './match-panel-tech';
-import { ghostsOf, placeTap, placing, startPlacing, type Mode } from './match-place';
+import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
+import { onMatchEvent } from './match-events';
+import { drawGroups, groupKey, groupTap } from './match-groups';
+import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
+import { MatchKeys } from './match-keys';
+import { difficultyName, difficultyOf, drawOverlay, overlayButtons, type Overlay } from './match-menu';
+import { drawMatchPanel, panelButtons, PANEL_TOP } from './match-panel';
+import { ghostsOf, placing } from './match-place';
+import { lookAt, moveCam, newSession, type Session } from './match-session';
 import { drawMatchWorld } from './match-view';
-import { TouchCamera, type Box, type Tap } from './touch-camera';
+import { TouchCamera, type Tap } from './touch-camera';
 
-// The playable skirmish (docs 127, 132, 138): the player commands side 0 against the hive's brain on the skirmish map. The
-// match ticks at a fixed 20 Hz; units are drawn between their last two positions. Cannon hits leave craters, fallen
-// buildings scorch marks.
+// The playable skirmish (docs 127, 132, 138, 139, 141–143): the player commands side 0 against the hive on the
+// difficulty picked before the match. The match ticks at a fixed 20 Hz (not while the MENU is open); units are drawn
+// between their last two positions, under the fog of war; the minimap, control groups and hotkeys move about.
 
 const KEY_PAN = 520;
 const MAX_TICKS = 5; // per frame, so a stall never runs away
-const MESSAGE_TIME = 3;
-const DOUBLE_TAP = 0.4; // seconds
-const REFUSAL_KEY: Readonly<Record<Refusal, UiKey>> = {
-  cost: 'rts.m.noMinerals', fuel: 'rts.m.noFuel', locked: 'rts.m.locked', place: 'rts.m.noPlace', queue: 'rts.m.queueFull',
-  kind: 'rts.m.noPlace',
-};
+
+/** The difficulty last picked, kept while the game runs. */
+let lastChoice: Difficulty = 'normal';
+
+/** One match and what belongs to it alone. */
+interface Round {
+  s: Session;
+  brains: Brain[];
+  prints: Map<number, Point>;
+  fog: FogLayer;
+  minimap: Minimap;
+}
 
 /** A new skirmish; the player's engineers start mining, so the first minute is not spent on chores. */
 function startMatch(seed: number): Match {
@@ -47,225 +55,163 @@ function startMatch(seed: number): Match {
 
 export class MatchScene implements Scene {
   private readonly art = loadLookTestArt();
-  private m: Match = startMatch(1);
-  private readonly brains = [hiveBrain()];
-  private cam: Camera = { x: 11, y: 50, zoom: 1 };
-  private selected: number[] = [];
-  private mode: Mode = { type: 'normal' };
-  private marks = new GroundMarks(SKIRMISH_MAP.cells);
-  private lastPrint = new Map<number, { x: number; y: number }>();
-  private fx = new MatchFx();
-  private messages: Message[] = [];
-  private readonly touch: TouchCamera | null;
-  private acc = 0;
-  private time = 0;
-  private fps = 60;
+  private difficulty: Difficulty = lastChoice;
+  private overlay: Overlay = 'choose';
   private seed = 1;
-  private lastPick = { id: 0, time: -1 };
+  private time = 0;
+  private r: Round = this.newRound(this.seed);
+  private readonly touch: TouchCamera | null;
+  private readonly keys = new MatchKeys();
+  private acc = 0;
+  private fps = 60;
 
-  constructor(private readonly game: GameContext) {
+  constructor(game: GameContext) {
     const canvas = document.getElementById('game');
-    this.touch = canvas ? new TouchCamera(canvas, game.dom.viewport, (fn) => this.moveCam(fn), true) : null;
+    const grab = (p: Point): boolean => this.grab(p);
+    this.touch = canvas ? new TouchCamera(canvas, game.dom.viewport, (fn) => moveCam(this.r.s, fn), true, grab) : null;
   }
 
   enter(): void {
     this.touch?.attach();
+    this.keys.attach();
   }
 
   exit(): void {
     this.touch?.detach();
+    this.keys.detach();
   }
 
   /** The match itself, for dev playtests (`window.__toprun.scene()`). */
   get match(): Match {
-    return this.m;
+    return this.r.s.m;
   }
 
-  private moveCam(fn: (c: Camera) => Camera): void {
-    this.cam = clampCamera(fn(this.cam), this.m.cells);
+  private newRound(seed: number): Round {
+    const m = startMatch(seed);
+    const brains = [hiveBrain(() => HIVES[this.difficulty])];
+    return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(SKIRMISH_MAP) };
   }
 
+  /** A new match, after the difficulty is picked again. */
   private restart(): void {
     this.seed++;
-    this.m = startMatch(this.seed);
-    [this.selected, this.mode, this.messages, this.acc] = [[], { type: 'normal' }, [], 0];
-    this.marks = new GroundMarks(SKIRMISH_MAP.cells);
-    this.lastPrint = new Map();
-    this.fx = new MatchFx();
-    this.cam = { x: 11, y: 50, zoom: 1 };
+    this.r = this.newRound(this.seed);
+    [this.overlay, this.acc] = ['choose', 0];
+  }
+
+  /** A press on the minimap moves the camera there while it lasts. */
+  private grab(p: Point): boolean {
+    if (!inMinimap(p) || this.overlay || this.r.s.m.result) return false;
+    lookAt(this.r.s, minimapToWorld(p, this.r.s.m.cells));
+    return true;
   }
 
   update(dt: number): void {
     this.time += dt;
+    this.r.s.time = this.time;
     this.fps = this.fps * 0.95 + (dt > 0 ? 1 / dt : 60) * 0.05;
-    this.keys(dt);
+    const k = this.keys.pan;
+    if (k.x || k.y) moveCam(this.r.s, (c) => panBy(c, -k.x * KEY_PAN * dt, -k.y * KEY_PAN * dt));
+    for (const a of this.keys.take()) this.key(a);
     for (const tap of this.touch?.takeTaps() ?? []) this.tap(tap);
-    for (const box of this.touch?.takeBoxes() ?? []) this.boxed(box);
-    if (!this.m.result) this.tick(dt);
-    this.fx.update(dt);
-    this.marks.update(dt);
+    for (const box of this.touch?.takeBoxes() ?? []) if (!this.overlay) boxed(this.r.s, box);
+    if (!this.r.s.m.result && !this.overlay) this.tick(dt);
   }
 
   private tick(dt: number): void {
+    const { s, brains, prints } = this.r;
     this.acc = Math.min(this.acc + dt, DT * MAX_TICKS);
     while (this.acc >= DT) {
       this.acc -= DT;
-      tickMatch(this.m, this.brains);
-      for (const e of this.m.events) this.onEvent(e);
-      this.marks.addPrints(duePrints(this.m.units.filter((u) => u.kind === 'tank'), this.lastPrint));
+      tickMatch(s.m, brains);
+      for (const e of s.m.events) onMatchEvent(s, e);
+      s.marks.addPrints(duePrints(s.m.units.filter((u) => u.kind === 'tank'), prints));
     }
-    this.selected = this.selected.filter((id) => this.m.byId.has(id));
+    s.selected = s.selected.filter((id) => s.m.byId.has(id));
+    s.fx.update(dt);
+    s.marks.update(dt);
   }
 
-  private onEvent(e: MatchEvent): void {
-    this.fx.add(e);
-    if (e.type === 'shot' && e.look === 'cannon') this.marks.addCrater(e.x1, e.y1);
-    if (e.type === 'death' && e.building) this.marks.addScorch(e.x, e.y, e.size);
-    if (e.side !== 0) return;
-    if (e.type === 'refused') this.say(t(REFUSAL_KEY[e.reason]));
-    if (e.type === 'supply') this.say(t('rts.m.noSupply'));
-    if (e.type === 'lowPower') this.say(t('rts.m.noPower'));
-    if (e.type === 'attacked') this.say(t('rts.m.underAttack'));
-    if (e.type === 'built') this.say(t('rts.m.built', { name: t(nameKey(e.kind)) }));
-    if (e.type === 'researched') this.say(t('rts.m.researched', { name: t(researchKey(e.kind)), level: e.level }));
+  private key(a: KeyAction): void {
+    const s = this.r.s;
+    if (a.type === 'menu') return this.toggleMenu();
+    if (a.type === 'escape') return this.escape();
+    if (this.overlay || s.m.result) return;
+    switch (a.type) {
+      case 'group':
+        return groupKey(s, a.n, a.op);
+      case 'army':
+        return selectArmy(s);
+      case 'slot':
+        return pressSlot(s, a.i);
+      case 'alert': {
+        const last = s.alerts[s.alerts.length - 1];
+        if (last) lookAt(s, last);
+        return;
+      }
+      case 'zoom':
+        return moveCam(s, (c) => zoomAt(c, a.dir > 0 ? 1.25 : 1 / 1.25, 640, 360));
+      default:
+        throw new Error(`unhandled: ${a satisfies never}`);
+    }
   }
 
-  private say(text: string): void {
-    this.messages = [...this.messages.filter((x) => x.until > this.time && x.text !== text), { text, until: this.time + MESSAGE_TIME }];
+  private toggleMenu(): void {
+    if (this.overlay !== 'choose' && !this.r.s.m.result) this.overlay = this.overlay === 'menu' ? null : 'menu';
   }
 
-  private keys(dt: number): void {
-    const inp = this.game.input;
-    const dx = (inp.held('left') ? 1 : 0) - (inp.held('right') ? 1 : 0);
-    const dy = (inp.held('up') ? 1 : 0) - (inp.held('down') ? 1 : 0);
-    if (dx || dy) this.moveCam((c) => panBy(c, dx * KEY_PAN * dt, dy * KEY_PAN * dt));
-    if (inp.pressed('pick1')) this.moveCam((c) => zoomAt(c, 1 / 1.25, 640, 360));
-    if (inp.pressed('pick2')) this.moveCam((c) => zoomAt(c, 1.25, 640, 360));
-    if (inp.pressed('back')) [this.mode, this.selected] = this.mode.type === 'normal' ? [this.mode, []] : [{ type: 'normal' }, this.selected];
+  /** Escape closes the MENU, else steps back, else opens the MENU. */
+  private escape(): void {
+    if (this.overlay === 'menu') this.overlay = null;
+    else if (!this.overlay && !this.r.s.m.result && !stepBack(this.r.s)) this.overlay = 'menu';
+  }
+
+  private overlayTap(p: Tap): void {
+    const b = overlayButtons(this.overlay, this.difficulty).find((x) => hit(p, x));
+    const d = b && difficultyOf(b.id);
+    if (d) {
+      [this.difficulty, lastChoice] = [d, d];
+      if (this.overlay === 'choose') this.overlay = null;
+    }
+    if (b?.id === 'resume') this.overlay = null;
+    if (b?.id === 'restart') this.restart();
   }
 
   private tap(p: Tap): void {
-    if (this.m.result) {
-      if (hit(p, HUD_BUTTONS.again)) this.restart();
-      return;
-    }
-    if (hit(p, HUD_BUTTONS.restart)) return this.restart();
-    if (hit(p, HUD_BUTTONS.army)) return this.selectArmy();
-    const button = panelButtons(this.m, this.selected, this.mode).find((b) => hit(p, b));
-    if (button) return this.press(button.id, button.enabled !== false, button.why);
-    if (this.panelShown() && p.y >= PANEL_TOP) return;
-    const w = screenToWorld(this.cam, p.x, p.y);
-    if (placing(this.mode)) return this.place(w);
-    this.ground(w, p.alt);
-  }
-
-  /** Every own fighter, so an iPad player can send the whole army with one tap. */
-  private selectArmy(): void {
-    this.selected = this.m.units.filter((u) => u.side === 0 && !UNITS[u.kind].worker).map((u) => u.id);
-    this.mode = { type: 'normal' };
-  }
-
-  private panelShown(): boolean {
-    return this.selected.length > 0 || this.mode.type !== 'normal';
-  }
-
-  private ground(w: Point, alt: boolean): void {
-    const attack = this.mode.type === 'attack';
-    const intent = intentAt(this.m, 0, this.selected, w.x, w.y, { attack, command: alt });
-    if (attack) this.mode = { type: 'normal' };
-    switch (intent.type) {
-      case 'select':
-        this.select(intent.ids);
-        return;
-      case 'order':
-        this.order(intent.command);
-        this.fx.ping(w.x, w.y, intent.command.type === 'attack' || intent.command.type === 'attackMove');
-        return;
-      case 'none':
-        if (!alt) this.selected = [];
-        return;
-      default:
-        throw new Error(`unhandled: ${intent satisfies never}`);
-    }
-  }
-
-  /** A second tap on the same unit selects every own unit of its kind on screen. */
-  private select(ids: number[]): void {
-    const one = ids.length === 1 ? this.m.byId.get(ids[0] ?? 0) : undefined;
-    const again = isUnit(one) && one.side === 0 && this.lastPick.id === one.id && this.time - this.lastPick.time < DOUBLE_TAP;
-    this.lastPick = { id: one?.id ?? 0, time: this.time };
-    if (!again || !isUnit(one)) {
-      this.selected = ids;
-      return;
-    }
-    const a = screenToWorld(this.cam, 0, 56);
-    const z = screenToWorld(this.cam, 1280, PANEL_TOP);
-    this.selected = sameKind(this.m, 0, one.kind, a.x, a.y, z.x, z.y);
-  }
-
-  private order(c: Command): void {
-    const refused = issue(this.m, 0, c);
-    if (refused) this.say(t(REFUSAL_KEY[refused]));
-  }
-
-  private boxed(b: Box): void {
-    const a = screenToWorld(this.cam, b.x0, b.y0);
-    const z = screenToWorld(this.cam, b.x1, b.y1);
-    this.selected = boxSelect(this.m, 0, a.x, a.y, z.x, z.y);
-    this.mode = { type: 'normal' };
-  }
-
-  private press(id: string, enabled: boolean, why: string | undefined): void {
-    const [kind, arg] = id.split(':');
-    if (!enabled) return void (why && this.say(why));
-    if (kind === 'b') return void (this.mode = startPlacing(this.m, this.selected, arg as BuildingKind) ?? this.mode);
-    if (kind === 't') return this.train(arg as UnitKind);
-    const b = this.selected[0] ?? 0;
-    if (kind === 'r') return this.order({ type: 'research', id: b, kind: arg as ResearchKind });
-    if (id === 'stopResearch') return this.order({ type: 'cancelResearch', id: b });
-    if (id === 'attack') this.mode = this.mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
-    if (id === 'stop') this.order({ type: 'stop', ids: this.selected });
-    if (id === 'build' || id === 'defend') this.mode = { type: 'menu', menu: id };
-    if (id === 'back') this.mode = { type: 'normal' };
-    if (id === 'cancel') this.cancel();
-    if (id === 'leave' && this.selected[0] !== undefined) this.order({ type: 'unload', id: this.selected[0] });
-  }
-
-  private train(kind: UnitKind): void {
-    const b = this.selected[0];
-    if (b !== undefined) this.order({ type: 'train', id: b, kind });
-  }
-
-  private cancel(): void {
-    if (placing(this.mode)) {
-      this.mode = { type: 'normal' };
-      return;
-    }
-    const b = this.selected[0];
-    if (b !== undefined) this.order({ type: 'cancel', id: b });
-  }
-
-  private place(w: Point): void {
-    const { mode, command } = placeTap(this.m, this.mode, w);
-    this.mode = mode;
-    if (command) this.order(command);
+    const s = this.r.s;
+    if (this.overlay) return this.overlayTap(p);
+    if (s.m.result) return void (hit(p, HUD_BUTTONS.again) && this.restart());
+    if (hit(p, HUD_BUTTONS.menu)) return void (this.overlay = 'menu');
+    if (hit(p, HUD_BUTTONS.army)) return selectArmy(s);
+    if (groupTap(s, p)) return;
+    if (inMinimap(p)) return p.alt ? ground(s, minimapToWorld(p, s.m.cells), true) : undefined;
+    const button = panelButtons(s.m, s.selected, s.mode).find((b) => hit(p, b));
+    if (button) return press(s, button.id, button.enabled !== false, button.why);
+    if (panelShown(s) && p.y >= PANEL_TOP) return;
+    const w = screenToWorld(s.cam, p.x, p.y);
+    if (placing(s.mode)) return place(s, w);
+    ground(s, w, p.alt);
   }
 
   private get scheme(): CamoScheme {
-    const s = CAMO_SCHEMES.find((c) => c.id === 'desert') ?? CAMO_SCHEMES[0];
-    if (!s) throw new Error('no camo schemes');
-    return s;
+    const c = CAMO_SCHEMES.find((x) => x.id === 'desert') ?? CAMO_SCHEMES[0];
+    if (!c) throw new Error('no camo schemes');
+    return c;
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    const { m, art, cam, marks, fx } = this;
+    const { s, fog, minimap } = this.r;
+    const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, art, cam, marks, fx, alpha: this.acc / DT, selected: new Set(this.selected), scheme: this.scheme,
-      ghosts: ghostsOf(m, this.mode), box: this.touch?.box ?? null,
+      m, art: this.art, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog,
     });
-    drawTopBar(ctx, m, this.time, this.fps);
-    drawMessages(ctx, this.messages, this.time);
-    drawMatchPanel(ctx, m, this.selected, this.mode, this.time);
+    drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.difficulty));
+    drawGroups(ctx, s);
+    minimap.draw(ctx, m, cam, s.alerts, m.time);
+    drawMessages(ctx, s.messages, this.time);
+    drawMatchPanel(ctx, m, s.selected, s.mode, this.time);
     drawEnd(ctx, m, this.time);
+    drawOverlay(ctx, this.overlay, this.difficulty, this.time);
   }
 }

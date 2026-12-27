@@ -11,8 +11,9 @@ import { stepMatch } from '../../src/game/rts/match-step';
 const run = (m: Match, seconds: number): void => {
   for (let i = 0; i < seconds * 20 && !m.result; i++) stepMatch(m);
 };
-const arena = (): Match => {
-  const m = makeMatch(SKIRMISH_MAP, 1);
+/** An empty skirmish map; range tests turn the fog off (spotting is doc 139's, tested in rts-fog). */
+const arena = (fog = true): Match => {
+  const m = makeMatch(SKIRMISH_MAP, 1, { fog });
   for (const u of m.units) m.byId.delete(u.id);
   m.units = [];
   return m;
@@ -37,7 +38,7 @@ describe('New units (doc 135)', () => {
   });
 
   it('artillery shells a warrior 10 cells off and leaves one 2 cells off alone', () => {
-    const m = arena();
+    const m = arena(false);
     const a = addUnit(m, 0, 'artillery', 30, 46);
     a.order = { type: 'stop' };
     const far = addUnit(m, 1, 'warrior', 30, 35.5);

@@ -1,4 +1,5 @@
 import { BUILDINGS, MAIN, type Side } from '../../data/rts/match-kinds';
+import { updateVision, VISION_EVERY } from './fog';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
 import { stepCombat } from './match-combat';
 import { refreshCover, stepArmed, stepEnter, stepInside, unload } from './match-defence';
@@ -8,8 +9,9 @@ import { watchPower } from './match-power';
 import { stepRepair } from './match-works';
 import { Buckets } from './spatial';
 
-// One tick of a match (docs 123, 128, 129): power is counted, buildings train, grow and shoot, units fight or follow
-// their orders, push apart, the dead are buried (a bunker lets its men out), and the match is judged.
+// One tick of a match (docs 123, 128, 129, 139): what each side sees is worked out, power is counted, buildings train,
+// grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out), and
+// the match is judged.
 
 const buckets = new WeakMap<Match, Buckets>();
 
@@ -99,6 +101,7 @@ export function stepMatch(m: Match): void {
     [u.px, u.py] = [u.x, u.y];
     u.moving = false;
   }
+  if ((m.tick - 1) % VISION_EVERY === 0) updateVision(m);
   watchPower(m);
   const b = bucketsOf(m);
   b.fill(m.units);

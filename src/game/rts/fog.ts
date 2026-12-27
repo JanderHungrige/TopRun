@@ -1,0 +1,103 @@
+import { BUILDINGS, SIDES, UNITS, type Side } from '../../data/rts/match-kinds';
+import { other, type Building, type Match, type Target } from './match';
+
+// Fog of war (doc 139): what each side sees now and has explored, and the enemy buildings it remembers as it last saw
+// them. Worked out every VISION_EVERY ticks from every live unit's and building's sight; no line of sight yet.
+
+export const VISION_EVERY = 4;
+const SITE_SIGHT = 3;
+
+/** Cell offsets (dx, dy pairs) within radius r of a cell's middle, by r in half cells. */
+const discs = new Map<number, Int16Array>();
+
+function disc(r: number): Int16Array {
+  const key = Math.round(r * 2);
+  const have = discs.get(key);
+  if (have) return have;
+  const rr = key / 2;
+  const out: number[] = [];
+  for (let dy = -Math.ceil(rr); dy <= Math.ceil(rr); dy++) {
+    for (let dx = -Math.ceil(rr); dx <= Math.ceil(rr); dx++) if (dx * dx + dy * dy <= rr * rr) out.push(dx, dy);
+  }
+  const d = Int16Array.from(out);
+  discs.set(key, d);
+  return d;
+}
+
+function stamp(m: Match, side: Side, x: number, y: number, r: number): void {
+  const seen = m.seen[side];
+  const [cx, cy] = [Math.floor(x), Math.floor(y)];
+  const d = disc(r);
+  for (let i = 0; i < d.length; i += 2) {
+    const [gx, gy] = [cx + (d[i] ?? 0), cy + (d[i + 1] ?? 0)];
+    if (gx >= 0 && gy >= 0 && gx < m.cells && gy < m.cells) seen[gy * m.cells + gx] = 1;
+  }
+}
+
+/** Whether a side sees the cell under a world point now (always, without fog). */
+export function sees(m: Match, side: Side, x: number, y: number): boolean {
+  if (!m.fog) return true;
+  const [cx, cy] = [Math.floor(x), Math.floor(y)];
+  return cx >= 0 && cy >= 0 && cx < m.cells && cy < m.cells && m.seen[side][cy * m.cells + cx] === 1;
+}
+
+/** Whether a side has ever seen the cell under a world point. */
+export function explored(m: Match, side: Side, x: number, y: number): boolean {
+  if (!m.fog) return true;
+  const [cx, cy] = [Math.floor(x), Math.floor(y)];
+  return cx >= 0 && cy >= 0 && cx < m.cells && cy < m.cells && m.explored[side][cy * m.cells + cx] === 1;
+}
+
+/** Whether any cell of a building's footprint is seen. */
+function seesRect(m: Match, side: Side, b: { cx: number; cy: number; size: number }): boolean {
+  for (let y = b.cy; y < b.cy + b.size; y++) for (let x = b.cx; x < b.cx + b.size; x++) if (sees(m, side, x, y)) return true;
+  return false;
+}
+
+/** Whether a side sees a unit (its cell) or a building (any of its cells). */
+export const seesThing = (m: Match, side: Side, t: Target): boolean =>
+  t.cat === 'unit' ? sees(m, side, t.x, t.y) : seesRect(m, side, t);
+
+/** Whether one of a side's units or buildings has a point in sight right now (for orders, which come between vision
+ * updates). */
+export function spotted(m: Match, side: Side, x: number, y: number): boolean {
+  if (!m.fog) return true;
+  for (const u of m.units) {
+    if (u.side === side && u.hp > 0 && u.inside === 0 && Math.hypot(u.x - x, u.y - y) <= UNITS[u.kind].sight) return true;
+  }
+  return m.buildings.some((b) => b.side === side && b.hp > 0 && Math.hypot(b.x - x, b.y - y) <= buildingSight(b));
+}
+
+/** Keeps each side's copies of the enemy buildings it sees, and forgets those it sees are gone. */
+function remember(m: Match): void {
+  for (const side of SIDES) {
+    const memory = m.memory[side];
+    for (const b of m.buildings) {
+      if (b.side !== other(side) || b.hp <= 0 || !seesRect(m, side, b)) continue;
+      memory.set(b.id, { ...b, queue: [], rally: null });
+    }
+    for (const [id, copy] of memory) if (!m.byId.has(id) && seesRect(m, side, copy)) memory.delete(id);
+  }
+}
+
+/** How far a building sees: its sight beyond its edge (a site only a little). */
+const buildingSight = (b: Building): number => (b.done ? BUILDINGS[b.kind].sight + b.size / 2 : SITE_SIGHT);
+
+/** Works out what both sides see now and adds it to what they have explored. */
+export function updateVision(m: Match): void {
+  if (!m.fog) return;
+  for (const side of SIDES) m.seen[side].fill(0);
+  for (const u of m.units) if (u.hp > 0 && u.inside === 0) stamp(m, u.side, u.x, u.y, UNITS[u.kind].sight);
+  for (const b of m.buildings) if (b.hp > 0) stamp(m, b.side, b.x, b.y, buildingSight(b));
+  for (const side of SIDES) {
+    const [seen, known] = [m.seen[side], m.explored[side]];
+    for (let i = 0; i < seen.length; i++) known[i] = (known[i] ?? 0) | (seen[i] ?? 0);
+  }
+  remember(m);
+}
+
+/** The enemy buildings a side knows of: those it sees now and the copies it remembers. */
+export function knownBuildings(m: Match, side: Side): Building[] {
+  if (!m.fog) return m.buildings.filter((b) => b.side !== side && b.hp > 0);
+  return [...m.memory[side].values()];
+}

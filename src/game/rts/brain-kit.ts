@@ -1,5 +1,6 @@
 import { BUILDINGS, MAIN, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Patch, type Unit } from './match';
+import { seesThing } from './fog';
 import { canPay, priceOf } from './match-cost';
 import { issue } from './match-orders';
 import { power } from './match-power';
@@ -79,13 +80,13 @@ export function buildNear(m: Match, side: Side, kind: BuildingKind, at: { x: num
   return issue(m, side, { type: 'build', id: worker.id, kind, cx: site.cx, cy: site.cy }) === null;
 }
 
-/** The enemy unit nearest to any of the side's buildings, if one is within `radius`. */
-export function threat(m: Match, side: Side, radius: number): Unit | null {
+/** The enemy unit nearest to any of the side's buildings, if one is within `radius` and seen (`all`: seen or not). */
+export function threat(m: Match, side: Side, radius: number, all = false): Unit | null {
   let best: Unit | null = null;
   let bestD = radius;
   for (const b of buildingsOf(m, side)) {
     for (const u of m.units) {
-      if (u.side === side || u.hp <= 0) continue;
+      if (u.side === side || u.hp <= 0 || (!all && !seesThing(m, side, u))) continue;
       const d = Math.hypot(u.x - b.x, u.y - b.y) - b.size / 2;
       if (d < bestD) [best, bestD] = [u, d];
     }

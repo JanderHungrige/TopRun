@@ -1,0 +1,61 @@
+import type { Match } from '../../game/rts/match';
+import { newGroups, type Groups } from '../../game/rts/control-groups';
+import type { Refusal } from '../../game/rts/match';
+import { issue, type Command } from '../../game/rts/match-orders';
+import { clampCamera, type Camera, type Point } from '../../game/rts/view';
+import type { UiKey } from '../../i18n/ui-en';
+import { t } from '../../i18n/i18n';
+import { GroundMarks } from '../../render/rts/ground-marks';
+import { MatchFx } from '../../render/rts/match-fx';
+import type { Alert } from '../../render/rts/minimap';
+import type { Message } from './match-hud';
+import type { Mode } from './match-place';
+
+// What the player's side of one match holds (docs 127, 142, 143): the camera, the selection and mode, messages, marks
+// and shots, control groups and alerts. The scene and its helpers share it.
+
+const MESSAGE_TIME = 3;
+const REFUSAL_KEY: Readonly<Record<Refusal, UiKey>> = {
+  cost: 'rts.m.noMinerals', fuel: 'rts.m.noFuel', locked: 'rts.m.locked', place: 'rts.m.noPlace', queue: 'rts.m.queueFull',
+  kind: 'rts.m.noPlace',
+};
+
+export interface Session {
+  m: Match;
+  cam: Camera;
+  selected: number[];
+  mode: Mode;
+  messages: Message[];
+  /** Real seconds since the scene opened (for taps and fades). */
+  time: number;
+  fx: MatchFx;
+  marks: GroundMarks;
+  groups: Groups;
+  alerts: Alert[];
+  lastPick: { id: number; time: number };
+  lastGroup: { n: number; time: number };
+}
+
+export const newSession = (m: Match, time: number): Session => ({
+  m, cam: { x: 11, y: 50, zoom: 1 }, selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
+  marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
+});
+
+export function say(s: Session, text: string): void {
+  s.messages = [...s.messages.filter((x) => x.until > s.time && x.text !== text), { text, until: s.time + MESSAGE_TIME }];
+}
+
+export const refusalText = (r: Refusal): string => t(REFUSAL_KEY[r]);
+
+/** Issues a command for the player and says why when it is refused. */
+export function order(s: Session, c: Command): void {
+  const refused = issue(s.m, 0, c);
+  if (refused) say(s, refusalText(refused));
+}
+
+export function moveCam(s: Session, fn: (c: Camera) => Camera): void {
+  s.cam = clampCamera(fn(s.cam), s.m.cells);
+}
+
+/** Centres the camera on a world point. */
+export const lookAt = (s: Session, p: Point): void => moveCam(s, (c) => ({ ...c, x: p.x, y: p.y }));

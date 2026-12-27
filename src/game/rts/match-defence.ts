@@ -1,7 +1,7 @@
 import { BUILDINGS, canHit, UNITS } from '../../data/rts/match-kinds';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, targetOf, type Building, type Match, type Order, type Unit } from './match';
-import { isAir, lookFor, shoot } from './match-combat';
+import { inSight, isAir, lookFor, shoot } from './match-combat';
 import { footprintClear, steerTo } from './match-move';
 import { rectDist, spawnSpot, type Body } from './match-sites';
 import { gunOf, weaponOf } from './match-tech';
@@ -25,7 +25,8 @@ export function stepArmed(m: Match, b: Building, dt: number, buckets: Buckets): 
   b.cooldown -= dt;
   if (s.powered && m.share[b.side] < 1) return;
   let t = b.target ? targetOf(m, b.target) : null;
-  if (t && (rectDist(t.x, t.y, b) - (t.cat === 'unit' ? UNITS[t.kind].radius : 0) > w.range || !canHit(w, isAir(t)))) t = null;
+  const far = (x: NonNullable<typeof t>): boolean => rectDist(x.x, x.y, b) - (x.cat === 'unit' ? UNITS[x.kind].radius : 0) > w.range;
+  if (t && (far(t) || !canHit(w, isAir(t)) || !inSight(m, b.side, t))) t = null;
   t ??= lookFor(m, b.side, rectBody(b), w, w.range, buckets);
   b.target = t?.id ?? 0;
   if (!t) return;
@@ -58,7 +59,7 @@ export function stepInside(m: Match, u: Unit, dt: number, buckets: Buckets): voi
   const w = weaponOf(m, u.side, u.kind);
   const reach = w.range + BUNKER_RANGE;
   let t = u.target ? targetOf(m, u.target) : null;
-  if (t && rectDist(t.x, t.y, b) - (t.cat === 'unit' ? UNITS[t.kind].radius : 0) > reach) t = null;
+  if (t && (rectDist(t.x, t.y, b) - (t.cat === 'unit' ? UNITS[t.kind].radius : 0) > reach || !inSight(m, u.side, t))) t = null;
   t ??= lookFor(m, u.side, rectBody(b), w, reach, buckets);
   u.target = t?.id ?? 0;
   if (!t || u.cooldown > 0) return;

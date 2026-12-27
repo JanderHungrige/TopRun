@@ -175,6 +175,20 @@ export interface Match {
   /** Each side's power share this tick, and whether it was short at the last (doc 128). */
   share: [number, number];
   lowPower: [boolean, boolean];
+  /** Fog of war (doc 139): on or off, each side's cells seen now and explored, and its remembered enemy buildings. */
+  fog: boolean;
+  seen: [Uint8Array, Uint8Array];
+  explored: [Uint8Array, Uint8Array];
+  memory: [Map<number, Building>, Map<number, Building>];
+  /** Each side's mining factor (doc 141: the Brutal hive mines a quarter more). */
+  income: [number, number];
+  /** Each side's path grid, made when first asked for after the grid changed (doc 140). */
+  paths: [Grid | null, Grid | null];
+}
+
+export interface MatchOptions {
+  /** Fog of war (default on). */
+  fog?: boolean;
 }
 
 /** A brain gives orders before each tick (doc 125, doc 126). */
@@ -196,6 +210,7 @@ export function targetOf(m: Match, id: number): Target | null {
 export function setCells(m: Match, cx: number, cy: number, size: number, blocked: boolean): void {
   for (let y = cy; y < cy + size; y++) for (let x = cx; x < cx + size; x++) m.grid.blocked[y * m.cells + x] = blocked ? 1 : 0;
   m.fields.clear();
+  m.paths = [null, null];
 }
 
 export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: number): Unit {
@@ -239,15 +254,18 @@ function addVent(m: Match, cx: number, cy: number): void {
   setCells(m, cx, cy, VENT_SIZE, true);
 }
 
+const cellsOf = (n: number): [Uint8Array, Uint8Array] => [new Uint8Array(n * n), new Uint8Array(n * n)];
+
 /** The match at its start: rocks, patches, vents, each side's main building and workers. */
-export function makeMatch(map: MatchMap, seed: number): Match {
+export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}): Match {
   const m: Match = {
     cells: map.cells, grid: makeGrid(map.cells, map.cells), tick: 0, time: 0, rng: createRng(seed), units: [],
     buildings: [], patches: [], vents: [], byId: new Map(), minerals: [map.minerals, map.minerals], fuel: [0, 0],
     levels: [noLevels(), noLevels()], groups: new Map(),
     fields: new Map(), nextId: 1, nextGroup: 1, events: [], warned: [-99, -99],
     stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
-    share: [1, 1], lowPower: [false, false],
+    share: [1, 1], lowPower: [false, false], fog: opts.fog ?? true, seen: cellsOf(map.cells),
+    explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [null, null],
   };
   for (const [x0, y0, x1, y1] of map.rocks) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;

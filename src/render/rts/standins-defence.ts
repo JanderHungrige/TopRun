@@ -23,7 +23,7 @@ const HUT = { top: '#7c8466', front: '#555b45', edge: '#30342a' };
 const STEEL = '#2a2d26';
 
 export const DEFENCE_HEIGHT = {
-  quarters: 0.8, fence: 0.55, wall: 0.95, sandbags: 0.35, trench: 0, mg: 0.45, bunker: 0.6, tower: 1.3, flak: 0.8,
+  quarters: 0.8, fence: 0.55, wall: 0.95, gate: 0.95, sandbags: 0.35, trench: 0, mg: 0.45, bunker: 0.6, tower: 1.3, flak: 0.8,
 } as const satisfies Partial<Record<BuildingKind, number>>;
 
 export type DefenceKind = keyof typeof DEFENCE_HEIGHT;
@@ -50,6 +50,17 @@ function barrel(ctx: CanvasRenderingContext2D, x: number, y: number, aim: number
   ctx.moveTo(x, y);
   ctx.lineTo(x + Math.sin(aim) * len, y - Math.cos(aim) * len * DEPTH - lift);
   ctx.stroke();
+}
+
+/** A gate (doc 140): a wall block with yellow and black hazard stripes on its front. */
+function gate(ctx: CanvasRenderingContext2D, f: Footprint): void {
+  block(ctx, f, CONCRETE);
+  const [x0, x1, top] = [f.x0 + 2, f.x1 - 2, f.y1 - f.h * 0.75];
+  const w = (x1 - x0) / 4;
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#e0b62e' : '#23211c';
+    ctx.fillRect(x0 + i * w, top, w, f.h * 0.3);
+  }
 }
 
 function fence(ctx: CanvasRenderingContext2D, f: Footprint): void {
@@ -149,6 +160,8 @@ export function drawDefence(ctx: CanvasRenderingContext2D, kind: DefenceKind, ai
       return fence(ctx, f);
     case 'wall':
       return block(ctx, f, CONCRETE);
+    case 'gate':
+      return gate(ctx, f);
     case 'sandbags':
       return sandbags(ctx, f, false);
     case 'trench':

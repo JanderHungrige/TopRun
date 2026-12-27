@@ -1,5 +1,6 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit } from './match';
+import { seesThing } from './fog';
 import { canEnter } from './match-defence';
 import type { Command } from './match-orders';
 import { lack, priceOf } from './match-cost';
@@ -20,16 +21,21 @@ export type Intent =
   | { type: 'order'; command: Command }
   | { type: 'none' };
 
-/** What lies under a world point: the nearest unit, else a building, else a patch or a vent. */
+/** Whether the commander may pick a thing: its own, or an enemy it sees (a building also as it remembers it). */
+const pickable = (m: Match, t: Unit | Building): boolean =>
+  t.side === 0 || seesThing(m, 0, t) || (t.cat === 'building' && m.memory[0].has(t.id));
+
+/** What lies under a world point for the commander: the nearest unit, else a building, else a patch or a vent. */
 export function thingAt(m: Match, x: number, y: number): Thing | null {
   let best: Unit | null = null;
   let bestD = Infinity;
   for (const u of m.units) {
     const d = Math.hypot(u.x - x, u.y - UNIT_RISE - (UNITS[u.kind].air ? AIR_RISE : 0) - y);
-    if (u.hp > 0 && u.inside === 0 && d < UNITS[u.kind].radius + UNIT_PICK && d < bestD) [best, bestD] = [u, d];
+    if (u.hp > 0 && u.inside === 0 && d < UNITS[u.kind].radius + UNIT_PICK && d < bestD && pickable(m, u)) [best, bestD] = [u, d];
   }
   if (best) return best;
-  const b = m.buildings.find((o) => x >= o.cx && x <= o.cx + o.size && y >= o.cy - BUILDING_RISE && y <= o.cy + o.size);
+  const b = m.buildings.find((o) => x >= o.cx && x <= o.cx + o.size && y >= o.cy - BUILDING_RISE && y <= o.cy + o.size &&
+    pickable(m, o));
   if (b) return b;
   const p = m.patches.find((q) => Math.hypot(q.x - x, q.y - 0.2 - y) < 0.75);
   return p ?? m.vents.find((v) => x >= v.cx && x <= v.cx + v.size && y >= v.cy - 0.3 && y <= v.cy + v.size) ?? null;

@@ -1,39 +1,26 @@
+import { HIVES, type HiveParams } from '../../data/rts/difficulty';
 import type { UnitKind } from '../../data/rts/match-kinds';
-import { other, type Brain, type Match, type Unit } from './match';
+import type { Brain, Match } from './match';
 import { priceOf, type Price } from './match-cost';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import {
-  armyOf, attackMove, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, mainOf, putIdleToWork,
-  staging, strengthOf, threat, unitsOf,
+  armyOf, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, putIdleToWork, staging, unitsOf,
 } from './brain-kit';
 import { crewPumps } from './brain-fuel';
-import { dronesWanted, evolve, nestKind, reserve, taps, type TierParams } from './hive-tiers';
+import { expand, expandSaving } from './hive-expand';
+import { estimate, newIntel, scout } from './hive-intel';
+import { newRaid, raid } from './hive-raids';
+import { dronesWanted, evolve, nestKind, reserve, taps } from './hive-tiers';
+import { newWaves, war } from './hive-war';
 
-// The hive's brain (docs 125, 136): mines and taps fuel, grows nests, evolves twice, trains its fighters by tier,
-// defends its buildings and attacks the commander in waves. It plays by the rules (issue() pays and checks like for a player). One table per difficulty;
-// wave 2 has Normal only (the others are wave 5's).
+export type { HiveParams } from '../../data/rts/difficulty';
 
-export interface HiveParams extends TierParams {
-  drones: number;
-  firstNestDrones: number;
-  secondNestAt: number;
-  firstWave: number;
-  waveEvery: number;
-  minWave: number;
-  /** Each wave waits for this many more units than the last. */
-  waveGrow: number;
-  /** ± seconds of chance on each wave's time. */
-  jitter: number;
-  /** It attacks only with at least this share of the commander's army strength. */
-  dare: number;
-  defend: number;
-}
+// The hive's brain (docs 125, 136, 141): mines and taps fuel, grows nests and a second hive, evolves twice, trains its
+// fighters by tier, scouts, raids, defends its buildings and attacks the commander in waves. It plays by the rules
+// (issue() pays and checks like for a player). Its parameters come from the difficulty and may change mid-match.
 
-export const HIVE_NORMAL: HiveParams = {
-  drones: 16, firstNestDrones: 8, secondNestAt: 360, firstWave: 300, waveEvery: 150, minWave: 10, waveGrow: 3,
-  jitter: 20, dare: 0.9, defend: 14, tapsAt: [0, 300], evolveAt: [300, 660], glidersPer: 4, brutesPer: 8, bombardsPer: 5,
-};
+export const HIVE_NORMAL: HiveParams = HIVES.normal;
 
 const THINK_EVERY = 20;
 const SIDE = 1;
@@ -41,10 +28,10 @@ const SIDE = 1;
 function economy(m: Match, p: HiveParams): void {
   crewPumps(m, SIDE);
   putIdleToWork(m, SIDE);
-  const hive = mainOf(m, SIDE);
-  const drones = countWithQueued(m, SIDE, 'drone');
-  if (hive?.done && drones < dronesWanted(m, p.drones) && hive.queue.length < 2) {
-    issue(m, SIDE, { type: 'train', id: hive.id, kind: 'drone' });
+  let drones = countWithQueued(m, SIDE, 'drone');
+  for (const hive of buildingsOf(m, SIDE, 'hive')) {
+    if (!hive.done || drones >= dronesWanted(m, p.drones) || hive.queue.length >= 2) continue;
+    if (issue(m, SIDE, { type: 'train', id: hive.id, kind: 'drone' }) === null) drones += 1;
   }
   taps(m, p);
   evolve(m, p);
@@ -76,7 +63,7 @@ function troops(m: Match, p: HiveParams): void {
   const short = countWithQueued(m, SIDE, 'drone') < dronesWanted(m, p.drones);
   const ratio = warriorsPerSpitter(m);
   const saved = reserve(m, p);
-  const keep = { cost: saved.cost + (short ? 50 : 0), fuel: saved.fuel };
+  const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
   const front = staging(m, SIDE, 7);
   for (const nest of buildingsOf(m, SIDE, 'nest')) {
     if (!nest.done) continue;
@@ -88,69 +75,22 @@ function troops(m: Match, p: HiveParams): void {
   }
 }
 
-interface WaveState {
-  next: number;
-  sent: number;
-  /** home: growing; muster: gathering half-way; attack: on its way to the commander. */
-  phase: 'home' | 'muster' | 'attack';
-  since: number;
-  size: number;
-}
-
-const MUSTER = 24; // cells from the hive toward the commander
-const MUSTER_WAIT = 25; // seconds at most
-const BREAK = 0.3; // a wave down to this share of its size falls back
-
-function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[]): void {
-  const outmatched = strengthOf(army) < strengthOf(armyOf(m, other(SIDE))) * p.dare;
-  if (army.length < p.minWave + s.sent * p.waveGrow || outmatched) {
-    s.next = m.time + 20;
-    return;
-  }
-  const at = staging(m, SIDE, MUSTER);
-  attackMove(m, SIDE, army, at.x, at.y);
-  Object.assign(s, { phase: 'muster', since: m.time, size: army.length });
-}
-
-function pushWave(m: Match, p: HiveParams, s: WaveState, army: Unit[]): void {
-  const target = mainOf(m, other(SIDE));
-  const at = staging(m, SIDE, MUSTER);
-  const there = army.filter((u) => Math.hypot(u.x - at.x, u.y - at.y) < 5).length;
-  if (target && (there >= army.length * 0.8 || m.time - s.since > MUSTER_WAIT)) {
-    attackMove(m, SIDE, army, target.x, target.y);
-    Object.assign(s, { phase: 'attack', sent: s.sent + 1 });
-    s.next = m.time + p.waveEvery + m.rng.range(-p.jitter, p.jitter);
-  }
-}
-
-function war(m: Match, p: HiveParams, s: WaveState): void {
-  const army = armyOf(m, SIDE);
-  const danger = threat(m, SIDE, p.defend);
-  if (danger && s.phase !== 'attack') return attackMove(m, SIDE, army, danger.x, danger.y);
-  if (s.phase === 'attack' && army.length <= s.size * BREAK) {
-    const home = staging(m, SIDE, 7);
-    s.phase = 'home';
-    return attackMove(m, SIDE, army, home.x, home.y);
-  }
-  if (s.phase === 'muster') return pushWave(m, p, s, army);
-  if (s.phase === 'attack') {
-    const target = mainOf(m, other(SIDE));
-    const idle = army.filter((u) => u.order.type === 'idle');
-    if (target && idle.length > 0) attackMove(m, SIDE, idle, target.x, target.y);
-    if (m.time >= s.next) s.phase = 'home';
-    return;
-  }
-  if (m.time >= s.next) startWave(m, p, s, army);
-}
-
-/** The hive's brain for one match. */
-export function hiveBrain(p: HiveParams = HIVE_NORMAL): Brain {
-  const waves: WaveState = { next: p.firstWave, sent: 0, phase: 'home', since: 0, size: 0 };
+/** The hive's brain for one match; `params` may be a function, so a difficulty change takes effect at once. */
+export function hiveBrain(params: HiveParams | (() => HiveParams) = HIVE_NORMAL): Brain {
+  const get = typeof params === 'function' ? params : (): HiveParams => params;
+  const first = get();
+  const [waves, intel, raids] = [newWaves(first), newIntel(first), newRaid()];
   return (m) => {
     if (m.tick % THINK_EVERY !== 7 || m.result) return;
+    const p = get();
+    m.income[SIDE] = p.income;
     economy(m, p);
     nests(m, p);
+    expand(m, p, reserve(m, p));
     troops(m, p);
-    war(m, p, waves);
+    scout(m, p, intel);
+    raid(m, p, raids, waves.phase === 'home');
+    const busy = new Set([intel.scout, ...raids.ids]);
+    war(m, p, waves, armyOf(m, SIDE).filter((u) => !busy.has(u.id)), estimate(m, p, intel));
   };
 }

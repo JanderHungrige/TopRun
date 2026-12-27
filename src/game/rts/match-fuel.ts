@@ -25,8 +25,9 @@ export function dropOff(m: Match, u: Unit): Building | null {
 
 /** Hands over what the worker carries. */
 export function deliver(m: Match, u: Unit): void {
-  if (u.carryFuel) m.fuel[u.side] += u.carry;
-  else m.minerals[u.side] += u.carry;
+  const got = u.carry * m.income[u.side]; // the Brutal hive's bonus (doc 141)
+  if (u.carryFuel) m.fuel[u.side] += got;
+  else m.minerals[u.side] += got;
   [u.carry, u.carryFuel] = [0, false];
 }
 

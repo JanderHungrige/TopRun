@@ -1,0 +1,17 @@
+{
+ "image": "hq.webp",
+ "width": 920,
+ "height": 597,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 920,
+   "h": 597,
+   "ax": 285.5,
+   "ay": 450.3
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

@@ -1,7 +1,9 @@
 import type { UI_EN_STEPPE } from './ui-en-steppe';
+import { UI_DE_RTS } from './ui-de-rts';
 
 // Alien Steppe UI strings in German (docs 102–104); same {placeholders} as English. Nested in ui-de-jungle.ts.
 export const UI_DE_STEPPE: Readonly<Record<keyof typeof UI_EN_STEPPE, string>> = {
+  ...UI_DE_RTS,
   'map.title7': 'ALIEN-STEPPE',
   'map.campaign7Complete': '🎖 ALIEN-STEPPE GEWONNEN',
   'map.globeLocked7': 'Öffnet nach Mission 180',

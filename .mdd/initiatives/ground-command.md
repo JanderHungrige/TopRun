@@ -1,0 +1,101 @@
+---
+id: ground-command
+title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
+status: active
+version: 4
+hash: e63101f3
+created: 2026-12-27
+---
+
+# Ground Command
+
+## Overview
+Owner (2026-12-27): *"So als neues level gehen wir ein neues Konzept an. Echtzeitstrategie. Klassisch: Rohstoffe
+abbauen (Mineralien), Basis aufbauen, Einheiten erstellen, gegnerische Lager angreifen. Hier kann man verschiedene
+Schwierigkeitsstufen bei Beginn der Welt wählen und im Menü einstellen. Ich will dazu noch ein bisschen Element Tower
+Defence. Aber eher Echtzeitstrategie, bei dem man sein Lager verteidigen muss (Türme, Zäune, Mauern,
+Sandsackverschläge, Schützengräben, Flugabwehr, MG-Stellungen, Bunker …). Optik soll military space sein. Worn-down
+Star Wars. Detaillierte Modelle, Landschaft und Gebäude mega Optik. […] Hier 5 Welten (Wüste, Dschungel, Steppe,
+Winter, Stadt). Gut ausbalanciert. Lange Spielzeit (orientiere dich gerne an StarCraft). Mit einfacherem Start zum
+Reinkommen. Alien-Gegner. Techtree mit Forschung, Energie, … immer mal wieder neue Einheiten."*
+
+A real-time strategy campaign of its own, beside the flying campaign: the pilot becomes a field commander of the
+Fleet's ground army. Mine minerals, build a base, power it, research, produce infantry, vehicles and aircraft, fortify
+the base against alien raids (the tower-defence side: fences, walls, sandbags, trenches, MG nests, bunkers, flak,
+towers) and destroy the alien nests. Five worlds — **desert, jungle, steppe, winter, city** — each with its own ground,
+missions, units and alien kinds; a gentle start that teaches one thing at a time; a long campaign in StarCraft's
+spirit (structure, pacing, depth of the tech tree) with **original** units, names, aliens and look.
+
+## Decisions (question round, 2026-12-27)
+- **Look: pre-rendered 3D, angled view.** Owner: "Blender, Schrägansicht". Units, buildings, props and ground are
+  modelled and rendered in Blender (headless Python scripts kept in the repo, `tools/blender/rts/`) under one fixed
+  sun and an orthographic camera looking north and down at 40° (settled in the look test); units in **16 directions** (vehicles: hull and turret
+  apart), buildings with build-up and damage states. The game draws the renders with Canvas 2D like every other scene,
+  so it runs on the iPad. Style: worn-down military space ("used future"): olive and sand paint, rust, dust,
+  scratched numbers, patched armour, cables, antennae — original designs, no copies of any film or game.
+  This is a new exception to the rule "art is drawn in code" (CLAUDE.md gets it in wave 1).
+- **Own campaign, open from the start.** Owner: "Eigene Kampagne". A door in the home base opens the COMMAND campaign
+  map with the five worlds; no flying map needs to be finished first. Progress is per pilot in the save.
+- **Plan + look test first.** Owner: "Plan + Look-Test". Wave 1 builds the art pipeline and a look-test scene; the
+  owner sees it on the iPad and approves the look before any later wave starts.
+- **Touch first, mouse and keys too.** Tap selects, tap the ground moves, long press + drag draws a selection box,
+  two fingers pan, pinch zooms, a minimap, big command buttons; on a computer: drag box, right click, hotkeys,
+  control groups.
+- **Difficulty** chosen when a world starts and changeable in the menu: Easy, Normal, Hard, Brutal (what each changes
+  is settled in wave 5).
+- **StarCraft as the model for structure only:** an economy of minerals and a second resource, supply, production
+  buildings, a tech tree with research, new units every few missions, missions of 15–40 minutes, about 30 missions.
+  Nothing is copied: names, units, aliens and art are this game's own.
+- **Code layout:** the simulation is pure and runs at a fixed 20 ticks a second in `src/game/rts/` (economy, damage,
+  pathing, research, AI — Vitest-tested, seeded random), scenes in `src/scenes/rts/`, drawing in `src/render/rts/`,
+  tables in `src/data/rts/`, texts in `src/i18n/ui-en-rts.ts` / `ui-de-rts.ts`. Each world's sprites are a separate
+  chunk loaded when the world opens.
+- **Budget for the iPad:** at most about 300 units on a map, sprites from atlases, only what is on screen drawn,
+  flow fields for group pathing; target 60 fps, 45 at worst on a 2019 iPad.
+- **Live:** the campaign stays off the live site until world 1 is playable from start to finish (wave 7); after that
+  each world goes live when it is done. Testing before then runs on the dev server, which the iPad opens over Wi-Fi.
+
+- **Look test, round 2** (owner, 2026-12-27): 60 fps on the Mac; units a little smaller; units must not shove each
+  other; **camouflage schemes** the player picks in the game; **five wear levels** — new, seasoned, experienced,
+  veteran, run-down — by time in the field and battles; **tread tracks** in the ground; later **explosion craters**.
+  Camo and wear are rendered once per unit (wear) and tinted in the game (camo), doc 121; tracks and craters share one
+  ground-marks layer, doc 122.
+- **A playable match first** (owner, 2026-12-27: *"Spielbare Partie zuerst"*): the waves were reordered so wave 2
+  is a whole, simple match (economy, building, units, combat, an alien opponent), then defence, research, the AI's
+  difficulty levels and balance, then the art pass, then the campaign.
+- **Mechanics before looks** (owner, 2026-12-27, during round 2): *"Das Wichtigste ist ja erstmal das Grundspiel,
+  die Mechanik, Balance … Optik machen wir denke ich später."* Wave 1 closes with round 2 as the art baseline (one
+  tank in five wear levels and seven camo schemes, the HQ, props, desert, tracks). Until a later art pass, new units
+  and buildings may use simple stand-in art so the game's rules, AI and balance come first.
+
+## Open Product Questions
+- [x] Rendering — Blender, angled view, Canvas 2D (owner)
+- [x] Where in the game — an own campaign from the home base (owner)
+- [x] Start — plan, then the look test (owner)
+
+## Later decisions (taken in their wave, not blocking wave 1)
+- The look itself: approved or changed at the end of wave 1.
+- Unit and building names and the alien faction's name: working names in wave 2; the aliens' look and concept
+  pictures in wave 6 (art pass).
+- Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
+- Saving in the middle of a long mission (tablet sessions are short) — wave 7.
+- What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
+- Which camo schemes a player can pick and where (per pilot, per world) — wave 7.
+- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 7.
+- Medals, a ceremony, music; a skirmish mode against the AI — wave 12.
+
+## Waves
+| Wave | File | Demo-state | Status |
+|------|------|------------|--------|
+| Wave 1 | waves/ground-command-wave-1.md | On the iPad (dev server over Wi-Fi) a look-test scene shows a piece of desert rendered in Blender with a command HQ and a worn light tank in the angled view; pinch zooms, two fingers pan, tap the tank and tap the ground to drive it (hull turning through 16 directions, turret aiming); a button sends 300 tanks across the map and it stays smooth. Round 2: smaller tanks parking in formation, tread tracks, seven camo schemes, five wear levels. The owner approves the look. | complete |
+| Wave 2 | waves/ground-command-wave-2.md | **A playable match** on one desert map, stand-in art where Blender art is missing: engineers mine minerals and build an HQ, generators, a barracks and a vehicle depot; riflemen and light tanks are trained; tap and box select, move, attack-move, stop; units fight with weapons, armour and deaths; an alien hive grows drones and warriors and attacks in waves; destroying the hive wins, losing the HQ loses. The rules are a pure 20 Hz simulation, and a headless bot match plays a whole game in a unit test. | planned |
+| Wave 3 | — | Hold the base: fences, walls and gates, sandbag emplacements, trenches, MG nests, bunkers to garrison, flak and cannon towers, repairs; power from generators (too little slows and switches off), a supply limit; alien attack waves grow; shells leave craters and scorch marks, units wear with battles. | planned |
+| Wave 4 | — | Research and the tech tree: the lab and armoury upgrades, a second resource, new units unlocked over time (rockets, artillery, gunships); the aliens get tiers of their own. | planned |
+| Wave 5 | — | The alien AI on Easy, Normal, Hard and Brutal (scouts, expands, times its attacks); fog of war and a minimap; control groups and hotkeys; balance by bot playtests (match length and win rate per difficulty). | planned |
+| Wave 6 | — | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1. | planned |
+| Wave 7 | — | The COMMAND campaign from the home base: world 1 (desert), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, difficulty at the start and in the menu, progress per pilot, the player's camo scheme. Goes live. | planned |
+| Wave 8 | — | World 2, the jungle: ground, props, new units and alien kinds, six missions. | planned |
+| Wave 9 | — | World 3, the steppe: the same. | planned |
+| Wave 10 | — | World 4, winter: the same. | planned |
+| Wave 11 | — | World 5, the city: the same, and the campaign's finale. | planned |
+| Wave 12 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish; a skirmish mode. | planned |

@@ -213,6 +213,10 @@ function boot(): void {
   canvas.focus();
   preloadPortraits(); // the owner's portrait images (doc 33)
   game.go({ to: 'title' });
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get('lab') === 'rts') {
+    // The Ground Command look test (doc 122): dev only, its scene and art load in a chunk of their own.
+    void import('./scenes/rts/look-test').then((m) => scenes.go(new m.LookTestScene(game), true));
+  }
   const update = (dt: number): void => {
     input.tick();
     game.time += dt;

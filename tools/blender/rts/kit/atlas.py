@@ -1,0 +1,140 @@
+"""Packs rendered frames into one WebP atlas with a JSON manifest (doc 121).
+
+Directional sheets are cropped to one shared box, so the anchor is the same pixel in every frame; a sheet of
+different props crops each frame to itself. A unit's camo masks go into a second, opaque WebP with the same layout."""
+import json
+import os
+import shutil
+import subprocess
+
+import bpy
+import numpy as np
+
+PAD = 2
+MAX_W = 2048
+ALPHA_MIN = 8  # the shadow catcher leaves a faint haze (alpha 1-2) and denoiser specks; below this is cleared
+
+
+def load(path):
+    """A PNG as (h, w, 4) uint8, top row first."""
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    bpy.data.images.remove(img)
+    arr = (buf.reshape(h, w, 4) * 255.0 + 0.5).astype(np.uint8)[::-1].copy()
+    arr[arr[:, :, 3] < ALPHA_MIN] = 0
+    return arr
+
+
+def save_png(arr, path):
+    h, w = arr.shape[:2]
+    img = bpy.data.images.new('atlas', w, h, alpha=True)
+    img.pixels.foreach_set((arr[::-1].astype(np.float32) / 255.0).ravel())
+    img.filepath_raw = path
+    img.file_format = 'PNG'
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def bbox(arr):
+    ys, xs = np.nonzero(arr[:, :, 3] > 0)
+    if len(xs) == 0:
+        return 0, 0, 1, 1
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _union(boxes):
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def _crop(arr, box):
+    h, w = arr.shape[:2]
+    x0, y0 = max(0, box[0] - PAD), max(0, box[1] - PAD)
+    x1, y1 = min(w, box[2] + PAD), min(h, box[3] + PAD)
+    return arr[y0:y1, x0:x1], x0, y0
+
+
+def _shelves(sizes):
+    """Top-left positions for frames laid out in rows no wider than MAX_W."""
+    pos, x, y, row_h, width = [], 0, 0, 0, 0
+    for w, h in sizes:
+        if x > 0 and x + w > MAX_W:
+            x, y, row_h = 0, y + row_h, 0
+        pos.append((x, y))
+        x += w
+        row_h = max(row_h, h)
+        width = max(width, x)
+    return pos, width, y + row_h
+
+
+def _webp(png, out):
+    cwebp = shutil.which('cwebp') or '/opt/homebrew/bin/cwebp'
+    subprocess.run([cwebp, '-quiet', '-q', '88', '-alpha_q', '100', '-m', '6', '-sharp_yuv', png, '-o', out], check=True)
+
+
+def _webp_mask(png, out):
+    """Lossless, no alpha: lossy WebP would blur the three data channels into each other (4:2:0 chroma)."""
+    cwebp = shutil.which('cwebp') or '/opt/homebrew/bin/cwebp'
+    subprocess.run([cwebp, '-quiet', '-z', '9', '-noalpha', png, '-o', out], check=True)
+
+
+def _snap(mask, alpha):
+    """R (clean paint) to 16 steps, G and B (pattern tones) to 0 / 128 / 255; nothing where the frame is empty."""
+    out = np.zeros_like(mask)
+    out[:, :, 0] = (np.round(mask[:, :, 0] / 17.0) * 17).astype(np.uint8)
+    for c in (1, 2):
+        v = mask[:, :, c]
+        out[:, :, c] = np.where(v < 64, 0, np.where(v < 192, 128, 255)).astype(np.uint8)
+    out[:, :, 3] = 255
+    out[alpha == 0, :3] = 0
+    return out
+
+
+def _pack_masks(entries, crops, pos, width, height, out_base):
+    """The masks cropped and placed exactly like their frames; returns the mask image's file name."""
+    atlas = np.zeros((height, width, 4), dtype=np.uint8)
+    atlas[:, :, 3] = 255
+    for e, (img, x0, y0), (px, py) in zip(entries, crops, pos):
+        h, w = img.shape[:2]
+        mask = load(e['mask'])[y0:y0 + h, x0:x0 + w]
+        atlas[py:py + h, px:px + w] = _snap(mask, img[:, :, 3])
+    png = out_base + '.mask.png'
+    save_png(atlas, png)
+    _webp_mask(png, out_base + '.mask.webp')
+    os.remove(png)
+    return os.path.basename(out_base) + '.mask.webp'
+
+
+def pack(entries, out_base, uniform, meta):
+    """entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
+    arrays = [load(e['path']) for e in entries]
+    boxes = [bbox(a) for a in arrays]
+    for a, b, e in zip(arrays, boxes, entries):
+        h, w = a.shape[:2]
+        if a[:, :, 3].min() == 0 and (b[0] == 0 or b[1] == 0 or b[2] == w or b[3] == h):
+            print(f'WARNING {os.path.basename(e["path"])}: the picture touches the frame edge {b} of {w}x{h}')
+    if uniform:
+        u = _union(boxes)
+        boxes = [u] * len(boxes)
+    crops = [_crop(a, b) for a, b in zip(arrays, boxes)]
+    pos, width, height = _shelves([(c[0].shape[1], c[0].shape[0]) for c in crops])
+    atlas = np.zeros((height, width, 4), dtype=np.uint8)
+    frames = []
+    for (img, x0, y0), (px, py), e in zip(crops, pos, entries):
+        h, w = img.shape[:2]
+        atlas[py:py + h, px:px + w] = img
+        frame = {'x': px, 'y': py, 'w': w, 'h': h, 'ax': round(e['ax'] - x0, 1), 'ay': round(e['ay'] - y0, 1)}
+        if 'name' in e:
+            frame['name'] = e['name']
+        frames.append(frame)
+    png = out_base + '.png'
+    save_png(atlas, png)
+    _webp(png, out_base + '.webp')
+    os.remove(png)
+    manifest = {'image': os.path.basename(out_base) + '.webp', 'width': width, 'height': height, 'frames': frames, **meta}
+    if all('mask' in e for e in entries):
+        manifest['mask'] = _pack_masks(entries, crops, pos, width, height, out_base)
+    with open(out_base + '.json', 'w') as f:
+        json.dump(manifest, f, indent=1)
+    return manifest

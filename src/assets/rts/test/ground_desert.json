@@ -1,0 +1,22 @@
+{
+ "image": "ground_desert.webp",
+ "width": 4096,
+ "height": 2633,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 4096,
+   "h": 2633,
+   "ax": 0.0,
+   "ay": 2632.9
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "cells": 32,
+ "anchorCell": [
+  0,
+  32
+ ]
+}

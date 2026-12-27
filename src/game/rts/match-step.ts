@@ -7,9 +7,10 @@ import { releasePatch, stepBuild, stepBuilding, stepGather } from './match-econo
 import { driveGroup, eject, keepSlot, restTurret, separate } from './match-move';
 import { watchPower } from './match-power';
 import { stepRepair } from './match-works';
+import { stepRefill, stepRetreat } from './squad-orders';
 import { Buckets } from './spatial';
 
-// One tick of a match (docs 123, 128, 129, 139): what each side sees is worked out, power is counted, buildings train,
+// One tick of a match (docs 123, 128, 129, 139, 152): what each side sees is worked out, power is counted, buildings train,
 // grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out), and
 // the match is judged.
 
@@ -22,6 +23,7 @@ function bucketsOf(m: Match): Buckets {
 }
 
 function stepUnit(m: Match, u: Unit, b: Buckets): void {
+  stepRefill(m, u, DT);
   if (u.inside !== 0) return stepInside(m, u, DT, b);
   if (stepCombat(m, u, DT, b)) return;
   restTurret(u, DT);
@@ -47,6 +49,8 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepEnter(m, u, o, DT);
     case 'repair':
       return stepRepair(m, u, o, DT);
+    case 'retreat':
+      return stepRetreat(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
@@ -88,7 +92,7 @@ function judge(m: Match): void {
 /** Forgets group moves no unit follows any more. */
 function tidy(m: Match): void {
   const live = new Set<number>();
-  for (const u of m.units) if (u.order.type === 'move') live.add(u.order.group);
+  for (const u of m.units) if (u.order.type === 'move' || u.order.type === 'retreat') live.add(u.order.group);
   for (const g of [...m.groups.keys()]) if (!live.has(g)) m.groups.delete(g);
 }
 

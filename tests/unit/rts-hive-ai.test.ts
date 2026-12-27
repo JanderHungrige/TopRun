@@ -8,6 +8,7 @@ import { addUnit, makeMatch, type Brain, type Match } from '../../src/game/rts/m
 import { supply } from '../../src/game/rts/match-power';
 import { issue } from '../../src/game/rts/match-orders';
 import { tickMatch } from '../../src/game/rts/match-step';
+import { figureHp } from '../../src/game/rts/squads';
 
 // The hive's brain on Normal (doc 125), against a commander who only mines and builds generators.
 
@@ -53,6 +54,7 @@ describe('Hive AI on Normal (doc 125)', () => {
     play(m, brains, 200);
     const hive = mainOf(m, 1);
     const scout = addUnit(m, 0, 'rifleman', (hive?.x ?? 0) - 6, (hive?.y ?? 0) + 6);
+    scout.hp = figureHp('rifleman'); // the last man of a squad
     issue(m, 0, { type: 'stop', ids: [scout.id] });
     const before = armyOf(m, 1).map((u) => Math.hypot(u.x - scout.x, u.y - scout.y));
     play(m, brains, 3);

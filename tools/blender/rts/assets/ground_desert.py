@@ -1,6 +1,10 @@
-"""The look test's desert ground (doc 121): 32 x 32 cells of wind-rippled sand with redder and paler patches, cracked
+"""The desert ground (docs 121, 151): 32 x 32 cells of wind-rippled sand with redder and paler patches, cracked
 hardpan, scattered pebbles and stones that cast real shadows, and dry grass tufts. Rendered opaque at 128 px a cell
 (2x, like the sprites: sharp on a retina tablet and when zoomed in).
+
+It tiles without a seam (doc 151): every texture is sampled on a torus (x and y each on a circle of 32 cells, as 4D
+coordinates), the ripples have a whole number of crests across the piece, the dunes are sines whose periods divide 32,
+and stones and tufts near an edge are repeated across it. Tread marks are the game's own (doc 132).
 
 Blender (x, y) maps to the game's (col = x, row = 32 - y): the image's top-left is cell (0, 0)."""
 import math
@@ -19,15 +23,57 @@ SET = 'desert'
 CELLS = 32
 
 
+R = CELLS / (2 * math.pi)  # the torus's radius: a circle of 32 cells
+
+
+def _torus(t):
+    """(x, y) of the ground on two circles: a 3D vector and a W that a 4D texture repeats every 32 cells."""
+    tc = t.coords()
+    sep = t.node('ShaderNodeSeparateXYZ')
+    t.link(tc, 'Object', sep, 'Vector')
+    out = []
+    for axis in ('X', 'Y'):
+        ang = t.node('ShaderNodeMath', operation='MULTIPLY')
+        t.link(sep, axis, ang, 0)
+        ang.inputs[1].default_value = 1 / R
+        for op in ('COSINE', 'SINE'):
+            f = t.node('ShaderNodeMath', operation=op)
+            t.link(ang, 'Value', f, 0)
+            k = t.node('ShaderNodeMath', operation='MULTIPLY')
+            t.link(f, 'Value', k, 0)
+            k.inputs[1].default_value = R
+            out.append(k)
+    vec = t.node('ShaderNodeCombineXYZ')
+    for i, name in enumerate(('X', 'Y', 'Z')):
+        t.link(out[i], 'Value', vec, name)
+    return vec, out[3]
+
+
+def _pnoise(t, scale, detail=6.0, rough=0.6):
+    """A 4D noise on the torus: the same look as Tree.noise, repeating every 32 cells."""
+    vec, w = _torus(t)
+    nz = t.node('ShaderNodeTexNoise', noise_dimensions='4D', Scale=scale, Detail=detail, Roughness=rough)
+    t.link(vec, 'Vector', nz, 'Vector')
+    t.link(w, 'Value', nz, 'W')
+    return nz
+
+
 def _ripples(t, hard):
-    """Wind ripples with crests running north-south, so the westerly sun rakes them; flat on the hardpan."""
-    wave = t.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='X', wave_profile='SAW')
-    wave.inputs['Scale'].default_value = 3.0
-    wave.inputs['Distortion'].default_value = 5.0
-    wave.inputs['Detail Scale'].default_value = 0.35
-    t.link(t.coords(), 'Object', wave, 'Vector')
+    """Wind ripples with crests running north-south, so the westerly sun rakes them; flat on the hardpan. A saw wave with
+    CRESTS crests across the piece, its phase bent by a periodic noise (what Blender's wave texture does, made to tile)."""
+    sep = t.node('ShaderNodeSeparateXYZ')
+    t.link(t.coords(), 'Object', sep, 'Vector')
+    phase = t.node('ShaderNodeMath', operation='MULTIPLY')
+    t.link(sep, 'X', phase, 0)
+    phase.inputs[1].default_value = CRESTS / CELLS
+    bend = t.node('ShaderNodeMath', operation='MULTIPLY_ADD')
+    t.link(_pnoise(t, 1.05, 2.0, 0.5), 'Fac', bend, 0)
+    bend.inputs[1].default_value = 5.0 / math.pi
+    t.link(phase, 'Value', bend, 2)
+    saw = t.node('ShaderNodeMath', operation='FRACT')
+    t.link(bend, 'Value', saw, 0)
     calm = t.node('ShaderNodeMath', operation='MULTIPLY')
-    t.link(wave, 'Fac', calm, 0)
+    t.link(saw, 'Value', calm, 0)
     inv = t.ramp(hard, 'Color', [(0.0, (1, 1, 1, 1)), (1.0, (0, 0, 0, 1))])
     t.link(inv, 'Color', calm, 1)
     bump = t.node('ShaderNodeBump', Strength=1.0, Distance=0.15)
@@ -38,41 +84,56 @@ def _ripples(t, hard):
 
 def _sand():
     t = M.Tree('sand')
-    big = t.noise(0.09, 4.0, 0.55)
-    col = t.ramp(big, 'Fac', [(0.3, (0.46, 0.25, 0.11, 1)), (0.55, (0.6, 0.37, 0.18, 1)), (0.78, (0.68, 0.48, 0.28, 1))])
-    mid = t.ramp(t.noise(0.7, 3.0, 0.5), 'Fac', [(0.3, (0.88, 0.88, 0.88, 1)), (0.7, (1.06, 1.06, 1.06, 1))])
+    big = _pnoise(t, 0.09, 4.0, 0.55)
+    col = t.ramp(big, 'Fac', M.SAND_TONES)
+    mid = t.ramp(_pnoise(t, 0.7, 3.0, 0.5), 'Fac', [(0.3, (0.88, 0.88, 0.88, 1)), (0.7, (1.06, 1.06, 1.06, 1))])
     col = t.mix(col, 'Color', mid, 'Color', blend='MULTIPLY')
-    hard = M._mask(t, t.noise(0.18, 3.0, 0.5), 'Fac', 0.6, 0.66)
+    hard = M._mask(t, _pnoise(t, 0.18, 3.0, 0.5), 'Fac', 0.6, 0.66)
     col = t.mix(col, 'Result', t.rgb((0.6, 0.47, 0.32)), 'Color', hard, 'Color')
-    vor = t.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE')
+    vor = t.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', voronoi_dimensions='4D')
     vor.inputs['Scale'].default_value = 2.4
-    t.link(t.coords(), 'Object', vor, 'Vector')
+    vec, w = _torus(t)
+    t.link(vec, 'Vector', vor, 'Vector')
+    t.link(w, 'Value', vor, 'W')
     crack = t.ramp(vor, 'Distance', [(0.0, (1, 1, 1, 1)), (0.03, (0, 0, 0, 1))])
     crack_m = t.mix(crack, 'Color', hard, 'Color', blend='MULTIPLY')
     col = t.mix(col, 'Result', t.rgb((0.24, 0.15, 0.08)), 'Color', crack_m, 'Result')
     ripple = _ripples(t, hard)
     shade = t.ramp(ripple, 'Value', [(0.0, (0.9, 0.9, 0.9, 1)), (1.0, (1.04, 1.04, 1.04, 1))])
     col = t.mix(col, 'Result', shade, 'Color', blend='MULTIPLY')
-    speck = M._mask(t, t.noise(60.0, 2.0, 0.5), 'Fac', 0.7, 0.72)
+    speck = M._mask(t, _pnoise(t, 60.0, 2.0, 0.5), 'Fac', 0.7, 0.72)
     col = t.mix(col, 'Result', t.rgb((0.22, 0.14, 0.08)), 'Color', speck, 'Color')
     t.link(col, 'Result', t.bsdf, 'Base Color')
     t.bsdf.inputs['Roughness'].default_value = 0.95
     return t.mat
 
 
+CRESTS = 306  # ripple crests across the piece (about 0.105 cells apart, like the old wave texture's)
+DUNES = [(0.16, 1, 0, 0.3), (0.12, 0, 1, 1.7), (0.08, 2, 1, 2.6), (0.06, 1, 3, 4.1), (0.05, 3, -2, 0.9),
+         (0.035, 5, 2, 3.3), (0.03, -4, 5, 5.2)]  # (height, waves across x, waves across y, phase)
+
+
+def dune(x, y):
+    """The ground's height at (x, y) in cells: sines whose periods divide 32, so it repeats every 32 cells."""
+    return sum(h * math.sin(2 * math.pi * (kx * x + ky * y) / CELLS + ph) for h, kx, ky, ph in DUNES)
+
+
 def _terrain(r):
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=160, y_segments=160, size=(CELLS + 6) / 2)
+    bmesh.ops.create_grid(bm, x_segments=190, y_segments=190, size=(CELLS + 6) / 2)
+    for v in bm.verts:
+        v.co.z = dune(v.co.x + CELLS / 2, v.co.y + CELLS / 2)
     obj = S._mesh_object('terrain', bm, _sand(), r)
     obj.location = (CELLS / 2, CELLS / 2, 0.0)
-    tex = bpy.data.textures.new('dunes', 'CLOUDS')
-    tex.noise_scale = 5.0
-    mod = obj.modifiers.new('dunes', 'DISPLACE')
-    mod.texture = tex
-    mod.strength = 0.7
-    mod.mid_level = 0.5
     S._smooth(obj)
     return obj
+
+
+def _wrapped(x, y, margin):
+    """(x, y) and its repeats across every edge it is within `margin` of, so the piece tiles."""
+    xs = [x] + ([x + CELLS] if x < margin else []) + ([x - CELLS] if x > CELLS - margin else [])
+    ys = [y] + ([y + CELLS] if y < margin else []) + ([y - CELLS] if y > CELLS - margin else [])
+    return [(a, b) for a in xs for b in ys]
 
 
 def _pebble_mesh(name, seed):
@@ -95,19 +156,22 @@ def _scatter(r):
     for m, mat in zip(meshes, [stone, dark] * 3):
         m.materials.append(mat)
     beds = [(rnd.uniform(2, CELLS - 2), rnd.uniform(2, CELLS - 2)) for _ in range(7)]
-    for i in range(1500):
+    for i in range(1400):
         big = i < 70
         s = rnd.uniform(0.09, 0.2) if big else rnd.uniform(0.025, 0.07)
-        obj = bpy.data.objects.new(f'p{i}', meshes[i % 6])
-        bpy.context.scene.collection.objects.link(obj)
-        obj.parent = r
-        if i >= 700:
+        if i >= 650:
             bx, by = beds[i % len(beds)]
-            obj.location = (bx + rnd.gauss(0, 0.9), by + rnd.gauss(0, 0.6), 0.0)
+            x, y = (bx + rnd.gauss(0, 0.9)) % CELLS, (by + rnd.gauss(0, 0.6)) % CELLS
         else:
-            obj.location = (rnd.uniform(-1, CELLS + 1), rnd.uniform(-1, CELLS + 1), 0.0)
-        obj.scale = (s, s * rnd.uniform(0.7, 1.2), s * 0.6)
-        obj.rotation_euler = (0, 0, rnd.uniform(0, 6.3))
+            x, y = rnd.uniform(0, CELLS), rnd.uniform(0, CELLS)
+        scale, turn = (s, s * rnd.uniform(0.7, 1.2), s * 0.6), rnd.uniform(0, 6.3)
+        for k, (wx, wy) in enumerate(_wrapped(x, y, 1.0)):
+            obj = bpy.data.objects.new(f'p{i}_{k}', meshes[i % 6])
+            bpy.context.scene.collection.objects.link(obj)
+            obj.parent = r
+            obj.location = (wx, wy, 0.0)
+            obj.scale = scale
+            obj.rotation_euler = (0, 0, turn)
 
 
 def _tufts(r):
@@ -116,81 +180,17 @@ def _tufts(r):
     straw = M.plain('straw', (0.62, 0.48, 0.22), rough=0.9, noise=0.35)
     twig = M.plain('twig', (0.16, 0.11, 0.07), rough=0.9, noise=0.3)
     for k in range(48):
-        cx, cy = rnd.uniform(1, CELLS - 1), rnd.uniform(1, CELLS - 1)
+        x0, y0 = rnd.uniform(0, CELLS), rnd.uniform(0, CELLS)
         bush = k % 4 == 0
-        for j in range(26 if bush else 18):
+        blades = []
+        for _ in range(26 if bush else 18):
             a, lean = rnd.uniform(0, 6.3), rnd.uniform(0.3, 1.1)
-            h = rnd.uniform(0.25, 0.45) if bush else rnd.uniform(0.16, 0.34)
-            S.cyl(f'blade{k}_{j}', 0.012 if bush else 0.01, h, (cx + math.cos(a) * 0.05, cy + math.sin(a) * 0.05,
-                  h * 0.42), twig if bush else straw, r, rot=(lean * math.sin(a), -lean * math.cos(a), 0), verts=4,
-                  bevel=0.0, r2=0.002)
-
-
-def _tracks(r):
-    """Two tread marks curving across the sand, laid onto the dunes."""
-    mat = M.Tree('track')
-    br = mat.node('ShaderNodeTexBrick', offset=0.0, squash=1.0)
-    br.inputs['Scale'].default_value = 14.0
-    br.inputs['Mortar Size'].default_value = 0.2
-    br.inputs['Color1'].default_value = (0.3, 0.19, 0.1, 1)
-    br.inputs['Color2'].default_value = (0.3, 0.19, 0.1, 1)
-    br.inputs['Mortar'].default_value = (0.42, 0.28, 0.15, 1)
-    mat.link(mat.coords(), 'Object', br, 'Vector')
-    mat.link(br, 'Color', mat.bsdf, 'Base Color')
-    mat.bsdf.inputs['Alpha'].default_value = 0.55
-    mat.bsdf.inputs['Roughness'].default_value = 1.0
-    terrain = bpy.data.objects['terrain']
-    path = _smooth_path([(-2, 9), (6, 10.5), (13, 14), (18, 19), (24, 21), (34, 21.5)], 24)
-    for side in (-0.32, 0.32):
-        pts = [(x + side * nx, y + side * ny, 1.0) for (x, y), (nx, ny) in path]
-        obj = S.pipe(f'track{side}', pts, 0.0, mat.mat, r)
-        obj.data.splines[0].type = 'POLY'
-        obj.data.bevel_depth = 0.0
-        obj.data.extrude = 0.0
-        obj.data.offset = 0.0
-        obj.data.dimensions = '3D'
-        _ribbon(obj, 0.11)
-        sw = obj.modifiers.new('lay', 'SHRINKWRAP')
-        sw.target = terrain
-        sw.wrap_method = 'PROJECT'
-        sw.use_project_z = True
-        sw.use_negative_direction = True
-        sw.offset = 0.01
-
-
-def _smooth_path(points, steps):
-    """Catmull-Rom points between the given ones, each with its unit normal (nx, ny) pointing left."""
-    ends = [points[0]] + points + [points[-1]]
-    out = []
-    for i in range(1, len(ends) - 2):
-        a, b, c, d = ends[i - 1], ends[i], ends[i + 1], ends[i + 2]
-        for k in range(steps):
-            t = k / steps
-            out.append(tuple(0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t
-                                    + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in range(2)))
-    out.append(points[-1])
-    result = []
-    for i, (x, y) in enumerate(out):
-        prev, nxt = out[max(0, i - 1)], out[min(len(out) - 1, i + 1)]
-        dx, dy = nxt[0] - prev[0], nxt[1] - prev[1]
-        n = math.hypot(dx, dy) or 1.0
-        result.append(((x, y), (-dy / n, dx / n)))
-    return result
-
-
-def _ribbon(obj, width):
-    """A flat strip along a curve, via a bevel profile object."""
-    prof = bpy.data.curves.new(obj.name + '_prof', 'CURVE')
-    sp = prof.splines.new('POLY')
-    sp.points.add(1)
-    sp.points[0].co = (-width / 2, 0, 0, 1)
-    sp.points[1].co = (width / 2, 0, 0, 1)
-    po = bpy.data.objects.new(obj.name + '_prof', prof)
-    bpy.context.scene.collection.objects.link(po)
-    po.hide_render = True
-    obj.data.bevel_mode = 'OBJECT'
-    obj.data.bevel_object = po
-    obj.data.use_fill_caps = False
+            blades.append((a, lean, rnd.uniform(0.25, 0.45) if bush else rnd.uniform(0.16, 0.34)))
+        for w, (cx, cy) in enumerate(_wrapped(x0, y0, 1.0)):
+            for j, (a, lean, h) in enumerate(blades):
+                S.cyl(f'blade{k}_{w}_{j}', 0.012 if bush else 0.01, h, (cx + math.cos(a) * 0.05,
+                      cy + math.sin(a) * 0.05, h * 0.42), twig if bush else straw, r,
+                      rot=(lean * math.sin(a), -lean * math.cos(a), 0), verts=4, bevel=0.0, r2=0.002)
 
 
 def _settle(r):
@@ -215,10 +215,10 @@ def build():
     _scatter(r)
     _tufts(r)
     _settle(r)
-    _tracks(r)
+    assert abs(dune(0.0, 7.3) - dune(CELLS, 7.3)) < 1e-9 and abs(dune(5.1, 0.0) - dune(5.1, CELLS)) < 1e-9
     return {'root': r, 'hull': []}
 
 
-SHEETS = [{'name': 'ground_desert', 'dirs': 1, 'ortho': CELLS, 'px': 128,
+SHEETS = [{'name': 'ground_desert', 'dirs': 1, 'ortho': CELLS, 'px': 128, 'catcher': False,
            'aspect': math.sin(math.radians(SC.PITCH)), 'target': (CELLS / 2, CELLS / 2, 0.0),
            'meta': {'cells': CELLS, 'anchorCell': [0, CELLS]}}]

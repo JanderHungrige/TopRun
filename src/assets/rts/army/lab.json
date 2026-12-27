@@ -1,27 +1,28 @@
 {
  "image": "lab.webp",
- "width": 701,
- "height": 257,
+ "width": 811,
+ "height": 295,
  "frames": [
   {
    "x": 0,
    "y": 0,
-   "w": 340,
-   "h": 257,
-   "ax": 120.1,
+   "w": 400,
+   "h": 295,
+   "ax": 180.1,
    "ay": 179.3,
    "name": "done"
   },
   {
-   "x": 340,
+   "x": 400,
    "y": 0,
-   "w": 361,
-   "h": 243,
-   "ax": 131.1,
+   "w": 411,
+   "h": 276,
+   "ax": 180.1,
    "ay": 160.3,
    "name": "damaged"
   }
  ],
  "dirs": 1,
- "pxPerCell": 128
+ "pxPerCell": 128,
+ "shadow": "lab.shadow.webp"
 }

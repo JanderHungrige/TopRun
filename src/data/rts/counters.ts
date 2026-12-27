@@ -1,0 +1,47 @@
+import type { UnitKind } from './match-kinds';
+
+// The designed counters (doc 153): which kind beats which at equal value, how hard, and why. A soft counter wins at
+// equal value but loses to twice the money (under 2:1 cost efficiency, the research report's rule); a hard counter
+// still wins against twice the money. The fight lab checks both (tests/unit/rts-counters.test.ts). Pairs where one
+// side cannot hit the other at all (a flier against ground-only guns) are hard by rule and need no entry.
+
+export type CounterKind = 'soft' | 'hard';
+
+export interface Counter {
+  winner: UnitKind;
+  loser: UnitKind;
+  kind: CounterKind;
+  reason: string;
+}
+
+const soft = (winner: UnitKind, loser: UnitKind, reason: string): Counter => ({ winner, loser, kind: 'soft', reason });
+const hard = (winner: UnitKind, loser: UnitKind, reason: string): Counter => ({ winner, loser, kind: 'hard', reason });
+
+export const COUNTERS: readonly Counter[] = [
+  soft('rocket', 'tank', "rockets' bonus against large bodies, and they outrange its gun"),
+  soft('rocket', 'brute', 'rockets against a large body that has to cross their range to strike'),
+  soft('tank', 'rifleman', 'its shell hurts several figures of a squad, and it outranges rifles'),
+  soft('tank', 'warrior', 'armour against claws, and splash into the crowd'),
+  soft('brute', 'rifleman', "armour 3 against rifles' small calibre"),
+  soft('artillery', 'rifleman', 'range and a blast that reaches four figures'),
+  soft('rifleman', 'rocket', "a cheap rate of fire against a slow reload"),
+  soft('rifleman', 'spitter', 'acid is made for armour; riflemen are not large'),
+  soft('spitter', 'tank', "acid's bonus against large bodies"),
+  soft('warrior', 'rocket', 'a fast swarm overwhelms a slow reload'),
+  hard('tank', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  soft('rifleman', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  hard('brute', 'artillery', 'a siege gun cannot fire at what stands inside its minimum range'),
+  hard('rifleman', 'glider', 'ground fire into a flier that has to come close to strike'),
+  soft('rocket', 'glider', 'ground fire into a flier that has to come close to strike'),
+  soft('rifleman', 'gunship', 'a squad of rifles against one big flier'),
+  hard('rocket', 'gunship', "rockets' bonus against a large flier"),
+  hard('spitter', 'gunship', "acid's bonus against a large flier"),
+];
+
+/** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the
+ * money a soft counter's loser needs to turn the fight. */
+export const BANDS = { even: [0.5, 2], counter: 1.2, mirror: [0.7, 1.4], money: 2 } as const;
+
+/** The designed counter between two kinds, either way round, or null. */
+export const counterOf = (a: UnitKind, b: UnitKind): Counter | null =>
+  COUNTERS.find((c) => (c.winner === a && c.loser === b) || (c.winner === b && c.loser === a)) ?? null;

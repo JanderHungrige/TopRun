@@ -6,6 +6,7 @@ import { footprintClear, steerTo } from './match-move';
 import { rectDist, spawnSpot, type Body } from './match-sites';
 import { gunOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
+import { squadSize } from './squads';
 
 // The commander's defences at work (doc 129): armed buildings shoot, bunkers hold infantry that shoots from inside,
 // sandbags and trenches give cover.
@@ -41,11 +42,14 @@ export const canEnter = (u: Unit): boolean => u.side === 0 && !UNITS[u.kind].veh
 
 export const inside = (m: Match, b: Building): Unit[] => m.units.filter((u) => u.inside === b.id && u.hp > 0);
 
-/** Walks to a bunker and goes in if there is room. */
+/** The figures a bunker holds now (doc 152). */
+export const aboard = (m: Match, b: Building): number => inside(m, b).reduce((n, u) => n + squadSize(u.kind), 0);
+
+/** Walks to a bunker and goes in if there is room for its figures (a squad's full strength). */
 export function stepEnter(m: Match, u: Unit, o: Extract<Order, { type: 'enter' }>, dt: number): void {
   const b = m.byId.get(o.bunker);
   const holds = isBuilding(b) ? (BUILDINGS[b.kind].holds ?? 0) : 0;
-  if (!isBuilding(b) || !b.done || b.hp <= 0 || inside(m, b).length >= holds) return void (u.order = { type: 'idle' });
+  if (!isBuilding(b) || !b.done || b.hp <= 0 || aboard(m, b) + squadSize(u.kind) > holds) return void (u.order = { type: 'idle' });
   if (rectDist(u.x, u.y, b) - UNITS[u.kind].radius > REACH) return steerTo(m, u, b.x, b.y, dt, footprintClear(b.size));
   Object.assign(u, { inside: b.id, x: b.x, y: b.y, px: b.x, py: b.y, target: 0, home: false });
   u.order = { type: 'idle' };

@@ -52,6 +52,6 @@ def _gate(axis, open_, damaged):
     return run
 
 
-SHEETS = [{'name': 'gate', 'catcher': False, 'grow': 0.3, 'east': 0.0, 'items': [
+SHEETS = [{'name': 'gate', 'catcher': False, 'dust': True, 'grow': 0.3, 'east': 0.0, 'items': [
     (f'{axis}_{state}' + ('_dmg' if d else ''), _gate(axis, state == 'open', d))
     for d in (False, True) for axis in ('ew', 'ns') for state in ('closed', 'open')]}]

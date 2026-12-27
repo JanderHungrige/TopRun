@@ -126,12 +126,30 @@ def sun(scene, strength=5.0):
     return obj
 
 
+# The sand's mid tone (linear): in the beauty pass the catcher plane is hidden from the camera but stays as a diffuse
+# floor of this colour, so its warm bounce light reaches the lower parts of every model (doc 151).
+GROUND_BOUNCE = (0.5, 0.32, 0.17)
+SHADOW_SAMPLES = 24
+
+
 def shadow_catcher(scene, size=40.0, z=0.0):
     bpy.ops.mesh.primitive_plane_add(size=size, location=(0.0, 0.0, z))
     plane = bpy.context.active_object
     plane.name = 'shadow_catcher'
-    plane.is_shadow_catcher = True
+    plane.data.materials.append(M.plain('ground_bounce', GROUND_BOUNCE, rough=1.0, noise=0.0))
+    catcher('catch')
     return plane
+
+
+def catcher(mode):
+    """The catcher plane's role (doc 151): 'catch' (the shadow pass: a shadow catcher the camera sees), 'bounce' (the
+    beauty pass: an unseen sand floor that only bounces light) or 'off' (gone)."""
+    plane = bpy.data.objects.get('shadow_catcher')
+    if plane is None:
+        return
+    plane.hide_render = mode == 'off'
+    plane.is_shadow_catcher = mode == 'catch'
+    plane.visible_camera = mode == 'catch'
 
 
 def project(scene, point):

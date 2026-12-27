@@ -64,7 +64,7 @@ describe('The tech tree (doc 134)', () => {
     expect(m.levels[0].infantryWeapons).toBe(1);
     expect(weaponOf(m, 0, 'rifleman').damage).toBe(UNITS.rifleman.weapon.damage + 1);
     const w = addUnit(m, 1, 'warrior', 0, 0);
-    expect(hitFor(m, weaponOf(m, 0, 'rifleman'), w)).toBe(6 + 1 - 1);
+    expect(hitFor(m, weaponOf(m, 0, 'rifleman'), w)).toBe(UNITS.rifleman.weapon.damage + 1 - UNITS.warrior.armour);
     expect(issue(m, 0, { type: 'research', id: a.id, kind: 'infantryWeapons' })).toBe('locked');
     addBuilding(m, 0, 'lab', 38, 40, true);
     expect(issue(m, 0, { type: 'research', id: a.id, kind: 'infantryWeapons' })).toBeNull();
@@ -81,7 +81,7 @@ describe('The tech tree (doc 134)', () => {
     expect([hitFor(m, blow, r), hitFor(m, blow, t)]).toEqual([(before[0] ?? 0) - 1, (before[1] ?? 0) - 1]);
     const w = addUnit(m, 1, 'warrior', 4, 0);
     m.levels[1].evolution = 2;
-    expect(hitFor(m, UNITS.rifleman.weapon, w)).toBe(6 - 3);
+    expect(hitFor(m, UNITS.rifleman.weapon, w)).toBe(UNITS.rifleman.weapon.damage - UNITS.warrior.armour - 2);
   });
 
   it('ballistics gives a tank 7.5 range; fusion cells make a generator give 15', () => {

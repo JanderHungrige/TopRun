@@ -1,7 +1,7 @@
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 
-// Shots and deaths in the match (docs 127, 129, 138): short-lived effects made from the match's events, in world positions.
+// Shots and deaths in the match (docs 127, 129, 138, 152): short-lived effects made from the match's events, in world positions.
 
 type FxKind = 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'puff' | 'blast' | 'ping' | 'pingAttack';
 
@@ -21,14 +21,23 @@ const LIFE: Readonly<Record<FxKind, number>> = {
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
+const SPREAD = 0.4; // cells round a squad's middle its figures fire from
 
 export class MatchFx {
   private list: Fx[] = [];
 
   add(e: MatchEvent): void {
     if (this.list.length >= MAX) return;
-    if (e.type === 'shot') this.push(e.look, e.x0, e.y0 - RISE, e.x1, e.y1 - RISE);
+    if (e.type === 'shot') this.volley(e);
     if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
+  }
+
+  /** A shot, or a squad's volley: a tracer from each figure that fired, from round the squad's middle (doc 152). */
+  private volley(e: Extract<MatchEvent, { type: 'shot' }>): void {
+    for (let i = 0; i < e.n; i++) {
+      const [ox, oy] = i === 0 ? [0, 0] : [Math.sin(i * 2.4) * SPREAD, Math.cos(i * 2.4) * SPREAD];
+      this.push(e.look, e.x0 + ox, e.y0 + oy - RISE, e.x1 + ox * 0.3, e.y1 + oy * 0.3 - RISE);
+    }
   }
 
   /** Marks where an order was given (a move, or an attack in red). */

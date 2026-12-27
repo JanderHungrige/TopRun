@@ -3,7 +3,7 @@ import { BUILDINGS, UNITS, type BuildingKind } from '../../src/data/rts/match-ki
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { isOpen } from '../../src/game/rts/flow';
 import { addBuilding, addUnit, makeMatch, targetOf, type Match } from '../../src/game/rts/match';
-import { inside, refreshCover } from '../../src/game/rts/match-defence';
+import { aboard, inside, refreshCover } from '../../src/game/rts/match-defence';
 import { issue } from '../../src/game/rts/match-orders';
 import { lineCells } from '../../src/game/rts/match-sites';
 import { stepMatch } from '../../src/game/rts/match-step';
@@ -80,13 +80,14 @@ describe('Defences: guns and bunkers (doc 129)', () => {
     expect(ws.filter((w) => w.hp > 0)).toHaveLength(0);
   });
 
-  it('riflemen go into a bunker, cannot be hit there, shoot out of it, and come out when it falls', () => {
+  it('a rifle squad and a rocket squad fill a bunker, cannot be hit there, shoot out of it, and come out when it falls', () => {
     const m = arena();
     const b = addBuilding(m, 0, 'bunker', 30, 40, true);
-    const rs = [0, 1, 2, 3, 4].map((i) => addUnit(m, 0, 'rifleman', 28 + i * 0.8, 44));
+    const rs = [addUnit(m, 0, 'rifleman', 28, 44), addUnit(m, 0, 'rocket', 29.5, 44), addUnit(m, 0, 'rifleman', 31, 44)];
     issue(m, 0, { type: 'enter', ids: rs.map((r) => r.id), bunker: b.id });
     run(m, 4);
-    expect(inside(m, b)).toHaveLength(4);
+    expect(inside(m, b)).toHaveLength(2); // 5 + 3 figures of 8: the second rifle squad finds no room
+    expect(aboard(m, b)).toBe(8);
     const ins = rs.filter((r) => r.inside === b.id);
     expect(targetOf(m, ins[0]?.id ?? 0)).toBeNull();
     const w = addUnit(m, 1, 'warrior', 36.5, 41);
@@ -96,7 +97,7 @@ describe('Defences: guns and bunkers (doc 129)', () => {
     expect(w.hp).toBeLessThan(1000);
     b.hp = 0;
     run(m, 0.1);
-    expect(ins.every((r) => r.inside === 0 && r.hp === UNITS.rifleman.hp)).toBe(true);
+    expect(ins.every((r) => r.inside === 0 && r.hp === UNITS[r.kind].hp)).toBe(true);
   });
 
   it('engineers mend a wall back to full and pay a quarter of its price for a full repair', () => {

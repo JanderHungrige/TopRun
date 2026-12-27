@@ -7,7 +7,7 @@ import { issue } from '../../src/game/rts/match-orders';
 import { hitFor } from '../../src/game/rts/match-combat';
 import { stepMatch } from '../../src/game/rts/match-step';
 
-// Combat (doc 124): damage, targeting, chasing, retaliation, attack-move and the first balance checks. Fights are set
+// Combat (doc 124): damage, targeting, chasing, retaliation and attack-move. Fights are set
 // up in the open south of the ridge, away from both bases.
 
 const run = (m: Match, seconds: number): void => {
@@ -23,7 +23,6 @@ const arena = (): Match => {
 };
 const put = (m: Match, side: Side, kind: UnitKind, n: number, x: number, y: number): Unit[] =>
   Array.from({ length: n }, (_, i) => addUnit(m, side, kind, x + (i % 3) * 1.0, y + Math.floor(i / 3) * 1.0));
-const alive = (us: readonly Unit[]): number => us.filter((u) => u.hp > 0).length;
 
 describe('Combat: damage (doc 124)', () => {
   it('hits for damage minus armour, never below 0.5', () => {
@@ -35,7 +34,7 @@ describe('Combat: damage (doc 124)', () => {
     w.order = { type: 'stop' };
     w.hp = 1000;
     run(m, 0.1);
-    expect(1000 - w.hp).toBe(UNITS.rifleman.weapon.damage - UNITS.warrior.armour);
+    expect(1000 - w.hp).toBe((UNITS.rifleman.squad ?? 1) * (UNITS.rifleman.weapon.damage - UNITS.warrior.armour)); // a volley (doc 152)
     expect(hitFor(m, UNITS.spitter.weapon, addUnit(m, 0, 'tank', 0, 0))).toBe(UNITS.spitter.weapon.damage + (UNITS.spitter.weapon.vsLarge ?? 0) - UNITS.tank.armour);
     const e = addUnit(m, 0, 'engineer', 30, 44);
     const nest = addBuilding(m, 1, 'nest', 31, 45, true);
@@ -114,31 +113,4 @@ describe('Combat: targeting (doc 124)', () => {
   });
 });
 
-describe('Combat: first balance checks (doc 124)', () => {
-  const fight = (a: [UnitKind, number], b: [UnitKind, number]): [number, number] => {
-    const m = arena();
-    const us = put(m, 0, a[0], a[1], 26, 42);
-    const them = put(m, 1, b[0], b[1], 34, 42);
-    issue(m, 0, { type: 'attackMove', ids: us.map((u) => u.id), x: 36, y: 42 });
-    issue(m, 1, { type: 'attackMove', ids: them.map((u) => u.id), x: 24, y: 42 });
-    run(m, 60);
-    return [alive(us), alive(them)];
-  };
-
-  it('four riflemen beat two warriors', () => {
-    const [us, them] = fight(['rifleman', 4], ['warrior', 2]);
-    expect([us > 0, them]).toEqual([true, 0]);
-  });
-
-  it('two warriors beat one rifleman', () => {
-    const [us, them] = fight(['rifleman', 1], ['warrior', 2]);
-    expect([us, them > 0]).toEqual([0, true]);
-  });
-
-  it('for the same minerals: warriors beat riflemen, a tank beats warriors, spitters beat a tank, riflemen beat spitters', () => {
-    expect(fight(['rifleman', 3], ['warrior', 3])[0]).toBe(0);
-    expect(fight(['tank', 1], ['warrior', 3])).toEqual([1, 0]);
-    expect(fight(['tank', 1], ['spitter', 2])[0]).toBe(0);
-    expect(fight(['rifleman', 3], ['spitter', 2])[1]).toBe(0);
-  });
-});
+// The first balance checks of doc 124 became the counter matrix of the balance kit (doc 153, rts-counters.test.ts).

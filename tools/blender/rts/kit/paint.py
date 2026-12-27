@@ -34,6 +34,7 @@ def worn_paint(name, base, wear=0.5, rust=0.35, dust=0.6, panels=True):
     """Military paint: mottled base, sun-bleached rubbed edges chipped to dark primer, panel seams, grime in the
     creases, rain streaks, rust, dust rising from below, scratches."""
     t = M.Tree(name)
+    t.mat['dusted'] = True  # the paint carries its own dust (doc 151)
     mottle = t.ramp(t.noise(1.8, 3.0), 'Fac', [(0.35, (0, 0, 0, 1)), (0.65, (1, 1, 1, 1))])
     col = t.mix(t.rgb(base), 'Color', t.rgb(tuple(c * 0.82 for c in base)), 'Color', mottle, 'Color')
     edge = _edges(t)
@@ -204,6 +205,7 @@ def unit_paint(name, level, panels=True, base=NEUTRAL):
     gives a darker shade of the same camo (cloth under armour)."""
     w = WEAR[level]
     t = M.Tree(name)
+    t.mat['dusted'] = True  # the paint carries its own dust (doc 151)
     col, chipped = _coat(t, base, w)
     if panels:
         col = _panels(t, col, base)

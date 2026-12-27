@@ -20,6 +20,8 @@ export interface UnitArt {
   tint: boolean;
   /** A gunship's rotor is drawn in code over the body. */
   rotor?: boolean;
+  /** A squad's leader, drawn in slot 0 (doc 152). */
+  leader?: string;
 }
 
 export type LineLook = 'pieces' | 'cells' | 'gate';
@@ -38,8 +40,8 @@ const creature = (name: string): UnitArt => ({ body: `hive/${name}`, wear: false
 
 export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   engineer: figure('engineer'),
-  rifleman: figure('rifleman'),
-  rocket: figure('rocket'),
+  rifleman: { ...figure('rifleman'), leader: 'army/squad_leader' },
+  rocket: { ...figure('rocket'), leader: 'army/squad_leader' },
   tank: { body: 'army/tank_hull', turret: 'army/tank_turret', wear: true, tint: true },
   artillery: { body: 'army/artillery_hull', turret: 'army/artillery_gun', wear: true, tint: true },
   gunship: { body: 'army/gunship', shadow: 'army/gunship_shadow', wear: true, tint: true, rotor: true },
@@ -66,6 +68,20 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   hive: hive('hive'), nest: hive('nest'), tap: hive('tap'),
 };
 
+/** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */
+export interface WorldLook {
+  shadow: readonly [number, number, number];
+  shadowAlpha: number;
+  /** Trodden ground under a building: darker, a little redder than the sand. */
+  foot: readonly [number, number, number];
+  /** The pale dust rim round a footprint. */
+  rim: readonly [number, number, number];
+}
+
+export const WORLD_LOOK: Readonly<Record<'desert', WorldLook>> = {
+  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128] },
+};
+
 /** Sheets that are not a unit's or a building's. */
 export const MAP_ART = { ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources' } as const;
 export const PORTRAITS = { 0: 'army/army_portraits', 1: 'hive/hive_portraits' } as const;
@@ -76,7 +92,7 @@ export const worn = (id: string, wear: Wear): string => `${id}_w${wear}`;
 /** Every sheet id a unit kind can draw from. */
 export function unitSheets(kind: UnitKind): string[] {
   const a = UNIT_ART[kind];
-  const parts = [a.body, ...(a.turret ? [a.turret] : [])];
+  const parts = [a.body, ...(a.turret ? [a.turret] : []), ...(a.leader ? [a.leader] : [])];
   const levels: Wear[] = [0, 1, 2, 3, 4];
   const out = a.wear ? parts.flatMap((p) => levels.map((w) => worn(p, w))) : parts;
   return a.shadow ? [...out, a.shadow] : out;

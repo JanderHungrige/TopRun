@@ -11,6 +11,7 @@ import { own, ownBuilding, reset } from './match-orders-kit';
 import { canPlace } from './match-sites';
 import { missing, weaponOf } from './match-tech';
 import { buildLine, enter, repair, research, stopResearch } from './match-works-orders';
+import { reinforce, retreat } from './squad-orders';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -31,7 +32,9 @@ export type Command =
   | { type: 'unload'; id: number }
   | { type: 'repair'; ids: readonly number[]; target: number }
   | { type: 'research'; id: number; kind: ResearchKind }
-  | { type: 'cancelResearch'; id: number };
+  | { type: 'cancelResearch'; id: number }
+  | { type: 'reinforce'; ids: readonly number[] }
+  | { type: 'retreat'; ids: readonly number[] };
 
 /** Workers mine a patch or pump a vent (one with an extractor of their side on it, doc 133). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -162,6 +165,10 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return research(m, side, c.id, c.kind);
     case 'cancelResearch':
       return stopResearch(m, side, c.id);
+    case 'reinforce':
+      return reinforce(m, side, c.ids);
+    case 'retreat':
+      return retreat(m, side, c.ids);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

@@ -134,5 +134,6 @@
  ],
  "dirs": 16,
  "pxPerCell": 128,
- "mask": "tank_hull_w2.mask.webp"
+ "mask": "tank_hull_w2.mask.webp",
+ "shadow": "tank_hull_w2.shadow.webp"
 }

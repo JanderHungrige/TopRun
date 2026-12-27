@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_ART, buildingSheets, hasSheet, MAP_ART, PORTRAITS, UNIT_ART, unitSheets } from '../../src/data/rts/art';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
+import { isSquad } from '../../src/game/rts/squads';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
 
-// The Blender art of world 1 (docs 145–150): every unit and building has its sheets, each sheet exists and parses, its
-// frames are where the game looks for them, and the sets stay inside the download budget.
+// The Blender art of world 1 (docs 145–151): every unit and building has its sheets, each sheet exists and parses, its
+// frames are where the game looks for them, shadows come apart from the pictures, and the sets stay inside the
+// download budget.
 
 const ROOT = 'src/assets/rts';
 const SETS = ['army', 'hive', 'desert'];
@@ -19,6 +21,7 @@ function manifest(id: string): SheetManifest {
   const set = id.slice(0, id.indexOf('/'));
   expect(existsSync(join(ROOT, set, m.image)), `${id} image`).toBe(true);
   if (m.mask !== undefined) expect(existsSync(join(ROOT, set, m.mask)), `${id} mask`).toBe(true);
+  if (m.shadow !== undefined) expect(existsSync(join(ROOT, set, m.shadow)), `${id} shadow`).toBe(true);
   return m;
 }
 
@@ -31,14 +34,15 @@ describe('RTS art sets (doc 145)', () => {
     expect(Object.keys(BUILDING_ART).sort()).toEqual([...buildings].sort());
   });
 
-  it('has every sheet a unit can draw from, figures and creatures in 16 directions × 7 poses', () => {
+  it('has every sheet a unit can draw from, figures and creatures in 16 directions × 7 poses (8 for squads)', () => {
     for (const k of units) {
       for (const id of unitSheets(k)) {
         expect(hasSheet(id), id).toBe(true);
         const m = manifest(id);
         if (id === UNIT_ART[k].body && !UNIT_ART[k].turret) {
-          expect([m.dirs, m.poses], id).toEqual([16, POSES]);
-          expect(m.frames, id).toHaveLength(112);
+          const poses = isSquad(k) ? [...POSES, 'down'] : POSES; // squads' figures fall (doc 152)
+          expect([m.dirs, m.poses], id).toEqual([16, poses]);
+          expect(m.frames, id).toHaveLength(16 * poses.length);
         }
       }
     }
@@ -86,6 +90,16 @@ describe('RTS art sets (doc 145)', () => {
     for (const side of [0, 1] as const) {
       const m = manifest(PORTRAITS[side]);
       for (const k of units.filter((u) => UNITS[u].side === side)) expect(frameIndex(m, k), k).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps the shadows of every army and desert sheet apart from the picture (doc 151)', () => {
+    // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's gun sits too high to
+    // throw one of its own, and the ground and the portraits have none. The hive keeps its baked shadows (wave 8).
+    const apart = (n: string): boolean => !/^(fence|wall|sandbags|trench|gate|gunship.*|tower_gun|army_portraits|ground_desert)$/.test(n);
+    for (const set of ['army', 'desert']) {
+      const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+      for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
     }
   });
 

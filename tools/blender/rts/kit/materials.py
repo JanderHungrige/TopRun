@@ -233,3 +233,116 @@ def mesh_fence():
     t.bsdf.inputs['Metallic'].default_value = 0.8
     t.bsdf.inputs['Roughness'].default_value = 0.5
     return t.mat
+
+
+# Dust low down (doc 151): every material on a model that does not carry the paint's own dust is mixed toward the
+# sand's dust by height above the model's ground — full at the ground, none above DUST_HEIGHT, broken up by noise.
+DUST = (0.5, 0.36, 0.22)
+DUST_HEIGHT = 0.35
+DRIFT_TONE = ((0.52, 0.32, 0.155), (0.6, 0.375, 0.185))  # the ground's mid sand after its ripple and grain shading
+SAND_TONES = [(0.3, (0.46, 0.25, 0.11, 1)), (0.55, (0.6, 0.37, 0.18, 1)), (0.78, (0.68, 0.48, 0.28, 1))]
+
+
+def _principled(mat):
+    if mat is None or not mat.use_nodes:
+        return None
+    return next((n for n in mat.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled'), None)
+
+
+def _top(obj):
+    while obj.parent is not None:
+        obj = obj.parent
+    return obj
+
+
+def dust_low(mat, ref):
+    """Mixes the material's base colour toward DUST near the ground of `ref` (once per material)."""
+    bsdf = _principled(mat)
+    if bsdf is None or mat.get('dusted') or mat.get('nodust'):
+        return
+    nt, sock = mat.node_tree, bsdf.inputs['Base Color']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    tc.object = ref
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    low = nt.nodes.new('ShaderNodeMapRange')
+    low.inputs['From Min'].default_value, low.inputs['From Max'].default_value = 0.0, DUST_HEIGHT
+    low.inputs['To Min'].default_value, low.inputs['To Max'].default_value = 0.8, 0.0
+    nt.links.new(sep.outputs['Z'], low.inputs['Value'])
+    nz = nt.nodes.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value = 9.0
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    fac = nt.nodes.new('ShaderNodeMath')
+    fac.operation = 'MULTIPLY'
+    nt.links.new(low.outputs[0], fac.inputs[0])
+    nt.links.new(nz.outputs['Fac'], fac.inputs[1])
+    boost = nt.nodes.new('ShaderNodeMath')
+    boost.operation, boost.use_clamp = 'MULTIPLY', True
+    nt.links.new(fac.outputs[0], boost.inputs[0])
+    boost.inputs[1].default_value = 1.6
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    nt.links.new(boost.outputs[0], mix.inputs[0])
+    if sock.is_linked:
+        nt.links.new(sock.links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = sock.default_value
+    mix.inputs[7].default_value = (*DUST, 1.0)
+    nt.links.new(mix.outputs[2], sock)
+    mat['dusted'] = True
+
+
+def dust_low_all():
+    """Dust low down on every model in the scene (lights, camera and the catcher aside)."""
+    for obj in bpy.data.objects:
+        if obj.name in ('sun', 'fill', 'shadow_catcher') or obj.type not in ('MESH', 'CURVE', 'FONT'):
+            continue
+        for slot in obj.material_slots:
+            dust_low(slot.material, _top(obj))
+
+
+def sand_drift(name, half):
+    """Drifted sand over a pad's edges (doc 151): the ground's sand tones, opaque round the pad's edge (`half` cells from
+    the middle) and fading out over the ground and onto the pad, heavier on the windward west side."""
+    t = Tree(name)
+    tc = t.node('ShaderNodeTexCoord')
+    sep = t.node('ShaderNodeSeparateXYZ')
+    t.link(tc, 'Object', sep, 'Vector')
+    ax, ay = t.node('ShaderNodeMath', operation='ABSOLUTE'), t.node('ShaderNodeMath', operation='ABSOLUTE')
+    t.link(sep, 'X', ax, 0)
+    t.link(sep, 'Y', ay, 0)
+    edge = t.node('ShaderNodeMath', operation='MAXIMUM')
+    t.link(ax, 'Value', edge, 0)
+    t.link(ay, 'Value', edge, 1)
+    out = t.node('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
+    out.inputs['From Min'].default_value, out.inputs['From Max'].default_value = half - 0.06, half + 0.5
+    out.inputs['To Min'].default_value, out.inputs['To Max'].default_value = 1.0, 0.0
+    t.link(edge, 'Value', out, 'Value')
+    inn = t.node('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
+    inn.inputs['From Min'].default_value, inn.inputs['From Max'].default_value = half - 0.5, half - 0.14
+    t.link(edge, 'Value', inn, 'Value')
+    ring = t.node('ShaderNodeMath', operation='MULTIPLY')
+    t.link(out, 'Result', ring, 0)
+    t.link(inn, 'Result', ring, 1)
+    west = t.node('ShaderNodeMapRange')
+    west.inputs['From Min'].default_value, west.inputs['From Max'].default_value = half, -half
+    west.inputs['To Min'].default_value, west.inputs['To Max'].default_value = 0.8, 1.5
+    t.link(sep, 'X', west, 'Value')
+    grain = t.node('ShaderNodeTexNoise', Scale=3.2, Detail=4.0, Roughness=0.6)
+    t.link(tc, 'Object', grain, 'Vector')
+    lumpy = t.node('ShaderNodeMapRange')
+    lumpy.inputs['From Min'].default_value, lumpy.inputs['From Max'].default_value = 0.25, 0.6
+    lumpy.inputs['To Min'].default_value = 0.6
+    t.link(grain, 'Fac', lumpy, 'Value')
+    a = t.node('ShaderNodeMath', operation='MULTIPLY')
+    t.link(ring, 'Value', a, 0)
+    t.link(west, 'Result', a, 1)
+    alpha = t.node('ShaderNodeMath', operation='MULTIPLY', use_clamp=True)
+    t.link(a, 'Value', alpha, 0)
+    t.link(lumpy, 'Result', alpha, 1)
+    t.link(alpha, 'Value', t.bsdf, 'Alpha')
+    col = t.ramp(t.noise(1.1, 3.0, 0.5), 'Fac', [(0.3, (*DRIFT_TONE[0], 1)), (0.7, (*DRIFT_TONE[1], 1))])
+    t.link(col, 'Color', t.bsdf, 'Base Color')
+    t.bsdf.inputs['Roughness'].default_value = 1.0
+    t.mat['dusted'] = True
+    return t.mat

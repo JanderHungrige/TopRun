@@ -43,7 +43,7 @@ describe('Supply and power (doc 128)', () => {
   it('a building waits while supply is full and says so once', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     const b = addBuilding(m, 0, 'barracks', 20, 44, true);
-    for (let i = 0; i < 5; i++) addUnit(m, 0, 'rifleman', 30, 40);
+    addUnit(m, 0, 'rifleman', 30, 40); // 5 engineers and a rifle squad: 9 of 10, no room for another squad
     m.minerals[0] = 500;
     expect(issue(m, 0, { type: 'train', id: b.id, kind: 'rifleman' })).toBeNull();
     run(m, UNITS.rifleman.time + 2);
@@ -70,6 +70,7 @@ describe('Supply and power (doc 128)', () => {
     expect(w.hp).toBe(UNITS.warrior.hp);
     expect(tower.target).toBe(0);
     addBuilding(m, 0, 'generator', 40, 44, true);
+    addBuilding(m, 0, 'quarters', 20, 50, true); // −1, and room for a second squad
     run(m, 3);
     expect(m.share[0]).toBe(1);
     expect(w.hp).toBeLessThan(UNITS.warrior.hp);

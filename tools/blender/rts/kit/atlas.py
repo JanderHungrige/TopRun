@@ -12,6 +12,7 @@ import numpy as np
 
 PAD = 2
 MAX_W = 2048
+SHADOW_ALPHA_Q = 60  # a shadow pass's alpha quality (doc 151)
 ALPHA_MIN = 8  # the shadow catcher leaves a faint haze (alpha 1-2) and denoiser specks; below this is cleared
 
 
@@ -89,6 +90,14 @@ def _webp(png, out):
     subprocess.run([cwebp, '-quiet', '-q', '88', '-alpha_q', '100', '-m', '6', '-sharp_yuv', png, '-o', out], check=True)
 
 
+def _webp_shadow(png, out):
+    """A shadow pass: black, so only its alpha counts, and that is soft. Lossy alpha at 60 is off by at most about 13
+    of 255, under 3 % on screen once the layer is laid down at the world's opacity, and a third of the size."""
+    cwebp = shutil.which('cwebp') or '/opt/homebrew/bin/cwebp'
+    subprocess.run([cwebp, '-quiet', '-q', '88', '-alpha_q', str(SHADOW_ALPHA_Q), '-alpha_filter', 'best', '-m', '6', png, '-o', out],
+                   check=True)
+
+
 def _webp_mask(png, out):
     """Lossless, no alpha: lossy WebP would blur the three data channels into each other (4:2:0 chroma)."""
     cwebp = shutil.which('cwebp') or '/opt/homebrew/bin/cwebp'
@@ -105,6 +114,19 @@ def _snap(mask, alpha):
     out[:, :, 3] = 255
     out[alpha == 0, :3] = 0
     return out
+
+
+def _pack_shadows(shadows, crops, pos, width, height, out_base):
+    """The shadow passes (doc 151) cropped and placed exactly like their frames, black with the shadow in alpha."""
+    atlas = np.zeros((height, width, 4), dtype=np.uint8)
+    for sh, (img, x0, y0), (px, py) in zip(shadows, crops, pos):
+        h, w = img.shape[:2]
+        atlas[py:py + h, px:px + w, 3] = sh[y0:y0 + h, x0:x0 + w, 3]
+    png = out_base + '.shadow.png'
+    save_png(atlas, png)
+    _webp_shadow(png, out_base + '.shadow.webp')
+    os.remove(png)
+    return os.path.basename(out_base) + '.shadow.webp'
 
 
 def _pack_masks(entries, crops, pos, width, height, out_base):
@@ -125,7 +147,10 @@ def _pack_masks(entries, crops, pos, width, height, out_base):
 def pack(entries, out_base, uniform, meta):
     """entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
     arrays = [load(e['path']) for e in entries]
+    shadows = [load(e['shadow']) for e in entries] if all('shadow' in e for e in entries) else None
     boxes = [bbox(a) for a in arrays]
+    if shadows:
+        boxes = [_union([b, bbox(s)]) if s[:, :, 3].any() else b for b, s in zip(boxes, shadows)]
     for a, b, e in zip(arrays, boxes, entries):
         h, w = a.shape[:2]
         if a[:, :, 3].min() == 0 and (b[0] == 0 or b[1] == 0 or b[2] == w or b[3] == h):
@@ -151,6 +176,8 @@ def pack(entries, out_base, uniform, meta):
     manifest = {'image': os.path.basename(out_base) + '.webp', 'width': width, 'height': height, 'frames': frames, **meta}
     if all('mask' in e for e in entries):
         manifest['mask'] = _pack_masks(entries, crops, pos, width, height, out_base)
+    if shadows:
+        manifest['shadow'] = _pack_shadows(shadows, crops, pos, width, height, out_base)
     with open(out_base + '.json', 'w') as f:
         json.dump(manifest, f, indent=1)
     return manifest

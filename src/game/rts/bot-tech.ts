@@ -8,7 +8,7 @@ import { buildingsOf, buildNear, countWithPlanned, countWithQueued, powerFor, st
 import { extractorsOf, tapVent } from './brain-fuel';
 
 // How the bot commander climbs the tech tree (doc 137): pumps on the home vents, an armoury and a lab, research in a
-// fixed order as it can pay, rocket troopers and artillery in its mix, an airfield and gunships when it is rich.
+// fixed order as it can pay, rocket squads (one for every two rifle squads) and artillery in its mix, an airfield and gunships when it is rich.
 
 const SIDE = 0;
 const ORDER: readonly ResearchKind[] = [
@@ -73,7 +73,7 @@ export function nextUnit(m: Match, b: Building, withTech: boolean): UnitKind {
   const n = (k: UnitKind): number => countWithQueued(m, SIDE, k);
   switch (b.kind) {
     case 'barracks':
-      return withTech && has(m, 'armoury') && n('rocket') * 3 < n('rifleman') ? 'rocket' : 'rifleman';
+      return withTech && has(m, 'armoury') && n('rocket') * 2 < n('rifleman') ? 'rocket' : 'rifleman';
     case 'depot':
       return withTech && has(m, 'lab') && n('artillery') * 3 < n('tank') ? 'artillery' : 'tank';
     default:

@@ -4,6 +4,7 @@ import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
 import { DEFENCE_HEIGHT, drawDefence, isDefenceLook } from './standins-defence';
 import { isTechLook, TECH_HEIGHT, techDetails } from './standins-tech';
+import { bodyRadius } from '../../game/rts/squads';
 
 // Stand-in art for the playable match (docs 127, 132): everything without Blender art yet, drawn in code in the angled
 // view (the defences in standins-defence.ts). Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
@@ -192,7 +193,7 @@ export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Fig
   y: number, hull: number): void {
   const g = worldToScreen(cam, x, y);
   const look = BODY[kind];
-  const r = UNITS[kind].radius * px(cam) * look.size;
+  const r = bodyRadius(kind) * px(cam) * look.size;
   const fx = Math.sin(hull);
   const fy = -Math.cos(hull) * DEPTH;
   const air = UNITS[kind].air;

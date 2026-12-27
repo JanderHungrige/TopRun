@@ -13,7 +13,8 @@ import { drawSteam } from './standins-tech';
 
 // A building from its Blender sheet (doc 145): the commander's site as a blueprint filling up from the ground, the
 // Swarm's growth swelling, the damaged frame, fire or ooze, a defence's gun turned to its aim, and line cells from
-// their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in.
+// their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in. Shadow passes go into
+// the match's shadow layer (doc 151); lines cast theirs in code (line-shadows.ts).
 
 /** The line cells of the map by cell, so a piece knows its neighbours. */
 export type LineGrid = ReadonlyMap<number, LineKind>;
@@ -139,4 +140,28 @@ export function drawVentArt(ctx: CanvasRenderingContext2D, v: ArtView, vent: Ven
   if (!pumped) sheet.draw(ctx, Math.max(0, frameIndex(sheet.manifest, 'vent')), g.x, g.y, v.cam.zoom);
   drawSteam(ctx, v.cam, vent, v.time);
   return true;
+}
+
+/** A building's shadows into the shadow layer `g` (doc 151): its sheet's shadow pass (fading in with a site or the
+ * Swarm's growth) and its gun's. Lines have none here. */
+export function drawBuildingShadow(g: CanvasRenderingContext2D, v: ArtView, b: Building): void {
+  const art = BUILDING_ART[b.kind];
+  const sheet = isLine(b.kind) ? null : v.store.ready(art.sheet);
+  if (!sheet?.hasShadow) return;
+  const look = buildingLook(b, BUILDINGS[b.kind].hp);
+  const p = worldToScreen(v.cam, b.x, b.y);
+  g.globalAlpha = look.site ?? look.fade;
+  sheet.drawShadow(g, Math.max(0, frameIndex(sheet.manifest, look.frame)), p.x, p.y, v.cam.zoom * look.grow);
+  g.globalAlpha = 1;
+  const gun = art.gun && look.site === null ? v.store.ready(art.gun) : null;
+  if (gun) gun.drawShadow(g, dirIndex(b.aim, gun.manifest.dirs), p.x, p.y, v.cam.zoom);
+}
+
+/** A still picture's shadow (a rock, a patch, a vent) into the shadow layer, by frame name. */
+export function drawPropShadow(g: CanvasRenderingContext2D, v: ArtView, id: string, name: string, x: number, y: number, scale = 1): void {
+  const sheet = v.store.ready(id);
+  const i = sheet ? frameIndex(sheet.manifest, name) : -1;
+  if (!sheet || i < 0) return;
+  const p = worldToScreen(v.cam, x, y);
+  sheet.drawShadow(g, i, p.x, p.y, v.cam.zoom * scale);
 }

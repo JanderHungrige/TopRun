@@ -1,4 +1,5 @@
 import type { Scene } from '../../core/scene';
+import { WORLD_LOOK } from '../../data/rts/art';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import { HIVES, type Difficulty } from '../../data/rts/difficulty';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
@@ -12,6 +13,8 @@ import { duePrints } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
+import { ShadowLayer } from '../../render/rts/shadow-layer';
+import { FallenFigures } from '../../render/rts/squad-figures';
 import { drawPortrait, sheetsOnMap } from '../../render/rts/match-art';
 import { SheetStore } from '../../render/rts/sheet-store';
 import { Minimap } from '../../render/rts/minimap';
@@ -56,6 +59,8 @@ function startMatch(seed: number): Match {
 
 export class MatchScene implements Scene {
   private readonly store = new SheetStore();
+  private readonly shadows = new ShadowLayer();
+  private readonly fallen = new FallenFigures();
   private difficulty: Difficulty = lastChoice;
   private overlay: Overlay = 'choose';
   private seed = 1;
@@ -80,6 +85,7 @@ export class MatchScene implements Scene {
   exit(): void {
     this.touch?.detach();
     this.keys.detach();
+    this.shadows.free();
   }
 
   /** The match itself, for dev playtests (`window.__toprun.scene()`). */
@@ -206,7 +212,8 @@ export class MatchScene implements Scene {
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
       m, store: this.store, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
-      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog,
+      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, shadows: this.shadows, look: WORLD_LOOK.desert,
+      fallen: this.fallen,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.difficulty));
     drawGroups(ctx, s);

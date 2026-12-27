@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 6
-hash: 9f30e939
+version: 7
+hash: c99689b5
 created: 2026-12-27
 ---
 
@@ -52,7 +52,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   chunk loaded when the world opens.
 - **Budget for the iPad:** at most about 300 units on a map, sprites from atlases, only what is on screen drawn,
   flow fields for group pathing; target 60 fps, 45 at worst on a 2019 iPad.
-- **Live:** the campaign stays off the live site until world 1 is playable from start to finish (wave 7); after that
+- **Live:** the campaign stays off the live site until world 1 is playable from start to finish (wave 11); after that
   each world goes live when it is done. Testing before then runs on the dev server, which the iPad opens over Wi-Fi.
 
 - **Look test, round 2** (owner, 2026-12-27): 60 fps on the Mac; units a little smaller; units must not shove each
@@ -68,6 +68,29 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   tank in five wear levels and seven camo schemes, the HQ, props, desert, tracks). Until a later art pass, new units
   and buildings may use simple stand-in art so the game's rules, AI and balance come first.
 
+- **Rework after the art pass** (owner, 2026-12-27, after wave 6): *"Die Objekte verschmelzen nicht mit dem
+  Untergrund. Das muss sich besser einfügen. Kreiere nicht einzelne Soldaten sondern Trupps. Bitte noch weitere
+  Einheitentypen. Abbau-Einheiten, Medic-Einheiten, Artillerie, Aufklärung, Mech Warriors. Die Gegner bitte auch mehr
+  an Orcs und High-Tech-Aliens orientieren als an Ameisen. Aber wichtig vor allem: bitte recherchier ausgiebig zu
+  Echtzeit-Strategiespielen."* The research is the report *Echtzeitstrategie Design und Balance* (kept outside the
+  repo, in the main checkout's `reports/`); its findings drive the rework:
+  - **Grounding first:** one light rig, shadows apart from the sprites and drawn as one tinted layer, contact shadows,
+    building footprints and sand drift, a seamless ground ("unten erden, oben trennen").
+  - **Squads** (owner: *"3–5 Figuren, gemeinsame LP"*): riflemen and rocket troopers fight as squads of 5 and 3 with
+    one pool of health; figures fall at fixed thresholds; reinforce and retreat with one tap; veterancy.
+  - **A balance kit before new content:** a fight lab on the real rules, a counter matrix with soft counters under 2:1,
+    the Lanchester check.
+  - **Two enemy families** (owner: *"Das sind zwei Gegnerfamilien. Auf einer Karte jeweils nur eine"*): an orc-like
+    family (big scarred brutes in packs with a leader, scrap armour, loot wrecks, build scrap walkers; working name
+    *Rotten*) and a high-tech alien family (few tall beings with regenerating shields, floating parts, rifts and a
+    glowing ground they live on; working name *Aufseher* — its English name must not be "Overseer", a unit name in
+    another game). Each map has one family; the insect Swarm of waves 2–6 is retired by them.
+  - **New roles:** a mining crawler (the engineer becomes a pioneer team that builds and repairs), a medic, a recon
+    unit, a mech walker (not called "MechWarrior", a trademark); artillery keeps its minimum range and needs another
+    unit's sight.
+  - Order (owner: *"Wie vorgeschlagen"*): grounding and squads, then the balance kit, the enemy families, the new roles,
+    the touch scheme and the campaign.
+
 ## Open Product Questions
 - [x] Rendering — Blender, angled view, Canvas 2D (owner)
 - [x] Where in the game — an own campaign from the home base (owner)
@@ -78,11 +101,11 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Unit and building names and the alien faction's name: working names in wave 2; the aliens' look and concept
   pictures in wave 6 (art pass).
 - Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
-- Saving in the middle of a long mission (tablet sessions are short) — wave 7.
+- Saving in the middle of a long mission (tablet sessions are short) — wave 11.
 - What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
-- Which camo schemes a player can pick and where (per pilot, per world) — wave 7.
-- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 7.
-- Medals, a ceremony, music; a skirmish mode against the AI — wave 12.
+- Which camo schemes a player can pick and where (per pilot, per world) — wave 11.
+- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11.
+- Medals, a ceremony, music; a skirmish mode against the AI — wave 16.
 
 ## Waves
 | Wave | File | Demo-state | Status |
@@ -93,9 +116,13 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 4 | waves/ground-command-wave-4.md | Research and the tech tree: the lab and armoury upgrades, a second resource (fuel), new units unlocked over time (rockets, artillery, gunships); the aliens get tiers of their own. | complete |
 | Wave 5 | waves/ground-command-wave-5.md | The alien AI on Easy, Normal, Hard and Brutal (scouts, expands, times its attacks); fog of war and a minimap; control groups and hotkeys; gates through paths per side; balance by bot playtests (match length and win rate per difficulty). | complete |
 | Wave 6 | waves/ground-command-wave-6.md | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1 — animated infantry and aliens in 16 directions, buildings with blueprint, damaged and burning states, joining wall pieces, turning guns, portraits; art loaded by set. | complete |
-| Wave 7 | — | The COMMAND campaign from the home base: world 1 (desert), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, difficulty at the start and in the menu, progress per pilot, the player's camo scheme. Goes live. | planned |
-| Wave 8 | — | World 2, the jungle: ground, props, new units and alien kinds, six missions. | planned |
-| Wave 9 | — | World 3, the steppe: the same. | planned |
-| Wave 10 | — | World 4, winter: the same. | planned |
-| Wave 11 | — | World 5, the city: the same, and the campaign's finale. | planned |
-| Wave 12 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish; a skirmish mode. | planned |
+| Wave 7 | waves/ground-command-wave-7.md | Units and buildings sit in the ground: shadows rendered apart and drawn as one warm, tinted layer under everything, contact shadows under every unit, footprints and sand drift round every building, warm bounce light on the lower parts, a ground without seams; riflemen and rocket troopers fight as squads of five and three with one pool of health, figures fall at thresholds, reinforce and retreat with one tap, three veterancy ranks; a fight lab and counter matrix check every pairing on the real rules. | complete |
+| Wave 8 | — | The orc-like enemy family on the desert map: packs with leaders, a war-cry meter, looting wrecks and scrap walkers; its own buildings, AI on four difficulties and Blender art; replaces the Swarm. | planned |
+| Wave 9 | — | The high-tech enemy family: shields, rifts, the glowing ground and its economy, the regeneration gate; AI and art; a test map. | planned |
+| Wave 10 | — | New roles for the commander: mining crawler, pioneer team, medic, recon, mech walker; artillery needs sight; art and balance in the matrix. | planned |
+| Wave 11 | — | The COMMAND campaign from the home base, world 1 (desert): the touch scheme (big targets for children, type select, hold for a radial menu with slowed time), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, stars, difficulty at the start and in the pause menu, progress per pilot, the player's camo scheme. Goes live. | planned |
+| Wave 12 | — | World 2, the jungle: ground, props, new units, six missions. | planned |
+| Wave 13 | — | World 3, the steppe: the same. | planned |
+| Wave 14 | — | World 4, winter: the same. | planned |
+| Wave 15 | — | World 5, the city: the same, and the campaign's finale. | planned |
+| Wave 16 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish; a skirmish mode. | planned |

@@ -1,5 +1,5 @@
 import { HIVES, type HiveParams } from '../../data/rts/difficulty';
-import type { UnitKind } from '../../data/rts/match-kinds';
+import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
 import type { Brain, Match } from './match';
 import { priceOf, type Price } from './match-cost';
 import { issue } from './match-orders';
@@ -48,11 +48,11 @@ function nests(m: Match, p: HiveParams): void {
   if (want) buildNear(m, SIDE, 'nest', staging(m, SIDE, 5));
 }
 
-/** Warriors for each spitter: more spitters when the commander leans on tanks. */
+/** Warriors for each spitter: more spitters when the commander leans on tanks (worth as much as its rifle squads). */
 function warriorsPerSpitter(m: Match): number {
   const tanks = unitsOf(m, 0, 'tank').length;
-  const riflemen = unitsOf(m, 0, 'rifleman').length;
-  return tanks * 3 >= riflemen && tanks > 0 ? 1 : 2;
+  const squads = unitsOf(m, 0, 'rifleman').length;
+  return tanks * UNITS.tank.cost >= squads * UNITS.rifleman.cost && tanks > 0 ? 1 : 2;
 }
 
 /** Whether the hive can pay a price and still keep `keep` back. */

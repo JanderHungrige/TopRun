@@ -1,27 +1,28 @@
 {
  "image": "quarters.webp",
- "width": 716,
- "height": 279,
+ "width": 834,
+ "height": 317,
  "frames": [
   {
    "x": 0,
    "y": 0,
-   "w": 358,
-   "h": 279,
-   "ax": 120.6,
+   "w": 417,
+   "h": 317,
+   "ax": 179.6,
    "ay": 200.9,
    "name": "done"
   },
   {
-   "x": 358,
+   "x": 417,
    "y": 0,
-   "w": 358,
-   "h": 268,
-   "ax": 120.6,
+   "w": 417,
+   "h": 303,
+   "ax": 179.6,
    "ay": 186.9,
    "name": "damaged"
   }
  ],
  "dirs": 1,
- "pxPerCell": 128
+ "pxPerCell": 128,
+ "shadow": "quarters.shadow.webp"
 }

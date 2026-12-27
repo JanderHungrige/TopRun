@@ -1,6 +1,10 @@
 """The kinds of sprite sheet (docs 121, 145): separate items, turning sheets, posed sheets (directions × poses),
 shadow-only sheets and sheets without a shadow catcher. render.py picks the assets; this module renders their sheets.
 
+A sheet with a catcher renders every frame twice (doc 151): the beauty pass with the catcher plane as an unseen sand
+floor that only bounces light, and the shadow pass with the model unseen and the plane catching its shadow and the
+sky's occlusion round its foot. The shadows go into <sheet>.shadow.webp, laid out like the sheet.
+
 A sheet is a dict in an asset's SHEETS:
   name            the sheet's file name (a unit with wear levels gets _w<level>)
   items           [(frame name, setup)]: each setup builds its model from scratch and returns (target, ortho)
@@ -8,7 +12,7 @@ A sheet is a dict in an asset's SHEETS:
   poses           a posed sheet: pose names, set by the asset's pose(model, name) before each direction turns
   mask            also render the camo mask pass of every frame
   shadow_only     the model casts its shadow but is hidden from the camera; 'lift' raises it first (fliers)
-  catcher         False: no shadow catcher (no ground, no baked shadow)
+  catcher         False: no shadow catcher (no ground, no shadow pass)
   ortho, target, aspect, px, pivot, yaw, preview_angle, samples, grow, east
 """
 import math
@@ -19,6 +23,7 @@ import time
 import bpy
 
 from kit import atlas as A
+from kit import materials as M
 from kit import scene as SC
 
 # Shadows fall east-north-east: an item's frame grows by GROW cells and moves EAST cells, so nothing is cut off. The
@@ -40,19 +45,53 @@ def show_only(model, part):
 
 
 def set_catcher(on):
-    obj = bpy.data.objects.get('shadow_catcher')
-    if obj is not None:
-        obj.hide_render = not on
+    """The beauty pass's floor: a sand plane that bounces light (on) or nothing (off)."""
+    SC.catcher('bounce' if on else 'off')
+
+
+def _hide_hull_shadow(on):
+    """In a turret sheet's shadow pass only the turret casts: the hull's shadow is the hull sheet's."""
+    for obj in bpy.data.objects:
+        if obj.is_shadow_catcher and obj.name != 'shadow_catcher':
+            obj.visible_shadow = not on
+
+
+def _shadow_to(scene, path, samples):
+    """The shadow pass of the frame on screen now (doc 151), written to `path`."""
+    SC.catcher('catch')
+    shadow_only(None, True)
+    _hide_hull_shadow(True)
+    scene.cycles.samples = SC.SHADOW_SAMPLES
+    SC.render_to(scene, path)
+    scene.cycles.samples = samples
+    _hide_hull_shadow(False)
+    shadow_only(None, False)
+    SC.catcher('bounce')
+
+
+def _passes(scene, sheet, entry, samples, preview=False):
+    """The camo mask and the shadow of a frame just rendered, when the sheet has them."""
+    if sheet.get('mask') and not preview:
+        entry['mask'] = entry['path'].replace('.png', '_mask.png')
+        _mask_to(scene, entry['mask'], samples)
+    if sheet.get('catcher', True) and not sheet.get('shadow_only'):
+        entry['shadow'] = entry['path'].replace('.png', '_shadow.png')
+        _shadow_to(scene, entry['shadow'], samples)
+
+
+_SEEN = {}
 
 
 def shadow_only(model, on):
-    """Every part of the model hidden from the camera (it still casts shadows), or shown again."""
+    """Every part of the model hidden from the camera (it still casts shadows), or shown again as it was."""
     for obj in bpy.data.objects:
         if obj.name in SC.KEEP or obj.type in ('LIGHT', 'CAMERA'):
             continue
-        obj.visible_camera = not on
-        obj.visible_glossy = not on
-        obj.visible_transmission = not on
+        if on:
+            _SEEN.setdefault(obj.name, (obj.visible_camera, obj.visible_glossy, obj.visible_transmission))
+            obj.visible_camera = obj.visible_glossy = obj.visible_transmission = False
+        else:
+            obj.visible_camera, obj.visible_glossy, obj.visible_transmission = _SEEN.pop(obj.name, (True, True, True))
 
 
 def _mask_to(scene, path, samples):
@@ -80,11 +119,11 @@ def _items(scene, sheet, tmp, opts, preview=None):
         SC.camera(scene, (target[0] + east, target[1], target[2]), ortho)
         ax, ay = SC.project(scene, (0.0, 0.0, 0.0))
         path = preview.replace('.png', f'_{name}.png') if preview else os.path.join(tmp, f'{sheet["name"]}_{name}.png')
+        if sheet.get('catcher', True) or sheet.get('dust'):
+            M.dust_low_all()
         SC.render_to(scene, path)
         entry = {'path': path, 'ax': ax, 'ay': ay, 'name': name}
-        if sheet.get('mask') and not preview:
-            entry['mask'] = path.replace('.png', '_mask.png')
-            _mask_to(scene, entry['mask'], samples)
+        _passes(scene, sheet, entry, samples, bool(preview))
         entries.append(entry)
     set_catcher(True)
     return entries
@@ -118,9 +157,7 @@ def _turns(scene, mod, model, sheet, tmp, n_dirs, samples):
             SC.render_to(scene, path)
             ax, ay = SC.project(scene, (0.0, 0.0, 0.0))
             entry = {'path': path, 'ax': ax, 'ay': ay}
-            if sheet.get('mask'):
-                entry['mask'] = path.replace('.png', '_mask.png')
-                _mask_to(scene, entry['mask'], samples)
+            _passes(scene, sheet, entry, samples)
             entries.append(entry)
     return entries
 
@@ -137,6 +174,8 @@ def _setup_sheet(scene, mod, model, sheet, opts):
     set_catcher(sheet.get('catcher', True))
     shadow_only(model, bool(sheet.get('shadow_only')))
     model['root'].location.z = sheet.get('lift', 0.0)
+    if sheet.get('catcher', True):
+        M.dust_low_all()
     return scale
 
 
@@ -157,6 +196,8 @@ def _preview(scene, mod, model, sheet, opts, out_name):
     model['root'].rotation_euler.z = math.radians(sheet.get('yaw', 0.0) - sheet.get('preview_angle', 0.0))
     if opts.mask:
         _mask_to(scene, opts.preview, _samples(sheet, opts))
+    elif getattr(opts, 'shadow', False):
+        _shadow_to(scene, opts.preview, _samples(sheet, opts))
     else:
         SC.render_to(scene, opts.preview)
     print(f'preview {out_name} -> {opts.preview}', flush=True)

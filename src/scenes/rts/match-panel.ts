@@ -1,18 +1,19 @@
 import { BASE_KINDS, BUILDINGS, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { hotkeyLabel } from '../../game/rts/control-groups';
 import { isBuilding, isPatch, isUnit, isVent, type Building, type Match, type Thing } from '../../game/rts/match';
-import { inside } from '../../game/rts/match-defence';
+import { aboard } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
 import { researchDone } from '../../game/rts/match-tech';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { makeSpec, nameKey, researchLine, researchSpecs, type Spec } from './match-panel-tech';
+import { squadSpecs, unitLine } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
 
-// The match's bottom panel (docs 127, 132, 138, 145): what is selected, with its portrait, and big buttons for what it can do; more than five
+// The match's bottom panel (docs 127, 132, 138, 145, 152): what is selected, with its portrait, and big buttons for what it can do; more than five
 // buttons go in two rows, each with its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
 // drawMatchPanel() paints it.
 
@@ -42,7 +43,7 @@ function menuButtons(m: Match, kinds: readonly BuildingKind[]): Spec[] {
 }
 
 function buildingButtons(m: Match, b: Building): PanelButton[] {
-  if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: inside(m, b).length > 0 }]);
+  if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }]);
   const trains = BUILDINGS[b.kind].trains.map((k) => makeSpec(m, `t:${k}`, k));
   if (trains.length > 0) return row([...trains, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 }]);
   const research = researchSpecs(m, b);
@@ -61,6 +62,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
     const base: Spec[] = [
       { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
       { id: 'stop', label: t('rts.m.stop') },
+      ...squadSpecs(units),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
@@ -72,7 +74,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
 function buildingState(m: Match, b: Building): string | null {
   if (!b.done) return t('rts.m.site', { pct: Math.floor(b.progress * 100) });
   const s = BUILDINGS[b.kind];
-  if (s.holds) return t('rts.m.inside', { n: inside(m, b).length, max: s.holds });
+  if (s.holds) return t('rts.m.inside', { n: aboard(m, b), max: s.holds });
   if (s.powered && m.share[0] < 1) return t('rts.m.offline');
   const research = researchLine(m, b);
   if (research) return research;
@@ -98,7 +100,7 @@ function summary(m: Match, things: Thing[]): string[] {
     const free = extractorOn(m, one) === null;
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
-  if (isUnit(one)) return [t(nameKey(one.kind)), `${Math.ceil(one.hp)} / ${UNITS[one.kind].hp}`];
+  if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one)];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
   if (one.side !== 0) return [head]; // what the enemy trains stays hidden
   const state = buildingState(m, one);

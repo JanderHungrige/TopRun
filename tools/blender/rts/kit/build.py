@@ -44,7 +44,33 @@ def materials():
 
 def pad(r, size, mat):
     s = size - 2 * MARGIN
+    drift(s * r.scale.x)
     return [S.box('pad', (s, s, 0.08), (0.0, 0.0, 0.04), mat['conc'], r, bevel=0.03)]
+
+
+RAMP = 0.26  # cells over which the drift slopes from the pad's top to the ground, so it hides the pad's sides
+
+
+def drift(side, top=0.085, at=(0.0, 0.0)):
+    """Sand drifted over a pad's edges (doc 151): a sheet lying on the pad (`top` high) and sloping down to the ground
+    round it, in world space (west is west whatever way the building faces), its middle at `at`. It casts no shadow."""
+    import bmesh
+    half, n = side / 2, 48
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=n, y_segments=n, size=half + 0.5)
+    for v in bm.verts:
+        d = max(abs(v.co.x), abs(v.co.y)) - half
+        k = min(1.0, max(0.0, d / RAMP))
+        v.co.z = top + 0.012 + (0.006 - top - 0.012) * k * k * (3 - 2 * k)
+    me = bpy.data.meshes.new('drift')
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new('drift', me)
+    obj.location = (at[0], at[1], 0.0)
+    bpy.context.scene.collection.objects.link(obj)
+    me.materials.append(M.sand_drift('drift_sand', half))
+    obj.visible_shadow = False
+    return obj
 
 
 def sign(r, text, loc, size, mat, tilt=0.0):

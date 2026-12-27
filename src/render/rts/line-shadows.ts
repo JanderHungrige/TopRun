@@ -7,7 +7,8 @@ import { neighbours, type LineGrid } from './draw-building';
 // The shadows of fences, walls, gates and sandbags (doc 145): their pieces are rendered without one, because baked
 // shadows doubled up at every joint. Each piece's footprint is swept east-north-east by its height (the sun of
 // tools/blender/rts/kit/scene.py: azimuth 250°, 45° high), and all of a kind's sweeps fill one path once, so where they
-// overlap they do not darken each other. Fences cast a faint shadow through their mesh.
+// overlap they do not darken each other. They are drawn into the match's shadow layer (doc 151), which gives them the
+// world's shadow colour; fences cast a faint shadow through their mesh.
 
 type Pt = readonly [number, number];
 
@@ -72,7 +73,7 @@ export function drawLineShadows(ctx: CanvasRenderingContext2D, cam: Camera, line
       const arms = armsOf(b.kind, neighbours(grid, cells, b.cx, b.cy));
       for (const [x0, y0, x1, y1] of boxes(b, b.kind, arms, shape[1])) trace(ctx, cam, sweep(x0, y0, x1, y1, shape[0]));
     }
-    ctx.fillStyle = fence ? 'rgba(0,0,0,0.13)' : 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = fence ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.8)';
     ctx.fill('nonzero');
   }
 }

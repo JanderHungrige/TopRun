@@ -1,11 +1,11 @@
 """The rocket team (doc 146): a long launcher tube with a red tip over the right shoulder and a rack of spare rockets on
-the back; it kneels to fire. 16 directions × 7 poses, camo-tinted."""
+the back; it kneels to fire. 16 directions × 8 poses, camo-tinted."""
 from kit import figure as F
 from kit import gear as G
 from kit import materials as M
 
 SET = 'army'
-POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1']
+POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1', 'down']
 
 SHOULDER = {  # the tube on the shoulder, pointing ahead and a little up
     'gun@': (0.2, 0.0, 0.5), 'gun': (8, 0, 0),
@@ -22,7 +22,7 @@ def pose(model, name):
     if name.startswith('walk'):
         p = F.walk(int(name[4]), SHOULDER, swing=False)
     else:
-        p = {'stand': {**SHOULDER, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': AIM, 'act1': FIRE}[name]
+        p = {'stand': {**SHOULDER, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': AIM, 'act1': FIRE, 'down': F.down(SHOULDER)}[name]
     F.apply(model['joints'], p)
 
 

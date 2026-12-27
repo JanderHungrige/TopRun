@@ -37,7 +37,7 @@ known_issues: []
 
 ## Purpose
 The first playable Ground Command match: one desert map against the hive (docs 123–125), on the iPad over Wi-Fi and in
-the browser. Dev only (`?lab=rts-match`) until the campaign goes live (wave 7). The owner wants the game's mechanics
+the browser. Dev only (`?lab=rts-match`) until the campaign goes live (wave 11). The owner wants the game's mechanics
 and balance first and the looks later, so units and buildings without Blender art are clear stand-ins drawn in code;
 the light tank, the HQ, the desert, rocks and tread tracks come from wave 1.
 

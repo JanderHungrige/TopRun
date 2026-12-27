@@ -151,4 +151,4 @@ def line_sheet(kind):
     for damaged in (False, True):
         for which in ('post', 'n', 'e', 's', 'w'):
             items.append((which + ('_dmg' if damaged else ''), piece(kind, which, damaged)))
-    return {'name': kind, 'items': items, 'catcher': False, 'grow': 0.3, 'east': 0.0}
+    return {'name': kind, 'items': items, 'catcher': False, 'dust': True, 'grow': 0.3, 'east': 0.0}

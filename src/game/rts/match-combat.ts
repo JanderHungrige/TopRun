@@ -6,9 +6,12 @@ import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './ma
 import { edgeDist, gap, rectDist, type Body } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
+import { dealtScale, figures, splashShare, takenScale } from './squads';
 
-// Fighting in a match (docs 124, 129, 130, 139): looking for targets (only those the side sees), chasing, firing,
+// Fighting in a match (docs 124, 129, 130, 139, 152): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
+// A squad fires a volley (every figure alive), area fire hurts several of a squad's figures, ranks and retreats scale
+// the damage, and a retreating unit holds its fire.
 
 const SCAN_EVERY = 0.25;
 const LEASH = 2; // a found target further than sight + this is let go
@@ -105,21 +108,34 @@ export function coverOf(m: Match, w: Weapon, t: Target): number {
   return m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
 }
 
-/** Half damage to the target's enemies standing close round it (those the weapon can hit). */
-function splash(m: Match, side: number, w: Weapon, t: Target, buckets: Buckets): void {
-  const r = w.splash ?? 0;
-  buckets.near(t.x, t.y, r + 1, (o) => {
-    if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
-    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius <= r) o.hp -= hitFor(m, w, o, 0.5 * coverOf(m, w, o));
-  });
+/** Takes `amount` (before a unit's rank and retreat) off a target; what it took. */
+function hurt(t: Target, amount: number): number {
+  const d = isUnit(t) ? amount * takenScale(t) : amount;
+  t.hp -= d;
+  return d;
 }
 
-/** One shot from a gun at (x, y) of `side`, by `by` (a unit or building id, for the target to answer). */
+/** Half damage to the target's enemies standing close round it (those the weapon can hit); what it did. */
+function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buckets: Buckets): number {
+  const r = w.splash ?? 0;
+  let done = 0;
+  buckets.near(t.x, t.y, r + 1, (o) => {
+    if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
+    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius > r) return;
+    done += hurt(o, hitFor(m, w, o, 0.5 * coverOf(m, w, o)) * scale * splashShare(w, o));
+  });
+  return done;
+}
+
+/** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
-  t.hp -= hitFor(m, w, t, coverOf(m, w, t));
-  if (w.splash) splash(m, by.side, w, t, buckets);
+  const scale = isUnit(by) ? dealtScale(by) : 1;
+  let done = hurt(t, hitFor(m, w, t, coverOf(m, w, t)) * scale * (isUnit(t) ? splashShare(w, t) : 1));
+  if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
+  if (isUnit(by)) by.dealt += done;
   if (isUnit(t)) t.hitBy = by.id;
-  m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y });
+  const n = isUnit(by) ? figures(by) : 1;
+  m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n });
   warn(m, t);
 }
 
@@ -182,6 +198,7 @@ function tooClose(u: Unit): boolean {
 /** The unit's fight this tick; true when it is busy fighting (in range or chasing), so it does not follow its order. */
 export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boolean {
   u.cooldown -= dt;
+  if (u.order.type === 'retreat') return false;
   const s = UNITS[u.kind];
   let t = u.target ? targetOf(m, u.target) : null;
   if (u.target && t && t.side !== u.side && !inSight(m, u.side, t)) lost(m, u, t);

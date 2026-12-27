@@ -1,11 +1,11 @@
-"""The rifleman (doc 146): carbine, small pack with a radio whip, a green glint in the scope. 16 directions × 7
+"""The rifleman (doc 146): carbine, small pack with a radio whip, a green glint in the scope. 16 directions × 8
 poses, camo-tinted armour and cloth."""
 from kit import figure as F
 from kit import gear as G
 from kit import materials as M
 
 SET = 'army'
-POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1']
+POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1', 'down']
 
 READY = {  # the carbine across the body at the low ready
     'gun@': (0.06, 0.24, 0.16), 'gun': (-28, 0, 18),
@@ -27,7 +27,7 @@ def pose(model, name):
     if name.startswith('walk'):
         p = F.walk(int(name[4]), READY, swing=False)
     else:
-        p = {'stand': {**READY, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': AIM, 'act1': RECOIL}[name]
+        p = {'stand': {**READY, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': AIM, 'act1': RECOIL, 'down': F.down(READY)}[name]
     F.apply(model['joints'], p)
 
 

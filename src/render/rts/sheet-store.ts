@@ -2,7 +2,7 @@ import { imageUrl, loadManifest } from '../../data/rts/art';
 import { parseSheet, Sheet } from './sheet';
 
 // The match's sprite sheets (doc 145), loaded the first time they are asked for: the manifest (a lazy chunk), then the
-// image and its camo mask. Until a sheet has arrived, `ready` gives null and the caller draws the stand-in, so a slow
+// image, its camo mask and its shadows (doc 151). Until a sheet has arrived, `ready` gives null and the caller draws the stand-in, so a slow
 // network never leaves a hole.
 
 type Entry = Sheet | 'loading' | 'missing';
@@ -58,7 +58,8 @@ export class SheetStore {
       const img = this.url(set, m.image);
       if (!img) throw new Error(`missing sprite image ${set}/${m.image}`);
       const mask = m.mask === undefined ? undefined : this.url(set, m.mask) ?? undefined;
-      this.sheets.set(id, new Sheet(m, img, mask).load());
+      const shadow = m.shadow === undefined ? undefined : this.url(set, m.shadow) ?? undefined;
+      this.sheets.set(id, new Sheet(m, img, mask, shadow).load());
     }).catch((e: unknown) => {
       console.warn(`sprite sheet ${id} failed`, e);
       this.sheets.set(id, 'missing');

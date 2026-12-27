@@ -26,7 +26,7 @@ from kit import scene as SC  # noqa: E402
 from kit import sheets as SH  # noqa: E402
 
 SETS = {
-    'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'artillery', 'gunship', 'hq', 'generator', 'quarters',
+    'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'squad_leader', 'artillery', 'gunship', 'hq', 'generator', 'quarters',
              'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker',
              'tower', 'flak', 'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'hive', 'nest', 'tap', 'portraits_hive'],
@@ -48,6 +48,7 @@ def _args():
     p.add_argument('--pose', default=None)
     p.add_argument('--sheet', default=None)
     p.add_argument('--mask', action='store_true', help='preview: the camo mask pass')
+    p.add_argument('--shadow', action='store_true', help='preview: the shadow pass (doc 151)')
     return p.parse_args(argv)
 
 

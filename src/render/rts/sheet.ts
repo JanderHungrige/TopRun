@@ -4,7 +4,8 @@ import { tintPixels } from './tint';
 // Sprite sheets rendered in Blender for the real-time strategy campaign (doc 121): one WebP atlas and its JSON manifest.
 // A frame's anchor (ax, ay) is the pixel of the model's ground point; sprites are rendered at pxPerCell (2× the 64
 // logical px a cell has at zoom 1) and drawn scaled down. A unit's sheet has a camo mask beside it (same layout) and is
-// drawn from a tinted copy.
+// drawn from a tinted copy. A sheet rendered with a shadow catcher has its shadows apart (doc 151): a second image in the
+// same layout, black with the shadow in alpha, drawn into the match's one shadow layer.
 
 export const CELL_PX = 64;
 
@@ -37,6 +38,8 @@ export interface SheetManifest {
   anchorCell?: [number, number];
   /** A unit sheet: its camo mask image (same size and layout). */
   mask?: string;
+  /** The shadow pass (doc 151): its image, same size and layout. */
+  shadow?: string;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -70,7 +73,7 @@ function parseAnchorCell(v: unknown): [number, number] | undefined {
 /** Checks a manifest written by tools/blender/rts/kit/atlas.py; throws on anything off. */
 export function parseSheet(v: unknown): SheetManifest {
   if (!isRecord(v)) bad('not an object');
-  const { image, width, height, frames, dirs, pxPerCell, pivotDy, cells, mask } = v;
+  const { image, width, height, frames, dirs, pxPerCell, pivotDy, cells, mask, shadow } = v;
   if (typeof image !== 'string' || !image.endsWith('.webp')) bad('image');
   if (!isNum(width) || !isNum(height) || width <= 0 || height <= 0) bad('size');
   if (!isNum(dirs) || !Number.isInteger(dirs) || dirs < 1) bad('dirs');
@@ -83,12 +86,14 @@ export function parseSheet(v: unknown): SheetManifest {
   if (pivotDy !== undefined && !isNum(pivotDy)) bad('pivotDy');
   if (cells !== undefined && !isNum(cells)) bad('cells');
   if (mask !== undefined && (typeof mask !== 'string' || !mask.endsWith('.mask.webp'))) bad('mask');
+  if (shadow !== undefined && (typeof shadow !== 'string' || !shadow.endsWith('.shadow.webp'))) bad('shadow');
   const out: SheetManifest = { image, width, height, frames: list, dirs, pxPerCell };
   if (isNum(pivotDy)) out.pivotDy = pivotDy;
   if (isNum(cells)) out.cells = cells;
   const anchorCell = parseAnchorCell(v['anchorCell']);
   if (anchorCell) out.anchorCell = anchorCell;
   if (typeof mask === 'string') out.mask = mask;
+  if (typeof shadow === 'string') out.shadow = shadow;
   if (poses) out.poses = poses;
   return out;
 }
@@ -130,18 +135,38 @@ function pixels(img: HTMLImageElement, w: number, h: number): ImageData | null {
 export class Sheet {
   private img: HTMLImageElement | null = null;
   private maskImg: HTMLImageElement | null = null;
+  private shadowImg: HTMLImageElement | null = null;
   private readonly tints = new Map<string, HTMLCanvasElement>();
   private readonly variants = new Map<string, HTMLCanvasElement>();
 
-  constructor(readonly manifest: SheetManifest, private readonly url: string, private readonly maskUrl?: string) {}
+  constructor(
+    readonly manifest: SheetManifest,
+    private readonly url: string,
+    private readonly maskUrl?: string,
+    private readonly shadowUrl?: string,
+  ) {}
 
-  /** Starts the download; drawing waits for it. */
+  /** Starts the download; drawing waits for it (the shadows only for themselves). */
   load(): this {
     if (!this.img && typeof Image !== 'undefined') {
       this.img = image(this.url);
       if (this.maskUrl) this.maskImg = image(this.maskUrl);
+      if (this.shadowUrl) this.shadowImg = image(this.shadowUrl);
     }
     return this;
+  }
+
+  /** Whether the sheet's shadows are apart from it (doc 151): its own pictures carry none. */
+  get hasShadow(): boolean {
+    return this.shadowUrl !== undefined;
+  }
+
+  /** Draws frame `i`'s shadow like the frame itself (into the shadow layer), once its image has arrived. */
+  drawShadow(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number): void {
+    const f = this.manifest.frames[i];
+    if (!f || !loaded(this.shadowImg) || !this.shadowImg) return;
+    const s = sheetScale(this.manifest, zoom);
+    ctx.drawImage(this.shadowImg, f.x, f.y, f.w, f.h, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
   }
 
   get ready(): boolean {

@@ -54,6 +54,8 @@ export interface UnitStats {
   /** Big and armoured: weapons with `vsLarge` hit it harder (doc 135). */
   large: boolean;
   madeBy: BuildingKind;
+  /** A squad's figures (doc 152): `hp` is the whole squad's, the weapon one figure's. */
+  squad?: number;
 }
 
 export interface BuildingStats {
@@ -81,7 +83,7 @@ export interface BuildingStats {
   powered?: boolean;
   /** Infantry this close (cells from its middle; 0.5 = in it) takes this share of ranged damage. */
   cover?: { reach: number; share: number };
-  /** Infantry it holds (a bunker). */
+  /** Figures of infantry it holds (a bunker, doc 152). */
   holds?: number;
   /** Placed as a line of cells. */
   line?: boolean;
@@ -105,12 +107,12 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
     worker: true, madeBy: 'hq',
   }),
   rifleman: unit({
-    side: 0, cost: 50, time: 18, supply: 1, hp: 45, armour: 0, speed: 2.2, radius: 0.3, sight: 8, madeBy: 'barracks',
-    weapon: { damage: 6, range: 5, cooldown: 0.9, hits: 'both', perLevel: 1, look: 'rifle' },
+    side: 0, cost: 200, time: 30, supply: 4, hp: 225, squad: 5, armour: 0, speed: 2.2, radius: 0.6, sight: 8,
+    madeBy: 'barracks', weapon: { damage: 5, range: 5, cooldown: 0.9, hits: 'both', perLevel: 1, look: 'rifle' },
   }),
   rocket: unit({
-    side: 0, cost: 75, fuel: 25, time: 22, supply: 1, hp: 50, armour: 0, speed: 2.1, radius: 0.3, sight: 8, madeBy: 'barracks',
-    weapon: { damage: 12, range: 6, cooldown: 1.8, vsLarge: 16, hits: 'both', perLevel: 2, look: 'rocket' },
+    side: 0, cost: 160, fuel: 60, time: 32, supply: 3, hp: 150, squad: 3, armour: 0, speed: 2.1, radius: 0.5, sight: 8,
+    madeBy: 'barracks', weapon: { damage: 13, range: 7, cooldown: 1.8, vsLarge: 23, hits: 'both', perLevel: 2, look: 'rocket' },
   }),
   tank: unit({
     side: 0, cost: 150, fuel: 50, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9, madeBy: 'depot',
@@ -134,8 +136,8 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
     madeBy: 'nest',
   }),
   spitter: unit({
-    side: 1, cost: 75, fuel: 25, time: 20, supply: 2, hp: 70, armour: 0, speed: 2.3, radius: 0.35, sight: 9, madeBy: 'nest',
-    weapon: { damage: 9, range: 7, cooldown: 1.6, vsLarge: 24, hits: 'both', look: 'acid' },
+    side: 1, cost: 75, fuel: 25, time: 20, supply: 2, hp: 85, armour: 0, speed: 2.3, radius: 0.35, sight: 9, madeBy: 'nest',
+    weapon: { damage: 11, range: 7, cooldown: 1.6, vsLarge: 24, hits: 'both', look: 'acid' },
   }),
   glider: unit({
     side: 1, cost: 100, fuel: 50, time: 24, supply: 2, hp: 90, armour: 0, speed: 3.4, radius: 0.35, sight: 9, madeBy: 'nest',
@@ -180,7 +182,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   mg: ours({
     cost: 100, time: 25, hp: 500, armour: 2, size: 2, sight: 7, weapon: { damage: 4, range: 6, cooldown: 0.2, look: 'mg' },
   }),
-  bunker: ours({ cost: 150, time: 30, hp: 1200, armour: 4, size: 2, holds: 4, sight: 7 }),
+  bunker: ours({ cost: 150, time: 30, hp: 1200, armour: 4, size: 2, holds: 8, sight: 7 }),
   tower: ours({
     cost: 175, time: 35, power: -3, hp: 900, armour: 3, size: 2, powered: true, sight: 9,
     weapon: { damage: 35, range: 8, cooldown: 2.4, splash: 0.7, look: 'cannon' },

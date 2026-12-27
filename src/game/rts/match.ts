@@ -22,7 +22,8 @@ export type Order =
   | { type: 'gather'; patch: number; phase: GatherPhase; t: number }
   | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean }
   | { type: 'enter'; bunker: number }
-  | { type: 'repair'; target: number };
+  | { type: 'repair'; target: number }
+  | { type: 'retreat'; group: number; to: number };
 
 export interface Unit {
   cat: 'unit';
@@ -62,6 +63,12 @@ export interface Unit {
   born: number;
   /** The bunker it sits in (0 = outside, doc 129). */
   inside: number;
+  /** A squad's damage dealt (its rank), and its reinforcing (doc 152): off, wanted, or waiting for money (warned
+   * once); the piece being refilled, its seconds left and its health. */
+  dealt: number;
+  reinforce: 'off' | 'want' | 'broke';
+  refill: number;
+  refillHp: number;
 }
 
 export interface Building {
@@ -129,7 +136,7 @@ export type Target = Unit | Building;
 export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind';
 
 export type MatchEvent =
-  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number }
+  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number }
   | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number }
   | { type: 'built'; side: Side; kind: BuildingKind; id: number }
   | { type: 'trained'; side: Side; kind: UnitKind; id: number }
@@ -221,6 +228,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
+    dealt: 0, reinforce: 'off', refill: 0, refillHp: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);

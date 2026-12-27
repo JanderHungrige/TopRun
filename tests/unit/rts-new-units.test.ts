@@ -25,9 +25,10 @@ describe('New units (doc 135)', () => {
     const brute = addUnit(m, 1, 'brute', 0, 0);
     const glider = addUnit(m, 1, 'glider', 2, 0);
     const rocket = UNITS.rocket.weapon;
-    expect(hitFor(m, rocket, brute)).toBe(12 + 16 - UNITS.brute.armour);
-    expect(hitFor(m, rocket, glider)).toBe(12);
-    expect(hitFor(m, UNITS.rifleman.weapon, brute)).toBe(Math.max(0.5, 6 - UNITS.brute.armour));
+    expect(hitFor(m, rocket, brute)).toBe(rocket.damage + (rocket.vsLarge ?? 0) - UNITS.brute.armour);
+    expect(rocket.vsLarge).toBeGreaterThan(rocket.damage);
+    expect(hitFor(m, rocket, glider)).toBe(rocket.damage);
+    expect(hitFor(m, UNITS.rifleman.weapon, brute)).toBe(Math.max(0.5, UNITS.rifleman.weapon.damage - UNITS.brute.armour));
     const r = addUnit(m, 0, 'rocket', 30, 44);
     glider.x = 30;
     glider.y = 40;

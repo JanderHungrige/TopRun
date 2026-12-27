@@ -9,7 +9,7 @@ import { placeTap, placing, startPlacing, type Mode } from './match-place';
 import { order, say, type Session } from './match-session';
 import type { Box } from './touch-camera';
 
-// The player's commands in the match (docs 127, 132, 143): taps on the ground, boxes, the panel's buttons (by tap or
+// The player's commands in the match (docs 127, 132, 143, 152): taps on the ground, boxes, the panel's buttons (by tap or
 // hotkey), and stepping back with Escape.
 
 const DOUBLE_TAP = 0.4; // seconds
@@ -90,6 +90,7 @@ export function press(s: Session, id: string, enabled: boolean, why: string | un
   if (id === 'stopResearch') return order(s, { type: 'cancelResearch', id: b });
   s.mode = modeFor(id, s.mode) ?? s.mode;
   if (id === 'stop') order(s, { type: 'stop', ids: s.selected });
+  if (id === 'reinforce' || id === 'retreat') order(s, { type: id, ids: s.selected });
   if (id === 'cancel') cancel(s);
   if (id === 'leave' && s.selected[0] !== undefined) order(s, { type: 'unload', id: s.selected[0] });
 }

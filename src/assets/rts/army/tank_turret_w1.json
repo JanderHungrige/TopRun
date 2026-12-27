@@ -135,5 +135,6 @@
  "dirs": 16,
  "pxPerCell": 128,
  "pivotDy": -33.3,
- "mask": "tank_turret_w1.mask.webp"
+ "mask": "tank_turret_w1.mask.webp",
+ "shadow": "tank_turret_w1.shadow.webp"
 }

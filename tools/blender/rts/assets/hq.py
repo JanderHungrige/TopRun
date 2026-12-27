@@ -125,6 +125,8 @@ def _yard(r, paint, metal, canvas, warm):
 
 def model(r, mat):
     paint, metal, conc, glass = mat['paint'], mat['metal'], mat['conc'], mat['glass']
+    k = r.scale.x
+    B.drift(4.4 * k, top=0.085 * k, at=(0.0, -0.2 * k))  # the pad sits 0.2 north of the root; the root faces south
     parts = _block(r, paint, metal, conc) + _bay(r, metal) + _cabin(r, paint, metal, glass, mat['warm'])
     parts += _roof(r, paint, metal, mat['red']) + _yard(r, paint, metal, mat['canvas'], mat['warm'])
     return parts

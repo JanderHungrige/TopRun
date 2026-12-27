@@ -158,3 +158,14 @@ def kneel(base=None):
     pose.update({'hip-1': (8, 0, 0), 'knee-1': (-98, 0, 0), 'ankle-1': (30, 0, 0),
                  'hip1': (78, 0, 0), 'knee1': (-80, 0, 0), 'drop': 0.4})
     return pose
+
+
+def down(base=None):
+    """Fallen (doc 152): face down in the sand, one arm flung out, the gun dropped flat beside the body."""
+    pose = dict(base or {})
+    pose.update({'pelvis': (-84, 0, 8), 'drop': HIP_Z - 0.16, 'chest': (-4, 0, 0), 'head': (26, 0, 12),
+                 'gun@': (0.34, 0.12, 0.05), 'gun': (88, 0, 20),
+                 'hip1': (16, 0, 4), 'knee1': (-34, 0, 0), 'ankle1': (40, 0, 0),
+                 'hip-1': (4, 0, -6), 'knee-1': (-10, 0, 0), 'ankle-1': (30, 0, 0),
+                 'shoulder1': (120, 0, 34), 'elbow1': (24, 0, 0), 'shoulder-1': (50, 0, -44), 'elbow-1': (36, 0, 0)})
+    return pose

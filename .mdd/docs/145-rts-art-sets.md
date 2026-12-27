@@ -84,7 +84,7 @@ The assets themselves are docs 146–150.
   noted here.
 - **Measured (2026-12-27, Mac, Chrome):**
   - the three sets are **9.6 MB** (army 4.6, hive 4.4, desert 0.6); none of it is in the production bundle while the
-    match is a dev lab (wave 7 opens it);
+    match is a dev lab (wave 11 opens it);
   - a match with all twelve unit kinds loads 23 sheets: **188 MB** of decoded images, 36 MB of camo masks and 35 MB of
     tinted copies (canvases), about 260 MB; the ground is 43 MB of it, the six Swarm creatures about 105 MB. Each wear
     level that shows adds about 18 MB (tank, artillery, gunship);

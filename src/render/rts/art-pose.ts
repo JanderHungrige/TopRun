@@ -42,6 +42,7 @@ export function working(u: PoseUnit): boolean {
     case 'move':
     case 'attack':
     case 'enter':
+    case 'retreat':
       return false;
     default:
       throw new Error(`unhandled: ${u.order satisfies never}`);

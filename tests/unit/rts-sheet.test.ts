@@ -90,6 +90,10 @@ describe('RTS sprite sheets (doc 121)', () => {
     expect(() => parseSheet({ ...good, anchorCell: [1] })).toThrow();
     expect(() => parseSheet({ ...good, mask: 'a.png' })).toThrow();
     expect(parseSheet({ ...good, mask: 'a.mask.webp' }).mask).toBe('a.mask.webp');
+    expect(() => parseSheet({ ...good, shadow: 'a.webp' })).toThrow(); // doc 151: the shadow pass has its own name
+    expect(() => parseSheet({ ...good, shadow: 7 })).toThrow();
+    expect(parseSheet({ ...good, shadow: 'a.shadow.webp' }).shadow).toBe('a.shadow.webp');
+    expect(parseSheet(good).shadow).toBeUndefined();
     expect(() => parseSheet(null)).toThrow();
   });
 

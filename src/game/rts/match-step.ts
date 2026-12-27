@@ -67,7 +67,7 @@ function bury(m: Match): void {
     if (b.hp > 0) continue;
     const s = BUILDINGS[b.kind];
     if (s.holds) unload(m, b);
-    if (s.solid) setCells(m, b.cx, b.cy, b.size, false);
+    if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its extractor
     cover ||= s.cover !== undefined;
     m.byId.delete(b.id);
     m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size });

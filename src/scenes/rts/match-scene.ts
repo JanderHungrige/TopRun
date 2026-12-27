@@ -2,6 +2,7 @@ import type { Scene } from '../../core/scene';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import { loadLookTestArt } from '../../data/rts/look-test-art';
 import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import type { ResearchKind } from '../../data/rts/research';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
 import { hiveBrain } from '../../game/rts/hive-ai';
@@ -19,11 +20,12 @@ import { MatchFx } from '../../render/rts/match-fx';
 import { hit } from '../../ui/widgets';
 import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS, type Message } from './match-hud';
 import { drawMatchPanel, nameKey, panelButtons, PANEL_TOP } from './match-panel';
+import { researchKey } from './match-panel-tech';
 import { ghostsOf, placeTap, placing, startPlacing, type Mode } from './match-place';
 import { drawMatchWorld } from './match-view';
 import { TouchCamera, type Box, type Tap } from './touch-camera';
 
-// The playable skirmish (docs 127, 132): the player commands side 0 against the hive's brain on the skirmish map. The
+// The playable skirmish (docs 127, 132, 138): the player commands side 0 against the hive's brain on the skirmish map. The
 // match ticks at a fixed 20 Hz; units are drawn between their last two positions. Cannon hits leave craters, fallen
 // buildings scorch marks.
 
@@ -32,7 +34,8 @@ const MAX_TICKS = 5; // per frame, so a stall never runs away
 const MESSAGE_TIME = 3;
 const DOUBLE_TAP = 0.4; // seconds
 const REFUSAL_KEY: Readonly<Record<Refusal, UiKey>> = {
-  cost: 'rts.m.noMinerals', place: 'rts.m.noPlace', queue: 'rts.m.queueFull', kind: 'rts.m.noPlace',
+  cost: 'rts.m.noMinerals', fuel: 'rts.m.noFuel', locked: 'rts.m.locked', place: 'rts.m.noPlace', queue: 'rts.m.queueFull',
+  kind: 'rts.m.noPlace',
 };
 
 /** A new skirmish; the player's engineers start mining, so the first minute is not spent on chores. */
@@ -124,6 +127,7 @@ export class MatchScene implements Scene {
     if (e.type === 'lowPower') this.say(t('rts.m.noPower'));
     if (e.type === 'attacked') this.say(t('rts.m.underAttack'));
     if (e.type === 'built') this.say(t('rts.m.built', { name: t(nameKey(e.kind)) }));
+    if (e.type === 'researched') this.say(t('rts.m.researched', { name: t(researchKey(e.kind)), level: e.level }));
   }
 
   private say(text: string): void {
@@ -148,7 +152,7 @@ export class MatchScene implements Scene {
     if (hit(p, HUD_BUTTONS.restart)) return this.restart();
     if (hit(p, HUD_BUTTONS.army)) return this.selectArmy();
     const button = panelButtons(this.m, this.selected, this.mode).find((b) => hit(p, b));
-    if (button) return this.press(button.id, button.enabled !== false);
+    if (button) return this.press(button.id, button.enabled !== false, button.why);
     if (this.panelShown() && p.y >= PANEL_TOP) return;
     const w = screenToWorld(this.cam, p.x, p.y);
     if (placing(this.mode)) return this.place(w);
@@ -211,14 +215,14 @@ export class MatchScene implements Scene {
     this.mode = { type: 'normal' };
   }
 
-  private press(id: string, enabled: boolean): void {
+  private press(id: string, enabled: boolean, why: string | undefined): void {
     const [kind, arg] = id.split(':');
-    if (!enabled) {
-      if (kind === 'b' || kind === 't') this.say(t('rts.m.noMinerals'));
-      return;
-    }
+    if (!enabled) return void (why && this.say(why));
     if (kind === 'b') return void (this.mode = startPlacing(this.m, this.selected, arg as BuildingKind) ?? this.mode);
     if (kind === 't') return this.train(arg as UnitKind);
+    const b = this.selected[0] ?? 0;
+    if (kind === 'r') return this.order({ type: 'research', id: b, kind: arg as ResearchKind });
+    if (id === 'stopResearch') return this.order({ type: 'cancelResearch', id: b });
     if (id === 'attack') this.mode = this.mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
     if (id === 'stop') this.order({ type: 'stop', ids: this.selected });
     if (id === 'build' || id === 'defend') this.mode = { type: 'menu', menu: id };

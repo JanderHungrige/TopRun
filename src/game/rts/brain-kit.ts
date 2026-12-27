@@ -1,8 +1,10 @@
 import { BUILDINGS, MAIN, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Patch, type Unit } from './match';
+import { canPay, priceOf } from './match-cost';
 import { issue } from './match-orders';
 import { power } from './match-power';
 import { findSite } from './match-sites';
+import { missing } from './match-tech';
 
 // Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
 // workers mining, put up a building near a point). Brains only act through issue(), like a player.
@@ -69,7 +71,7 @@ export function staging(m: Match, side: Side, ahead: number): { x: number; y: nu
 
 /** Starts a building near a point with a mining worker (one not carrying). True if the order went through. */
 export function buildNear(m: Match, side: Side, kind: BuildingKind, at: { x: number; y: number }): boolean {
-  if (m.minerals[side] < BUILDINGS[kind].cost) return false;
+  if (!canPay(m, side, priceOf(kind)) || missing(m, side, kind)) return false;
   const site = findSite(m, side, kind, at.x, at.y);
   const workers = unitsOf(m, side).filter((u) => UNITS[u.kind].worker && u.order.type === 'gather');
   const worker = workers.find((u) => u.carry === 0) ?? workers[0];

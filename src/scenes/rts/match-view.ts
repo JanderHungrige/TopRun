@@ -10,10 +10,11 @@ import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { frameIndex } from '../../render/rts/sheet';
 import { buildingHeight, drawBuilding, drawFigure, drawPatch } from '../../render/rts/standins';
+import { drawMachine, drawVent } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import type { Box } from './touch-camera';
 
-// Drawing the match world (docs 127, 132): desert, marks, selection rings, then rocks, patches, buildings and units
+// Drawing the match world (docs 127, 132, 138): desert, marks, selection rings, then rocks, patches, vents, buildings and units
 // sorted by ground row (trenches first, fliers last), health bars, the building ghosts, shots, and the selection box.
 
 export interface MatchView {
@@ -86,7 +87,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.lineWidth = 2;
   for (const id of v.selected) {
     const t = v.m.byId.get(id);
-    if (!t || t.cat === 'patch') continue;
+    if (!t || t.cat === 'patch' || t.cat === 'vent') continue;
     ctx.strokeStyle = t.side === 0 ? 'rgba(110,255,140,0.9)' : 'rgba(255,90,90,0.9)';
     if (t.cat === 'building') {
       const a = worldToScreen(v.cam, t.cx - 0.1, t.cy - 0.1);
@@ -109,6 +110,7 @@ const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - 
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, u: Unit): void {
   const p = at(u, v.alpha);
+  if (u.kind === 'artillery' || u.kind === 'gunship') return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
   if (u.kind !== 'tank') return drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
   const wear = wearOf(wearLevel(v.m, u));
   const { hull, turret } = tankSheets(v.art, wear);
@@ -138,6 +140,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView): Item[] {
     out.push({ y: r.y, draw });
   }
   for (const p of v.m.patches) if (onScreen(v.cam, p.x, p.y)) out.push({ y: p.y + 0.4, draw: () => drawPatch(ctx, v.cam, p) });
+  for (const vt of v.m.vents) if (onScreen(v.cam, vt.x, vt.y)) out.push({ y: vt.cy, draw: () => drawVent(ctx, v.cam, vt, v.m.time) });
   for (const b of v.m.buildings) {
     if (!onScreen(v.cam, b.x, b.y)) continue;
     const y = BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1;

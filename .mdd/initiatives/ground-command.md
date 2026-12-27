@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 4
-hash: 0c454fd0
+hash: c0aa963d
 created: 2026-12-27
 ---
 
@@ -90,7 +90,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 1 | waves/ground-command-wave-1.md | On the iPad (dev server over Wi-Fi) a look-test scene shows a piece of desert rendered in Blender with a command HQ and a worn light tank in the angled view; pinch zooms, two fingers pan, tap the tank and tap the ground to drive it (hull turning through 16 directions, turret aiming); a button sends 300 tanks across the map and it stays smooth. Round 2: smaller tanks parking in formation, tread tracks, seven camo schemes, five wear levels. The owner approves the look. | complete |
 | Wave 2 | waves/ground-command-wave-2.md | **A playable match** on one desert map, stand-in art where Blender art is missing: engineers mine minerals and build an HQ, generators, a barracks and a vehicle depot; riflemen and light tanks are trained; tap and box select, move, attack-move, stop; units fight with weapons, armour and deaths; an alien hive grows drones and warriors and attacks in waves; destroying the hive wins, losing the HQ loses. The rules are a pure 20 Hz simulation, and a headless bot match plays a whole game in a unit test. | complete |
 | Wave 3 | waves/ground-command-wave-3.md | Hold the base: fences, walls and gates, sandbag emplacements, trenches, MG nests, bunkers to garrison, flak and cannon towers, repairs; power from generators (too little slows and switches off), a supply limit; alien attack waves grow; shells leave craters and scorch marks, units wear with battles. | complete |
-| Wave 4 | — | Research and the tech tree: the lab and armoury upgrades, a second resource, new units unlocked over time (rockets, artillery, gunships); the aliens get tiers of their own. | planned |
+| Wave 4 | waves/ground-command-wave-4.md | Research and the tech tree: the lab and armoury upgrades, a second resource (fuel), new units unlocked over time (rockets, artillery, gunships); the aliens get tiers of their own. | complete |
 | Wave 5 | — | The alien AI on Easy, Normal, Hard and Brutal (scouts, expands, times its attacks); fog of war and a minimap; control groups and hotkeys; balance by bot playtests (match length and win rate per difficulty). | planned |
 | Wave 6 | — | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1. | planned |
 | Wave 7 | — | The COMMAND campaign from the home base: world 1 (desert), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, difficulty at the start and in the menu, progress per pilot, the player's camo scheme. Goes live. | planned |

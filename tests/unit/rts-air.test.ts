@@ -58,7 +58,7 @@ describe('Air (doc 130)', () => {
     const b = addBuilding(m, 0, 'generator', 30, 40, true);
     const r = addUnit(m, 0, 'rifleman', 0, 0);
     const w = UNITS.glider.weapon;
-    expect(hitFor(w, b)).toBe(20 - BUILDINGS.generator.armour);
-    expect(hitFor(w, r)).toBe(10);
+    expect(hitFor(m, w, b)).toBe(20 - BUILDINGS.generator.armour);
+    expect(hitFor(m, w, r)).toBe(10);
   });
 });

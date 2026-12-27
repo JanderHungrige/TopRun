@@ -1,6 +1,6 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
 import { isOpen } from './flow';
-import { isUnit, type Building, type Match, type Target, type Unit } from './match';
+import { isUnit, type Building, type Match, type Target, type Unit, type Vent } from './match';
 
 // Where things may stand (doc 123): building sites, the spots brains pick for buildings, where a trained unit appears,
 // and distances from edge to edge.
@@ -59,8 +59,22 @@ function underfoot(m: Match, cx: number, cy: number, size: number): boolean {
     b.cx < cx + size && cx < b.cx + b.size && b.cy < cy + size && cy < b.cy + b.size);
 }
 
-/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it. */
+/** The extractor (pump or tap) standing on a vent, finished or not (doc 133). */
+export function extractorOn(m: Match, v: Vent): Building | null {
+  for (const b of m.buildings) if (b.hp > 0 && BUILDINGS[b.kind].onVent && b.cx === v.cx && b.cy === v.cy) return b;
+  return null;
+}
+
+/** The vent whose top-left cell this is. */
+export const ventAt = (m: Match, cx: number, cy: number): Vent | null => m.vents.find((v) => v.cx === cx && v.cy === cy) ?? null;
+
+/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it; an
+ * extractor exactly on a vent with none on it yet. */
 export function canPlace(m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean {
+  if (BUILDINGS[kind].onVent) {
+    const v = ventAt(m, cx, cy);
+    return v !== null && v.amount > 0 && extractorOn(m, v) === null;
+  }
   const size = BUILDINGS[kind].size;
   return cellsOpen(m, cx, cy, size, 0) && !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size);
 }
@@ -80,7 +94,8 @@ export function lineCells(x0: number, y0: number, x1: number, y1: number): [numb
 }
 
 function nearPatch(m: Match, cx: number, cy: number, size: number): boolean {
-  return m.patches.some((p) => rectDist(p.x, p.y, { cx: cx - 1.5, cy: cy - 1.5, size: size + 3 }) === 0);
+  const around = { cx: cx - 1.5, cy: cy - 1.5, size: size + 3 };
+  return m.patches.some((p) => rectDist(p.x, p.y, around) === 0) || m.vents.some((v) => rectGap(v, around) === 0);
 }
 
 /** The cells of the square ring at distance r around (x, y), in a fixed order. */

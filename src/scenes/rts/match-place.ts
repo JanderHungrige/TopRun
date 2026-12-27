@@ -1,5 +1,5 @@
 import { BUILDINGS, type BuildingKind } from '../../data/rts/match-kinds';
-import { isUnit, type Match } from '../../game/rts/match';
+import { isUnit, type Match, type Vent } from '../../game/rts/match';
 import { linePlan, siteAt, type LinePlan } from '../../game/rts/match-intent';
 import type { Command } from '../../game/rts/match-orders';
 import { canPlace } from '../../game/rts/match-sites';
@@ -7,7 +7,7 @@ import type { Point } from '../../game/rts/view';
 
 // Placing buildings in the match (docs 127, 132). A building: the first tap shows its ghost, a tap inside the ghost
 // builds there, a tap elsewhere moves it. A line of fences, walls, sandbags or trenches: tap the start, tap the end,
-// tap the line to build, tap elsewhere for a new end.
+// tap the line to build, tap elsewhere for a new end. A pump snaps onto the vent nearest the tap (doc 138).
 
 export interface Cell {
   cx: number;
@@ -67,7 +67,20 @@ export function placeTap(m: Match, mode: Mode, w: Point): { mode: Mode; command:
   if (at && w.x >= at.cx && w.x <= at.cx + size && w.y >= at.cy && w.y <= at.cy + size) {
     return { mode: NORMAL, command: { type: 'build', id: worker, kind, cx: at.cx, cy: at.cy } };
   }
-  return { mode: { ...mode, at: siteAt(kind, w.x, w.y) }, command: null };
+  const vent = BUILDINGS[kind].onVent ? nearestVent(m, w) : null;
+  return { mode: { ...mode, at: vent ? { cx: vent.cx, cy: vent.cy } : siteAt(kind, w.x, w.y) }, command: null };
+}
+
+const SNAP = 3; // cells
+
+function nearestVent(m: Match, w: Point): Vent | null {
+  let best: Vent | null = null;
+  let bestD = SNAP;
+  for (const v of m.vents) {
+    const d = Math.hypot(v.x - w.x, v.y - w.y);
+    if (d < bestD) [best, bestD] = [v, d];
+  }
+  return best;
 }
 
 /** The ghosts to draw: one building, or the cells of a line (green where a site would go up). */

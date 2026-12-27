@@ -2,6 +2,7 @@ import { BUILDINGS, type BuildingKind } from '../../data/rts/match-kinds';
 import { other, type Match } from './match';
 import { issue } from './match-orders';
 import { lineCells } from './match-sites';
+import { missing } from './match-tech';
 import {
   buildingsOf, buildNear, countWithPlanned, mainOf, powerFor, staging, threat, unitsOf,
 } from './brain-kit';
@@ -15,7 +16,7 @@ const MEND_BELOW = 0.7; // of full hit points
 
 interface Want {
   kind: BuildingKind;
-  count: number;
+  count: (m: Match) => number;
   ahead: number;
   when: (m: Match) => boolean;
 }
@@ -23,17 +24,21 @@ interface Want {
 const has = (m: Match, kind: BuildingKind): boolean => buildingsOf(m, SIDE, kind).some((b) => b.done);
 const gliders = (m: Match): boolean => unitsOf(m, other(SIDE), 'glider').length > 0;
 
+const one = (): number => 1;
+/** A turtle adds a tower and an MG nest every 2.5 minutes, up to five more of each (doc 137). */
+const growing3 = (m: Match): number => 3 + Math.min(5, Math.floor(m.time / 150));
+
 function wants(level: number): Want[] {
   const first: Want[] = [
-    { kind: 'mg', count: 1, ahead: 6, when: (m) => has(m, 'barracks') || level > 1 },
-    { kind: 'tower', count: 1, ahead: 7, when: (m) => has(m, 'depot') || (level > 1 && has(m, 'mg')) },
-    { kind: 'flak', count: 1, ahead: 4, when: gliders },
+    { kind: 'mg', count: one, ahead: 6, when: (m) => has(m, 'barracks') || level > 1 },
+    { kind: 'tower', count: one, ahead: 7, when: (m) => has(m, 'depot') || (level > 1 && has(m, 'mg')) },
+    { kind: 'flak', count: one, ahead: 4, when: gliders },
   ];
   if (level < 2) return first;
   return [...first,
-    { kind: 'mg', count: 3, ahead: 7, when: (m) => has(m, 'tower') },
-    { kind: 'tower', count: 3, ahead: 6, when: (m) => buildingsOf(m, SIDE, 'mg').length >= 3 },
-    { kind: 'flak', count: 2, ahead: 3, when: gliders },
+    { kind: 'mg', count: growing3, ahead: 7, when: (m) => has(m, 'tower') },
+    { kind: 'tower', count: growing3, ahead: 6, when: (m) => buildingsOf(m, SIDE, 'mg').length >= 3 },
+    { kind: 'flak', count: () => 2, ahead: 3, when: gliders },
   ];
 }
 
@@ -64,12 +69,27 @@ export interface FortState {
   bags: boolean;
 }
 
-/** Builds the next defence the bot wants, keeps power for it, and mends. */
+/** The first building in the chain of needs of a kind that is still missing (doc 134), or the kind itself. */
+function firstMissing(m: Match, kind: BuildingKind): BuildingKind {
+  let k = kind;
+  for (let i = 0; i < 4; i++) {
+    const need = missing(m, SIDE, k);
+    if (!need || !('building' in need)) return k;
+    k = need.building;
+  }
+  return k;
+}
+
+/** Builds the next defence the bot wants (or what it needs first), keeps power for it, and mends. */
 export function fortify(m: Match, level: number, s: FortState): void {
   if (level <= 0) return;
   for (const w of wants(level)) {
-    if (!w.when(m) || countWithPlanned(m, SIDE, w.kind) >= w.count) continue;
-    if (powerFor(m, SIDE, w.kind)) buildNear(m, SIDE, w.kind, staging(m, SIDE, w.ahead));
+    if (!w.when(m) || countWithPlanned(m, SIDE, w.kind) >= w.count(m)) continue;
+    const kind = firstMissing(m, w.kind);
+    const ahead = kind === w.kind ? w.ahead : -3;
+    if (kind === w.kind || countWithPlanned(m, SIDE, kind) === 0) {
+      if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));
+    }
     break;
   }
   sandbags(m, s);

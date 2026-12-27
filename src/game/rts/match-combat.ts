@@ -3,6 +3,7 @@ import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, steerTo, TURRET_SPEED } from './match-move';
 import { edgeDist, gap, rectDist, type Body } from './match-sites';
+import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 
 // Fighting in a match (docs 124, 129, 130): looking for targets, chasing, firing, damage, cover, breaking through
@@ -38,7 +39,7 @@ export function lookFor(m: Match, side: number, body: Body, w: Weapon, reach: nu
     if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t))) return;
     if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable) return;
     const d = gap(body, t);
-    if (d > reach) return;
+    if (d > reach || (w.minRange && d < w.minRange)) return;
     const key = tier(m, t, w) * 1000 + d;
     if (key < bestKey) [best, bestKey] = [t, key];
   };
@@ -50,18 +51,18 @@ export function lookFor(m: Match, side: number, body: Body, w: Weapon, reach: nu
 export const bodyOf = (u: Unit): Body => ({ x: u.x, y: u.y, r: UNITS[u.kind].radius });
 
 /** Whether a unit looks for fights on its own now, and how far (0 = it does not). */
-function lookReach(u: Unit): number {
+function lookReach(m: Match, u: Unit): number {
   const s = UNITS[u.kind];
   const o = u.order;
-  if (o.type === 'stop') return s.weapon.range;
+  if (o.type === 'stop') return weaponOf(m, u.side, u.kind).range;
   if (s.worker) return 0;
-  if (o.type === 'idle' || o.type === 'attack' || (o.type === 'move' && o.attack)) return s.sight;
+  if (o.type === 'idle' || o.type === 'attack' || (o.type === 'move' && o.attack)) return Math.max(s.sight, s.weapon.range);
   return 0;
 }
 
 function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   const o = u.order;
-  const w = UNITS[u.kind].weapon;
+  const w = weaponOf(m, u.side, u.kind);
   if (o.type === 'attack') {
     const t = targetOf(m, o.target);
     if (t && canHit(w, isAir(t))) return void ([u.target, u.chosen] = [t.id, true]);
@@ -75,7 +76,7 @@ function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   u.scan -= dt;
   if (u.scan > 0) return;
   u.scan = SCAN_EVERY;
-  const reach = lookReach(u);
+  const reach = lookReach(m, u);
   const t = reach > 0 ? lookFor(m, u.side, bodyOf(u), w, reach, buckets) : null;
   if (t) [u.target, u.chosen] = [t.id, false];
 }
@@ -86,10 +87,11 @@ function warn(m: Match, t: Target): void {
   m.events.push({ type: 'attacked', side: t.side, x: t.x, y: t.y });
 }
 
-/** What one hit does to a target: damage (with its bonuses) times `share`, minus armour, never below 0.5. */
-export function hitFor(w: Weapon, t: Target, share = 1): number {
-  const bonus = isUnit(t) ? (UNITS[t.kind].vehicle ? (w.vsVehicle ?? 0) : 0) : (w.vsBuilding ?? 0);
-  const armour = isUnit(t) ? UNITS[t.kind].armour : BUILDINGS[t.kind].armour;
+/** What one hit does to a target: damage (with its bonuses) times `share`, minus armour (with research), never below
+ * 0.5. */
+export function hitFor(m: Match, w: Weapon, t: Target, share = 1): number {
+  const bonus = isUnit(t) ? (UNITS[t.kind].large ? (w.vsLarge ?? 0) : 0) : (w.vsBuilding ?? 0);
+  const armour = isUnit(t) ? armourOf(m, t.side, t.kind) : BUILDINGS[t.kind].armour;
   return Math.max(0.5, (w.damage + bonus) * share - armour);
 }
 
@@ -104,21 +106,20 @@ function splash(m: Match, side: number, w: Weapon, t: Target, buckets: Buckets):
   const r = w.splash ?? 0;
   buckets.near(t.x, t.y, r + 1, (o) => {
     if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
-    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius <= r) o.hp -= hitFor(w, o, 0.5 * coverOf(m, w, o));
+    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius <= r) o.hp -= hitFor(m, w, o, 0.5 * coverOf(m, w, o));
   });
 }
 
 /** One shot from a gun at (x, y) of `side`, by `by` (a unit or building id, for the target to answer). */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
-  t.hp -= hitFor(w, t, coverOf(m, w, t));
+  t.hp -= hitFor(m, w, t, coverOf(m, w, t));
   if (w.splash) splash(m, by.side, w, t, buckets);
   if (isUnit(t)) t.hitBy = by.id;
   m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y });
   warn(m, t);
 }
 
-function fire(m: Match, u: Unit, t: Target, buckets: Buckets): void {
-  const w = UNITS[u.kind].weapon;
+function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
   shoot(m, u, w, t, buckets);
   u.cooldown = w.cooldown;
   u.exp += 1;
@@ -160,6 +161,13 @@ function shutOut(u: Unit, d: number, dt: number): boolean {
   return true;
 }
 
+/** A target inside a gun's minimum range (doc 135): an ordered one is held (the unit waits), a found one let go. */
+function tooClose(u: Unit): boolean {
+  if (u.chosen) return true;
+  letGo(u);
+  return false;
+}
+
 /** The unit's fight this tick; true when it is busy fighting (in range or chasing), so it does not follow its order. */
 export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boolean {
   u.cooldown -= dt;
@@ -171,10 +179,12 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
   if (!t) return false;
   const d = edgeDist(u, t);
   const aim = angleOf(t.x - u.x, t.y - u.y);
-  if (d <= s.weapon.range) {
+  const w = weaponOf(m, u.side, u.kind);
+  if (w.minRange && d < w.minRange) return tooClose(u); // bodies that touch have a gap below 0
+  if (d <= w.range) {
     if (s.vehicle) u.turret = turnToward(u.turret, aim, TURRET_SPEED * dt);
     else u.hull = turnToward(u.hull, aim, 12 * dt);
-    if (u.cooldown <= 0) fire(m, u, t, buckets);
+    if (u.cooldown <= 0) fire(m, u, w, t, buckets);
     return true;
   }
   if (u.order.type === 'stop' || (!u.chosen && d > s.sight + LEASH)) {

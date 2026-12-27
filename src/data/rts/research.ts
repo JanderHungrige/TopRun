@@ -1,0 +1,77 @@
+import type { BuildingKind, Side, UnitKind } from './match-kinds';
+
+// The tech tree of a Ground Command match (docs 134, 136): what each building, unit and research level needs, and what
+// research costs. The effects are applied in src/game/rts/match-tech.ts.
+
+export type ResearchKind =
+  | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution';
+
+export type Need = { building: BuildingKind } | { research: ResearchKind; level: number };
+
+export interface Level {
+  cost: number;
+  fuel: number;
+  time: number;
+  needs?: Need;
+}
+
+export interface ResearchStats {
+  side: Side;
+  /** The building it is researched at. */
+  at: BuildingKind;
+  levels: readonly Level[];
+}
+
+const LAB: Need = { building: 'lab' };
+const infantry: readonly Level[] = [
+  { cost: 100, fuel: 75, time: 50 },
+  { cost: 175, fuel: 125, time: 65, needs: LAB },
+  { cost: 250, fuel: 175, time: 80, needs: LAB },
+];
+const vehicles: readonly Level[] = [
+  { cost: 125, fuel: 100, time: 55 },
+  { cost: 200, fuel: 150, time: 70, needs: LAB },
+  { cost: 275, fuel: 200, time: 85, needs: LAB },
+];
+
+export const RESEARCH: Readonly<Record<ResearchKind, ResearchStats>> = {
+  infantryWeapons: { side: 0, at: 'armoury', levels: infantry },
+  infantryArmour: { side: 0, at: 'armoury', levels: infantry },
+  vehicleWeapons: { side: 0, at: 'armoury', levels: vehicles },
+  vehicleArmour: { side: 0, at: 'armoury', levels: vehicles },
+  ballistics: { side: 0, at: 'lab', levels: [{ cost: 150, fuel: 150, time: 70 }] },
+  fusion: { side: 0, at: 'lab', levels: [{ cost: 100, fuel: 100, time: 50 }] },
+  evolution: {
+    side: 1, at: 'hive', levels: [{ cost: 150, fuel: 100, time: 60 }, { cost: 200, fuel: 150, time: 90 }],
+  },
+};
+
+export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
+
+/** A side's research levels: 0 = not researched. */
+export type Levels = Record<ResearchKind, number>;
+export const noLevels = (): Levels => ({
+  infantryWeapons: 0, infantryArmour: 0, vehicleWeapons: 0, vehicleArmour: 0, ballistics: 0, fusion: 0, evolution: 0,
+});
+
+/** What a building or unit needs before it can be built or trained (doc 134); missing means nothing. */
+export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
+  depot: { building: 'barracks' },
+  armoury: { building: 'barracks' },
+  mg: { building: 'barracks' },
+  bunker: { building: 'barracks' },
+  lab: { building: 'depot' },
+  airfield: { building: 'lab' },
+  tower: { building: 'armoury' },
+  flak: { building: 'armoury' },
+  rocket: { building: 'armoury' },
+  artillery: { building: 'lab' },
+  glider: { research: 'evolution', level: 1 },
+  brute: { research: 'evolution', level: 1 },
+  bombard: { research: 'evolution', level: 2 },
+};
+
+/** Extra power a generator makes with fusion cells (doc 134). */
+export const FUSION_POWER = 5;
+/** Extra range cannons get with ballistics. */
+export const BALLISTICS_RANGE = 1;

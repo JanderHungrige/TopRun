@@ -1,15 +1,18 @@
-// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130). Working names; the
-// faction's real names and looks come with the art pass (initiative ground-command, wave 6). Distances in cells,
-// speeds in cells a second, times in seconds; weapon range is from edge to edge.
+// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136). Working
+// names; the faction's real names and looks come with the art pass (initiative ground-command, wave 6). Distances in
+// cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost` minerals and
+// `fuel` fuel.
 
 export type Side = 0 | 1; // 0 = the commander (the player), 1 = the hive
 export const SIDES: readonly Side[] = [0, 1];
 
-export type UnitKind = 'engineer' | 'rifleman' | 'tank' | 'drone' | 'warrior' | 'spitter' | 'glider';
+export type UnitKind =
+  | 'engineer' | 'rifleman' | 'rocket' | 'tank' | 'artillery' | 'gunship'
+  | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard';
 export type BuildingKind =
-  | 'hq' | 'generator' | 'quarters' | 'barracks' | 'depot'
+  | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
   | 'fence' | 'wall' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
-  | 'hive' | 'nest';
+  | 'hive' | 'nest' | 'tap';
 
 export interface Weapon {
   damage: number;
@@ -17,18 +20,23 @@ export interface Weapon {
   cooldown: number;
   /** Cells round the target that take half the damage too. */
   splash?: number;
-  /** Extra damage against vehicles, and against buildings. */
-  vsVehicle?: number;
+  /** Extra damage against large units (doc 135), and against buildings. */
+  vsLarge?: number;
   vsBuilding?: number;
+  /** It cannot fire at anything this close (edge to edge, doc 135). */
+  minRange?: number;
+  /** Damage each weapons research level adds (doc 134). */
+  perLevel?: number;
   /** What it can shoot at (doc 130); ground when not given. */
   hits?: 'ground' | 'air' | 'both';
   /** For the scene's shot effects. */
-  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak';
+  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket';
 }
 
 export interface UnitStats {
   side: Side;
   cost: number;
+  fuel: number;
   time: number;
   /** Supply it draws (doc 128). */
   supply: number;
@@ -43,12 +51,15 @@ export interface UnitStats {
   vehicle: boolean;
   /** Flies over everything (doc 130). */
   air: boolean;
+  /** Big and armoured: weapons with `vsLarge` hit it harder (doc 135). */
+  large: boolean;
   madeBy: BuildingKind;
 }
 
 export interface BuildingStats {
   side: Side;
   cost: number;
+  fuel: number;
   time: number;
   /** Supply it gives when finished. */
   supply: number;
@@ -74,49 +85,74 @@ export interface BuildingStats {
   holds?: number;
   /** Placed as a line of cells. */
   line?: boolean;
+  /** Stands on a fuel vent and pumps it (doc 133). */
+  onVent?: boolean;
 }
 
 const melee = (damage: number, cooldown: number): Weapon => ({ damage, range: 0.3, cooldown, look: 'melee' });
 
+type UnitBase = Omit<UnitStats, 'fuel' | 'worker' | 'vehicle' | 'air' | 'large'> &
+  Partial<Pick<UnitStats, 'fuel' | 'worker' | 'vehicle' | 'air' | 'large'>>;
+const unit = (u: UnitBase): UnitStats => ({ fuel: 0, worker: false, vehicle: false, air: false, large: false, ...u });
+
 export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
-  engineer: {
-    side: 0, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7,
-    weapon: melee(4, 1.2), worker: true, vehicle: false, air: false, madeBy: 'hq',
-  },
-  rifleman: {
-    side: 0, cost: 50, time: 18, supply: 1, hp: 45, armour: 0, speed: 2.2, radius: 0.3, sight: 8,
-    weapon: { damage: 6, range: 5, cooldown: 0.9, hits: 'both', look: 'rifle' }, worker: false, vehicle: false, air: false,
-    madeBy: 'barracks',
-  },
-  tank: {
-    side: 0, cost: 150, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9,
-    weapon: { damage: 30, range: 6.5, cooldown: 1.8, splash: 0.6, look: 'cannon' }, worker: false, vehicle: true, air: false,
-    madeBy: 'depot',
-  },
-  drone: {
-    side: 1, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7,
-    weapon: melee(4, 1.2), worker: true, vehicle: false, air: false, madeBy: 'hive',
-  },
-  warrior: {
-    side: 1, cost: 50, time: 16, supply: 1, hp: 70, armour: 1, speed: 2.9, radius: 0.35, sight: 8,
-    weapon: melee(8, 0.8), worker: false, vehicle: false, air: false, madeBy: 'nest',
-  },
-  spitter: {
-    side: 1, cost: 75, time: 20, supply: 2, hp: 70, armour: 0, speed: 2.3, radius: 0.35, sight: 9,
-    weapon: { damage: 9, range: 7, cooldown: 1.6, vsVehicle: 24, hits: 'both', look: 'acid' }, worker: false,
-    vehicle: false, air: false, madeBy: 'nest',
-  },
-  glider: {
-    side: 1, cost: 100, time: 24, supply: 2, hp: 90, armour: 0, speed: 3.4, radius: 0.35, sight: 9,
-    weapon: { damage: 10, range: 1.5, cooldown: 1.1, vsBuilding: 10, look: 'acid' }, worker: false, vehicle: false,
-    air: true, madeBy: 'nest',
-  },
+  engineer: unit({
+    side: 0, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7, weapon: melee(4, 1.2),
+    worker: true, madeBy: 'hq',
+  }),
+  rifleman: unit({
+    side: 0, cost: 50, time: 18, supply: 1, hp: 45, armour: 0, speed: 2.2, radius: 0.3, sight: 8, madeBy: 'barracks',
+    weapon: { damage: 6, range: 5, cooldown: 0.9, hits: 'both', perLevel: 1, look: 'rifle' },
+  }),
+  rocket: unit({
+    side: 0, cost: 75, fuel: 25, time: 22, supply: 1, hp: 50, armour: 0, speed: 2.1, radius: 0.3, sight: 8, madeBy: 'barracks',
+    weapon: { damage: 12, range: 6, cooldown: 1.8, vsLarge: 16, hits: 'both', perLevel: 2, look: 'rocket' },
+  }),
+  tank: unit({
+    side: 0, cost: 150, fuel: 50, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9, madeBy: 'depot',
+    weapon: { damage: 30, range: 6.5, cooldown: 1.8, splash: 0.6, perLevel: 3, look: 'cannon' }, vehicle: true, large: true,
+  }),
+  artillery: unit({
+    side: 0, cost: 150, fuel: 100, time: 40, supply: 3, hp: 140, armour: 1, speed: 1.4, radius: 0.55, sight: 8, madeBy: 'depot',
+    weapon: { damage: 40, range: 11, minRange: 3, cooldown: 3.5, splash: 1.2, vsBuilding: 20, perLevel: 5, look: 'cannon' },
+    vehicle: true, large: true,
+  }),
+  gunship: unit({
+    side: 0, cost: 200, fuel: 125, time: 45, supply: 4, hp: 220, armour: 1, speed: 3, radius: 0.6, sight: 10, madeBy: 'airfield',
+    weapon: { damage: 9, range: 5, cooldown: 0.5, perLevel: 1, look: 'mg' }, vehicle: true, air: true, large: true,
+  }),
+  drone: unit({
+    side: 1, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7, weapon: melee(4, 1.2),
+    worker: true, madeBy: 'hive',
+  }),
+  warrior: unit({
+    side: 1, cost: 50, time: 16, supply: 1, hp: 70, armour: 1, speed: 2.9, radius: 0.35, sight: 8, weapon: melee(8, 0.8),
+    madeBy: 'nest',
+  }),
+  spitter: unit({
+    side: 1, cost: 75, fuel: 25, time: 20, supply: 2, hp: 70, armour: 0, speed: 2.3, radius: 0.35, sight: 9, madeBy: 'nest',
+    weapon: { damage: 9, range: 7, cooldown: 1.6, vsLarge: 24, hits: 'both', look: 'acid' },
+  }),
+  glider: unit({
+    side: 1, cost: 100, fuel: 50, time: 24, supply: 2, hp: 90, armour: 0, speed: 3.4, radius: 0.35, sight: 9, madeBy: 'nest',
+    weapon: { damage: 10, range: 1.5, cooldown: 1.1, vsBuilding: 10, look: 'acid' }, air: true,
+  }),
+  brute: unit({
+    side: 1, cost: 150, fuel: 75, time: 30, supply: 4, hp: 400, armour: 3, speed: 2, radius: 0.55, sight: 8, madeBy: 'nest',
+    weapon: { ...melee(30, 1.5), vsBuilding: 10 }, large: true,
+  }),
+  bombard: unit({
+    side: 1, cost: 175, fuel: 125, time: 35, supply: 4, hp: 160, armour: 1, speed: 1.6, radius: 0.5, sight: 9, madeBy: 'nest',
+    weapon: { damage: 30, range: 10, minRange: 3, cooldown: 4, splash: 1, vsBuilding: 30, look: 'acid' }, large: true,
+  }),
 };
 
-type Plain = Omit<BuildingStats, 'side' | 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power'> &
-  Partial<Pick<BuildingStats, 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power'>>;
+type Plain = Omit<BuildingStats, 'side' | 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel'> &
+  Partial<Pick<BuildingStats, 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel'>>;
 
-const ours = (b: Plain): BuildingStats => ({ side: 0, solid: true, targetable: true, trains: [], dropOff: false, supply: 0, power: 0, ...b });
+const ours = (b: Plain): BuildingStats => ({
+  side: 0, solid: true, targetable: true, trains: [], dropOff: false, supply: 0, power: 0, fuel: 0, ...b,
+});
 const theirs = (b: Plain): BuildingStats => ({ ...ours(b), side: 1 });
 const lineOf = (cost: number, time: number, hp: number, armour: number): Plain => ({ cost, time, hp, armour, size: 1, line: true });
 
@@ -124,8 +160,12 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   hq: ours({ cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['engineer'], dropOff: true }),
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
-  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman'] }),
-  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank'] }),
+  pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
+  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket'] }),
+  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery'] }),
+  armoury: ours({ cost: 150, time: 40, power: -2, hp: 900, armour: 1, size: 2 }),
+  lab: ours({ cost: 150, fuel: 100, time: 50, power: -3, hp: 800, armour: 1, size: 2 }),
+  airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship'] }),
   fence: ours(lineOf(10, 4, 120, 0)),
   wall: ours(lineOf(30, 8, 600, 4)),
   sandbags: ours({ ...lineOf(15, 5, 250, 2), cover: { reach: 1.5, share: 0.5 } }),
@@ -143,15 +183,21 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
     weapon: { damage: 12, range: 9, cooldown: 0.5, splash: 0.6, hits: 'air', look: 'flak' },
   }),
   hive: theirs({ cost: 400, time: 90, supply: 10, hp: 2000, armour: 1, size: 3, trains: ['drone'], dropOff: true }),
-  nest: theirs({ cost: 150, time: 35, supply: 8, hp: 800, armour: 1, size: 2, trains: ['warrior', 'spitter', 'glider'] }),
+  nest: theirs({
+    cost: 150, time: 35, supply: 8, hp: 800, armour: 1, size: 2, trains: ['warrior', 'spitter', 'glider', 'brute', 'bombard'],
+  }),
+  tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
 };
 
 /** What a side's workers can build: the base, and (the commander) the defences of doc 129. */
 export const BUILDS: Readonly<Record<Side, readonly BuildingKind[]>> = {
-  0: ['generator', 'quarters', 'barracks', 'depot', 'hq', 'fence', 'wall', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'],
-  1: ['nest', 'hive'],
+  0: [
+    'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
+    'fence', 'wall', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
+  ],
+  1: ['nest', 'tap', 'hive'],
 };
-export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'barracks', 'depot', 'hq'];
+export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
 export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'];
 
 /** Which weapons can hit which targets (doc 130). */
@@ -165,6 +211,12 @@ export const MAIN: Readonly<Record<Side, BuildingKind>> = { 0: 'hq', 1: 'hive' }
 export const SUPPLY_MAX = 100;
 export const MINE_TIME = 2.5;
 export const CARRY = 5;
+/** Fuel (doc 133): a vent's size and fill, a worker's turn at a pump and what it carries. */
+export const VENT_SIZE = 2;
+export const VENT_FUEL = 2500;
+export const PUMP_TIME = 2.4;
+export const FUEL_CARRY = 4;
+export const PUMP_CREW = 3;
 export const QUEUE_MAX = 5;
 /** A site starts with this share of its hit points. */
 export const SITE_HP = 0.1;

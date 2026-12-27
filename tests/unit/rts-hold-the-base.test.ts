@@ -5,33 +5,46 @@ import { hiveBrain } from '../../src/game/rts/hive-ai';
 import { makeMatch, type Match } from '../../src/game/rts/match';
 import { tickMatch } from '../../src/game/rts/match-step';
 
-// Holding the base (doc 131): defences without an army against the hive's growing waves.
+// Holding the base (docs 131, 137): defences without an army against the hive's growing, evolving waves.
 
-function play(bot: BotParams, minutes: number): { m: Match; gliders: number } {
-  const m = makeMatch(SKIRMISH_MAP, 1);
-  const brains = [commanderBot(bot), hiveBrain()];
-  let gliders = Infinity;
-  while (!m.result && m.time < minutes * 60) {
-    tickMatch(m, brains);
-    if (gliders === Infinity && m.units.some((u) => u.kind === 'glider')) gliders = m.time / 60;
-  }
-  return { m, gliders };
+const DEFENCES = ['mg', 'tower', 'flak'];
+
+interface Played {
+  m: Match;
+  gliders: number;
+  /** Finished defences at minute 10, and when the hive evolved to level 2. */
+  at10: number;
+  evolved: number;
 }
 
-describe('Hold the base (doc 131)', () => {
-  it('a base with defences and no army holds out more than twice as long as one without', () => {
-    const passive = play(BOT_PASSIVE, 20);
-    const turtle = play(BOT_TURTLE, 15);
-    expect(passive.m.result).toBe('lost');
-    expect(turtle.m.result).toBeNull();
-    expect(turtle.m.time).toBeGreaterThan(passive.m.time * 2);
-    expect(turtle.m.buildings.filter((b) => b.side === 0 && ['mg', 'tower', 'flak'].includes(b.kind)).length).toBeGreaterThanOrEqual(5);
-    expect(turtle.m.lowPower[0]).toBe(false);
-  });
+function play(bot: BotParams, minutes: number): Played {
+  const m = makeMatch(SKIRMISH_MAP, 1);
+  const brains = [commanderBot(bot), hiveBrain()];
+  const out: Played = { m, gliders: Infinity, at10: 0, evolved: Infinity };
+  while (!m.result && m.time < minutes * 60) {
+    tickMatch(m, brains);
+    if (out.gliders === Infinity && m.units.some((u) => u.kind === 'glider')) out.gliders = m.time / 60;
+    if (out.evolved === Infinity && m.levels[1].evolution >= 2) out.evolved = m.time / 60;
+    if (m.tick === 10 * 60 * 20) out.at10 = m.buildings.filter((b) => b.side === 0 && b.done && DEFENCES.includes(b.kind)).length;
+  }
+  return out;
+}
 
-  it('the hive brings gliders from minute 7', () => {
+describe('Hold the base (docs 131, 137)', () => {
+  it('a base with defences and no army holds out more than twice as long as one without, and falls to the third tier', () => {
+    const passive = play(BOT_PASSIVE, 20);
+    const turtle = play(BOT_TURTLE, 40);
+    expect(passive.m.result).toBe('lost');
+    expect(passive.m.time).toBeLessThan(8 * 60);
+    expect(turtle.m.time).toBeGreaterThan(passive.m.time * 2);
+    expect(turtle.at10).toBeGreaterThanOrEqual(5);
+    expect(turtle.m.result).toBe('lost');
+    expect(turtle.m.time / 60).toBeGreaterThan(turtle.evolved);
+  }, 30000);
+
+  it('the hive brings gliders once it has evolved, from minute 7', () => {
     const { gliders } = play(BOT_TURTLE, 10);
     expect(gliders).toBeGreaterThanOrEqual(7);
     expect(gliders).toBeLessThan(9);
-  });
+  }, 20000);
 });

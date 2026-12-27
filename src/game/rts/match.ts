@@ -1,6 +1,9 @@
 import { createRng, type Rng } from '../../core/rng';
-import { BUILDINGS, MAIN, SITE_HP, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
+import {
+  BUILDINGS, MAIN, SITE_HP, UNITS, VENT_FUEL, VENT_SIZE, type BuildingKind, type Side, type UnitKind, type Weapon,
+} from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
+import { noLevels, type Levels, type ResearchKind } from '../../data/rts/research';
 import { makeGrid, type FlowField, type Grid } from './flow';
 
 // One Ground Command match (doc 123): the state and the helpers every part of the simulation shares. stepMatch
@@ -41,7 +44,9 @@ export interface Unit {
   cooldown: number;
   scan: number;
   hitBy: number;
+  /** What a worker carries home, and whether it is fuel (doc 133). */
   carry: number;
+  carryFuel: boolean;
   /** Its slot in a group move, and the look test's arrival bookkeeping (doc 122). */
   sx: number;
   sy: number;
@@ -85,6 +90,9 @@ export interface Building {
   cooldown: number;
   target: number;
   aim: number;
+  /** The research it runs (doc 134) and the time left. */
+  research: ResearchKind | null;
+  researchLeft: number;
 }
 
 export interface Patch {
@@ -99,16 +107,31 @@ export interface Patch {
   miner: number;
 }
 
-export type Thing = Unit | Building | Patch;
+/** A fuel vent (doc 133): 2 × 2 cells, pumped through the extractor standing on it. */
+export interface Vent {
+  cat: 'vent';
+  id: number;
+  cx: number;
+  cy: number;
+  x: number;
+  y: number;
+  size: number;
+  amount: number;
+  /** The worker at its pump now (0 = free). */
+  miner: number;
+}
+
+export type Thing = Unit | Building | Patch | Vent;
 export type Target = Unit | Building;
 
-export type Refusal = 'cost' | 'place' | 'queue' | 'kind';
+export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind';
 
 export type MatchEvent =
   | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number }
   | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number }
   | { type: 'built'; side: Side; kind: BuildingKind; id: number }
   | { type: 'trained'; side: Side; kind: UnitKind; id: number }
+  | { type: 'researched'; side: Side; kind: ResearchKind; level: number }
   | { type: 'supply'; side: Side }
   | { type: 'lowPower'; side: Side }
   | { type: 'refused'; side: Side; reason: Refusal }
@@ -131,8 +154,12 @@ export interface Match {
   units: Unit[];
   buildings: Building[];
   patches: Patch[];
+  vents: Vent[];
   byId: Map<number, Thing>;
   minerals: [number, number];
+  fuel: [number, number];
+  /** Each side's research levels (doc 134). */
+  levels: [Levels, Levels];
   groups: Map<number, Group>;
   /** Flow fields by goal cell, oldest first; emptied whenever the grid changes. */
   fields: Map<number, FlowField>;
@@ -156,6 +183,7 @@ export type Brain = (m: Match) => void;
 export const isUnit = (t: Thing | undefined): t is Unit => t?.cat === 'unit';
 export const isBuilding = (t: Thing | undefined): t is Building => t?.cat === 'building';
 export const isPatch = (t: Thing | undefined): t is Patch => t?.cat === 'patch';
+export const isVent = (t: Thing | undefined): t is Vent => t?.cat === 'vent';
 export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
 /** A live unit or building that can be shot at (not a patch, not dead, not in a bunker, not a trench). */
@@ -174,7 +202,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
   const hull = side === 0 ? 0 : Math.PI;
   const u: Unit = {
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
-    order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0,
+    order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
   };
   m.units.push(u);
@@ -187,7 +215,8 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
   const b: Building = {
     cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
     hp: done ? s.hp : s.hp * SITE_HP, done, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
-    trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI,
+    trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI, research: null,
+    researchLeft: 0,
   };
   m.buildings.push(b);
   m.byId.set(b.id, b);
@@ -202,11 +231,20 @@ function addPatch(m: Match, cx: number, cy: number, amount: number): void {
   setCells(m, cx, cy, 1, true);
 }
 
-/** The match at its start: rocks, patches, each side's main building and workers. */
+function addVent(m: Match, cx: number, cy: number): void {
+  const h = VENT_SIZE / 2;
+  const v: Vent = { cat: 'vent', id: m.nextId++, cx, cy, x: cx + h, y: cy + h, size: VENT_SIZE, amount: VENT_FUEL, miner: 0 };
+  m.vents.push(v);
+  m.byId.set(v.id, v);
+  setCells(m, cx, cy, VENT_SIZE, true);
+}
+
+/** The match at its start: rocks, patches, vents, each side's main building and workers. */
 export function makeMatch(map: MatchMap, seed: number): Match {
   const m: Match = {
     cells: map.cells, grid: makeGrid(map.cells, map.cells), tick: 0, time: 0, rng: createRng(seed), units: [],
-    buildings: [], patches: [], byId: new Map(), minerals: [map.minerals, map.minerals], groups: new Map(),
+    buildings: [], patches: [], vents: [], byId: new Map(), minerals: [map.minerals, map.minerals], fuel: [0, 0],
+    levels: [noLevels(), noLevels()], groups: new Map(),
     fields: new Map(), nextId: 1, nextGroup: 1, events: [], warned: [-99, -99],
     stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
     share: [1, 1], lowPower: [false, false],
@@ -215,6 +253,7 @@ export function makeMatch(map: MatchMap, seed: number): Match {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;
   }
   for (const p of map.patches) addPatch(m, p.cx, p.cy, p.amount);
+  for (const v of map.vents) addVent(m, v.cx, v.cy);
   for (const side of [0, 1] as const) {
     const { cx, cy } = map.starts[side];
     const main = addBuilding(m, side, MAIN[side], cx, cy, true);

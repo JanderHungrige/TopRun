@@ -2,7 +2,8 @@ import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '.
 import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit } from './match';
 import { canEnter } from './match-defence';
 import type { Command } from './match-orders';
-import { canPlace, LINE_MAX, lineCells } from './match-sites';
+import { lack, priceOf } from './match-cost';
+import { canPlace, extractorOn, LINE_MAX, lineCells, ventAt } from './match-sites';
 
 // What a tap or a box means in a match (docs 127, 132): pure, so the scene only turns gestures into world points.
 // Things stand up from their ground point in the angled view, so their hit areas reach a little north of it; a glider
@@ -19,7 +20,7 @@ export type Intent =
   | { type: 'order'; command: Command }
   | { type: 'none' };
 
-/** What lies under a world point: the nearest unit, else a building, else a patch. */
+/** What lies under a world point: the nearest unit, else a building, else a patch or a vent. */
 export function thingAt(m: Match, x: number, y: number): Thing | null {
   let best: Unit | null = null;
   let bestD = Infinity;
@@ -30,7 +31,8 @@ export function thingAt(m: Match, x: number, y: number): Thing | null {
   if (best) return best;
   const b = m.buildings.find((o) => x >= o.cx && x <= o.cx + o.size && y >= o.cy - BUILDING_RISE && y <= o.cy + o.size);
   if (b) return b;
-  return m.patches.find((p) => Math.hypot(p.x - x, p.y - 0.2 - y) < 0.75) ?? null;
+  const p = m.patches.find((q) => Math.hypot(q.x - x, q.y - 0.2 - y) < 0.75);
+  return p ?? m.vents.find((v) => x >= v.cx && x <= v.cx + v.size && y >= v.cy - 0.3 && y <= v.cy + v.size) ?? null;
 }
 
 /** Own units whose ground point lies in the box; own buildings in it when it holds no units. */
@@ -69,25 +71,29 @@ export interface LinePlan {
 /** What a line of fences, walls, sandbags or trenches from one cell to another would be (doc 132). */
 export function linePlan(m: Match, side: Side, kind: BuildingKind, from: { cx: number; cy: number },
   to: { cx: number; cy: number }): LinePlan {
-  const price = BUILDINGS[kind].cost;
-  let money = m.minerals[side];
+  const price = priceOf(kind).cost;
+  const money = m.minerals[side];
   let count = 0;
   const cells = lineCells(from.cx, from.cy, to.cx, to.cy).slice(0, LINE_MAX).map(([cx, cy]) => {
-    const ok = canPlace(m, side, kind, cx, cy) && money >= price;
-    if (ok) [money, count] = [money - price, count + 1];
+    const ok = canPlace(m, side, kind, cx, cy) && money >= price * (count + 1) && lack(m, side, priceOf(kind)) !== 'fuel';
+    if (ok) count += 1;
     return { cx, cy, ok };
   });
   return { cells, count, cost: count * price };
 }
 
-/** A tap on an own building with units selected: engineers build on a site or mend damage; infantry (engineers too,
- * unless only engineers and the bunker is damaged) go into a bunker. Null when it means nothing for them. */
-function ownBuildingOrder(units: Unit[], b: Building): Intent | null {
+/** A tap on an own building with units selected: engineers build on a site or mend damage, or pump a finished pump;
+ * infantry (engineers too, unless only engineers and the bunker is damaged) go into a bunker. Null when it means
+ * nothing for them. */
+function ownBuildingOrder(m: Match, units: Unit[], b: Building): Intent | null {
   const engineers = units.filter((u) => u.kind === 'engineer').map((u) => u.id);
   if (!b.done && engineers.length > 0) return { type: 'order', command: { type: 'resume', ids: engineers, site: b.id } };
   const s = BUILDINGS[b.kind];
   const mend = b.done && b.hp < s.hp && engineers.length > 0;
   if (mend && engineers.length === units.length) return { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } };
+  const vent = s.onVent && b.done ? ventAt(m, b.cx, b.cy) : null;
+  const workers = units.filter((u) => UNITS[u.kind].worker).map((u) => u.id);
+  if (vent && workers.length > 0) return { type: 'order', command: { type: 'gather', ids: workers, patch: vent.id } };
   const walkers = units.filter(canEnter).map((u) => u.id);
   if (b.done && s.holds && walkers.length > 0) return { type: 'order', command: { type: 'enter', ids: walkers, bunker: b.id } };
   return mend ? { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } } : null;
@@ -98,10 +104,13 @@ function ownBuilding(m: Match, side: Side, ids: readonly number[]): Building | n
   return isBuilding(t) && t.side === side ? t : null;
 }
 
-function unitOrder(side: Side, units: Unit[], hit: Thing | null, x: number, y: number, attack: boolean): Intent {
+function unitOrder(m: Match, side: Side, units: Unit[], hit: Thing | null, x: number, y: number, attack: boolean): Intent {
   const ids = units.map((u) => u.id);
-  if (hit && hit.cat !== 'patch' && hit.side !== side) return { type: 'order', command: { type: 'attack', ids, target: hit.id } };
-  if (hit?.cat === 'patch') return { type: 'order', command: { type: 'gather', ids, patch: hit.id } };
+  if ((hit?.cat === 'unit' || hit?.cat === 'building') && hit.side !== side) {
+    return { type: 'order', command: { type: 'attack', ids, target: hit.id } };
+  }
+  const pumpable = hit?.cat === 'vent' && extractorOn(m, hit)?.side === side;
+  if (hit?.cat === 'patch' || pumpable) return { type: 'order', command: { type: 'gather', ids, patch: hit.id } };
   return { type: 'order', command: { type: attack ? 'attackMove' : 'move', ids, x, y } };
 }
 
@@ -113,14 +122,14 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   o: { attack: boolean; command: boolean }): Intent {
   const hit = thingAt(m, x, y);
   const units = ownUnits(m, side, selected);
-  const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(units, hit) : null;
+  const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(m, units, hit) : null;
   if (work) return work;
-  const own = hit && hit.cat !== 'patch' && hit.side === side;
+  const own = (hit?.cat === 'unit' || hit?.cat === 'building') && hit.side === side;
   if (own && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
-  if (units.length > 0) return unitOrder(side, units, own ? null : hit, x, y, o.attack);
+  if (units.length > 0) return unitOrder(m, side, units, own ? null : hit, x, y, o.attack);
   const b = ownBuilding(m, side, selected);
   if (b && BUILDINGS[b.kind].trains.length > 0) {
-    const patch = hit?.cat === 'patch' ? hit.id : 0;
+    const patch = hit?.cat === 'patch' || hit?.cat === 'vent' ? hit.id : 0;
     return { type: 'order', command: { type: 'rally', id: b.id, x, y, patch } };
   }
   if (hit && !o.command) return { type: 'select', ids: [hit.id] };

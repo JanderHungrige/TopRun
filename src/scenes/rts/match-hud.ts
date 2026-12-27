@@ -4,7 +4,7 @@ import { t } from '../../i18n/i18n';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
-// The match's top bar, its messages and the end screen (docs 127, 128).
+// The match's top bar, its messages and the end screen (docs 127, 128, 138).
 
 export const HUD_BUTTONS = {
   restart: { id: 'restart', x: 1110, y: 8, w: 160, h: 40 },
@@ -16,6 +16,8 @@ export interface Message {
   text: string;
   until: number;
 }
+
+const FUEL = '#b9e35a';
 
 export const clock = (seconds: number): string => {
   const s = Math.floor(seconds);
@@ -29,17 +31,18 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
   const { made, drawn } = power(m, 0);
   const parts = [
     { s: t('rts.m.minerals', { n: Math.floor(m.minerals[0]) }), color: COLORS.cyan },
+    { s: t('rts.m.fuel', { n: Math.floor(m.fuel[0]) }), color: FUEL },
     { s: t('rts.m.supply', { used, cap }), color: used >= cap ? COLORS.amber : COLORS.gold },
     { s: t('rts.m.power', { drawn, made }), color: drawn > made ? COLORS.red : COLORS.gold },
   ];
-  const size = 18;
-  let x = 18;
+  const size = 17;
+  let x = 16;
   for (const p of parts) {
-    text(ctx, p.s, x, 36, { size, display: true, shadow: true, color: p.color, maxWidth: 190 });
-    x += Math.min(190, measure(ctx, p.s, size, true)) + 22;
+    text(ctx, p.s, x, 36, { size, display: true, shadow: true, color: p.color, maxWidth: 180 });
+    x += Math.min(180, measure(ctx, p.s, size, true)) + 20;
   }
-  text(ctx, clock(m.time), 640, 36, { size: 22, display: true, align: 'center', color: COLORS.ink, shadow: true });
-  text(ctx, `${fps.toFixed(0)} fps`, 920, 34, { size: 13, align: 'right', color: COLORS.dim });
+  text(ctx, clock(m.time), Math.max(x + 10, 800), 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
+  text(ctx, `${fps.toFixed(0)} fps`, 930, 52, { size: 10, align: 'right', color: COLORS.dim });
   const restart: Button = { ...HUD_BUTTONS.restart, label: t('rts.m.restart') };
   drawButton(ctx, restart, false, time);
   drawButton(ctx, { ...HUD_BUTTONS.army, label: t('rts.m.army') }, false, time);

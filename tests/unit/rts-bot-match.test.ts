@@ -5,7 +5,7 @@ import { hiveBrain } from '../../src/game/rts/hive-ai';
 import { makeMatch, type Match } from '../../src/game/rts/match';
 import { tickMatch } from '../../src/game/rts/match-step';
 
-// Headless bot matches (docs 126, 131): the steady commander against the hive on Normal, to the end.
+// Headless bot matches (docs 126, 131, 137): the steady commander against the hive on Normal, to the end.
 
 const LIMIT = 40 * 60;
 
@@ -14,27 +14,34 @@ interface Outcome {
   minutes: number;
   tick: number;
   broke: boolean;
+  /** Unit kinds the commander trained. */
+  kinds: Set<string>;
 }
 
 function match(seed: number, bot: BotParams = BOT_STEADY, limit = LIMIT): Outcome & { m: Match } {
   const m = makeMatch(SKIRMISH_MAP, seed);
   const brains = [commanderBot(bot), hiveBrain()];
   let broke = false;
+  const kinds = new Set<string>();
   while (!m.result && m.time < limit) {
     tickMatch(m, brains);
+    for (const e of m.events) if (e.type === 'trained' && e.side === 0) kinds.add(e.kind);
     m.events.length = 0;
-    if (m.minerals[0] < 0 || m.minerals[1] < 0) broke = true;
+    if (Math.min(m.minerals[0], m.minerals[1], m.fuel[0], m.fuel[1]) < 0) broke = true;
   }
-  return { result: m.result, minutes: m.time / 60, tick: m.tick, broke, m };
+  return { result: m.result, minutes: m.time / 60, tick: m.tick, broke, kinds, m };
 }
 
 describe('Bot match on Normal (doc 126)', () => {
-  it('the steady bot beats the hive within 5–25 minutes, never in debt', () => {
+  it('the steady bot beats the hive within 5–30 minutes, never in debt, with research and a new unit', () => {
     const a = match(1);
     expect(a.result).toBe('won');
     expect(a.minutes).toBeGreaterThan(5);
-    expect(a.minutes).toBeLessThan(25);
+    expect(a.minutes).toBeLessThan(30);
     expect(a.broke).toBe(false);
+    expect(Object.values(a.m.levels[0]).some((l) => l > 0)).toBe(true);
+    expect(a.kinds.has('rocket') || a.kinds.has('artillery') || a.kinds.has('gunship')).toBe(true);
+    expect(a.m.fuel[0] + a.m.levels[0].vehicleWeapons).toBeGreaterThan(0);
   }, 20000);
 
   it('plays the same way every run', () => {

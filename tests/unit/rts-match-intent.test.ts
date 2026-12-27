@@ -3,7 +3,7 @@ import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { addBuilding, addUnit, makeMatch } from '../../src/game/rts/match';
 import { AIR_RISE, boxSelect, intentAt, linePlan, sameKind, siteAt, thingAt } from '../../src/game/rts/match-intent';
 
-// What taps and boxes mean in the match scene (docs 127, 132).
+// What taps and boxes mean in the match scene (docs 127, 132, 138).
 
 const plain = { attack: false, command: false };
 
@@ -101,5 +101,25 @@ describe('Match intent: defences (doc 132)', () => {
     expect(plan.count).toBe(2);
     expect(plan.cost).toBe(60);
     expect(plan.cells.map((c) => c.ok)).toEqual([true, true, false, false, false]);
+  });
+});
+
+describe('Match intent: fuel (doc 138)', () => {
+  it('finds a vent under a tap; engineers tapping an own finished pump or its vent go pumping', () => {
+    const { m, engineer } = setup();
+    const v = m.vents[0];
+    if (!v) throw new Error('setup');
+    expect(thingAt(m, v.x, v.y)).toBe(v);
+    expect(intentAt(m, 0, [engineer.id], v.x, v.y, plain)).toMatchObject({ type: 'order', command: { type: 'move' } });
+    const pump = addBuilding(m, 0, 'pump', v.cx, v.cy, true);
+    expect(thingAt(m, v.x, v.y)).toBe(pump);
+    expect(intentAt(m, 0, [engineer.id], v.x, v.y, plain)).toEqual({ type: 'order', command: { type: 'gather', ids: [engineer.id], patch: v.id } });
+    expect(intentAt(m, 0, [], v.x, v.y, plain)).toEqual({ type: 'select', ids: [pump.id] });
+  });
+
+  it('prices a line in minerals only and refuses one the side cannot pay', () => {
+    const { m } = setup();
+    m.minerals[0] = 35;
+    expect(linePlan(m, 0, 'sandbags', { cx: 30, cy: 46 }, { cx: 36, cy: 46 })).toMatchObject({ count: 2, cost: 30 });
   });
 });

@@ -3,6 +3,7 @@ import type { Building, Patch } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
 import { DEFENCE_HEIGHT, drawDefence, isDefenceLook } from './standins-defence';
+import { isTechLook, TECH_HEIGHT, techDetails } from './standins-tech';
 
 // Stand-in art for the playable match (docs 127, 132): everything without Blender art yet, drawn in code in the angled
 // view (the defences in standins-defence.ts). Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
@@ -13,7 +14,7 @@ const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: str
   1: { top: '#86506f', front: '#53304a', edge: '#2a1626' },
 };
 const HEIGHT: Readonly<Record<Building['kind'], number>> = {
-  hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, ...DEFENCE_HEIGHT,
+  hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
 };
 
 const px = (cam: Camera): number => CELL_PX * cam.zoom;
@@ -36,7 +37,8 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, cam: Camera, b: Buil
   else ellipse(ctx, (p0.x + p1.x) / 2 + 4, (p0.y + p1.y) / 2 + 4, (p1.x - p0.x) / 2, (p1.y - p0.y) / 2);
   if (b.side === 1) dome(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
   else box(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
-  details(ctx, b, p0.x, p1.x, p1.y, h, px(cam));
+  if (isTechLook(b.kind)) techDetails(ctx, b.kind, p0.x, p1.x, p1.y, h, px(cam), b.done);
+  else details(ctx, b, p0.x, p1.x, p1.y, h, px(cam));
   if (!b.done) scaffold(ctx, p0.x, p0.y - h, p1.x, p1.y, b.progress);
   ctx.restore();
 }
@@ -116,6 +118,12 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     case 'tower':
     case 'flak':
       return; // drawn by drawDefence
+    case 'pump':
+    case 'tap':
+    case 'armoury':
+    case 'lab':
+    case 'airfield':
+      return; // drawn by techDetails
     default:
       throw new Error(`unhandled: ${b.kind satisfies never}`);
   }
@@ -164,9 +172,14 @@ export function drawPatch(ctx: CanvasRenderingContext2D, cam: Camera, p: Patch):
   }
 }
 
-const BODY: Readonly<Record<Exclude<UnitKind, 'tank'>, { body: string; head: string; size: number }>> = {
+export type FigureKind = Exclude<UnitKind, 'tank' | 'artillery' | 'gunship'>;
+
+const BODY: Readonly<Record<FigureKind, { body: string; head: string; size: number }>> = {
   engineer: { body: '#6f7259', head: '#f2c230', size: 1 },
   rifleman: { body: '#5c6a42', head: '#39442a', size: 1 },
+  rocket: { body: '#5a6440', head: '#3a4230', size: 1.05 },
+  brute: { body: '#5a2430', head: '#8c3a40', size: 1.1 },
+  bombard: { body: '#4a3448', head: '#c9a24a', size: 1.05 },
   drone: { body: '#5a3b2a', head: '#8a5a3c', size: 0.85 },
   warrior: { body: '#6a2a2a', head: '#9c3a32', size: 1.15 },
   spitter: { body: '#4b3a5c', head: '#7ed957', size: 1.1 },
@@ -174,7 +187,7 @@ const BODY: Readonly<Record<Exclude<UnitKind, 'tank'>, { body: string; head: str
 };
 
 /** A unit without a sprite: a figure (the commander's infantry) or a beetle (the hive), facing `hull`. */
-export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Exclude<UnitKind, 'tank'>, x: number,
+export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: FigureKind, x: number,
   y: number, hull: number): void {
   const g = worldToScreen(cam, x, y);
   const look = BODY[kind];
@@ -191,8 +204,9 @@ export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Exc
     wings(ctx, up.x, up.y - r * 0.5, r, fx, fy);
     return beetle(ctx, up.x, up.y, r, fx, fy, look, false);
   }
-  if (UNITS[kind].side === 0) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'rifleman');
-  else beetle(ctx, g.x, g.y, r, fx, fy, look, kind === 'spitter');
+  if (UNITS[kind].side === 0) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'engineer' ? 0 : kind === 'rocket' ? 2 : 1);
+  else beetle(ctx, g.x, g.y, r, fx, fy, look, kind === 'spitter' || kind === 'bombard');
+  if (kind === 'brute') plates(ctx, g.x, g.y, r, fx, fy);
 }
 
 /** A glider's two pale wings, spread across its heading. */
@@ -208,18 +222,20 @@ function wings(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, f
   }
 }
 
+/** A figure; `gun` 0 none, 1 a rifle, 2 a rocket tube over the shoulder. */
 function figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number,
-  look: { body: string; head: string }, rifle: boolean): void {
+  look: { body: string; head: string }, gun: number): void {
   ctx.fillStyle = look.body;
   ctx.beginPath();
   ctx.ellipse(x, y - r * 0.9, r * 0.55, r * 0.9, 0, 0, Math.PI * 2);
   ctx.fill();
-  if (rifle) {
-    ctx.strokeStyle = '#222';
-    ctx.lineWidth = Math.max(1.5, r * 0.18);
+  if (gun > 0) {
+    const [len, rise] = gun === 2 ? [1.3, 1.6] : [1.6, 1];
+    ctx.strokeStyle = gun === 2 ? '#4a4f36' : '#222';
+    ctx.lineWidth = Math.max(1.5, r * (gun === 2 ? 0.34 : 0.18));
     ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + fx * r * 1.6, y - r + fy * r * 1.6);
+    ctx.moveTo(x - fx * r * 0.6, y - r * rise - fy * r * 0.6);
+    ctx.lineTo(x + fx * r * len, y - r * rise + fy * r * len);
     ctx.stroke();
   }
   ctx.fillStyle = look.head;
@@ -253,6 +269,18 @@ function beetle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
   ctx.beginPath();
   ctx.arc(x - fx * r * 0.3, y - r * 0.95 - fy * r * 0.3, r * 0.45, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/** A brute's armour plates across its back. */
+function plates(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number): void {
+  ctx.strokeStyle = 'rgba(30,10,14,0.8)';
+  ctx.lineWidth = Math.max(1.5, r * 0.12);
+  for (const k of [-0.35, 0, 0.35]) {
+    ctx.beginPath();
+    ctx.moveTo(x + k * fx * r - fy * r * 0.6, y - r * 0.5 + k * fy * r + fx * r * 0.3);
+    ctx.lineTo(x + k * fx * r + fy * r * 0.6, y - r * 0.5 + k * fy * r - fx * r * 0.3);
+    ctx.stroke();
+  }
 }
 
 /** How tall a building is drawn, in screen px (for labels and bars above it). */

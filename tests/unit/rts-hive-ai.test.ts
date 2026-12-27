@@ -3,6 +3,7 @@ import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { armyOf, buildingsOf, mainOf, unitsOf } from '../../src/game/rts/brain-kit';
 import { BOT_PASSIVE, commanderBot } from '../../src/game/rts/bot-commander';
 import { HIVE_NORMAL, hiveBrain } from '../../src/game/rts/hive-ai';
+import { dronesWanted } from '../../src/game/rts/hive-tiers';
 import { addUnit, makeMatch, type Brain, type Match } from '../../src/game/rts/match';
 import { supply } from '../../src/game/rts/match-power';
 import { issue } from '../../src/game/rts/match-orders';
@@ -26,10 +27,11 @@ describe('Hive AI on Normal (doc 125)', () => {
     let broke = false;
     play(m, [passive(), hiveBrain()], 290, () => {
       const { used, cap } = supply(m, 1);
-      if (m.minerals[1] < 0 || used > cap) broke = true;
+      if (m.minerals[1] < 0 || m.fuel[1] < 0 || used > cap) broke = true;
     });
     expect(broke).toBe(false);
-    expect(unitsOf(m, 1, 'drone').length).toBe(HIVE_NORMAL.drones);
+    expect(unitsOf(m, 1, 'drone').length).toBe(dronesWanted(m, HIVE_NORMAL.drones));
+    expect(dronesWanted(m, HIVE_NORMAL.drones)).toBeGreaterThan(HIVE_NORMAL.drones);
     expect(buildingsOf(m, 1, 'nest').length).toBeGreaterThanOrEqual(1);
     expect(armyOf(m, 1).length).toBeGreaterThanOrEqual(HIVE_NORMAL.minWave);
   });
@@ -53,7 +55,7 @@ describe('Hive AI on Normal (doc 125)', () => {
     const scout = addUnit(m, 0, 'rifleman', (hive?.x ?? 0) - 6, (hive?.y ?? 0) + 6);
     issue(m, 0, { type: 'stop', ids: [scout.id] });
     const before = armyOf(m, 1).map((u) => Math.hypot(u.x - scout.x, u.y - scout.y));
-    play(m, brains, 2);
+    play(m, brains, 3);
     expect(scout.hp).toBeLessThanOrEqual(0);
     const after = armyOf(m, 1).map((u) => Math.hypot(u.x - scout.x, u.y - scout.y));
     expect(after.length).toBeGreaterThan(0);

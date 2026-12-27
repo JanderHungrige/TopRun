@@ -4,6 +4,7 @@ import { isBuilding, targetOf, type Building, type Match, type Order, type Unit 
 import { isAir, lookFor, shoot } from './match-combat';
 import { footprintClear, steerTo } from './match-move';
 import { rectDist, spawnSpot, type Body } from './match-sites';
+import { gunOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 
 // The commander's defences at work (doc 129): armed buildings shoot, bunkers hold infantry that shoots from inside,
@@ -19,7 +20,7 @@ const rectBody = (b: Building): Body => ({ x: b.x, y: b.y, r: 0, rect: b });
  * power. */
 export function stepArmed(m: Match, b: Building, dt: number, buckets: Buckets): void {
   const s = BUILDINGS[b.kind];
-  const w = s.weapon;
+  const w = gunOf(m, b.side, b.kind);
   if (!w || !b.done) return;
   b.cooldown -= dt;
   if (s.powered && m.share[b.side] < 1) return;
@@ -54,7 +55,7 @@ export function stepInside(m: Match, u: Unit, dt: number, buckets: Buckets): voi
   const b = m.byId.get(u.inside);
   if (!isBuilding(b) || b.hp <= 0) return;
   u.cooldown -= dt;
-  const w = UNITS[u.kind].weapon;
+  const w = weaponOf(m, u.side, u.kind);
   const reach = w.range + BUNKER_RANGE;
   let t = u.target ? targetOf(m, u.target) : null;
   if (t && rectDist(t.x, t.y, b) - (t.cat === 'unit' ? UNITS[t.kind].radius : 0) > reach) t = null;

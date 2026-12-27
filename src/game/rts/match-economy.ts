@@ -1,14 +1,16 @@
 import { BUILDINGS, CARRY, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
-import {
-  addBuilding, addUnit, isPatch, isUnit, setCells, type Building, type Match, type Order, type Patch, type Unit,
-} from './match';
+import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
+import { priceOf, refund } from './match-cost';
 import { refreshCover } from './match-defence';
+import { deliver, dropOff, stepPump } from './match-fuel';
 import { footprintClear, orderGroup, steerTo } from './match-move';
 import { supply } from './match-power';
 import { canPlace, rectDist, spawnSpot } from './match-sites';
+import { stepResearch } from './match-tech';
 import { nextSite } from './match-works';
 
-// The economy of a match (docs 123, 128): mining, building sites, training. Called from stepMatch once a tick.
+// The economy of a match (docs 123, 128, 133, 134): mining and pumping, building sites, training, research. Called from
+// stepMatch once a tick.
 
 const REACH = 0.3; // edge distance at which a worker mines, drops off or builds
 const SWITCH = 6; // cells: a busy patch sends a worker to a free one this near
@@ -32,16 +34,6 @@ function taken(m: Match, p: Patch, u: Unit): boolean {
   if (p.miner === 0 || p.miner === u.id) return false;
   const o = m.byId.get(p.miner);
   return isUnit(o) && o.hp > 0 && o.order.type === 'gather' && o.order.patch === p.id && o.order.phase === 'mine';
-}
-
-function dropOff(m: Match, u: Unit): Building | null {
-  let best: Building | null = null;
-  let bestD = Infinity;
-  for (const b of m.buildings) {
-    const d = rectDist(u.x, u.y, b);
-    if (b.side === u.side && b.done && b.hp > 0 && BUILDINGS[b.kind].dropOff && d < bestD) [best, bestD] = [b, d];
-  }
-  return best;
 }
 
 function goMine(m: Match, u: Unit, o: GatherOrder, dt: number): void {
@@ -68,7 +60,7 @@ function mine(m: Match, u: Unit, o: GatherOrder, dt: number): void {
   if (!isPatch(p) || p.amount <= 0) return void (o.phase = 'go');
   o.t -= dt;
   if (o.t > 0) return;
-  u.carry = Math.min(CARRY, p.amount);
+  [u.carry, u.carryFuel] = [Math.min(CARRY, p.amount), false];
   p.amount -= u.carry;
   p.miner = 0;
   o.phase = 'back';
@@ -82,13 +74,13 @@ function removePatch(m: Match, p: Patch): void {
 }
 
 export function stepGather(m: Match, u: Unit, o: GatherOrder, dt: number): void {
+  if (stepPump(m, u, o, dt)) return;
   if (o.phase === 'go') return goMine(m, u, o, dt);
   if (o.phase === 'mine') return mine(m, u, o, dt);
   const b = dropOff(m, u);
   if (!b) return;
   if (rectDist(u.x, u.y, b) - UNITS[u.kind].radius > REACH) return steerTo(m, u, b.x, b.y, dt, footprintClear(b.size));
-  m.minerals[u.side] += u.carry;
-  u.carry = 0;
+  deliver(m, u);
   o.phase = 'go';
 }
 
@@ -96,12 +88,12 @@ export function stepGather(m: Match, u: Unit, o: GatherOrder, dt: number): void 
 export function releasePatch(m: Match, u: Unit): void {
   if (u.order.type !== 'gather') return;
   const p = m.byId.get(u.order.patch);
-  if (isPatch(p) && p.miner === u.id) p.miner = 0;
+  if ((isPatch(p) || isVent(p)) && p.miner === u.id) p.miner = 0;
 }
 
 function startSite(m: Match, u: Unit, o: BuildOrder): void {
   if (!canPlace(m, u.side, o.kind, o.cx, o.cy)) {
-    if (o.paid) m.minerals[u.side] += BUILDINGS[o.kind].cost;
+    if (o.paid) refund(m, u.side, priceOf(o.kind));
     m.events.push({ type: 'refused', side: u.side, reason: 'place' });
     return void (u.order = { type: 'idle' });
   }
@@ -152,7 +144,7 @@ function spawn(m: Match, b: Building): void {
   m.stats.trained[b.side] += 1;
   m.events.push({ type: 'trained', side: b.side, kind, id: u.id });
   const p = r ? m.byId.get(r.patch) : undefined;
-  if (UNITS[kind].worker && isPatch(p)) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
+  if (UNITS[kind].worker && (isPatch(p) || isVent(p))) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
   else if (r) orderGroup(m, [u], r.x, r.y, false);
 }
 
@@ -163,6 +155,7 @@ export function stepBuilding(m: Match, b: Building, dt: number): void {
     if (b.side === 1) grow(m, b, dt);
     return;
   }
+  stepResearch(m, b, dt);
   const kind = b.queue[0];
   if (!kind) return;
   if (!b.training) {

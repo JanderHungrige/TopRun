@@ -1,0 +1,102 @@
+import type { MatchEvent } from '../../game/rts/match';
+import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+
+// Shots and deaths in the match (doc 127): short-lived effects made from the match's events, in world positions.
+
+type FxKind = 'rifle' | 'cannon' | 'acid' | 'melee' | 'puff' | 'blast' | 'ping' | 'pingAttack';
+
+interface Fx {
+  kind: FxKind;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  age: number;
+  life: number;
+}
+
+const LIFE: Readonly<Record<FxKind, number>> = {
+  rifle: 0.08, cannon: 0.35, acid: 0.3, melee: 0.15, puff: 0.6, blast: 1.1, ping: 0.5, pingAttack: 0.5,
+};
+const MAX = 400;
+const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
+
+export class MatchFx {
+  private list: Fx[] = [];
+
+  add(e: MatchEvent): void {
+    if (this.list.length >= MAX) return;
+    if (e.type === 'shot') this.push(e.look, e.x0, e.y0 - RISE, e.x1, e.y1 - RISE);
+    if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
+  }
+
+  /** Marks where an order was given (a move, or an attack in red). */
+  ping(x: number, y: number, attack: boolean): void {
+    this.push(attack ? 'pingAttack' : 'ping', x, y, x, y);
+  }
+
+  private push(kind: FxKind, x0: number, y0: number, x1: number, y1: number): void {
+    this.list.push({ kind, x0, y0, x1, y1, age: 0, life: LIFE[kind] });
+  }
+
+  update(dt: number): void {
+    for (const f of this.list) f.age += dt;
+    if (this.list.some((f) => f.age >= f.life)) this.list = this.list.filter((f) => f.age < f.life);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, cam: Camera): void {
+    ctx.save();
+    for (const f of this.list) drawOne(ctx, cam, f);
+    ctx.restore();
+  }
+}
+
+function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
+  const a = worldToScreen(cam, f.x0, f.y0);
+  const b = worldToScreen(cam, f.x1, f.y1);
+  const k = f.age / f.life;
+  const s = CELL_PX * cam.zoom;
+  switch (f.kind) {
+    case 'rifle':
+      return line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,230,140,0.9)', 1.5);
+    case 'cannon':
+      if (k < 0.3) line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,190,90,0.9)', 2.5);
+      return blob(ctx, b.x, b.y, s * (0.2 + 0.35 * k), `rgba(255,${160 - 100 * k},60,${0.8 * (1 - k)})`);
+    case 'acid':
+      return blob(ctx, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * s * 0.6, s * 0.1, 'rgba(140,255,90,0.95)');
+    case 'melee':
+      return blob(ctx, b.x, b.y, s * 0.12 * (1 + k), `rgba(255,255,220,${1 - k})`);
+    case 'puff':
+      return blob(ctx, a.x, a.y - s * 0.3 * k, s * (0.2 + 0.4 * k), `rgba(120,100,80,${0.6 * (1 - k)})`);
+    case 'ping':
+    case 'pingAttack':
+      ctx.strokeStyle = f.kind === 'ping' ? `rgba(110,255,140,${1 - k})` : `rgba(255,90,90,${1 - k})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(a.x, a.y, s * (0.15 + 0.35 * k), s * (0.15 + 0.35 * k) * DEPTH, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      return;
+    case 'blast':
+      blob(ctx, a.x, a.y - s * 0.6 * k, s * (0.6 + 1.4 * k), `rgba(70,60,55,${0.7 * (1 - k)})`);
+      if (k < 0.4) blob(ctx, a.x, a.y, s * (0.5 + k * 1.5), `rgba(255,170,60,${0.9 * (1 - k / 0.4)})`);
+      return;
+    default:
+      throw new Error(`unhandled: ${f.kind satisfies never}`);
+  }
+}
+
+function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, w: number): void {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+}
+
+function blob(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * Math.max(DEPTH, 0.75), 0, 0, Math.PI * 2);
+  ctx.fill();
+}

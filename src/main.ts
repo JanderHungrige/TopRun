@@ -213,9 +213,14 @@ function boot(): void {
   canvas.focus();
   preloadPortraits(); // the owner's portrait images (doc 33)
   game.go({ to: 'title' });
-  if (import.meta.env.DEV && new URLSearchParams(location.search).get('lab') === 'rts') {
+  const lab = import.meta.env.DEV ? new URLSearchParams(location.search).get('lab') : null;
+  if (lab === 'rts') {
     // The Ground Command look test (doc 122): dev only, its scene and art load in a chunk of their own.
     void import('./scenes/rts/look-test').then((m) => scenes.go(new m.LookTestScene(game), true));
+  }
+  if (lab === 'rts-match') {
+    // The Ground Command skirmish (doc 127): dev only until the campaign goes live (initiative wave 7).
+    void import('./scenes/rts/match-scene').then((m) => scenes.go(new m.MatchScene(game), true));
   }
   const update = (dt: number): void => {
     input.tick();

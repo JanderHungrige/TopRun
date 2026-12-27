@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
+import { addBuilding, addUnit, makeMatch } from '../../src/game/rts/match';
+import { boxSelect, intentAt, sameKind, siteAt, thingAt } from '../../src/game/rts/match-intent';
+
+// What taps and boxes mean in the match scene (doc 127).
+
+const plain = { attack: false, command: false };
+
+function setup() {
+  const m = makeMatch(SKIRMISH_MAP, 1);
+  const hq = m.buildings[0];
+  const engineer = m.units[0];
+  const rifle = addUnit(m, 0, 'rifleman', 30, 40);
+  const tank = addUnit(m, 0, 'tank', 32, 40);
+  const warrior = addUnit(m, 1, 'warrior', 36, 40);
+  const site = addBuilding(m, 0, 'barracks', 20, 50, false);
+  const patch = m.patches[0];
+  if (!hq || !engineer || !patch) throw new Error('setup');
+  return { m, hq, engineer, rifle, tank, warrior, site, patch };
+}
+
+describe('Match intent: what is under a tap (doc 127)', () => {
+  it('finds a unit a little north of its ground point, a building over its drawn height, a patch, or nothing', () => {
+    const { m, rifle, hq, patch } = setup();
+    expect(thingAt(m, 30, 39.8)).toBe(rifle);
+    expect(thingAt(m, hq.x, hq.cy - 0.5)).toBe(hq);
+    expect(thingAt(m, patch.x, patch.y)).toBe(patch);
+    expect(thingAt(m, 40, 20)).toBeNull();
+  });
+});
+
+describe('Match intent: boxes (doc 127)', () => {
+  it('selects own units only, and own buildings when the box holds no units', () => {
+    const { m, rifle, tank, hq } = setup();
+    expect(boxSelect(m, 0, 29, 39, 37, 41)).toEqual([rifle.id, tank.id]);
+    expect(boxSelect(m, 0, hq.cx, hq.cy, hq.cx + 3, hq.cy + 3)).toEqual([hq.id]);
+    expect(sameKind(m, 0, 'tank', 0, 0, 64, 64)).toEqual([tank.id]);
+    expect(siteAt('barracks', 10, 10)).toEqual({ cx: 9, cy: 9 });
+  });
+});
+
+describe('Match intent: taps (doc 127)', () => {
+  it('selects own things, attacks enemies, moves or attack-moves on the ground', () => {
+    const { m, rifle, tank, warrior } = setup();
+    const sel = [rifle.id, tank.id];
+    expect(intentAt(m, 0, [], 30, 39.8, plain)).toEqual({ type: 'select', ids: [rifle.id] });
+    expect(intentAt(m, 0, sel, 36, 39.8, plain)).toEqual({ type: 'order', command: { type: 'attack', ids: sel, target: warrior.id } });
+    expect(intentAt(m, 0, sel, 40, 20, plain)).toEqual({ type: 'order', command: { type: 'move', ids: sel, x: 40, y: 20 } });
+    expect(intentAt(m, 0, sel, 40, 20, { attack: true, command: false })).toMatchObject({ command: { type: 'attackMove' } });
+    expect(intentAt(m, 0, sel, 30, 39.8, { attack: false, command: true })).toMatchObject({ command: { type: 'move' } });
+  });
+
+  it('sends workers to a patch, engineers back to an own site; a selected building gets a rally point', () => {
+    const { m, engineer, patch, site, hq } = setup();
+    expect(intentAt(m, 0, [engineer.id], patch.x, patch.y, plain)).toEqual({ type: 'order', command: { type: 'gather', ids: [engineer.id], patch: patch.id } });
+    expect(intentAt(m, 0, [engineer.id], site.x, site.y, plain)).toEqual({ type: 'order', command: { type: 'resume', ids: [engineer.id], site: site.id } });
+    expect(intentAt(m, 0, [hq.id], 20, 44, plain)).toEqual({ type: 'order', command: { type: 'rally', id: hq.id, x: 20, y: 44, patch: 0 } });
+    expect(intentAt(m, 0, [hq.id], patch.x, patch.y, plain)).toMatchObject({ command: { type: 'rally', patch: patch.id } });
+  });
+
+  it('shows an enemy when nothing of ours is selected, and does nothing on empty ground', () => {
+    const { m, warrior } = setup();
+    expect(intentAt(m, 0, [], 36, 39.8, plain)).toEqual({ type: 'select', ids: [warrior.id] });
+    expect(intentAt(m, 0, [], 40, 20, plain)).toEqual({ type: 'none' });
+  });
+});

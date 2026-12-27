@@ -1,0 +1,222 @@
+import { BUILDINGS, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import type { Building, Patch } from '../../game/rts/match';
+import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
+
+// Stand-in art for the playable match (doc 127): everything without Blender art yet, drawn in code in the angled
+// view. Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
+
+const UP = Math.cos((PITCH_DEG * Math.PI) / 180); // screen px a world height cell rises, per ground px
+const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: string }>> = {
+  0: { top: '#8e9378', front: '#5f644d', edge: '#34382b' },
+  1: { top: '#86506f', front: '#53304a', edge: '#2a1626' },
+};
+const HEIGHT: Readonly<Record<Building['kind'], number>> = { hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1 };
+
+const px = (cam: Camera): number => CELL_PX * cam.zoom;
+
+/** A building: an angled box (the commander) or a dome (the hive); scaffolding and a bar while it grows. */
+export function drawBuilding(ctx: CanvasRenderingContext2D, cam: Camera, b: Building): void {
+  const p0 = worldToScreen(cam, b.cx, b.cy);
+  const p1 = worldToScreen(cam, b.cx + b.size, b.cy + b.size);
+  const grow = b.done ? 1 : 0.35 + 0.65 * b.progress;
+  const h = HEIGHT[b.kind] * px(cam) * UP * grow;
+  const c = SIDE_COLORS[b.side];
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  if (b.side === 0) ctx.fillRect(p0.x + 4, p0.y + 4, p1.x - p0.x, p1.y - p0.y);
+  else ellipse(ctx, (p0.x + p1.x) / 2 + 4, (p0.y + p1.y) / 2 + 4, (p1.x - p0.x) / 2, (p1.y - p0.y) / 2);
+  if (b.side === 1) dome(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
+  else box(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
+  details(ctx, b, p0.x, p1.x, p1.y, h, px(cam));
+  if (!b.done) scaffold(ctx, p0.x, p0.y - h, p1.x, p1.y, b.progress);
+  ctx.restore();
+}
+
+function ellipse(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number): void {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function box(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, h: number,
+  c: { top: string; front: string; edge: string }): void {
+  ctx.fillStyle = c.front;
+  ctx.fillRect(x0, y1 - h, x1 - x0, h);
+  ctx.fillStyle = c.top;
+  ctx.fillRect(x0, y0 - h, x1 - x0, y1 - y0);
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x0, y0 - h, x1 - x0, y1 - y0);
+  ctx.strokeRect(x0, y1 - h, x1 - x0, h);
+}
+
+function dome(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, h: number,
+  c: { top: string; front: string; edge: string }): void {
+  const cx = (x0 + x1) / 2;
+  const rx = (x1 - x0) / 2;
+  const ry = (y1 - y0) / 2;
+  const base = (y0 + y1) / 2;
+  ctx.fillStyle = c.front;
+  ctx.beginPath();
+  ctx.ellipse(cx, base, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const g = ctx.createRadialGradient(cx - rx * 0.3, base - h * 0.8, 2, cx, base - h * 0.3, rx * 1.1);
+  g.addColorStop(0, c.top);
+  g.addColorStop(1, c.front);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, base - h * 0.45, rx * 0.92, h * 0.6 + ry * 0.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = c.edge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+/** A sign of what the building is: a power core, doors, a vent. */
+function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: number, y1: number, h: number, s: number): void {
+  const mid = (x0 + x1) / 2;
+  switch (b.kind) {
+    case 'generator':
+      ctx.fillStyle = b.done ? '#ffd65a' : '#6b6340';
+      ctx.beginPath();
+      ctx.arc(mid, y1 - h - s * 0.55, s * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    case 'barracks':
+    case 'depot':
+    case 'hq': {
+      const w = b.kind === 'depot' ? s * 1.6 : s * 0.7;
+      ctx.fillStyle = '#2d3026';
+      ctx.fillRect(mid - w / 2, y1 - h * 0.75, w, h * 0.75);
+      return;
+    }
+    case 'hive':
+    case 'nest':
+      ctx.fillStyle = 'rgba(150,255,120,0.55)';
+      ctx.beginPath();
+      ctx.arc(mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18), 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    default:
+      throw new Error(`unhandled: ${b.kind satisfies never}`);
+  }
+}
+
+function scaffold(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, progress: number): void {
+  ctx.strokeStyle = 'rgba(230,200,120,0.7)';
+  ctx.lineWidth = 1;
+  for (let x = x0; x <= x1; x += 10) {
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y1);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x0, y1 + 4, x1 - x0, 5);
+  ctx.fillStyle = '#ffc83d';
+  ctx.fillRect(x0, y1 + 4, (x1 - x0) * progress, 5);
+}
+
+/** A mineral patch: a cluster of cyan crystals that shrinks as it is mined. */
+export function drawPatch(ctx: CanvasRenderingContext2D, cam: Camera, p: Patch): void {
+  const g = worldToScreen(cam, p.x, p.y);
+  const s = px(cam) * (0.45 + 0.55 * Math.min(1, p.amount / 1500));
+  const shards: readonly [number, number, number][] = [[-0.28, 0.75, 0.16], [0.02, 1, 0.2], [0.3, 0.7, 0.15]];
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(g.x, g.y, s * 0.5, s * 0.5 * DEPTH, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [dx, tall, wide] of shards) {
+    const x = g.x + dx * s;
+    ctx.fillStyle = '#4fd8ff';
+    ctx.beginPath();
+    ctx.moveTo(x - wide * s, g.y);
+    ctx.lineTo(x, g.y - tall * s * UP);
+    ctx.lineTo(x + wide * s, g.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(220,250,255,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(x - wide * s * 0.2, g.y - 2);
+    ctx.lineTo(x, g.y - tall * s * UP);
+    ctx.lineTo(x + wide * s * 0.35, g.y - 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+const BODY: Readonly<Record<Exclude<UnitKind, 'tank'>, { body: string; head: string; size: number }>> = {
+  engineer: { body: '#6f7259', head: '#f2c230', size: 1 },
+  rifleman: { body: '#5c6a42', head: '#39442a', size: 1 },
+  drone: { body: '#5a3b2a', head: '#8a5a3c', size: 0.85 },
+  warrior: { body: '#6a2a2a', head: '#9c3a32', size: 1.15 },
+  spitter: { body: '#4b3a5c', head: '#7ed957', size: 1.1 },
+};
+
+/** A unit without a sprite: a figure (the commander's infantry) or a beetle (the hive), facing `hull`. */
+export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Exclude<UnitKind, 'tank'>, x: number,
+  y: number, hull: number): void {
+  const g = worldToScreen(cam, x, y);
+  const look = BODY[kind];
+  const r = UNITS[kind].radius * px(cam) * look.size;
+  const fx = Math.sin(hull);
+  const fy = -Math.cos(hull) * DEPTH;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(g.x, g.y, r, r * DEPTH, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (UNITS[kind].side === 0) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'rifleman');
+  else beetle(ctx, g.x, g.y, r, fx, fy, look, kind === 'spitter');
+}
+
+function figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number,
+  look: { body: string; head: string }, rifle: boolean): void {
+  ctx.fillStyle = look.body;
+  ctx.beginPath();
+  ctx.ellipse(x, y - r * 0.9, r * 0.55, r * 0.9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (rifle) {
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = Math.max(1.5, r * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + fx * r * 1.6, y - r + fy * r * 1.6);
+    ctx.stroke();
+  }
+  ctx.fillStyle = look.head;
+  ctx.beginPath();
+  ctx.arc(x, y - r * 1.9, r * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function beetle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number,
+  look: { body: string; head: string }, sac: boolean): void {
+  ctx.strokeStyle = '#1d1410';
+  ctx.lineWidth = Math.max(1, r * 0.14);
+  for (const side of [-1, 1]) {
+    for (const k of [-0.5, 0, 0.5]) {
+      ctx.beginPath();
+      ctx.moveTo(x + k * fx * r, y - r * 0.4 + k * fy * r);
+      ctx.lineTo(x + k * fx * r - fy * side * r * 1.1, y - r * 0.2 + k * fy * r + fx * side * r * 0.5);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = look.body;
+  ctx.beginPath();
+  ctx.ellipse(x, y - r * 0.5, r * 0.9, r * 0.65, Math.atan2(fy, fx), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = look.head;
+  ctx.beginPath();
+  ctx.arc(x + fx * r * 0.85, y - r * 0.55 + fy * r * 0.85, r * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  if (!sac) return;
+  ctx.fillStyle = 'rgba(126,217,87,0.85)';
+  ctx.beginPath();
+  ctx.arc(x - fx * r * 0.3, y - r * 0.95 - fy * r * 0.3, r * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** How tall a building is drawn, in screen px (for labels and bars above it). */
+export const buildingHeight = (b: Building, cam: Camera): number => HEIGHT[b.kind] * px(cam) * UP;
+
+export const footprintOf = (kind: Building['kind']): number => BUILDINGS[kind].size;

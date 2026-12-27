@@ -1,0 +1,226 @@
+import { createRng, type Rng } from '../../core/rng';
+import {
+  BUILDINGS, MAIN, POWER_MAX, SITE_HP, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon,
+} from '../../data/rts/match-kinds';
+import type { MatchMap } from '../../data/rts/match-map';
+import { makeGrid, type FlowField, type Grid } from './flow';
+
+// One Ground Command match (doc 123): the state and the helpers every part of the simulation shares. stepMatch
+// (match-step.ts) advances it by one 20 Hz tick; issue (match-orders.ts) applies the orders of a player or a brain.
+// Pure and deterministic: no clock, no Math.random, lists walked in a fixed order.
+
+export const DT = 0.05;
+
+export type GatherPhase = 'go' | 'mine' | 'back';
+
+export type Order =
+  | { type: 'idle' }
+  | { type: 'stop' }
+  | { type: 'move'; group: number; attack: boolean }
+  | { type: 'attack'; target: number }
+  | { type: 'gather'; patch: number; phase: GatherPhase; t: number }
+  | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean };
+
+export interface Unit {
+  cat: 'unit';
+  id: number;
+  side: Side;
+  kind: UnitKind;
+  x: number;
+  y: number;
+  /** Where it was at the start of the tick (the scene draws between). */
+  px: number;
+  py: number;
+  hp: number;
+  hull: number;
+  turret: number;
+  order: Order;
+  /** What it is fighting (0 = nothing), and whether that was ordered (else it found it). */
+  target: number;
+  chosen: boolean;
+  cooldown: number;
+  scan: number;
+  hitBy: number;
+  carry: number;
+  /** Its slot in a group move, and the look test's arrival bookkeeping (doc 122). */
+  sx: number;
+  sy: number;
+  /** It moved this tick (a moving unit takes most of a push). */
+  moving: boolean;
+  /** Driving back to its slot after being shoved off it. */
+  back: boolean;
+  best: number;
+  stuck: number;
+  home: boolean;
+  /** Shots fired: the seed of its wear level (doc 121). */
+  exp: number;
+}
+
+export interface Building {
+  cat: 'building';
+  id: number;
+  side: Side;
+  kind: BuildingKind;
+  /** Top-left cell and size in cells; x, y is the middle. */
+  cx: number;
+  cy: number;
+  size: number;
+  x: number;
+  y: number;
+  hp: number;
+  done: boolean;
+  progress: number;
+  /** The tick an engineer last built on it (one engineer's worth a tick). */
+  builtAt: number;
+  queue: UnitKind[];
+  training: boolean;
+  trainLeft: number;
+  /** Raised a power event for the unit it waits for. */
+  waiting: boolean;
+  rally: { x: number; y: number; patch: number } | null;
+}
+
+export interface Patch {
+  cat: 'patch';
+  id: number;
+  cx: number;
+  cy: number;
+  x: number;
+  y: number;
+  amount: number;
+  /** The worker mining it now (0 = free). */
+  miner: number;
+}
+
+export type Thing = Unit | Building | Patch;
+export type Target = Unit | Building;
+
+export type Refusal = 'cost' | 'place' | 'queue' | 'kind';
+
+export type MatchEvent =
+  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number }
+  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean }
+  | { type: 'built'; side: Side; kind: BuildingKind; id: number }
+  | { type: 'trained'; side: Side; kind: UnitKind; id: number }
+  | { type: 'power'; side: Side }
+  | { type: 'refused'; side: Side; reason: Refusal }
+  | { type: 'attacked'; side: Side; x: number; y: number };
+
+export interface Group {
+  x: number;
+  y: number;
+  field: FlowField;
+  /** The slowest member's speed: a group moves together. */
+  speed: number;
+}
+
+export interface Match {
+  cells: number;
+  grid: Grid;
+  tick: number;
+  time: number;
+  rng: Rng;
+  units: Unit[];
+  buildings: Building[];
+  patches: Patch[];
+  byId: Map<number, Thing>;
+  minerals: [number, number];
+  groups: Map<number, Group>;
+  /** Flow fields by goal cell, oldest first; emptied whenever the grid changes. */
+  fields: Map<number, FlowField>;
+  nextId: number;
+  nextGroup: number;
+  events: MatchEvent[];
+  /** When each side was last told it is under attack. */
+  warned: [number, number];
+  stats: { trained: [number, number]; lost: [number, number] };
+  result: 'won' | 'lost' | null;
+}
+
+/** A brain gives orders before each tick (doc 125, doc 126). */
+export type Brain = (m: Match) => void;
+
+export const isUnit = (t: Thing | undefined): t is Unit => t?.cat === 'unit';
+export const isBuilding = (t: Thing | undefined): t is Building => t?.cat === 'building';
+export const isPatch = (t: Thing | undefined): t is Patch => t?.cat === 'patch';
+export const other = (s: Side): Side => (s === 0 ? 1 : 0);
+
+/** A live unit or building (not a patch, not dead). */
+export function targetOf(m: Match, id: number): Target | null {
+  const t = m.byId.get(id);
+  return (isUnit(t) || isBuilding(t)) && t.hp > 0 ? t : null;
+}
+
+export function setCells(m: Match, cx: number, cy: number, size: number, blocked: boolean): void {
+  for (let y = cy; y < cy + size; y++) for (let x = cx; x < cx + size; x++) m.grid.blocked[y * m.cells + x] = blocked ? 1 : 0;
+  m.fields.clear();
+}
+
+export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: number): Unit {
+  const hull = side === 0 ? 0 : Math.PI;
+  const u: Unit = {
+    cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
+    order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0,
+    sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0,
+  };
+  m.units.push(u);
+  m.byId.set(u.id, u);
+  return u;
+}
+
+export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number, cy: number, done: boolean): Building {
+  const s = BUILDINGS[kind];
+  const b: Building = {
+    cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
+    hp: done ? s.hp : s.hp * SITE_HP, done, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
+    trainLeft: 0, waiting: false, rally: null,
+  };
+  m.buildings.push(b);
+  m.byId.set(b.id, b);
+  setCells(m, cx, cy, s.size, true);
+  return b;
+}
+
+function addPatch(m: Match, cx: number, cy: number, amount: number): void {
+  const p: Patch = { cat: 'patch', id: m.nextId++, cx, cy, x: cx + 0.5, y: cy + 0.5, amount, miner: 0 };
+  m.patches.push(p);
+  m.byId.set(p.id, p);
+  setCells(m, cx, cy, 1, true);
+}
+
+/** Power drawn (units alive and units in training) and given (finished buildings), per side. */
+export function power(m: Match, side: Side): { used: number; cap: number } {
+  let used = 0;
+  let cap = 0;
+  for (const u of m.units) if (u.side === side && u.hp > 0) used += UNITS[u.kind].power;
+  for (const b of m.buildings) {
+    if (b.side !== side || b.hp <= 0) continue;
+    if (b.done) cap += BUILDINGS[b.kind].power;
+    const k = b.queue[0];
+    if (b.training && k) used += UNITS[k].power;
+  }
+  return { used, cap: Math.min(POWER_MAX, cap) };
+}
+
+/** The match at its start: rocks, patches, each side's main building and workers. */
+export function makeMatch(map: MatchMap, seed: number): Match {
+  const m: Match = {
+    cells: map.cells, grid: makeGrid(map.cells, map.cells), tick: 0, time: 0, rng: createRng(seed), units: [],
+    buildings: [], patches: [], byId: new Map(), minerals: [map.minerals, map.minerals], groups: new Map(),
+    fields: new Map(), nextId: 1, nextGroup: 1, events: [], warned: [-99, -99],
+    stats: { trained: [0, 0], lost: [0, 0] }, result: null,
+  };
+  for (const [x0, y0, x1, y1] of map.rocks) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;
+  }
+  for (const p of map.patches) addPatch(m, p.cx, p.cy, p.amount);
+  for (const side of [0, 1] as const) {
+    const { cx, cy } = map.starts[side];
+    const main = addBuilding(m, side, MAIN[side], cx, cy, true);
+    const worker: UnitKind = side === 0 ? 'engineer' : 'drone';
+    const toward = side === 0 ? -1 : 1; // workers stand on the side of the patches
+    for (let i = 0; i < map.workers; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
+  }
+  m.fields.clear();
+  return m;
+}

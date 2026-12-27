@@ -1,0 +1,48 @@
+import type { Side } from './match-kinds';
+
+// The wave-2 skirmish map (doc 123): 64 × 64 cells of desert, the commander south-west, the hive north-east, the same
+// for both sides turned about the middle. A ridge across the middle leaves three gaps and the two edges open; each
+// side has eight patches at home and a smaller field half-way up its edge.
+
+/** Inclusive cell rectangle: x0, y0, x1, y1. */
+export type CellRect = readonly [number, number, number, number];
+
+export interface PatchSpot {
+  cx: number;
+  cy: number;
+  amount: number;
+}
+
+export interface MatchMap {
+  cells: number;
+  rocks: readonly CellRect[];
+  patches: readonly PatchSpot[];
+  /** Each side's main building (top-left cell). */
+  starts: Readonly<Record<Side, { cx: number; cy: number }>>;
+  workers: number;
+  minerals: number;
+}
+
+const N = 64;
+const turn = ([x, y]: readonly [number, number]): [number, number] => [N - 1 - x, N - 1 - y];
+const turnRect = ([x0, y0, x1, y1]: CellRect): CellRect => [N - 1 - x1, N - 1 - y1, N - 1 - x0, N - 1 - y0];
+
+const HOME: readonly (readonly [number, number])[] = [[4, 46], [3, 48], [3, 50], [3, 52], [3, 54], [4, 56], [6, 57], [8, 58]];
+const FIELD: readonly (readonly [number, number])[] = [[3, 36], [2, 38], [2, 40], [2, 42], [3, 44], [5, 45]];
+const RIDGE: readonly CellRect[] = [[6, 30, 15, 33], [20, 30, 29, 33]];
+const ROCKS: readonly CellRect[] = [[20, 45, 21, 47], [40, 48, 42, 49], [14, 40, 15, 40], [27, 52, 28, 53]];
+
+const patches = (spots: readonly (readonly [number, number])[], amount: number): PatchSpot[] =>
+  spots.flatMap((s) => {
+    const [tx, ty] = turn(s);
+    return [{ cx: s[0], cy: s[1], amount }, { cx: tx, cy: ty, amount }];
+  });
+
+export const SKIRMISH_MAP: MatchMap = {
+  cells: N,
+  rocks: [...RIDGE, ...ROCKS].flatMap((r) => [r, turnRect(r)]),
+  patches: [...patches(HOME, 1500), ...patches(FIELD, 1000)],
+  starts: { 0: { cx: 8, cy: 51 }, 1: { cx: 53, cy: 10 } },
+  workers: 5,
+  minerals: 200,
+};

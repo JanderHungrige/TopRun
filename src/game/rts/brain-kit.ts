@@ -1,0 +1,104 @@
+import { BUILDINGS, MAIN, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { other, type Building, type Match, type Patch, type Unit } from './match';
+import { issue } from './match-orders';
+import { findSite } from './match-sites';
+
+// Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
+// workers mining, put up a building near a point). Brains only act through issue(), like a player.
+
+export const unitsOf = (m: Match, side: Side, kind?: UnitKind): Unit[] =>
+  m.units.filter((u) => u.side === side && u.hp > 0 && (kind === undefined || u.kind === kind));
+
+export const buildingsOf = (m: Match, side: Side, kind?: BuildingKind): Building[] =>
+  m.buildings.filter((b) => b.side === side && b.hp > 0 && (kind === undefined || b.kind === kind));
+
+export const armyOf = (m: Match, side: Side): Unit[] => unitsOf(m, side).filter((u) => !UNITS[u.kind].worker);
+
+export const mainOf = (m: Match, side: Side): Building | null => buildingsOf(m, side, MAIN[side])[0] ?? null;
+
+/** Units of a kind alive plus those queued in buildings. */
+export function countWithQueued(m: Match, side: Side, kind: UnitKind): number {
+  let n = unitsOf(m, side, kind).length;
+  for (const b of buildingsOf(m, side)) n += b.queue.filter((k) => k === kind).length;
+  return n;
+}
+
+/** Buildings of a kind standing, growing, or on a worker's way to be started. */
+export function countWithPlanned(m: Match, side: Side, kind: BuildingKind): number {
+  const planned = unitsOf(m, side).filter((u) => u.order.type === 'build' && u.order.kind === kind && u.order.site === 0);
+  return buildingsOf(m, side, kind).length + planned.length;
+}
+
+export const growing = (m: Match, side: Side, kind: BuildingKind): boolean =>
+  buildingsOf(m, side, kind).some((b) => !b.done) || countWithPlanned(m, side, kind) > buildingsOf(m, side, kind).length;
+
+/** The patch for a worker: near a drop-off, fewest workers on it first, then nearest. */
+function patchFor(m: Match, side: Side, x: number, y: number): Patch | null {
+  const on = new Map<number, number>();
+  for (const u of unitsOf(m, side)) if (u.order.type === 'gather') on.set(u.order.patch, (on.get(u.order.patch) ?? 0) + 1);
+  const drops = buildingsOf(m, side).filter((b) => b.done && BUILDINGS[b.kind].dropOff);
+  let best: Patch | null = null;
+  let bestKey = Infinity;
+  for (const p of m.patches) {
+    if (p.amount <= 0 || !drops.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < 10)) continue;
+    const key = (on.get(p.id) ?? 0) * 100 + Math.hypot(p.x - x, p.y - y);
+    if (key < bestKey) [best, bestKey] = [p, key];
+  }
+  return best;
+}
+
+/** Idle workers go mining, spread over the patches near a drop-off. */
+export function putIdleToWork(m: Match, side: Side): void {
+  for (const u of unitsOf(m, side)) {
+    if (!UNITS[u.kind].worker || (u.order.type !== 'idle' && u.order.type !== 'stop')) continue;
+    const p = patchFor(m, side, u.x, u.y);
+    if (p) issue(m, side, { type: 'gather', ids: [u.id], patch: p.id });
+  }
+}
+
+/** A point `ahead` cells from the side's main building toward the enemy's. */
+export function staging(m: Match, side: Side, ahead: number): { x: number; y: number } {
+  const home = mainOf(m, side);
+  const foe = mainOf(m, other(side));
+  if (!home) return { x: m.cells / 2, y: m.cells / 2 };
+  if (!foe) return { x: home.x, y: home.y };
+  const d = Math.hypot(foe.x - home.x, foe.y - home.y) || 1;
+  return { x: home.x + ((foe.x - home.x) / d) * ahead, y: home.y + ((foe.y - home.y) / d) * ahead };
+}
+
+/** Starts a building near a point with a mining worker (one not carrying). True if the order went through. */
+export function buildNear(m: Match, side: Side, kind: BuildingKind, at: { x: number; y: number }): boolean {
+  if (m.minerals[side] < BUILDINGS[kind].cost) return false;
+  const site = findSite(m, side, kind, at.x, at.y);
+  const workers = unitsOf(m, side).filter((u) => UNITS[u.kind].worker && u.order.type === 'gather');
+  const worker = workers.find((u) => u.carry === 0) ?? workers[0];
+  if (!site || !worker) return false;
+  return issue(m, side, { type: 'build', id: worker.id, kind, cx: site.cx, cy: site.cy }) === null;
+}
+
+/** The enemy unit nearest to any of the side's buildings, if one is within `radius`. */
+export function threat(m: Match, side: Side, radius: number): Unit | null {
+  let best: Unit | null = null;
+  let bestD = radius;
+  for (const b of buildingsOf(m, side)) {
+    for (const u of m.units) {
+      if (u.side === side || u.hp <= 0) continue;
+      const d = Math.hypot(u.x - b.x, u.y - b.y) - b.size / 2;
+      if (d < bestD) [best, bestD] = [u, d];
+    }
+  }
+  return best;
+}
+
+/** Sends units on an attack-move unless they are already on one to about the same place. */
+export function attackMove(m: Match, side: Side, units: readonly Unit[], x: number, y: number): void {
+  const fresh = units.filter((u) => {
+    if (u.order.type !== 'move' || !u.order.attack) return true;
+    const g = m.groups.get(u.order.group);
+    return !g || Math.hypot(g.x - x, g.y - y) > 4;
+  });
+  if (fresh.length > 0) issue(m, side, { type: 'attackMove', ids: fresh.map((u) => u.id), x, y });
+}
+
+/** An army's strength: the power its units draw. */
+export const strengthOf = (units: readonly Unit[]): number => units.reduce((n, u) => n + UNITS[u.kind].power, 0);

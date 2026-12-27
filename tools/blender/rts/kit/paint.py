@@ -199,14 +199,15 @@ def _mask_out(t, covers):
     t.link(rgb, 'Color', t.mask, 'Color')
 
 
-def unit_paint(name, level, panels=True):
-    """A unit's paint: neutral grey for the game's camo tint, worn by `level` (0 new … 4 run-down)."""
+def unit_paint(name, level, panels=True, base=NEUTRAL):
+    """A unit's paint: neutral grey for the game's camo tint, worn by `level` (0 new … 4 run-down). A darker `base`
+    gives a darker shade of the same camo (cloth under armour)."""
     w = WEAR[level]
     t = M.Tree(name)
-    col, chipped = _coat(t, NEUTRAL, w)
+    col, chipped = _coat(t, base, w)
     if panels:
-        col = _panels(t, col, NEUTRAL)
-    col = _grime(t, col, NEUTRAL, w)
+        col = _panels(t, col, base)
+    col = _grime(t, col, base, w)
     col, covers = _weather(t, col, w)
     t.link(col, 'Result', t.bsdf, 'Base Color')
     rough = t.ramp(chipped, 'Result', [(0.0, (w['rough'],) * 3 + (1,)), (1.0, (0.45, 0.45, 0.45, 1))])

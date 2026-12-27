@@ -1,0 +1,27 @@
+{
+ "image": "barracks.webp",
+ "width": 930,
+ "height": 276,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 465,
+   "h": 276,
+   "ax": 184.6,
+   "ay": 156.7,
+   "name": "done"
+  },
+  {
+   "x": 465,
+   "y": 0,
+   "w": 465,
+   "h": 276,
+   "ax": 184.6,
+   "ay": 156.7,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

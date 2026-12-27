@@ -1,0 +1,27 @@
+{
+ "image": "airfield.webp",
+ "width": 788,
+ "height": 371,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 389,
+   "h": 368,
+   "ax": 185.1,
+   "ay": 249.3,
+   "name": "done"
+  },
+  {
+   "x": 389,
+   "y": 0,
+   "w": 399,
+   "h": 371,
+   "ax": 195.1,
+   "ay": 250.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

@@ -1,0 +1,27 @@
+{
+ "image": "bunker.webp",
+ "width": 559,
+ "height": 186,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 276,
+   "h": 186,
+   "ax": 107.0,
+   "ay": 111.9,
+   "name": "done"
+  },
+  {
+   "x": 276,
+   "y": 0,
+   "w": 283,
+   "h": 186,
+   "ax": 114.0,
+   "ay": 111.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

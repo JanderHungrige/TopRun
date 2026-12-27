@@ -10,6 +10,7 @@ from kit import shapes as S
 SCALE = 0.85
 PIVOT_Z = 0.40  # in the model's own units; in cells it is PIVOT_Z * SCALE
 LEVELS = P.LEVELS
+SET = 'army'
 RUN_DOWN = 4
 
 

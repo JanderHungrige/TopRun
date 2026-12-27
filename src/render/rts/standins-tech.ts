@@ -25,6 +25,13 @@ export function drawVent(ctx: CanvasRenderingContext2D, cam: Camera, v: Vent, ti
   ctx.beginPath();
   ctx.ellipse(g.x, g.y, s * 0.55, s * 0.55 * DEPTH, 0, 0, Math.PI * 2);
   ctx.fill();
+  drawSteam(ctx, cam, v, time);
+}
+
+/** The vent's steam, rising and fading, thinner as the fuel runs out. */
+export function drawSteam(ctx: CanvasRenderingContext2D, cam: Camera, v: Vent, time: number): void {
+  const g = worldToScreen(cam, v.x, v.y);
+  const s = px(cam);
   const left = v.amount / VENT_FUEL;
   if (left <= 0) return;
   for (let i = 0; i < 3; i++) {

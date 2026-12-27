@@ -1,29 +1,34 @@
-import { wearOf, WEAR_FADE, type CamoScheme } from '../../data/rts/camo';
-import { tankSheets, type LookTestArt } from '../../data/rts/look-test-art';
+import { MAP_ART } from '../../data/rts/art';
+import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
-import { dirIndex } from '../../game/rts/facing';
 import { sees, seesThing } from '../../game/rts/fog';
-import type { Building, Match, Target, Unit } from '../../game/rts/match';
+import type { Match, Target, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
+import { extractorOn } from '../../game/rts/match-sites';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import type { FogLayer } from '../../render/rts/fog-layer';
 import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
+import { drawBuildingArt, drawPatchArt, drawVentArt, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
+import { drawUnitArt, type ArtView } from '../../render/rts/draw-unit';
+import { drawLineShadows } from '../../render/rts/line-shadows';
 import { frameIndex } from '../../render/rts/sheet';
+import type { SheetStore } from '../../render/rts/sheet-store';
 import { buildingHeight, drawBuilding, drawFigure, drawPatch } from '../../render/rts/standins';
 import { drawMachine, drawVent } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import type { Box } from './touch-camera';
 
-// Drawing the match world (docs 127, 132, 138, 139): desert, marks, selection rings, then rocks, patches, vents,
-// buildings and units sorted by ground row (trenches first, fliers last), the fog, health bars, the building ghosts,
-// shots, and the selection box. Enemies show only where the commander sees them; enemy buildings out of sight are drawn
-// as it remembers them.
+// Drawing the match world (docs 127, 132, 138, 139, 145): desert, marks, selection rings and the shadows of lines,
+// then rocks, patches, vents, buildings and units sorted by ground row (trenches first, fliers last), the fog, health
+// bars, the building ghosts, shots, and the selection box. Everything draws from its Blender sheet once that has
+// loaded, from the stand-in until then. Enemies show only where the commander sees them; enemy buildings out of sight
+// are drawn as it remembers them.
 
 export interface MatchView {
   m: Match;
-  art: LookTestArt;
+  store: SheetStore;
   cam: Camera;
   /** How far the clock is between the last tick and the next (units are drawn in between). */
   alpha: number;
@@ -74,7 +79,8 @@ function onScreen(cam: Camera, x: number, y: number): boolean {
 function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.fillStyle = '#6b4d2e';
   ctx.fillRect(0, 0, 1280, 720);
-  const g = v.art.ground_desert;
+  const g = v.store.ready(MAP_ART.ground);
+  if (!g) return;
   const [ax, ay] = g.manifest.anchorCell ?? [0, 32];
   const n = g.manifest.cells ?? 32;
   for (let oy = 0; oy < v.m.cells; oy += n) {
@@ -116,49 +122,50 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
 /** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
 const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
 
-function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, u: Unit): void {
-  const p = at(u, v.alpha);
-  if (u.kind === 'artillery' || u.kind === 'gunship') return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
-  if (u.kind !== 'tank') return drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
-  const wear = wearOf(wearLevel(v.m, u));
-  const { hull, turret } = tankSheets(v.art, wear);
-  const g = worldToScreen(v.cam, p.x, p.y);
-  const fade = WEAR_FADE[wear] ?? 0;
-  hull.draw(ctx, dirIndex(u.hull, hull.manifest.dirs), g.x, g.y, v.cam.zoom, hull.tinted(v.scheme.id, v.scheme, fade) ?? undefined);
-  turret.draw(ctx, dirIndex(u.turret, turret.manifest.dirs), g.x, g.y, v.cam.zoom, turret.tinted(v.scheme.id, v.scheme, fade) ?? undefined);
-}
+const artOf = (v: MatchView): ArtView => ({ store: v.store, cam: v.cam, scheme: v.scheme, time: v.m.time });
 
-function drawHq(ctx: CanvasRenderingContext2D, v: MatchView, b: Building): void {
-  if (!b.done || !v.art.hq.ready) return drawBuilding(ctx, v.cam, b);
-  const g = worldToScreen(v.cam, b.x, b.y + 0.2);
-  v.art.hq.draw(ctx, 0, g.x, g.y, v.cam.zoom * 0.72);
+function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
+  const p = at(u, v.alpha);
+  if (drawUnitArt(ctx, a, u, p.x, p.y, wearOf(wearLevel(v.m, u)))) return;
+  if (u.kind === 'artillery' || u.kind === 'gunship') return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
+  if (u.kind !== 'tank') drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
 }
 
 type Item = { y: number; draw: () => void };
 
-function items(ctx: CanvasRenderingContext2D, v: MatchView): Item[] {
-  const out: Item[] = [];
-  const props = v.art.props;
-  for (const r of rockSprites()) {
+function scenery(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, out: Item[]): void {
+  const props = v.store.ready(MAP_ART.props);
+  for (const r of props ? rockSprites() : []) {
     if (!onScreen(v.cam, r.x, r.y)) continue;
     const draw = (): void => {
       const g = worldToScreen(v.cam, r.x, r.y);
-      props.draw(ctx, frameIndex(props.manifest, r.frame), g.x, g.y, v.cam.zoom * 0.8);
+      props?.draw(ctx, frameIndex(props.manifest, r.frame), g.x, g.y, v.cam.zoom * 0.8);
     };
     out.push({ y: r.y, draw });
   }
-  for (const p of v.m.patches) if (onScreen(v.cam, p.x, p.y)) out.push({ y: p.y + 0.4, draw: () => drawPatch(ctx, v.cam, p) });
-  for (const vt of v.m.vents) if (onScreen(v.cam, vt.x, vt.y)) out.push({ y: vt.cy, draw: () => drawVent(ctx, v.cam, vt, v.m.time) });
+  for (const p of v.m.patches) {
+    if (onScreen(v.cam, p.x, p.y)) out.push({ y: p.y + 0.4, draw: () => void (drawPatchArt(ctx, a, p) || drawPatch(ctx, v.cam, p)) });
+  }
+  for (const vt of v.m.vents) {
+    if (!onScreen(v.cam, vt.x, vt.y)) continue;
+    const pumped = extractorOn(v.m, vt)?.done === true;
+    out.push({ y: vt.cy, draw: () => void (drawVentArt(ctx, a, vt, pumped) || drawVent(ctx, v.cam, vt, v.m.time)) });
+  }
+}
+
+function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: BuildingScene): Item[] {
+  const out: Item[] = [];
+  scenery(ctx, v, a, out);
   const remembered = v.m.fog ? [...v.m.memory[0].values()].filter((c) => !v.m.buildings.some((b) => b.id === c.id && shown(v.m, b))) : [];
   for (const b of [...v.m.buildings.filter((x) => shown(v.m, x)), ...remembered]) {
     if (!onScreen(v.cam, b.x, b.y)) continue;
     const y = BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1;
-    out.push({ y, draw: () => (b.kind === 'hq' ? drawHq(ctx, v, b) : drawBuilding(ctx, v.cam, b)) });
+    out.push({ y, draw: () => void (drawBuildingArt(ctx, a, b, sc) || drawBuilding(ctx, v.cam, b)) });
   }
   for (const u of v.m.units) {
     const p = at(u, v.alpha);
     if (u.inside !== 0 || !onScreen(v.cam, p.x, p.y) || (u.side !== 0 && !sees(v.m, 0, u.x, u.y))) continue;
-    out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw: () => drawUnit(ctx, v, u) });
+    out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw: () => drawUnit(ctx, v, a, u) });
   }
   return out.sort((a, b) => a.y - b.y);
 }
@@ -204,7 +211,10 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawGround(ctx, v);
   v.marks.draw(ctx, v.cam);
   drawRings(ctx, v);
-  for (const it of items(ctx, v)) it.draw();
+  const a = artOf(v);
+  const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
+  drawLineShadows(ctx, v.cam, v.m.buildings.filter((b) => b.side === 0 && onScreen(v.cam, b.x, b.y)), sc.grid, sc.cells);
+  for (const it of items(ctx, v, a, sc)) it.draw();
   v.fog.draw(ctx, v.m, v.cam);
   drawBars(ctx, v);
   drawGhosts(ctx, v);

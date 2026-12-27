@@ -1,7 +1,6 @@
 import type { Scene } from '../../core/scene';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import { HIVES, type Difficulty } from '../../data/rts/difficulty';
-import { loadLookTestArt } from '../../data/rts/look-test-art';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
 import type { KeyAction } from '../../game/rts/control-groups';
@@ -13,6 +12,8 @@ import { duePrints } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
+import { drawPortrait, sheetsOnMap } from '../../render/rts/match-art';
+import { SheetStore } from '../../render/rts/sheet-store';
 import { Minimap } from '../../render/rts/minimap';
 import { hit } from '../../ui/widgets';
 import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
@@ -54,7 +55,7 @@ function startMatch(seed: number): Match {
 }
 
 export class MatchScene implements Scene {
-  private readonly art = loadLookTestArt();
+  private readonly store = new SheetStore();
   private difficulty: Difficulty = lastChoice;
   private overlay: Overlay = 'choose';
   private seed = 1;
@@ -88,6 +89,7 @@ export class MatchScene implements Scene {
 
   private newRound(seed: number): Round {
     const m = startMatch(seed);
+    this.store.want(sheetsOnMap(m));
     const brains = [hiveBrain(() => HIVES[this.difficulty])];
     return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(SKIRMISH_MAP) };
   }
@@ -203,14 +205,14 @@ export class MatchScene implements Scene {
     const { s, fog, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, art: this.art, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      m, store: this.store, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.difficulty));
     drawGroups(ctx, s);
     minimap.draw(ctx, m, cam, s.alerts, m.time);
     drawMessages(ctx, s.messages, this.time);
-    drawMatchPanel(ctx, m, s.selected, s.mode, this.time);
+    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
     drawEnd(ctx, m, this.time);
     drawOverlay(ctx, this.overlay, this.difficulty, this.time);
   }

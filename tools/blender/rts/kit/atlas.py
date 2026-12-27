@@ -24,7 +24,23 @@ def load(path):
     bpy.data.images.remove(img)
     arr = (buf.reshape(h, w, 4) * 255.0 + 0.5).astype(np.uint8)[::-1].copy()
     arr[arr[:, :, 3] < ALPHA_MIN] = 0
+    arr[_specks(arr[:, :, 3])] = 0
     return arr
+
+
+def _specks(alpha, strong=24, reach=8):
+    """Faint pixels far from anything solid: denoiser specks in empty corners, which would stop the crop."""
+    near = alpha >= strong
+    for axis in (0, 1):
+        grown = near.copy()
+        for d in range(1, reach + 1):
+            grown[d:] |= near[:-d] if axis == 0 else False
+            grown[:-d] |= near[d:] if axis == 0 else False
+            if axis == 1:
+                grown[:, d:] |= near[:, :-d]
+                grown[:, :-d] |= near[:, d:]
+        near = grown
+    return (alpha > 0) & (alpha < strong) & ~near
 
 
 def save_png(arr, path):

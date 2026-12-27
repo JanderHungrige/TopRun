@@ -15,6 +15,7 @@ from kit import scene as SC
 from kit import shapes as S
 
 GROUND = True
+SET = 'desert'
 CELLS = 32
 
 

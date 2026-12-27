@@ -1,13 +1,14 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOOK_TEST_SHEETS, lookTestManifest } from '../../src/data/rts/look-test-art';
-import { frameIndex, parseSheet, sheetScale } from '../../src/render/rts/sheet';
+import { LOOK_TEST_SHEETS, lookTestImage, lookTestManifest, lookTestSet } from '../../src/data/rts/look-test-art';
+import { frameIndex, parseSheet, poseFrame, sheetScale } from '../../src/render/rts/sheet';
 
-// The Blender sprite sheets of the strategy campaign (doc 121): manifests that match their atlases, one frame per
-// direction, anchors inside the frames, and a set small enough for a tablet.
+// The Blender sprite sheets of the look test (docs 121, 145): manifests that match their atlases, one frame per
+// direction, anchors inside the frames; and the manifest parser, posed sheets included. The size of all the sets is
+// checked in rts-art-sets.test.ts.
 
-const DIR = 'src/assets/rts/test';
+const dirOf = (id: string): string => `src/assets/rts/${lookTestSet(id)}`;
 const PROPS = ['rock_a', 'rock_b', 'rock_c', 'crates', 'drums', 'sandbags', 'wreck', 'fence', 'mast'];
 
 /** Width and height from a WebP file's header (VP8, VP8L or VP8X). */
@@ -28,10 +29,12 @@ describe('RTS sprite sheets (doc 121)', () => {
   it('has every sheet of the look test, each matching its atlas', () => {
     for (const id of LOOK_TEST_SHEETS) {
       const m = lookTestManifest(id);
-      const file = join(DIR, m.image);
+      const file = join(dirOf(id), m.image);
       expect(existsSync(file), file).toBe(true);
       expect(webpSize(file), id).toEqual([m.width, m.height]);
-      if (m.mask !== undefined) expect(webpSize(join(DIR, m.mask)), `${id} mask`).toEqual([m.width, m.height]);
+      if (m.mask !== undefined) expect(webpSize(join(dirOf(id), m.mask)), `${id} mask`).toEqual([m.width, m.height]);
+      expect(() => lookTestImage(id, m.image), id).not.toThrow();
+      if (m.mask !== undefined) expect(() => lookTestImage(id, m.mask ?? ''), `${id} mask`).not.toThrow();
     }
   });
 
@@ -77,11 +80,6 @@ describe('RTS sprite sheets (doc 121)', () => {
     expect(ground.width).toBe(32 * ground.pxPerCell);
   });
 
-  it('stays under 5 MB for the whole set', () => {
-    const bytes = readdirSync(DIR).reduce((sum, f) => sum + statSync(join(DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(5 * 1024 * 1024);
-  });
-
   it('refuses a broken manifest', () => {
     const good = { image: 'a.webp', width: 10, height: 10, dirs: 1, pxPerCell: 128, frames: [{ x: 0, y: 0, w: 4, h: 4, ax: 2, ay: 4 }] };
     expect(parseSheet(good).frames).toHaveLength(1);
@@ -93,5 +91,18 @@ describe('RTS sprite sheets (doc 121)', () => {
     expect(() => parseSheet({ ...good, mask: 'a.png' })).toThrow();
     expect(parseSheet({ ...good, mask: 'a.mask.webp' }).mask).toBe('a.mask.webp');
     expect(() => parseSheet(null)).toThrow();
+  });
+
+  it('reads a posed sheet: dirs × poses frames, pose-major, unknown poses falling back to the first', () => {
+    const f = { x: 0, y: 0, w: 4, h: 4, ax: 2, ay: 4 };
+    const posed = { image: 'a.webp', width: 10, height: 10, dirs: 4, pxPerCell: 128, poses: ['stand', 'walk0'], frames: Array(8).fill(f) };
+    const m = parseSheet(posed);
+    expect(m.poses).toEqual(['stand', 'walk0']);
+    expect([poseFrame(m, 'stand', 0), poseFrame(m, 'walk0', 3), poseFrame(m, 'act1', 2), poseFrame(m, 'walk0', -1)]).toEqual([0, 7, 2, 7]);
+    expect(() => parseSheet({ ...posed, frames: Array(4).fill(f) })).toThrow();
+    expect(() => parseSheet({ ...posed, poses: [] })).toThrow();
+    expect(() => parseSheet({ ...posed, poses: ['stand', 3] })).toThrow();
+    const plain = parseSheet({ ...posed, poses: undefined, frames: Array(4).fill(f) });
+    expect([plain.poses, poseFrame(plain, 'walk0', 5)]).toEqual([undefined, 1]);
   });
 });

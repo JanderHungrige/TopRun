@@ -1,0 +1,27 @@
+{
+ "image": "tower.webp",
+ "width": 662,
+ "height": 248,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 331,
+   "h": 234,
+   "ax": 115.1,
+   "ay": 161.3,
+   "name": "done"
+  },
+  {
+   "x": 331,
+   "y": 0,
+   "w": 331,
+   "h": 248,
+   "ax": 115.1,
+   "ay": 161.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

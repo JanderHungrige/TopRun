@@ -103,6 +103,8 @@ export interface Patch {
   x: number;
   y: number;
   amount: number;
+  /** What it held at the start (its art shows how much is left, doc 148). */
+  start: number;
   /** The worker mining it now (0 = free). */
   miner: number;
 }
@@ -240,7 +242,7 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
 }
 
 function addPatch(m: Match, cx: number, cy: number, amount: number): void {
-  const p: Patch = { cat: 'patch', id: m.nextId++, cx, cy, x: cx + 0.5, y: cy + 0.5, amount, miner: 0 };
+  const p: Patch = { cat: 'patch', id: m.nextId++, cx, cy, x: cx + 0.5, y: cy + 0.5, amount, start: amount, miner: 0 };
   m.patches.push(p);
   m.byId.set(p.id, p);
   setCells(m, cx, cy, 1, true);

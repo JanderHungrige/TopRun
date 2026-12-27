@@ -1,0 +1,27 @@
+{
+ "image": "quarters.webp",
+ "width": 716,
+ "height": 279,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 358,
+   "h": 279,
+   "ax": 120.6,
+   "ay": 200.9,
+   "name": "done"
+  },
+  {
+   "x": 358,
+   "y": 0,
+   "w": 358,
+   "h": 268,
+   "ax": 120.6,
+   "ay": 186.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128
+}

@@ -102,6 +102,7 @@ def camera(scene, target, ortho_scale):
     cam.rotation_euler = (math.radians(90.0 - PITCH), 0.0, 0.0)
     cam.location = Vector(target) - view_dir() * CAM_DISTANCE
     scene.camera = cam
+    bpy.context.view_layer.update()  # project() reads matrix_world, which a new object only has after an update
     return cam
 
 

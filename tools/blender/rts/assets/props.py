@@ -151,4 +151,5 @@ def build():
 
 ITEMS = [('rock_a', _rocks(0)), ('rock_b', _rocks(1)), ('rock_c', _rocks(2)), ('crates', _crates), ('drums', _drums),
          ('sandbags', _sandbags), ('wreck', _wreck), ('fence', _fence), ('mast', _mast)]
+SET = 'desert'
 SHEETS = [{'name': 'props', 'items': ITEMS}]

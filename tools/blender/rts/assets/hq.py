@@ -1,29 +1,20 @@
-"""The look test's command HQ (doc 121): a sloped armoured block on a stained concrete pad, a stepped command cabin
+"""The command HQ (docs 121, 148): a sloped armoured block on a stained concrete pad, a stepped command cabin
 with a lit window band, a vehicle bay with hazard stripes, roof railing, radar dish, antenna mast with a warning light,
-containers, a fuel tank, a generator with pipes, floodlights and sandbags. Footprint about 4 x 3 cells.
+containers, a fuel tank, a generator with pipes, floodlights and sandbags. Modelled on a 4.4-unit square pad and
+scaled by 0.65 into its 3 × 3-cell footprint.
 
 Built facing +Y (north) and turned 180 degrees to face the camera. The camera looks straight north, so walls are
 sloped or stepped: an upright east or west wall would be invisible."""
 import math
 
+from kit import build as B
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
 
-OLIVE = (0.27, 0.27, 0.17)
-SAND = (0.40, 0.31, 0.17)
+SET = 'army'
+SAND = B.SAND
 MAIN = dict(bottom=(3.0, 2.1), top=(2.5, 1.6), z0=0.3, z1=1.3, shift_y=-0.1)
-
-
-def _stripes():
-    t = M.Tree('hazard')
-    wave = t.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='DIAGONAL')
-    wave.inputs['Scale'].default_value = 6.0
-    t.link(t.coords(), 'Object', wave, 'Vector')
-    m = t.ramp(wave, 'Fac', [(0.48, (0.62, 0.46, 0.05, 1)), (0.52, (0.05, 0.05, 0.04, 1))])
-    t.link(m, 'Color', t.bsdf, 'Base Color')
-    t.bsdf.inputs['Roughness'].default_value = 0.8
-    return t.mat
 
 
 def _front(z):
@@ -35,7 +26,7 @@ def _front(z):
 
 def _block(r, paint, metal, conc):
     parts = [
-        S.box('pad', (4.4, 3.5, 0.08), (0.0, 0.0, 0.04), conc, r, bevel=0.03),
+        S.box('pad', (4.4, 4.4, 0.08), (0.0, 0.2, 0.04), conc, r, bevel=0.03),
         S.frustum('plinth', (3.3, 2.4), (3.15, 2.25), 0.08, 0.3, (0, 0, 0), conc, r),
         S.frustum('main', MAIN['bottom'], MAIN['top'], MAIN['z0'], MAIN['z1'], (0, 0, 0), paint, r,
                   shift_y=MAIN['shift_y']),
@@ -52,7 +43,7 @@ def _block(r, paint, metal, conc):
 
 
 def _bay(r, metal):
-    stripes = _stripes()
+    stripes = B.stripes()
     parts = [
         S.frustum('bay_box', (1.3, 0.6), (1.2, 0.5), 0.08, 0.92, (-0.7, 1.05, 0), metal, r, bevel=0.015),
         S.box('bay_frame', (1.14, 0.04, 0.74), (-0.7, 1.33, 0.46), stripes, r, bevel=0.008),
@@ -132,16 +123,11 @@ def _yard(r, paint, metal, canvas, warm):
     return parts
 
 
-def build():
-    r = S.root('hq')
-    M.set_reference(r)
-    paint = P.worn_paint('hq_paint', OLIVE, wear=0.6, rust=0.45, dust=0.75)
-    metal, conc, glass = M.gun_metal(), M.concrete(), M.glass()
-    warm = M.light('warm', (1.0, 0.78, 0.45), 6.0)
-    red = M.light('red', (1.0, 0.12, 0.08), 12.0)
-    parts = _block(r, paint, metal, conc) + _bay(r, metal) + _cabin(r, paint, metal, glass, warm)
-    parts += _roof(r, paint, metal, red) + _yard(r, paint, metal, M.canvas(), warm)
-    return {'root': r, 'hull': parts}
+def model(r, mat):
+    paint, metal, conc, glass = mat['paint'], mat['metal'], mat['conc'], mat['glass']
+    parts = _block(r, paint, metal, conc) + _bay(r, metal) + _cabin(r, paint, metal, glass, mat['warm'])
+    parts += _roof(r, paint, metal, mat['red']) + _yard(r, paint, metal, mat['canvas'], mat['warm'])
+    return parts
 
 
-SHEETS = [{'name': 'hq', 'dirs': 1, 'ortho': 8.6, 'target': (1.5, 0.3, 1.5), 'yaw': 180.0}]
+SHEETS = B.sheet('hq', 3, model, height=2.6, scale=0.65)

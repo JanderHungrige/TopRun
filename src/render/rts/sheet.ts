@@ -27,8 +27,11 @@ export interface SheetManifest {
   /** Directions of a turning sheet (frame i faces i × 360° / dirs, clockwise from north), 1 for still pictures. */
   dirs: number;
   pxPerCell: number;
-  /** A turret sheet: its pivot sits this many sheet pixels above the hull's ground point (negative = up). */
+  /** A turret sheet: its pivot sits this many sheet pixels above the hull's ground point (negative = up); its frames
+   * share the hull's anchor, so this only says where shots leave. */
   pivotDy?: number;
+  /** A posed sheet (doc 145): frames are dirs × poses, pose-major (frame = pose × dirs + dir). */
+  poses?: string[];
   /** A ground sheet: its size in cells and the cell its anchor is. */
   cells?: number;
   anchorCell?: [number, number];
@@ -52,6 +55,12 @@ function parseFrame(v: unknown, width: number, height: number): SheetFrame {
   return name === undefined ? { x, y, w, h, ax, ay } : { x, y, w, h, ax, ay, name };
 }
 
+function parsePoses(v: unknown): string[] | undefined {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.length === 0 || !v.every((p): p is string => typeof p === 'string')) bad('poses');
+  return v;
+}
+
 function parseAnchorCell(v: unknown): [number, number] | undefined {
   if (v === undefined) return undefined;
   if (!Array.isArray(v) || v.length !== 2 || !isNum(v[0]) || !isNum(v[1])) bad('anchorCell');
@@ -68,7 +77,9 @@ export function parseSheet(v: unknown): SheetManifest {
   if (!isNum(pxPerCell) || pxPerCell <= 0) bad('pxPerCell');
   if (!Array.isArray(frames) || frames.length === 0) bad('no frames');
   const list = frames.map((f) => parseFrame(f, width, height));
-  if (dirs > 1 && list.length !== dirs) bad('a turning sheet needs one frame per direction');
+  const poses = parsePoses(v['poses']);
+  if (poses && list.length !== dirs * poses.length) bad('a posed sheet needs dirs × poses frames');
+  if (!poses && dirs > 1 && list.length !== dirs) bad('a turning sheet needs one frame per direction');
   if (pivotDy !== undefined && !isNum(pivotDy)) bad('pivotDy');
   if (cells !== undefined && !isNum(cells)) bad('cells');
   if (mask !== undefined && (typeof mask !== 'string' || !mask.endsWith('.mask.webp'))) bad('mask');
@@ -78,7 +89,14 @@ export function parseSheet(v: unknown): SheetManifest {
   const anchorCell = parseAnchorCell(v['anchorCell']);
   if (anchorCell) out.anchorCell = anchorCell;
   if (typeof mask === 'string') out.mask = mask;
+  if (poses) out.poses = poses;
   return out;
+}
+
+/** The frame of a pose facing direction `dir`; an unknown pose (or a sheet without poses) gives the first pose. */
+export function poseFrame(m: SheetManifest, pose: string, dir: number): number {
+  const p = m.poses ? Math.max(0, m.poses.indexOf(pose)) : 0;
+  return p * m.dirs + (((dir % m.dirs) + m.dirs) % m.dirs);
 }
 
 /** The frame of a still picture by name, or -1. */
@@ -113,6 +131,7 @@ export class Sheet {
   private img: HTMLImageElement | null = null;
   private maskImg: HTMLImageElement | null = null;
   private readonly tints = new Map<string, HTMLCanvasElement>();
+  private readonly variants = new Map<string, HTMLCanvasElement>();
 
   constructor(readonly manifest: SheetManifest, private readonly url: string, private readonly maskUrl?: string) {}
 
@@ -152,6 +171,40 @@ export class Sheet {
   dropTints(): void {
     for (const c of this.tints.values()) c.width = 0;
     this.tints.clear();
+  }
+
+  /** Frame `i` alone on a small canvas, painted over by `paint` (a blueprint tint), made once per key. */
+  frameVariant(key: string, i: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void): HTMLCanvasElement | null {
+    const have = this.variants.get(key);
+    if (have) return have;
+    const f = this.manifest.frames[i];
+    if (!f || !this.img || !this.ready) return null;
+    const c = document.createElement('canvas');
+    c.width = f.w;
+    c.height = f.h;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    g.drawImage(this.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    paint(g, f.w, f.h);
+    this.variants.set(key, c);
+    return c;
+  }
+
+  /** Draws a frame variant like frame `i`: its anchor at logical (x, y). */
+  drawVariant(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, i: number, x: number, y: number, zoom: number): void {
+    const f = this.manifest.frames[i];
+    if (!f) return;
+    const s = sheetScale(this.manifest, zoom);
+    ctx.drawImage(c, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+  }
+
+  /** Draws frame `i` fitted into a box (a portrait), centred, from the atlas or a tinted copy of it. */
+  drawFit(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, w: number, h: number, from?: HTMLCanvasElement): void {
+    const f = this.manifest.frames[i];
+    const src = from ?? this.img;
+    if (!f || !src || !this.ready) return;
+    const s = Math.min(w / f.w, h / f.h);
+    ctx.drawImage(src, f.x, f.y, f.w, f.h, x + (w - f.w * s) / 2, y + (h - f.h * s) / 2, f.w * s, f.h * s);
   }
 
   /** Draws frame `i` with its ground point at logical (x, y), from the atlas or a tinted copy of it. */

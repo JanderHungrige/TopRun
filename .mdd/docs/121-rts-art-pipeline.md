@@ -139,12 +139,15 @@ vehicles, logos or markings.
 - **Shapes:** chamfered, bevelled plates; bolted panels, hatches, vents, antennae, cables, stowage boxes, jerrycans,
   spare track links, sandbags on the hull — enough small parts ("greebles") to read as detailed at 64 px.
 
-## The look-test set (`src/assets/rts/test/`)
+## The look-test sheets (`src/assets/rts/army/`, `desert/`)
+Wave 6 (doc 145) split the look test's `test` set into the world sets: the tank and the HQ went to `army`, the props
+and the ground to `desert`. The look test reads them from there.
+
 | sheet | what | frames |
 |---|---|---|
 | `tank_hull_w0` … `_w4` | a light tank's hull in the five wear levels, each with its camo mask: tracks with road wheels, sloped front, stowage, sandbags | 16 each |
 | `tank_turret_w0` … `_w4` | its turret: angled armour, gun with muzzle brake, hatch, antenna, smoke dischargers | 16 each |
-| `hq` | the command HQ (about 4 × 3 cells): sloped armoured block with buttresses on a concrete pad, stepped command cabin with a lit window band, vehicle bay with hazard stripes and amber beacons, roof railing, radar dish, guyed antenna mast with a red light, containers, fuel tank, generator and pipes, floodlights, sandbags, "CMD-01" stencil | 1 |
+| `hq` | the command HQ (rendered about 4 × 3 cells and scaled by 0.65 into its 3 × 3 footprint since wave 6, doc 148): sloped armoured block with buttresses on a concrete pad, stepped command cabin with a lit window band, vehicle bay with hazard stripes and amber beacons, roof railing, radar dish, guyed antenna mast with a red light, containers, fuel tank, generator and pipes, floodlights, sandbags, "CMD-01" stencil | 1 |
 | `props` | `rock_a`, `rock_b`, `rock_c` (layered sandstone), `crates`, `drums`, `sandbags` (a curved wall), `wreck` (the light tank burnt out, turret thrown off), `fence` (chain link with barbed wire), `mast` (lattice comms mast) | 9 |
 | `ground_desert` | a 32 × 32-cell piece of desert: dunes, wind ripples, redder and paler patches, cracked hardpan, gravel beds, pebbles and stones with real shadows, dry grass and thorn bushes, tread marks | 1 (opaque) |
 
@@ -153,7 +156,8 @@ vehicles, logos or markings.
 - Same camera, sun and scale for every asset; a change to them re-renders the whole set.
 - Manifests are checked by `parseSheet` (`src/render/rts/sheet.ts`): a malformed manifest is a build error in the
   test, never a crash in the game.
-- The look-test set stays under **5 MB** in all (round 2 added four wear levels and the masks).
+- The look-test sheets stayed under **5 MB** (round 2 added four wear levels and the masks); since wave 6 the budget is
+  doc 145's: the three world sets under 12 MB in all.
 - Turning sheets: frame `i` faces `i × 360° / dirs` clockwise from north; every frame has the same size and anchor.
 - Render settings can be tried without editing the kit: `RTS_PITCH`, `RTS_SUN_AZ`, `RTS_SUN_EL`, `RTS_VIEW`,
   `RTS_LOOK` (environment), `--preview PNG` renders one frame (a prop sheet: one PNG per prop), `--whole` shows hull

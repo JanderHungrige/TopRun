@@ -130,7 +130,7 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
   }
 }
 
-function scaffold(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, progress: number): void {
+export function scaffold(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, progress: number): void {
   ctx.strokeStyle = 'rgba(230,200,120,0.7)';
   ctx.lineWidth = 1;
   for (let x = x0; x <= x1; x += 10) {

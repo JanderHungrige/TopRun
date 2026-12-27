@@ -12,7 +12,7 @@ import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
 
-// The match's bottom panel (docs 127, 132, 138): what is selected, and big buttons for what it can do; more than five
+// The match's bottom panel (docs 127, 132, 138, 145): what is selected, with its portrait, and big buttons for what it can do; more than five
 // buttons go in two rows, each with its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
 // drawMatchPanel() paints it.
 
@@ -134,17 +134,24 @@ function hintOf(m: Match, mode: Mode): string | null {
   }
 }
 
-export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: readonly number[], mode: Mode, time: number): void {
+/** Draws the selected kind's picture into a size × size box at (x, y); false when there is none. */
+export type PortraitDrawer = (x: number, y: number, size: number) => boolean;
+const PORTRAIT = 80;
+
+export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: readonly number[], mode: Mode, time: number,
+  portrait?: PortraitDrawer): void {
   const things = selectedThings(m, ids);
   const hint = hintOf(m, mode);
   if (things.length === 0 && !hint) return;
   drawPanel(ctx, { x: 8, y: TOP, w: 1264, h: 720 - TOP - 8 }, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  const pic = !hint && portrait ? portrait(18, TOP + 7, PORTRAIT) : false;
+  const x = pic ? 18 + PORTRAIT + 12 : 24;
   const lines = hint ? [hint] : summary(m, things);
   lines.forEach((l, i) => {
-    text(ctx, l, 24, TOP + 30 + i * 26, { size: i === 0 ? 18 : 15, color: i === 0 ? COLORS.gold : COLORS.ink, maxWidth: 410 });
+    text(ctx, l, x, TOP + 30 + i * 26, { size: i === 0 ? 18 : 15, color: i === 0 ? COLORS.gold : COLORS.ink, maxWidth: 434 - x });
   });
   const p = progressOf(m, things);
-  if (p !== null) drawBar(ctx, { x: 24, y: TOP + 72, w: 400, h: 8 }, p, COLORS.gold);
+  if (p !== null) drawBar(ctx, { x, y: TOP + 72, w: 424 - x, h: 8 }, p, COLORS.gold);
   panelButtons(m, ids, mode).forEach((b, i) => {
     drawButton(ctx, b, false, time);
     const key = hotkeyLabel(i);

@@ -1,7 +1,5 @@
 import { createRng, type Rng } from '../../core/rng';
-import {
-  BUILDINGS, MAIN, POWER_MAX, SITE_HP, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon,
-} from '../../data/rts/match-kinds';
+import { BUILDINGS, MAIN, SITE_HP, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
 import { makeGrid, type FlowField, type Grid } from './flow';
 
@@ -19,7 +17,9 @@ export type Order =
   | { type: 'move'; group: number; attack: boolean }
   | { type: 'attack'; target: number }
   | { type: 'gather'; patch: number; phase: GatherPhase; t: number }
-  | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean };
+  | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean }
+  | { type: 'enter'; bunker: number }
+  | { type: 'repair'; target: number };
 
 export interface Unit {
   cat: 'unit';
@@ -52,8 +52,11 @@ export interface Unit {
   best: number;
   stuck: number;
   home: boolean;
-  /** Shots fired: the seed of its wear level (doc 121). */
+  /** Shots fired: the seed of its wear level (doc 121), with `born`, the match time it appeared (doc 132). */
   exp: number;
+  born: number;
+  /** The bunker it sits in (0 = outside, doc 129). */
+  inside: number;
 }
 
 export interface Building {
@@ -75,9 +78,13 @@ export interface Building {
   queue: UnitKind[];
   training: boolean;
   trainLeft: number;
-  /** Raised a power event for the unit it waits for. */
+  /** Raised a supply event for the unit it waits for. */
   waiting: boolean;
   rally: { x: number; y: number; patch: number } | null;
+  /** An armed building's gun (doc 129): time to the next shot, what it aims at, where its barrel points. */
+  cooldown: number;
+  target: number;
+  aim: number;
 }
 
 export interface Patch {
@@ -99,10 +106,11 @@ export type Refusal = 'cost' | 'place' | 'queue' | 'kind';
 
 export type MatchEvent =
   | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number }
-  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean }
+  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number }
   | { type: 'built'; side: Side; kind: BuildingKind; id: number }
   | { type: 'trained'; side: Side; kind: UnitKind; id: number }
-  | { type: 'power'; side: Side }
+  | { type: 'supply'; side: Side }
+  | { type: 'lowPower'; side: Side }
   | { type: 'refused'; side: Side; reason: Refusal }
   | { type: 'attacked'; side: Side; x: number; y: number };
 
@@ -135,6 +143,11 @@ export interface Match {
   warned: [number, number];
   stats: { trained: [number, number]; lost: [number, number] };
   result: 'won' | 'lost' | null;
+  /** Cells where the commander's infantry has cover: the share of ranged damage it takes (doc 129; 0 = none). */
+  cover: Float32Array;
+  /** Each side's power share this tick, and whether it was short at the last (doc 128). */
+  share: [number, number];
+  lowPower: [boolean, boolean];
 }
 
 /** A brain gives orders before each tick (doc 125, doc 126). */
@@ -145,10 +158,11 @@ export const isBuilding = (t: Thing | undefined): t is Building => t?.cat === 'b
 export const isPatch = (t: Thing | undefined): t is Patch => t?.cat === 'patch';
 export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
-/** A live unit or building (not a patch, not dead). */
+/** A live unit or building that can be shot at (not a patch, not dead, not in a bunker, not a trench). */
 export function targetOf(m: Match, id: number): Target | null {
   const t = m.byId.get(id);
-  return (isUnit(t) || isBuilding(t)) && t.hp > 0 ? t : null;
+  if (isUnit(t)) return t.hp > 0 && t.inside === 0 ? t : null;
+  return isBuilding(t) && t.hp > 0 && BUILDINGS[t.kind].targetable ? t : null;
 }
 
 export function setCells(m: Match, cx: number, cy: number, size: number, blocked: boolean): void {
@@ -161,7 +175,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
   const u: Unit = {
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0,
-    sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0,
+    sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);
@@ -173,11 +187,11 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
   const b: Building = {
     cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
     hp: done ? s.hp : s.hp * SITE_HP, done, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
-    trainLeft: 0, waiting: false, rally: null,
+    trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI,
   };
   m.buildings.push(b);
   m.byId.set(b.id, b);
-  setCells(m, cx, cy, s.size, true);
+  if (s.solid) setCells(m, cx, cy, s.size, true);
   return b;
 }
 
@@ -188,27 +202,14 @@ function addPatch(m: Match, cx: number, cy: number, amount: number): void {
   setCells(m, cx, cy, 1, true);
 }
 
-/** Power drawn (units alive and units in training) and given (finished buildings), per side. */
-export function power(m: Match, side: Side): { used: number; cap: number } {
-  let used = 0;
-  let cap = 0;
-  for (const u of m.units) if (u.side === side && u.hp > 0) used += UNITS[u.kind].power;
-  for (const b of m.buildings) {
-    if (b.side !== side || b.hp <= 0) continue;
-    if (b.done) cap += BUILDINGS[b.kind].power;
-    const k = b.queue[0];
-    if (b.training && k) used += UNITS[k].power;
-  }
-  return { used, cap: Math.min(POWER_MAX, cap) };
-}
-
 /** The match at its start: rocks, patches, each side's main building and workers. */
 export function makeMatch(map: MatchMap, seed: number): Match {
   const m: Match = {
     cells: map.cells, grid: makeGrid(map.cells, map.cells), tick: 0, time: 0, rng: createRng(seed), units: [],
     buildings: [], patches: [], byId: new Map(), minerals: [map.minerals, map.minerals], groups: new Map(),
     fields: new Map(), nextId: 1, nextGroup: 1, events: [], warned: [-99, -99],
-    stats: { trained: [0, 0], lost: [0, 0] }, result: null,
+    stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
+    share: [1, 1], lowPower: [false, false],
   };
   for (const [x0, y0, x1, y1] of map.rocks) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;

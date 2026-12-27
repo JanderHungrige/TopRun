@@ -12,11 +12,34 @@ export function rectDist(x: number, y: number, b: Pick<Building, 'cx' | 'cy' | '
   return Math.hypot(dx, dy);
 }
 
+/** Something that shoots: a round body (a unit) or a footprint (a building, or a unit in a bunker). */
+export interface Body {
+  x: number;
+  y: number;
+  r: number;
+  rect?: Pick<Building, 'cx' | 'cy' | 'size'>;
+}
+
+type Rect = Pick<Building, 'cx' | 'cy' | 'size'>;
+
+function rectGap(a: Rect, b: Rect): number {
+  const dx = Math.max(a.cx - (b.cx + b.size), b.cx - (a.cx + a.size), 0);
+  const dy = Math.max(a.cy - (b.cy + b.size), b.cy - (a.cy + a.size), 0);
+  return Math.hypot(dx, dy);
+}
+
+/** From a body's edge to a target's edge. */
+export function gap(from: Body, t: Target): number {
+  if (isUnit(t)) {
+    const d = from.rect ? rectDist(t.x, t.y, from.rect) : Math.hypot(t.x - from.x, t.y - from.y) - from.r;
+    return d - UNITS[t.kind].radius;
+  }
+  return from.rect ? rectGap(from.rect, t) : rectDist(from.x, from.y, t) - from.r;
+}
+
 /** From a unit's edge to a target's edge. */
 export function edgeDist(u: Unit, t: Target): number {
-  const r = UNITS[u.kind].radius;
-  if (isUnit(t)) return Math.hypot(t.x - u.x, t.y - u.y) - r - UNITS[t.kind].radius;
-  return rectDist(u.x, u.y, t) - r;
+  return gap({ x: u.x, y: u.y, r: UNITS[u.kind].radius }, t);
 }
 
 function cellsOpen(m: Match, cx: number, cy: number, size: number, margin: number): boolean {
@@ -30,10 +53,30 @@ function enemyOn(m: Match, side: Side, cx: number, cy: number, size: number): bo
   return m.units.some((u) => u.side !== side && u.hp > 0 && rectDist(u.x, u.y, { cx, cy, size }) < UNITS[u.kind].radius);
 }
 
-/** A building of this kind may start here: inside the map, on open cells, no enemy on it. */
+/** A building that does not block its cells (a trench) lies on this footprint. */
+function underfoot(m: Match, cx: number, cy: number, size: number): boolean {
+  return m.buildings.some((b) => !BUILDINGS[b.kind].solid && b.hp > 0 &&
+    b.cx < cx + size && cx < b.cx + b.size && b.cy < cy + size && cy < b.cy + b.size);
+}
+
+/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it. */
 export function canPlace(m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean {
   const size = BUILDINGS[kind].size;
-  return cellsOpen(m, cx, cy, size, 0) && !enemyOn(m, side, cx, cy, size);
+  return cellsOpen(m, cx, cy, size, 0) && !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size);
+}
+
+export const LINE_MAX = 24;
+
+/** The cells of a line from one cell to another, one step at a time (diagonal steps too; no unit gets between two
+ * diagonal cells), at most LINE_MAX. */
+export function lineCells(x0: number, y0: number, x1: number, y1: number): [number, number][] {
+  const out: [number, number][] = [];
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= n && out.length < LINE_MAX; i++) {
+    const t = n === 0 ? 0 : i / n;
+    out.push([Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t)]);
+  }
+  return out;
 }
 
 function nearPatch(m: Match, cx: number, cy: number, size: number): boolean {
@@ -57,7 +100,8 @@ export function findSite(m: Match, side: Side, kind: BuildingKind, x: number, y:
   const oy = Math.floor(y - size / 2);
   for (let r = 0; r <= 16; r++) {
     for (const [cx, cy] of ring(ox, oy, r)) {
-      if (cellsOpen(m, cx, cy, size, 1) && !nearPatch(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size)) return { cx, cy };
+      const free = cellsOpen(m, cx, cy, size, 1) && !nearPatch(m, cx, cy, size) && !underfoot(m, cx, cy, size);
+      if (free && !enemyOn(m, side, cx, cy, size)) return { cx, cy };
     }
   }
   return null;

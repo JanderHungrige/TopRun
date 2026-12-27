@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { addBuilding, addUnit, makeMatch } from '../../src/game/rts/match';
-import { boxSelect, intentAt, sameKind, siteAt, thingAt } from '../../src/game/rts/match-intent';
+import { AIR_RISE, boxSelect, intentAt, linePlan, sameKind, siteAt, thingAt } from '../../src/game/rts/match-intent';
 
-// What taps and boxes mean in the match scene (doc 127).
+// What taps and boxes mean in the match scene (docs 127, 132).
 
 const plain = { attack: false, command: false };
 
@@ -63,5 +63,43 @@ describe('Match intent: taps (doc 127)', () => {
     const { m, warrior } = setup();
     expect(intentAt(m, 0, [], 36, 39.8, plain)).toEqual({ type: 'select', ids: [warrior.id] });
     expect(intentAt(m, 0, [], 40, 20, plain)).toEqual({ type: 'none' });
+  });
+});
+
+describe('Match intent: defences (doc 132)', () => {
+  it('engineers mend a damaged own building; riflemen go into an own bunker', () => {
+    const { m, engineer, rifle } = setup();
+    const wall = addBuilding(m, 0, 'wall', 26, 44, true);
+    const bunker = addBuilding(m, 0, 'bunker', 22, 40, true);
+    expect(intentAt(m, 0, [engineer.id], 26.5, 44.5, plain)).toEqual({ type: 'select', ids: [wall.id] });
+    wall.hp = 100;
+    expect(intentAt(m, 0, [engineer.id], 26.5, 44.5, plain))
+      .toEqual({ type: 'order', command: { type: 'repair', ids: [engineer.id], target: wall.id } });
+    expect(intentAt(m, 0, [rifle.id], 23, 41, plain)).toEqual({ type: 'order', command: { type: 'enter', ids: [rifle.id], bunker: bunker.id } });
+    bunker.hp = 100;
+    expect(intentAt(m, 0, [engineer.id], 23, 41, plain))
+      .toEqual({ type: 'order', command: { type: 'repair', ids: [engineer.id], target: bunker.id } });
+    expect(intentAt(m, 0, [engineer.id, rifle.id], 23, 41, plain))
+      .toEqual({ type: 'order', command: { type: 'enter', ids: [engineer.id, rifle.id], bunker: bunker.id } });
+  });
+
+  it('picks a glider where it is drawn, above its shadow; units in a bunker cannot be picked', () => {
+    const { m, rifle } = setup();
+    const g = addUnit(m, 1, 'glider', 40, 30);
+    expect(thingAt(m, 40, 30 - AIR_RISE - 0.3)).toBe(g);
+    expect(thingAt(m, 40, 30)).toBeNull();
+    rifle.inside = 99;
+    expect(thingAt(m, 30, 39.8)).toBeNull();
+    expect(boxSelect(m, 0, 29, 39, 31, 41)).toEqual([]);
+  });
+
+  it('plans a line: open cells as far as the minerals go, with its price', () => {
+    const { m } = setup();
+    m.minerals[0] = 70;
+    const plan = linePlan(m, 0, 'wall', { cx: 26, cy: 44 }, { cx: 30, cy: 44 });
+    expect(plan.cells).toHaveLength(5);
+    expect(plan.count).toBe(2);
+    expect(plan.cost).toBe(60);
+    expect(plan.cells.map((c) => c.ok)).toEqual([true, true, false, false, false]);
   });
 });

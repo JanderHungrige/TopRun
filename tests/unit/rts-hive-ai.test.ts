@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { armyOf, buildingsOf, mainOf, unitsOf } from '../../src/game/rts/brain-kit';
-import { BOT_STEADY, commanderBot } from '../../src/game/rts/bot-commander';
+import { BOT_PASSIVE, commanderBot } from '../../src/game/rts/bot-commander';
 import { HIVE_NORMAL, hiveBrain } from '../../src/game/rts/hive-ai';
-import { addUnit, makeMatch, power, type Brain, type Match } from '../../src/game/rts/match';
+import { addUnit, makeMatch, type Brain, type Match } from '../../src/game/rts/match';
+import { supply } from '../../src/game/rts/match-power';
 import { issue } from '../../src/game/rts/match-orders';
 import { tickMatch } from '../../src/game/rts/match-step';
 
 // The hive's brain on Normal (doc 125), against a commander who only mines and builds generators.
 
-const passive = (): Brain => commanderBot({ ...BOT_STEADY, passive: true });
+const passive = (): Brain => commanderBot(BOT_PASSIVE);
 
 function play(m: Match, brains: readonly Brain[], seconds: number, each?: () => void): void {
   for (let i = 0; i < seconds * 20 && !m.result; i++) {
@@ -20,11 +21,11 @@ function play(m: Match, brains: readonly Brain[], seconds: number, each?: () => 
 }
 
 describe('Hive AI on Normal (doc 125)', () => {
-  it('grows drones, nests and an army, and keeps to its minerals and power', () => {
+  it('grows drones, nests and an army, and keeps to its minerals and supply', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     let broke = false;
     play(m, [passive(), hiveBrain()], 290, () => {
-      const { used, cap } = power(m, 1);
+      const { used, cap } = supply(m, 1);
       if (m.minerals[1] < 0 || used > cap) broke = true;
     });
     expect(broke).toBe(false);

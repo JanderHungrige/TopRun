@@ -1,6 +1,7 @@
 import { BUILDINGS, MAIN, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Patch, type Unit } from './match';
 import { issue } from './match-orders';
+import { power } from './match-power';
 import { findSite } from './match-sites';
 
 // Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
@@ -100,5 +101,24 @@ export function attackMove(m: Match, side: Side, units: readonly Unit[], x: numb
   if (fresh.length > 0) issue(m, side, { type: 'attackMove', ids: fresh.map((u) => u.id), x, y });
 }
 
-/** An army's strength: the power its units draw. */
-export const strengthOf = (units: readonly Unit[]): number => units.reduce((n, u) => n + UNITS[u.kind].power, 0);
+/** An army's strength: the supply its units draw. */
+export const strengthOf = (units: readonly Unit[]): number => units.reduce((n, u) => n + UNITS[u.kind].supply, 0);
+
+/** Power left for a new building: made minus drawn, minus what sites and planned buildings will draw (doc 128). */
+export function spare(m: Match, side: Side): number {
+  const { made, drawn } = power(m, side);
+  let later = 0;
+  for (const b of buildingsOf(m, side)) if (!b.done) later += Math.min(0, BUILDINGS[b.kind].power);
+  for (const u of unitsOf(m, side)) {
+    if (u.order.type === 'build' && u.order.site === 0) later += BUILDINGS[u.order.kind].power;
+  }
+  return made - drawn + later;
+}
+
+/** Whether there is power for a building of this kind; if not, a generator is started (once). */
+export function powerFor(m: Match, side: Side, kind: BuildingKind): boolean {
+  const draw = -Math.min(0, BUILDINGS[kind].power);
+  if (draw === 0 || spare(m, side) >= draw) return true;
+  if (!growing(m, side, 'generator')) buildNear(m, side, 'generator', staging(m, side, -2));
+  return false;
+}

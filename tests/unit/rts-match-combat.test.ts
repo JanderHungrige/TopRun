@@ -36,7 +36,7 @@ describe('Combat: damage (doc 124)', () => {
     w.hp = 1000;
     run(m, 0.1);
     expect(1000 - w.hp).toBe(UNITS.rifleman.weapon.damage - UNITS.warrior.armour);
-    expect(hitFor(addUnit(m, 1, 'spitter', 0, 0), addUnit(m, 0, 'tank', 0, 0))).toBe(UNITS.spitter.weapon.damage + (UNITS.spitter.weapon.vsVehicle ?? 0) - UNITS.tank.armour);
+    expect(hitFor(UNITS.spitter.weapon, addUnit(m, 0, 'tank', 0, 0))).toBe(UNITS.spitter.weapon.damage + (UNITS.spitter.weapon.vsVehicle ?? 0) - UNITS.tank.armour);
     const e = addUnit(m, 0, 'engineer', 30, 44);
     const nest = addBuilding(m, 1, 'nest', 31, 45, true);
     issue(m, 0, { type: 'attack', ids: [e.id], target: nest.id });

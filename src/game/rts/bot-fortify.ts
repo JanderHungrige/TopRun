@@ -1,0 +1,77 @@
+import { BUILDINGS, type BuildingKind } from '../../data/rts/match-kinds';
+import { other, type Match } from './match';
+import { issue } from './match-orders';
+import { lineCells } from './match-sites';
+import {
+  buildingsOf, buildNear, countWithPlanned, mainOf, powerFor, staging, threat, unitsOf,
+} from './brain-kit';
+
+// How the bot commander holds its base (doc 131): MG nests, cannon towers and a sandbag line in front of it, flak once
+// it has seen a glider, and an engineer who mends what is damaged. Level 1 is a steady player's few defences, level 2
+// a turtle that puts everything into them.
+
+const SIDE = 0;
+const MEND_BELOW = 0.7; // of full hit points
+
+interface Want {
+  kind: BuildingKind;
+  count: number;
+  ahead: number;
+  when: (m: Match) => boolean;
+}
+
+const has = (m: Match, kind: BuildingKind): boolean => buildingsOf(m, SIDE, kind).some((b) => b.done);
+const gliders = (m: Match): boolean => unitsOf(m, other(SIDE), 'glider').length > 0;
+
+function wants(level: number): Want[] {
+  const first: Want[] = [
+    { kind: 'mg', count: 1, ahead: 6, when: (m) => has(m, 'barracks') || level > 1 },
+    { kind: 'tower', count: 1, ahead: 7, when: (m) => has(m, 'depot') || (level > 1 && has(m, 'mg')) },
+    { kind: 'flak', count: 1, ahead: 4, when: gliders },
+  ];
+  if (level < 2) return first;
+  return [...first,
+    { kind: 'mg', count: 3, ahead: 7, when: (m) => has(m, 'tower') },
+    { kind: 'tower', count: 3, ahead: 6, when: (m) => buildingsOf(m, SIDE, 'mg').length >= 3 },
+    { kind: 'flak', count: 2, ahead: 3, when: gliders },
+  ];
+}
+
+/** A line of sandbags across the way the hive comes, in front of the defences (once). */
+function sandbags(m: Match, s: { bags: boolean }): void {
+  if (s.bags || !has(m, 'mg') || m.minerals[SIDE] < BUILDINGS.sandbags.cost * 7) return;
+  const home = mainOf(m, SIDE);
+  const at = staging(m, SIDE, 9);
+  if (!home) return;
+  const d = Math.hypot(at.x - home.x, at.y - home.y) || 1;
+  const [px, py] = [-(at.y - home.y) / d, (at.x - home.x) / d];
+  const cells = lineCells(Math.round(at.x - px * 3), Math.round(at.y - py * 3), Math.round(at.x + px * 3), Math.round(at.y + py * 3));
+  const worker = unitsOf(m, SIDE, 'engineer').find((u) => u.order.type === 'gather' && u.carry === 0);
+  if (worker && issue(m, SIDE, { type: 'buildLine', ids: [worker.id], kind: 'sandbags', cells }) === null) s.bags = true;
+}
+
+/** One engineer mends the most damaged building while no enemy is near. */
+function mend(m: Match): void {
+  if (threat(m, SIDE, 8) || unitsOf(m, SIDE, 'engineer').some((u) => u.order.type === 'repair')) return;
+  const hurt = buildingsOf(m, SIDE).filter((b) => b.done && b.hp < BUILDINGS[b.kind].hp * MEND_BELOW);
+  hurt.sort((a, b) => a.hp / BUILDINGS[a.kind].hp - b.hp / BUILDINGS[b.kind].hp);
+  const worker = unitsOf(m, SIDE, 'engineer').find((u) => u.order.type === 'gather' && u.carry === 0);
+  const b = hurt[0];
+  if (b && worker) issue(m, SIDE, { type: 'repair', ids: [worker.id], target: b.id });
+}
+
+export interface FortState {
+  bags: boolean;
+}
+
+/** Builds the next defence the bot wants, keeps power for it, and mends. */
+export function fortify(m: Match, level: number, s: FortState): void {
+  if (level <= 0) return;
+  for (const w of wants(level)) {
+    if (!w.when(m) || countWithPlanned(m, SIDE, w.kind) >= w.count) continue;
+    if (powerFor(m, SIDE, w.kind)) buildNear(m, SIDE, w.kind, staging(m, SIDE, w.ahead));
+    break;
+  }
+  sandbags(m, s);
+  mend(m);
+}

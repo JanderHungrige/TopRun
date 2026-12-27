@@ -1,14 +1,13 @@
 import type { Scene } from '../../core/scene';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import { loadLookTestArt } from '../../data/rts/look-test-art';
-import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
 import { hiveBrain } from '../../game/rts/hive-ai';
 import { DT, isUnit, makeMatch, type Match, type MatchEvent, type Refusal } from '../../game/rts/match';
-import { boxSelect, intentAt, sameKind, siteAt } from '../../game/rts/match-intent';
+import { boxSelect, intentAt, sameKind } from '../../game/rts/match-intent';
 import { issue, type Command } from '../../game/rts/match-orders';
-import { canPlace } from '../../game/rts/match-sites';
 import { tickMatch } from '../../game/rts/match-step';
 import { duePrints } from '../../game/rts/tracks';
 import { clampCamera, panBy, screenToWorld, zoomAt, type Camera, type Point } from '../../game/rts/view';
@@ -19,12 +18,14 @@ import { GroundMarks } from '../../render/rts/ground-marks';
 import { MatchFx } from '../../render/rts/match-fx';
 import { hit } from '../../ui/widgets';
 import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS, type Message } from './match-hud';
-import { drawMatchPanel, nameKey, panelButtons, PANEL_TOP, type Mode } from './match-panel';
+import { drawMatchPanel, nameKey, panelButtons, PANEL_TOP } from './match-panel';
+import { ghostsOf, placeTap, placing, startPlacing, type Mode } from './match-place';
 import { drawMatchWorld } from './match-view';
 import { TouchCamera, type Box, type Tap } from './touch-camera';
 
-// The playable skirmish (doc 127): the player commands side 0 against the hive's brain on the skirmish map. The
-// match ticks at a fixed 20 Hz; units are drawn between their last two positions.
+// The playable skirmish (docs 127, 132): the player commands side 0 against the hive's brain on the skirmish map. The
+// match ticks at a fixed 20 Hz; units are drawn between their last two positions. Cannon hits leave craters, fallen
+// buildings scorch marks.
 
 const KEY_PAN = 520;
 const MAX_TICKS = 5; // per frame, so a stall never runs away
@@ -115,9 +116,12 @@ export class MatchScene implements Scene {
 
   private onEvent(e: MatchEvent): void {
     this.fx.add(e);
+    if (e.type === 'shot' && e.look === 'cannon') this.marks.addCrater(e.x1, e.y1);
+    if (e.type === 'death' && e.building) this.marks.addScorch(e.x, e.y, e.size);
     if (e.side !== 0) return;
     if (e.type === 'refused') this.say(t(REFUSAL_KEY[e.reason]));
-    if (e.type === 'power') this.say(t('rts.m.noPower'));
+    if (e.type === 'supply') this.say(t('rts.m.noSupply'));
+    if (e.type === 'lowPower') this.say(t('rts.m.noPower'));
     if (e.type === 'attacked') this.say(t('rts.m.underAttack'));
     if (e.type === 'built') this.say(t('rts.m.built', { name: t(nameKey(e.kind)) }));
   }
@@ -147,7 +151,7 @@ export class MatchScene implements Scene {
     if (button) return this.press(button.id, button.enabled !== false);
     if (this.panelShown() && p.y >= PANEL_TOP) return;
     const w = screenToWorld(this.cam, p.x, p.y);
-    if (this.mode.type === 'place') return this.place(w);
+    if (placing(this.mode)) return this.place(w);
     this.ground(w, p.alt);
   }
 
@@ -213,13 +217,14 @@ export class MatchScene implements Scene {
       if (kind === 'b' || kind === 't') this.say(t('rts.m.noMinerals'));
       return;
     }
-    if (kind === 'b') return this.startPlacing(arg as BuildingKind);
+    if (kind === 'b') return void (this.mode = startPlacing(this.m, this.selected, arg as BuildingKind) ?? this.mode);
     if (kind === 't') return this.train(arg as UnitKind);
     if (id === 'attack') this.mode = this.mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
     if (id === 'stop') this.order({ type: 'stop', ids: this.selected });
-    if (id === 'build') this.mode = { type: 'menu' };
+    if (id === 'build' || id === 'defend') this.mode = { type: 'menu', menu: id };
     if (id === 'back') this.mode = { type: 'normal' };
     if (id === 'cancel') this.cancel();
+    if (id === 'leave' && this.selected[0] !== undefined) this.order({ type: 'unload', id: this.selected[0] });
   }
 
   private train(kind: UnitKind): void {
@@ -228,7 +233,7 @@ export class MatchScene implements Scene {
   }
 
   private cancel(): void {
-    if (this.mode.type === 'place') {
+    if (placing(this.mode)) {
       this.mode = { type: 'normal' };
       return;
     }
@@ -236,28 +241,10 @@ export class MatchScene implements Scene {
     if (b !== undefined) this.order({ type: 'cancel', id: b });
   }
 
-  private startPlacing(kind: BuildingKind): void {
-    const worker = this.selected.map((id) => this.m.byId.get(id)).find((u) => isUnit(u) && u.kind === 'engineer');
-    if (worker) this.mode = { type: 'place', kind, worker: worker.id, at: null };
-  }
-
-  /** The first tap shows the ghost; a tap inside it builds there, a tap elsewhere moves it. */
   private place(w: Point): void {
-    if (this.mode.type !== 'place') return;
-    const { kind, worker, at } = this.mode;
-    const size = BUILDINGS[kind].size;
-    if (at && w.x >= at.cx && w.x <= at.cx + size && w.y >= at.cy && w.y <= at.cy + size) {
-      this.order({ type: 'build', id: worker, kind, cx: at.cx, cy: at.cy });
-      this.mode = { type: 'normal' };
-      return;
-    }
-    this.mode = { ...this.mode, at: siteAt(kind, w.x, w.y) };
-  }
-
-  private get ghost(): { kind: BuildingKind; cx: number; cy: number; ok: boolean } | null {
-    if (this.mode.type !== 'place' || !this.mode.at) return null;
-    const { kind, at } = this.mode;
-    return { kind, ...at, ok: canPlace(this.m, 0, kind, at.cx, at.cy) };
+    const { mode, command } = placeTap(this.m, this.mode, w);
+    this.mode = mode;
+    if (command) this.order(command);
   }
 
   private get scheme(): CamoScheme {
@@ -270,7 +257,7 @@ export class MatchScene implements Scene {
     const { m, art, cam, marks, fx } = this;
     drawMatchWorld(ctx, {
       m, art, cam, marks, fx, alpha: this.acc / DT, selected: new Set(this.selected), scheme: this.scheme,
-      ghost: this.ghost, box: this.touch?.box ?? null,
+      ghosts: ghostsOf(m, this.mode), box: this.touch?.box ?? null,
     });
     drawTopBar(ctx, m, this.time, this.fps);
     drawMessages(ctx, this.messages, this.time);

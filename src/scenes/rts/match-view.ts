@@ -1,18 +1,20 @@
 import { wearOf, WEAR_FADE, type CamoScheme } from '../../data/rts/camo';
 import { tankSheets, type LookTestArt } from '../../data/rts/look-test-art';
-import { BUILDINGS, UNITS, type BuildingKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { dirIndex } from '../../game/rts/facing';
 import type { Building, Match, Unit } from '../../game/rts/match';
+import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { frameIndex } from '../../render/rts/sheet';
 import { buildingHeight, drawBuilding, drawFigure, drawPatch } from '../../render/rts/standins';
+import type { Ghost } from './match-place';
 import type { Box } from './touch-camera';
 
-// Drawing the match world (doc 127): desert, tracks, selection rings, then rocks, patches, buildings and units sorted
-// by ground row, health bars, the building ghost, shots, and the selection box.
+// Drawing the match world (docs 127, 132): desert, marks, selection rings, then rocks, patches, buildings and units
+// sorted by ground row (trenches first, fliers last), health bars, the building ghosts, shots, and the selection box.
 
 export interface MatchView {
   m: Match;
@@ -24,7 +26,7 @@ export interface MatchView {
   marks: GroundMarks;
   fx: MatchFx;
   scheme: CamoScheme;
-  ghost: { kind: BuildingKind; cx: number; cy: number; ok: boolean } | null;
+  ghosts: readonly Ghost[];
   box: Box | null;
 }
 
@@ -92,6 +94,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
       ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
       continue;
     }
+    if (t.inside !== 0) continue;
     const p = at(t, v.alpha);
     const g = worldToScreen(v.cam, p.x, p.y);
     const r = (UNITS[t.kind].radius + 0.12) * CELL_PX * v.cam.zoom;
@@ -101,10 +104,13 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
   }
 }
 
+/** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
+const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
+
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, u: Unit): void {
   const p = at(u, v.alpha);
   if (u.kind !== 'tank') return drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
-  const wear = wearOf(Math.floor(u.exp / 15));
+  const wear = wearOf(wearLevel(v.m, u));
   const { hull, turret } = tankSheets(v.art, wear);
   const g = worldToScreen(v.cam, p.x, p.y);
   const fade = WEAR_FADE[wear] ?? 0;
@@ -134,11 +140,13 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView): Item[] {
   for (const p of v.m.patches) if (onScreen(v.cam, p.x, p.y)) out.push({ y: p.y + 0.4, draw: () => drawPatch(ctx, v.cam, p) });
   for (const b of v.m.buildings) {
     if (!onScreen(v.cam, b.x, b.y)) continue;
-    out.push({ y: b.cy + b.size, draw: () => (b.kind === 'hq' ? drawHq(ctx, v, b) : drawBuilding(ctx, v.cam, b)) });
+    const y = BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1;
+    out.push({ y, draw: () => (b.kind === 'hq' ? drawHq(ctx, v, b) : drawBuilding(ctx, v.cam, b)) });
   }
   for (const u of v.m.units) {
     const p = at(u, v.alpha);
-    if (onScreen(v.cam, p.x, p.y)) out.push({ y: p.y, draw: () => drawUnit(ctx, v, u) });
+    if (u.inside !== 0 || !onScreen(v.cam, p.x, p.y)) continue;
+    out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw: () => drawUnit(ctx, v, u) });
   }
   return out.sort((a, b) => a.y - b.y);
 }
@@ -154,9 +162,9 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const s = CELL_PX * v.cam.zoom;
   for (const u of v.m.units) {
     const max = UNITS[u.kind].hp;
-    if (u.hp >= max && !v.selected.has(u.id)) continue;
+    if (u.inside !== 0 || (u.hp >= max && !v.selected.has(u.id))) continue;
     const p = at(u, v.alpha);
-    const g = worldToScreen(v.cam, p.x, p.y);
+    const g = worldToScreen(v.cam, p.x, p.y - (UNITS[u.kind].air ? AIR_RISE : 0));
     bar(ctx, g.x, g.y - s * (u.kind === 'tank' ? 0.95 : 0.75), s * 0.6, u.hp / max, u.side);
   }
   for (const b of v.m.buildings) {
@@ -167,17 +175,17 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   }
 }
 
-function drawGhost(ctx: CanvasRenderingContext2D, v: MatchView): void {
-  const gh = v.ghost;
-  if (!gh) return;
-  const size = BUILDINGS[gh.kind].size;
-  const a = worldToScreen(v.cam, gh.cx, gh.cy);
-  const b = worldToScreen(v.cam, gh.cx + size, gh.cy + size);
-  ctx.fillStyle = gh.ok ? 'rgba(90,255,120,0.28)' : 'rgba(255,80,80,0.32)';
-  ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-  ctx.strokeStyle = gh.ok ? '#6fff8a' : '#ff5a5a';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
+  for (const gh of v.ghosts) {
+    const size = BUILDINGS[gh.kind].size;
+    const a = worldToScreen(v.cam, gh.cx, gh.cy);
+    const b = worldToScreen(v.cam, gh.cx + size, gh.cy + size);
+    ctx.fillStyle = gh.ok ? 'rgba(90,255,120,0.28)' : 'rgba(255,80,80,0.32)';
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.strokeStyle = gh.ok ? '#6fff8a' : '#ff5a5a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  }
 }
 
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
@@ -186,7 +194,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawRings(ctx, v);
   for (const it of items(ctx, v)) it.draw();
   drawBars(ctx, v);
-  drawGhost(ctx, v);
+  drawGhosts(ctx, v);
   v.fx.draw(ctx, v.cam);
   if (v.box) {
     const { x0, y0, x1, y1 } = v.box;

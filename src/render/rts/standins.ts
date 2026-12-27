@@ -1,16 +1,20 @@
 import { BUILDINGS, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { Building, Patch } from '../../game/rts/match';
+import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
+import { DEFENCE_HEIGHT, drawDefence, isDefenceLook } from './standins-defence';
 
-// Stand-in art for the playable match (doc 127): everything without Blender art yet, drawn in code in the angled
-// view. Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
+// Stand-in art for the playable match (docs 127, 132): everything without Blender art yet, drawn in code in the angled
+// view (the defences in standins-defence.ts). Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
 
 const UP = Math.cos((PITCH_DEG * Math.PI) / 180); // screen px a world height cell rises, per ground px
 const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: string }>> = {
   0: { top: '#8e9378', front: '#5f644d', edge: '#34382b' },
   1: { top: '#86506f', front: '#53304a', edge: '#2a1626' },
 };
-const HEIGHT: Readonly<Record<Building['kind'], number>> = { hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1 };
+const HEIGHT: Readonly<Record<Building['kind'], number>> = {
+  hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, ...DEFENCE_HEIGHT,
+};
 
 const px = (cam: Camera): number => CELL_PX * cam.zoom;
 
@@ -22,6 +26,11 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, cam: Camera, b: Buil
   const h = HEIGHT[b.kind] * px(cam) * UP * grow;
   const c = SIDE_COLORS[b.side];
   ctx.save();
+  if (isDefenceLook(b.kind)) {
+    drawDefence(ctx, b.kind, b.aim, { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y, h, s: px(cam) });
+    if (!b.done) scaffold(ctx, p0.x, p0.y - h, p1.x, p1.y, b.progress);
+    return ctx.restore();
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   if (b.side === 0) ctx.fillRect(p0.x + 4, p0.y + 4, p1.x - p0.x, p1.y - p0.y);
   else ellipse(ctx, (p0.x + p1.x) / 2 + 4, (p0.y + p1.y) / 2 + 4, (p1.x - p0.x) / 2, (p1.y - p0.y) / 2);
@@ -97,6 +106,16 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
       ctx.arc(mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18), 0, Math.PI * 2);
       ctx.fill();
       return;
+    case 'quarters':
+    case 'fence':
+    case 'wall':
+    case 'sandbags':
+    case 'trench':
+    case 'mg':
+    case 'bunker':
+    case 'tower':
+    case 'flak':
+      return; // drawn by drawDefence
     default:
       throw new Error(`unhandled: ${b.kind satisfies never}`);
   }
@@ -151,6 +170,7 @@ const BODY: Readonly<Record<Exclude<UnitKind, 'tank'>, { body: string; head: str
   drone: { body: '#5a3b2a', head: '#8a5a3c', size: 0.85 },
   warrior: { body: '#6a2a2a', head: '#9c3a32', size: 1.15 },
   spitter: { body: '#4b3a5c', head: '#7ed957', size: 1.1 },
+  glider: { body: '#3e4f2a', head: '#a5d65a', size: 1.2 },
 };
 
 /** A unit without a sprite: a figure (the commander's infantry) or a beetle (the hive), facing `hull`. */
@@ -161,12 +181,31 @@ export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Exc
   const r = UNITS[kind].radius * px(cam) * look.size;
   const fx = Math.sin(hull);
   const fy = -Math.cos(hull) * DEPTH;
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  const air = UNITS[kind].air;
+  ctx.fillStyle = air ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(g.x, g.y, r, r * DEPTH, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (air) {
+    const up = worldToScreen(cam, x, y - AIR_RISE);
+    wings(ctx, up.x, up.y - r * 0.5, r, fx, fy);
+    return beetle(ctx, up.x, up.y, r, fx, fy, look, false);
+  }
   if (UNITS[kind].side === 0) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'rifleman');
   else beetle(ctx, g.x, g.y, r, fx, fy, look, kind === 'spitter');
+}
+
+/** A glider's two pale wings, spread across its heading. */
+function wings(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number): void {
+  ctx.fillStyle = 'rgba(200,230,170,0.45)';
+  ctx.strokeStyle = 'rgba(60,80,40,0.7)';
+  ctx.lineWidth = 1;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x - fy * side * r * 1.1, y + fx * side * r * 0.55, r * 1.1, r * 0.42, Math.atan2(fy, fx) + side * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 function figure(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fx: number, fy: number,

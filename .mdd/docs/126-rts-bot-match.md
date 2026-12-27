@@ -56,7 +56,8 @@ difficulty. Making the aliens' fighters cheaper turned it over completely (warri
 45 / 70: all eight too), so the prices stay at 50 and 75. One game of the eight-seed run takes about 1 s.
 
 ## Test plan (`tests/unit/rts-bot-match.test.ts`)
-- The steady bot beats the hive (`'won'`) with seed 1 in 5–15 minutes, the same way twice, never in debt.
+- The steady bot beats the hive (`'won'`) with seed 1 in 5–25 minutes (5–15 before wave 3's defences; see doc 131),
+  never in debt, and plays the first four minutes the same way twice.
 - The passive bot loses (`'lost'`) in under 8 minutes.
 - Over seeds 2–9 every match ends and the steady bot wins at least five.
 - The whole test file runs in under 20 s (about 9 s).

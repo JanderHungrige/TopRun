@@ -5,7 +5,7 @@ import { assignSlots, formationSlots } from './formation';
 import type { Match, Unit } from './match';
 import type { Buckets } from './spatial';
 
-// How units get about in a match (doc 123): group moves to formation slots as in the look test (doc 122), single
+// How units get about in a match (docs 123, 130): group moves to formation slots as in the look test (doc 122), single
 // trips along cached flow fields, pushing apart, sliding along blocked cells, and leaving cells a building took.
 
 const FIELDS_MAX = 64;
@@ -38,8 +38,13 @@ export function fieldTo(m: Match, cx: number, cy: number): FlowField {
   return f;
 }
 
-/** Moves a unit, sliding along blocked cells instead of entering them. */
+/** Moves a unit, sliding along blocked cells instead of entering them; fliers just stay on the map (doc 130). */
 function slide(m: Match, u: Unit, dx: number, dy: number): void {
+  if (UNITS[u.kind].air) {
+    u.x = Math.min(m.cells - 0.01, Math.max(0, u.x + dx));
+    u.y = Math.min(m.cells - 0.01, Math.max(0, u.y + dy));
+    return;
+  }
   if (isOpen(m.grid, Math.floor(u.x + dx), Math.floor(u.y))) u.x += dx;
   if (isOpen(m.grid, Math.floor(u.x), Math.floor(u.y + dy))) u.y += dy;
 }
@@ -77,7 +82,7 @@ export function steerTo(m: Match, u: Unit, x: number, y: number, dt: number, end
   const d = Math.hypot(x - u.x, y - u.y);
   if (d < 1e-3) return;
   let dir = { x: (x - u.x) / d, y: (y - u.y) / d };
-  if (d >= STRAIGHT || !lineClear(m, u.x, u.y, x, y, endClear)) {
+  if (!UNITS[u.kind].air && (d >= STRAIGHT || !lineClear(m, u.x, u.y, x, y, endClear))) {
     const f = fieldTo(m, Math.max(0, Math.min(m.cells - 1, Math.floor(x))), Math.max(0, Math.min(m.cells - 1, Math.floor(y))));
     const along = flowDir(f, u.x, u.y);
     if (along.x !== 0 || along.y !== 0) dir = along;
@@ -124,7 +129,7 @@ export function driveGroup(m: Match, u: Unit, group: number, dt: number): boolea
   if (!g || d < ARRIVE) return true;
   const ring = Math.hypot(u.sx - g.x, u.sy - g.y) + 1.5;
   const inGoal = Math.floor(u.x) === g.field.gx && Math.floor(u.y) === g.field.gy;
-  const straight = d < NEAR || inGoal || Math.hypot(u.x - g.x, u.y - g.y) < ring;
+  const straight = UNITS[u.kind].air || d < NEAR || inGoal || Math.hypot(u.x - g.x, u.y - g.y) < ring;
   if (straight && blocked(u, d, dt)) return true;
   const dir = straight ? { x: (u.sx - u.x) / d, y: (u.sy - u.y) / d } : flowDir(g.field, u.x, u.y);
   if (dir.x === 0 && dir.y === 0) return true;
@@ -142,13 +147,14 @@ export function keepSlot(m: Match, u: Unit, dt: number): void {
   advance(m, u, (u.sx - u.x) / d, (u.sy - u.y) / d, dt, 0.6);
 }
 
-/** Pushes overlapping units apart; workers busy mining pass through each other. */
+/** Pushes overlapping units apart; workers busy mining pass through each other, fliers only push fliers. */
 export function separate(m: Match, buckets: Buckets): void {
   for (const a of m.units) {
-    if (a.hp <= 0) continue;
+    if (a.hp <= 0 || a.inside !== 0) continue;
     const ra = UNITS[a.kind].radius;
+    const air = UNITS[a.kind].air;
     buckets.near(a.x, a.y, 1.2, (b) => {
-      if (b.id <= a.id || b.hp <= 0) return;
+      if (b.id <= a.id || b.hp <= 0 || UNITS[b.kind].air !== air) return;
       if (a.order.type === 'gather' && b.order.type === 'gather') return;
       const min = ra + UNITS[b.kind].radius;
       const dx = b.x - a.x;
@@ -168,7 +174,7 @@ export function eject(m: Match): void {
   for (const u of m.units) {
     const cx = Math.floor(u.x);
     const cy = Math.floor(u.y);
-    if (u.hp <= 0 || isOpen(m.grid, cx, cy)) continue;
+    if (u.hp <= 0 || u.inside !== 0 || UNITS[u.kind].air || isOpen(m.grid, cx, cy)) continue;
     const [ox, oy] = nearestOpen(m.grid, cx, cy);
     u.x = ox + 0.5 + ((u.id % 5) - 2) * 0.08;
     u.y = oy + 0.5;

@@ -1,6 +1,7 @@
 import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
-import { other, power, type Brain, type Match, type Unit } from './match';
+import { other, type Brain, type Match, type Unit } from './match';
 import { issue } from './match-orders';
+import { supply } from './match-power';
 import {
   armyOf, attackMove, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, mainOf, putIdleToWork,
   staging, strengthOf, threat, unitsOf,
@@ -24,11 +25,14 @@ export interface HiveParams {
   /** It attacks only with at least this share of the commander's army strength. */
   dare: number;
   defend: number;
+  /** From this match time a nest also trains gliders, one for every `glidersPer` other fighters (doc 131). */
+  glidersFrom: number;
+  glidersPer: number;
 }
 
 export const HIVE_NORMAL: HiveParams = {
   drones: 16, firstNestDrones: 8, secondNestAt: 360, firstWave: 300, waveEvery: 150, minWave: 10, waveGrow: 3,
-  jitter: 20, dare: 0.9, defend: 14,
+  jitter: 20, dare: 0.9, defend: 14, glidersFrom: 420, glidersPer: 4,
 };
 
 const THINK_EVERY = 20;
@@ -43,7 +47,7 @@ function economy(m: Match, p: HiveParams): void {
 
 function nests(m: Match, p: HiveParams): void {
   const have = countWithPlanned(m, SIDE, 'nest');
-  const { used, cap } = power(m, SIDE);
+  const { used, cap } = supply(m, SIDE);
   const drones = unitsOf(m, SIDE, 'drone').length;
   const want =
     (have === 0 && drones >= p.firstNestDrones) ||
@@ -69,7 +73,8 @@ function troops(m: Match, p: HiveParams): void {
     if (nest.queue.length >= 2) continue;
     const warriors = countWithQueued(m, SIDE, 'warrior');
     const spitters = countWithQueued(m, SIDE, 'spitter');
-    const kind: UnitKind = warriors < (spitters + 1) * ratio ? 'warrior' : 'spitter';
+    const glide = m.time >= p.glidersFrom && countWithQueued(m, SIDE, 'glider') * p.glidersPer < warriors + spitters;
+    const kind: UnitKind = glide ? 'glider' : warriors < (spitters + 1) * ratio ? 'warrior' : 'spitter';
     if (m.minerals[SIDE] >= UNITS[kind].cost + (short ? 50 : 0)) issue(m, SIDE, { type: 'train', id: nest.id, kind });
   }
 }

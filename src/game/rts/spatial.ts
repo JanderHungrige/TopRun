@@ -16,7 +16,7 @@ export class Buckets {
   fill(units: readonly Unit[]): void {
     for (const l of this.lists) l.length = 0;
     for (const u of units) {
-      if (u.hp <= 0) continue;
+      if (u.hp <= 0 || u.inside !== 0) continue; // in a bunker: out of reach (doc 129)
       this.lists[this.index(u.x, u.y)]?.push(u);
     }
   }

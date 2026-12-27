@@ -1,13 +1,18 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit } from './match';
+import { canEnter } from './match-defence';
 import type { Command } from './match-orders';
+import { canPlace, LINE_MAX, lineCells } from './match-sites';
 
-// What a tap or a box means in a match (doc 127): pure, so the scene only turns gestures into world points. Things
-// stand up from their ground point in the angled view, so their hit areas reach a little north of it.
+// What a tap or a box means in a match (docs 127, 132): pure, so the scene only turns gestures into world points.
+// Things stand up from their ground point in the angled view, so their hit areas reach a little north of it; a glider
+// is drawn higher still, above its shadow.
 
 const UNIT_PICK = 0.4; // cells beyond a unit's radius
 const UNIT_RISE = 0.3; // cells: a unit's middle is north of its ground point
 const BUILDING_RISE = 1; // cells of a building drawn north of its footprint
+/** Cells north of its shadow a flier is drawn (and picked). */
+export const AIR_RISE = 1.4;
 
 export type Intent =
   | { type: 'select'; ids: number[] }
@@ -19,8 +24,8 @@ export function thingAt(m: Match, x: number, y: number): Thing | null {
   let best: Unit | null = null;
   let bestD = Infinity;
   for (const u of m.units) {
-    const d = Math.hypot(u.x - x, u.y - UNIT_RISE - y);
-    if (u.hp > 0 && d < UNITS[u.kind].radius + UNIT_PICK && d < bestD) [best, bestD] = [u, d];
+    const d = Math.hypot(u.x - x, u.y - UNIT_RISE - (UNITS[u.kind].air ? AIR_RISE : 0) - y);
+    if (u.hp > 0 && u.inside === 0 && d < UNITS[u.kind].radius + UNIT_PICK && d < bestD) [best, bestD] = [u, d];
   }
   if (best) return best;
   const b = m.buildings.find((o) => x >= o.cx && x <= o.cx + o.size && y >= o.cy - BUILDING_RISE && y <= o.cy + o.size);
@@ -33,15 +38,15 @@ export function boxSelect(m: Match, side: Side, x0: number, y0: number, x1: numb
   const [ax, bx] = [Math.min(x0, x1), Math.max(x0, x1)];
   const [ay, by] = [Math.min(y0, y1), Math.max(y0, y1)];
   const inside = (x: number, y: number): boolean => x >= ax && x <= bx && y >= ay && y <= by;
-  const units = m.units.filter((u) => u.side === side && u.hp > 0 && inside(u.x, u.y)).map((u) => u.id);
+  const units = m.units.filter((u) => u.side === side && u.hp > 0 && u.inside === 0 && inside(u.x, u.y)).map((u) => u.id);
   if (units.length > 0) return units;
   return m.buildings.filter((b) => b.side === side && inside(b.x, b.y)).map((b) => b.id);
 }
 
 /** Own units of a kind inside a world rectangle (a double tap: all of that kind on screen). */
 export function sameKind(m: Match, side: Side, kind: UnitKind, x0: number, y0: number, x1: number, y1: number): number[] {
-  return m.units.filter((u) => u.side === side && u.kind === kind && u.hp > 0 && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1)
-    .map((u) => u.id);
+  return m.units.filter((u) => u.side === side && u.kind === kind && u.hp > 0 && u.inside === 0 && u.x >= x0 && u.x <= x1 &&
+    u.y >= y0 && u.y <= y1).map((u) => u.id);
 }
 
 /** The top-left cell of a building of this kind centred on a world point. */
@@ -51,7 +56,41 @@ export function siteAt(kind: BuildingKind, x: number, y: number): { cx: number; 
 }
 
 function ownUnits(m: Match, side: Side, ids: readonly number[]): Unit[] {
-  return ids.map((id) => m.byId.get(id)).filter((t): t is Unit => isUnit(t) && t.side === side && t.hp > 0);
+  return ids.map((id) => m.byId.get(id)).filter((t): t is Unit => isUnit(t) && t.side === side && t.hp > 0 && t.inside === 0);
+}
+
+export interface LinePlan {
+  cells: { cx: number; cy: number; ok: boolean }[];
+  /** Sites that would be put up: the open cells, as far as the minerals go. */
+  count: number;
+  cost: number;
+}
+
+/** What a line of fences, walls, sandbags or trenches from one cell to another would be (doc 132). */
+export function linePlan(m: Match, side: Side, kind: BuildingKind, from: { cx: number; cy: number },
+  to: { cx: number; cy: number }): LinePlan {
+  const price = BUILDINGS[kind].cost;
+  let money = m.minerals[side];
+  let count = 0;
+  const cells = lineCells(from.cx, from.cy, to.cx, to.cy).slice(0, LINE_MAX).map(([cx, cy]) => {
+    const ok = canPlace(m, side, kind, cx, cy) && money >= price;
+    if (ok) [money, count] = [money - price, count + 1];
+    return { cx, cy, ok };
+  });
+  return { cells, count, cost: count * price };
+}
+
+/** A tap on an own building with units selected: engineers build on a site or mend damage; infantry (engineers too,
+ * unless only engineers and the bunker is damaged) go into a bunker. Null when it means nothing for them. */
+function ownBuildingOrder(units: Unit[], b: Building): Intent | null {
+  const engineers = units.filter((u) => u.kind === 'engineer').map((u) => u.id);
+  if (!b.done && engineers.length > 0) return { type: 'order', command: { type: 'resume', ids: engineers, site: b.id } };
+  const s = BUILDINGS[b.kind];
+  const mend = b.done && b.hp < s.hp && engineers.length > 0;
+  if (mend && engineers.length === units.length) return { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } };
+  const walkers = units.filter(canEnter).map((u) => u.id);
+  if (b.done && s.holds && walkers.length > 0) return { type: 'order', command: { type: 'enter', ids: walkers, bunker: b.id } };
+  return mend ? { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } } : null;
 }
 
 function ownBuilding(m: Match, side: Side, ids: readonly number[]): Building | null {
@@ -74,10 +113,8 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   o: { attack: boolean; command: boolean }): Intent {
   const hit = thingAt(m, x, y);
   const units = ownUnits(m, side, selected);
-  const engineers = units.filter((u) => u.kind === 'engineer').map((u) => u.id);
-  if (hit?.cat === 'building' && hit.side === side && !hit.done && engineers.length > 0) {
-    return { type: 'order', command: { type: 'resume', ids: engineers, site: hit.id } };
-  }
+  const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(units, hit) : null;
+  if (work) return work;
   const own = hit && hit.cat !== 'patch' && hit.side === side;
   if (own && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
   if (units.length > 0) return unitOrder(side, units, own ? null : hit, x, y, o.attack);

@@ -1,9 +1,10 @@
-import { power, type Match } from '../../game/rts/match';
+import type { Match } from '../../game/rts/match';
+import { power, supply } from '../../game/rts/match-power';
 import { t } from '../../i18n/i18n';
-import { COLORS, text } from '../../render/text';
+import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
-// The match's top bar, its messages and the end screen (doc 127).
+// The match's top bar, its messages and the end screen (docs 127, 128).
 
 export const HUD_BUTTONS = {
   restart: { id: 'restart', x: 1110, y: 8, w: 160, h: 40 },
@@ -24,10 +25,19 @@ export const clock = (seconds: number): string => {
 export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number, fps: number): void {
   ctx.fillStyle = 'rgba(6,10,18,0.72)';
   ctx.fillRect(0, 0, 1280, 56);
-  const { used, cap } = power(m, 0);
-  text(ctx, t('rts.m.minerals', { n: Math.floor(m.minerals[0]) }), 20, 36, { size: 20, display: true, color: COLORS.cyan, shadow: true });
-  const short = used >= cap;
-  text(ctx, t('rts.m.power', { used, cap }), 300, 36, { size: 20, display: true, color: short ? COLORS.amber : COLORS.gold, shadow: true });
+  const { used, cap } = supply(m, 0);
+  const { made, drawn } = power(m, 0);
+  const parts = [
+    { s: t('rts.m.minerals', { n: Math.floor(m.minerals[0]) }), color: COLORS.cyan },
+    { s: t('rts.m.supply', { used, cap }), color: used >= cap ? COLORS.amber : COLORS.gold },
+    { s: t('rts.m.power', { drawn, made }), color: drawn > made ? COLORS.red : COLORS.gold },
+  ];
+  const size = 18;
+  let x = 18;
+  for (const p of parts) {
+    text(ctx, p.s, x, 36, { size, display: true, shadow: true, color: p.color, maxWidth: 190 });
+    x += Math.min(190, measure(ctx, p.s, size, true)) + 22;
+  }
   text(ctx, clock(m.time), 640, 36, { size: 22, display: true, align: 'center', color: COLORS.ink, shadow: true });
   text(ctx, `${fps.toFixed(0)} fps`, 920, 34, { size: 13, align: 'right', color: COLORS.dim });
   const restart: Button = { ...HUD_BUTTONS.restart, label: t('rts.m.restart') };

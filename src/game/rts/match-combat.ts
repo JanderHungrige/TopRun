@@ -1,36 +1,53 @@
-import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
+import { BUILDINGS, canHit, UNITS, type Weapon } from '../../data/rts/match-kinds';
 import { angleOf, turnToward } from './facing';
-import { isUnit, targetOf, type Match, type Target, type Unit } from './match';
-import { footprintClear, steerTo, TURRET_SPEED } from './match-move';
-import { edgeDist } from './match-sites';
+import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
+import { fieldTo, footprintClear, steerTo, TURRET_SPEED } from './match-move';
+import { edgeDist, gap, rectDist, type Body } from './match-sites';
 import type { Buckets } from './spatial';
 
-// Fighting in a match (doc 124): looking for targets, chasing, firing, damage. Shots hit at once; the dead are
-// buried at the end of the tick (match-step.ts).
+// Fighting in a match (docs 124, 129, 130): looking for targets, chasing, firing, damage, cover, breaking through
+// walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
 
 const SCAN_EVERY = 0.25;
 const LEASH = 2; // a found target further than sight + this is let go
 const WARN_EVERY = 10;
+const BREACH = 4; // a walled-in unit looks this far beyond its sight for a wall to break
+const TOUCH = 0.75; // cells from a building's edge to the middle of a cell next to it
 
-/** Enemies that fight come first, then workers, then buildings; nearest within each. */
-function tier(t: Target): number {
-  if (!isUnit(t)) return 2;
-  return UNITS[t.kind].worker ? 1 : 0;
+export const isAir = (t: Target): boolean => isUnit(t) && UNITS[t.kind].air;
+
+/** A building that fights: armed, or a bunker with someone inside. */
+export function armed(m: Match, b: Building): boolean {
+  const s = BUILDINGS[b.kind];
+  return s.weapon !== undefined || (s.holds !== undefined && m.units.some((u) => u.inside === b.id));
 }
 
-function lookFor(m: Match, u: Unit, reach: number, buckets: Buckets): Target | null {
+/** Fighters (and armed buildings) come first, then workers, then buildings, then walls; nearest within each. A gun
+ * made for buildings (a glider's) takes buildings first. */
+function tier(m: Match, t: Target, w: Weapon): number {
+  if (isUnit(t)) return (UNITS[t.kind].worker ? 1 : 0) + (w.vsBuilding ? 1 : 0);
+  if (BUILDINGS[t.kind].line) return 3;
+  return armed(m, t) || w.vsBuilding ? 0 : 2;
+}
+
+/** The best enemy target a gun can hit within `reach` of its body. */
+export function lookFor(m: Match, side: number, body: Body, w: Weapon, reach: number, buckets: Buckets): Target | null {
   let best: Target | null = null;
   let bestKey = Infinity;
   const consider = (t: Target): void => {
-    if (t.side === u.side || t.hp <= 0) return;
-    const d = edgeDist(u, t);
-    const key = tier(t) * 1000 + d;
-    if (d <= reach && key < bestKey) [best, bestKey] = [t, key];
+    if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t))) return;
+    if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable) return;
+    const d = gap(body, t);
+    if (d > reach) return;
+    const key = tier(m, t, w) * 1000 + d;
+    if (key < bestKey) [best, bestKey] = [t, key];
   };
-  buckets.near(u.x, u.y, reach + 1, consider);
-  for (const b of m.buildings) if (b.side !== u.side) consider(b);
+  buckets.near(body.x, body.y, reach + (body.rect ? body.rect.size : 1) + 1, consider);
+  if (canHit(w, false)) for (const b of m.buildings) if (b.side !== side) consider(b);
   return best;
 }
+
+export const bodyOf = (u: Unit): Body => ({ x: u.x, y: u.y, r: UNITS[u.kind].radius });
 
 /** Whether a unit looks for fights on its own now, and how far (0 = it does not). */
 function lookReach(u: Unit): number {
@@ -44,19 +61,22 @@ function lookReach(u: Unit): number {
 
 function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   const o = u.order;
+  const w = UNITS[u.kind].weapon;
   if (o.type === 'attack') {
     const t = targetOf(m, o.target);
-    if (t) return void ([u.target, u.chosen] = [t.id, true]);
+    if (t && canHit(w, isAir(t))) return void ([u.target, u.chosen] = [t.id, true]);
     u.order = { type: 'idle' };
   }
   const hitter = u.hitBy ? targetOf(m, u.hitBy) : null;
   u.hitBy = 0;
-  if (hitter && hitter.side !== u.side && u.order.type === 'idle') return void ([u.target, u.chosen] = [hitter.id, false]);
+  if (hitter && hitter.side !== u.side && u.order.type === 'idle' && canHit(w, isAir(hitter))) {
+    return void ([u.target, u.chosen] = [hitter.id, false]);
+  }
   u.scan -= dt;
   if (u.scan > 0) return;
   u.scan = SCAN_EVERY;
   const reach = lookReach(u);
-  const t = reach > 0 ? lookFor(m, u, reach, buckets) : null;
+  const t = reach > 0 ? lookFor(m, u.side, bodyOf(u), w, reach, buckets) : null;
   if (t) [u.target, u.chosen] = [t.id, false];
 }
 
@@ -66,39 +86,78 @@ function warn(m: Match, t: Target): void {
   m.events.push({ type: 'attacked', side: t.side, x: t.x, y: t.y });
 }
 
-/** What one hit does to a target: damage (with the bonus against vehicles) minus armour, never below 0.5. */
-export function hitFor(u: Unit, t: Target, share = 1): number {
-  const w = UNITS[u.kind].weapon;
-  const vehicle = isUnit(t) && UNITS[t.kind].vehicle;
+/** What one hit does to a target: damage (with its bonuses) times `share`, minus armour, never below 0.5. */
+export function hitFor(w: Weapon, t: Target, share = 1): number {
+  const bonus = isUnit(t) ? (UNITS[t.kind].vehicle ? (w.vsVehicle ?? 0) : 0) : (w.vsBuilding ?? 0);
   const armour = isUnit(t) ? UNITS[t.kind].armour : BUILDINGS[t.kind].armour;
-  return Math.max(0.5, (w.damage + (vehicle ? (w.vsVehicle ?? 0) : 0)) * share - armour);
+  return Math.max(0.5, (w.damage + bonus) * share - armour);
 }
 
-/** Half damage to the target's enemies standing close round it. */
-function splash(u: Unit, t: Target, r: number, buckets: Buckets): void {
+/** The share of a ranged hit the target takes: half for the commander's infantry under cover (doc 129). */
+export function coverOf(m: Match, w: Weapon, t: Target): number {
+  if (w.range <= 1 || !isUnit(t) || t.side !== 0 || UNITS[t.kind].vehicle || UNITS[t.kind].air) return 1;
+  return m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
+}
+
+/** Half damage to the target's enemies standing close round it (those the weapon can hit). */
+function splash(m: Match, side: number, w: Weapon, t: Target, buckets: Buckets): void {
+  const r = w.splash ?? 0;
   buckets.near(t.x, t.y, r + 1, (o) => {
-    if (o === t || o.side === u.side || o.hp <= 0) return;
-    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius <= r) o.hp -= hitFor(u, o, 0.5);
+    if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
+    if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius <= r) o.hp -= hitFor(w, o, 0.5 * coverOf(m, w, o));
   });
+}
+
+/** One shot from a gun at (x, y) of `side`, by `by` (a unit or building id, for the target to answer). */
+export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
+  t.hp -= hitFor(w, t, coverOf(m, w, t));
+  if (w.splash) splash(m, by.side, w, t, buckets);
+  if (isUnit(t)) t.hitBy = by.id;
+  m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y });
+  warn(m, t);
 }
 
 function fire(m: Match, u: Unit, t: Target, buckets: Buckets): void {
   const w = UNITS[u.kind].weapon;
-  t.hp -= hitFor(u, t);
-  if (w.splash) splash(u, t, w.splash, buckets);
+  shoot(m, u, w, t, buckets);
   u.cooldown = w.cooldown;
   u.exp += 1;
-  if (isUnit(t)) t.hitBy = u.id;
-  m.events.push({ type: 'shot', side: u.side, look: w.look, x0: u.x, y0: u.y, x1: t.x, y1: t.y });
-  warn(m, t);
 }
 
-function letGo(u: Unit): void {
+export function letGo(u: Unit): void {
   u.target = 0;
   u.chosen = false;
   u.best = Infinity;
   u.stuck = 0;
   u.home = false;
+}
+
+/** For a ground unit that cannot reach its target: the nearest enemy building that shuts it out (doc 129). Shut out
+ * means the target's field cannot be followed from here, or its goal (the open cell nearest a building walled in
+ * tight) does not touch the building. A crowd queueing at a gap is not shut out. */
+function breachFor(m: Match, u: Unit, t: Target): Target | null {
+  if (UNITS[u.kind].air) return null;
+  const f = fieldTo(m, Math.floor(t.x), Math.floor(t.y));
+  const left = f.dist[Math.floor(u.y) * m.cells + Math.floor(u.x)] ?? -1;
+  const walled = isBuilding(t) && rectDist(f.gx + 0.5, f.gy + 0.5, t) > TOUCH;
+  if (left !== -1 && !walled) return null;
+  let best: Target | null = null;
+  let bestD = UNITS[u.kind].sight + BREACH;
+  for (const b of m.buildings) {
+    if (b.side === u.side || b.hp <= 0 || !BUILDINGS[b.kind].solid || !BUILDINGS[b.kind].targetable) continue;
+    const d = edgeDist(u, b);
+    if (d < bestD) [best, bestD] = [b, d];
+  }
+  return best;
+}
+
+/** Whether to check that a chaser is walled off: once a second while it is not getting closer. */
+function shutOut(u: Unit, d: number, dt: number): boolean {
+  if (d < u.best - 0.05) [u.best, u.stuck] = [d, 0];
+  else u.stuck += dt;
+  if (u.stuck < 1) return false;
+  u.stuck = 0;
+  return true;
 }
 
 /** The unit's fight this tick; true when it is busy fighting (in range or chasing), so it does not follow its order. */
@@ -122,7 +181,12 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
     letGo(u);
     return false;
   }
+  const wall = shutOut(u, d, dt) ? breachFor(m, u, t) : null;
+  if (wall && wall !== t) {
+    [u.target, u.chosen, u.best, u.stuck] = [wall.id, false, Infinity, 0];
+    return true;
+  }
   if (s.vehicle) u.turret = turnToward(u.turret, aim, TURRET_SPEED * dt);
-  steerTo(m, u, t.x, t.y, dt, isUnit(t) ? 0 : footprintClear(t.size));
+  steerTo(m, u, t.x, t.y, dt, isBuilding(t) ? footprintClear(t.size) : 0);
   return true;
 }

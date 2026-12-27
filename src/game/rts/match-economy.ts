@@ -1,11 +1,14 @@
 import { BUILDINGS, CARRY, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
 import {
-  addBuilding, addUnit, isPatch, isUnit, power, setCells, type Building, type Match, type Order, type Patch, type Unit,
+  addBuilding, addUnit, isPatch, isUnit, setCells, type Building, type Match, type Order, type Patch, type Unit,
 } from './match';
+import { refreshCover } from './match-defence';
 import { footprintClear, orderGroup, steerTo } from './match-move';
+import { supply } from './match-power';
 import { canPlace, rectDist, spawnSpot } from './match-sites';
+import { nextSite } from './match-works';
 
-// The economy of a match (doc 123): mining, building sites, training. Called from stepMatch once a tick.
+// The economy of a match (docs 123, 128): mining, building sites, training. Called from stepMatch once a tick.
 
 const REACH = 0.3; // edge distance at which a worker mines, drops off or builds
 const SWITCH = 6; // cells: a busy patch sends a worker to a free one this near
@@ -124,7 +127,7 @@ export function stepBuild(m: Match, u: Unit, o: BuildOrder, dt: number): void {
   if (site?.cat !== 'building' || site.done || site.hp <= 0) return void (u.order = { type: 'idle' });
   if (rectDist(u.x, u.y, site) - UNITS[u.kind].radius > REACH + 0.3) return steerTo(m, u, site.x, site.y, dt, footprintClear(site.size));
   if (site.builtAt !== m.tick) grow(m, site, dt);
-  if (site.done) u.order = { type: 'idle' };
+  if (site.done) nextSite(m, u);
 }
 
 function grow(m: Match, b: Building, dt: number): void {
@@ -135,6 +138,7 @@ function grow(m: Match, b: Building, dt: number): void {
   if (b.progress < 1) return;
   b.done = true;
   m.events.push({ type: 'built', side: b.side, kind: b.kind, id: b.id });
+  if (s.cover) refreshCover(m);
 }
 
 function spawn(m: Match, b: Building): void {
@@ -152,7 +156,8 @@ function spawn(m: Match, b: Building): void {
   else if (r) orderGroup(m, [u], r.x, r.y, false);
 }
 
-/** A building's own tick: a hive's site grows by itself; a finished building trains its queue. */
+/** A building's own tick: a hive's site grows by itself; a finished building trains its queue, slower when power is
+ * short (doc 128). */
 export function stepBuilding(m: Match, b: Building, dt: number): void {
   if (!b.done) {
     if (b.side === 1) grow(m, b, dt);
@@ -161,14 +166,14 @@ export function stepBuilding(m: Match, b: Building, dt: number): void {
   const kind = b.queue[0];
   if (!kind) return;
   if (!b.training) {
-    const { used, cap } = power(m, b.side);
-    if (used + UNITS[kind].power > cap) {
-      if (!b.waiting) m.events.push({ type: 'power', side: b.side });
+    const { used, cap } = supply(m, b.side);
+    if (used + UNITS[kind].supply > cap) {
+      if (!b.waiting) m.events.push({ type: 'supply', side: b.side });
       b.waiting = true;
       return;
     }
     [b.training, b.trainLeft] = [true, UNITS[kind].time];
   }
-  b.trainLeft -= dt;
+  b.trainLeft -= dt * m.share[b.side];
   if (b.trainLeft <= 0) spawn(m, b);
 }

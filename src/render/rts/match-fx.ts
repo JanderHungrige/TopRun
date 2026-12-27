@@ -1,9 +1,9 @@
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 
-// Shots and deaths in the match (doc 127): short-lived effects made from the match's events, in world positions.
+// Shots and deaths in the match (docs 127, 129): short-lived effects made from the match's events, in world positions.
 
-type FxKind = 'rifle' | 'cannon' | 'acid' | 'melee' | 'puff' | 'blast' | 'ping' | 'pingAttack';
+type FxKind = 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'puff' | 'blast' | 'ping' | 'pingAttack';
 
 interface Fx {
   kind: FxKind;
@@ -16,7 +16,7 @@ interface Fx {
 }
 
 const LIFE: Readonly<Record<FxKind, number>> = {
-  rifle: 0.08, cannon: 0.35, acid: 0.3, melee: 0.15, puff: 0.6, blast: 1.1, ping: 0.5, pingAttack: 0.5,
+  rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, puff: 0.6, blast: 1.1, ping: 0.5, pingAttack: 0.5,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -59,6 +59,11 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
   switch (f.kind) {
     case 'rifle':
       return line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,230,140,0.9)', 1.5);
+    case 'mg':
+      return line(ctx, a.x + (b.x - a.x) * 0.4, a.y + (b.y - a.y) * 0.4, b.x, b.y, 'rgba(255,210,110,0.95)', 1.2);
+    case 'flak':
+      if (k < 0.15) line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,220,150,0.7)', 1.2);
+      return blob(ctx, b.x, b.y, s * (0.15 + 0.3 * k), `rgba(70,64,58,${0.75 * (1 - k)})`);
     case 'cannon':
       if (k < 0.3) line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,190,90,0.9)', 2.5);
       return blob(ctx, b.x, b.y, s * (0.2 + 0.35 * k), `rgba(255,${160 - 100 * k},60,${0.8 * (1 - k)})`);

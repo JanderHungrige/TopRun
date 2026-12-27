@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS, UNITS, type Side } from '../../src/data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { isOpen } from '../../src/game/rts/flow';
-import { addBuilding, addUnit, makeMatch, power, type Building, type Match } from '../../src/game/rts/match';
+import { addBuilding, addUnit, makeMatch, type Building, type Match } from '../../src/game/rts/match';
+import { supply } from '../../src/game/rts/match-power';
 import { issue } from '../../src/game/rts/match-orders';
 import { stepMatch, tickMatch } from '../../src/game/rts/match-step';
 
@@ -24,13 +25,13 @@ const nearestPatch = (m: Match, x: number, y: number): number => {
 };
 
 describe('Match core: the start (doc 123)', () => {
-  it('opens with both bases, five workers each, 200 minerals and power 5/10', () => {
+  it('opens with both bases, five workers each, 200 minerals and supply 5/10', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     expect(m.buildings.map((b) => [b.kind, b.cx, b.cy, b.done])).toEqual([['hq', 8, 51, true], ['hive', 53, 10, true]]);
     expect(m.units.filter((u) => u.kind === 'engineer')).toHaveLength(5);
     expect(m.units.filter((u) => u.kind === 'drone')).toHaveLength(5);
     expect(m.minerals).toEqual([200, 200]);
-    expect([power(m, 0), power(m, 1)]).toEqual([{ used: 5, cap: 10 }, { used: 5, cap: 10 }]);
+    expect([supply(m, 0), supply(m, 1)]).toEqual([{ used: 5, cap: 10 }, { used: 5, cap: 10 }]);
     expect(m.patches).toHaveLength(28);
     for (const u of m.units) expect(isOpen(m.grid, Math.floor(u.x), Math.floor(u.y))).toBe(true);
   });
@@ -69,22 +70,22 @@ describe('Match core: mining (doc 123)', () => {
 });
 
 describe('Match core: building and training (doc 123)', () => {
-  it('a generator costs 100, grows only while an engineer is there, then gives 8 power', () => {
+  it('quarters cost 100, grow only while an engineer is there, then give 8 supply', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     const [e1] = workers(m, 0);
-    expect(issue(m, 0, { type: 'build', id: e1 ?? 0, kind: 'generator', cx: 14, cy: 50 })).toBeNull();
+    expect(issue(m, 0, { type: 'build', id: e1 ?? 0, kind: 'quarters', cx: 14, cy: 50 })).toBeNull();
     expect(m.minerals[0]).toBe(100);
     run(m, 6);
-    const site = m.buildings.find((b) => b.kind === 'generator');
+    const site = m.buildings.find((b) => b.kind === 'quarters');
     expect(site?.done).toBe(false);
     issue(m, 0, { type: 'move', ids: [e1 ?? 0], x: 20, y: 56 });
     const at = site?.progress ?? 0;
     run(m, 5);
     expect(site?.progress).toBeCloseTo(at, 2);
     issue(m, 0, { type: 'resume', ids: [e1 ?? 0], site: site?.id ?? 0 });
-    run(m, BUILDINGS.generator.time + 6);
+    run(m, BUILDINGS.quarters.time + 6);
     expect(site?.done).toBe(true);
-    expect(power(m, 0).cap).toBe(18);
+    expect(supply(m, 0).cap).toBe(18);
   });
 
   it('refuses sites on rocks and patches, and pays back a site that never started', () => {
@@ -107,10 +108,10 @@ describe('Match core: building and training (doc 123)', () => {
     expect(m.units.some((u) => u.id === d1)).toBe(false);
     run(m, BUILDINGS.nest.time);
     expect(m.buildings.find((b) => b.kind === 'nest')?.done).toBe(true);
-    expect(power(m, 1).cap).toBe(18);
+    expect(supply(m, 1).cap).toBe(18);
   });
 
-  it('trains at most five, pays back a cancel, waits for power and walks to the rally point', () => {
+  it('trains at most five, pays back a cancel, waits for supply and walks to the rally point', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     const hq = main(m, 0);
     m.minerals[0] = 1000;
@@ -127,8 +128,8 @@ describe('Match core: building and training (doc 123)', () => {
     issue(m, 0, { type: 'train', id: hq.id, kind: 'engineer' });
     issue(m, 0, { type: 'train', id: hq.id, kind: 'engineer' });
     run(m, UNITS.engineer.time * 2 + 1);
-    expect(power(m, 0)).toEqual({ used: 10, cap: 10 });
-    expect(m.events.filter((e) => e.type === 'power')).toHaveLength(1);
+    expect(supply(m, 0)).toEqual({ used: 10, cap: 10 });
+    expect(m.events.filter((e) => e.type === 'supply')).toHaveLength(1);
   });
 
   it("ignores orders for the other side's things", () => {

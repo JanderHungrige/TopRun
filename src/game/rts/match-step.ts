@@ -1,12 +1,15 @@
-import { MAIN, type Side } from '../../data/rts/match-kinds';
+import { BUILDINGS, MAIN, type Side } from '../../data/rts/match-kinds';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
 import { stepCombat } from './match-combat';
+import { refreshCover, stepArmed, stepEnter, stepInside, unload } from './match-defence';
 import { releasePatch, stepBuild, stepBuilding, stepGather } from './match-economy';
 import { driveGroup, eject, keepSlot, restTurret, separate } from './match-move';
+import { watchPower } from './match-power';
+import { stepRepair } from './match-works';
 import { Buckets } from './spatial';
 
-// One tick of a match (doc 123): buildings train and grow, units fight or follow their orders, push apart, the dead
-// are buried, and the match is judged.
+// One tick of a match (docs 123, 128, 129): power is counted, buildings train, grow and shoot, units fight or follow
+// their orders, push apart, the dead are buried (a bunker lets its men out), and the match is judged.
 
 const buckets = new WeakMap<Match, Buckets>();
 
@@ -17,6 +20,7 @@ function bucketsOf(m: Match): Buckets {
 }
 
 function stepUnit(m: Match, u: Unit, b: Buckets): void {
+  if (u.inside !== 0) return stepInside(m, u, DT, b);
   if (stepCombat(m, u, DT, b)) return;
   restTurret(u, DT);
   const o = u.order;
@@ -37,6 +41,10 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepGather(m, u, o, DT);
     case 'build':
       return stepBuild(m, u, o, DT);
+    case 'enter':
+      return stepEnter(m, u, o, DT);
+    case 'repair':
+      return stepRepair(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
@@ -49,18 +57,23 @@ function bury(m: Match): void {
       releasePatch(m, u);
       m.byId.delete(u.id);
       m.stats.lost[u.side] += 1;
-      m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false });
+      m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0 });
     }
     m.units = m.units.filter((u) => u.hp > 0);
   }
   if (!m.buildings.some((b) => b.hp <= 0)) return;
+  let cover = false;
   for (const b of m.buildings) {
     if (b.hp > 0) continue;
-    setCells(m, b.cx, b.cy, b.size, false);
+    const s = BUILDINGS[b.kind];
+    if (s.holds) unload(m, b);
+    if (s.solid) setCells(m, b.cx, b.cy, b.size, false);
+    cover ||= s.cover !== undefined;
     m.byId.delete(b.id);
-    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true });
+    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size });
   }
   m.buildings = m.buildings.filter((b) => b.hp > 0);
+  if (cover) refreshCover(m);
 }
 
 const stands = (m: Match, side: Side): boolean => m.buildings.some((b) => b.side === side && b.kind === MAIN[side]);
@@ -86,9 +99,13 @@ export function stepMatch(m: Match): void {
     [u.px, u.py] = [u.x, u.y];
     u.moving = false;
   }
+  watchPower(m);
   const b = bucketsOf(m);
   b.fill(m.units);
-  for (const bd of m.buildings) stepBuilding(m, bd, DT);
+  for (const bd of m.buildings) {
+    stepBuilding(m, bd, DT);
+    stepArmed(m, bd, DT, b);
+  }
   for (const u of m.units) if (u.hp > 0) stepUnit(m, u, b);
   b.fill(m.units);
   separate(m, b);

@@ -3,11 +3,11 @@ id: ground-command-wave-11
 title: "Wave 11: The COMMAND campaign, world 1"
 initiative: ground-command
 initiative_version: 11
-status: in_progress
+status: complete
 depends_on: ground-command-wave-10
 demo_state: "From the home base a COMMAND door opens the campaign map of its own; world 1 (the desert) shows six missions on a path, worlds 2–5 locked; the first visit plays the opening (the admiral, then Major Brennan) and asks for the difficulty, which the pause menu can change later; each mission has a briefing with its objectives, starts on its own map with only what has been unlocked so far, tells its objectives and radio lines (Brennan, Captain Ortega in a defence) while it runs, and ends in a debrief with up to three stars; the player picks a camo scheme (three open, four unlocked by stars); leaving a mission saves it and CONTINUE picks it up where it was; on the iPad a long press opens a big radial order menu while time slows; the commander bot wins every mission on Easy and Normal inside its time band; the campaign is live on the site."
 created: 2026-12-28
-hash:
+hash: a7b8cb1a
 ---
 
 # Wave 11: The COMMAND campaign, world 1

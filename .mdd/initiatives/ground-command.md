@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 11
-hash: b9488669
+hash: b4772402
 created: 2026-12-27
 ---
 
@@ -136,7 +136,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 8 | waves/ground-command-wave-8.md | The Warpacks (*Rotten*), the orc-like family, hold the desert: scavengers loot scrap from heaps and battle wrecks, brawler packs and lobbers, ringleaders, barrel runners, scrap gliders and scrap walkers; a war-cry meter that ends in a storm, packs that break when their ringleader falls; the pack brain on four difficulties, balanced like the Swarm; Blender art; the Swarm is kept as a family of its own. | complete |
 | Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | complete |
 | Wave 10 | waves/ground-command-wave-10.md | New roles for the commander: mining crawler, pioneer team, medic team and ambulance, scout buggy with flare and sniper team, the Stomper walker; artillery needs sight; art and balance in the matrix. | complete |
-| Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | in_progress |
+| Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | complete |
 | Wave 12 | — | World 2, the jungle: ground, props, new units, six missions. | planned |
 | Wave 13 | — | World 3, the steppe: the same. | planned |
 | Wave 14 | — | World 4, winter: the same. | planned |

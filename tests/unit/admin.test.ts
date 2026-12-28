@@ -2,8 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { formatMoney } from '../../src/core/math';
 import { MINIGAME_IDS } from '../../src/data/minigames';
 import { ALL_MISSIONS, campaignMissions, MISSIONS } from '../../src/data/missions';
+import { MISSION_IDS } from '../../src/data/rts/missions';
 import { ADMIN_MONEY, adminStored, adminView, isAdminPilot } from '../../src/game/admin';
 import { buy, canBuy } from '../../src/game/economy';
+import { camoOpen, missionOpen, nextMission as nextCommand, parseCommand, pickCamo } from '../../src/game/command-save';
+import { nodeState } from '../../src/game/command-map';
+import { CAMO_SCHEMES } from '../../src/data/rts/camo';
 import { openMinigames } from '../../src/game/minigames/core';
 import { isUnlocked, mapTwoOpen, nextMission, nextMissionOn } from '../../src/game/progress';
 import { defaultSave, parseSave, type SaveData } from '../../src/game/save';
@@ -63,5 +67,22 @@ describe('Admin pilot (doc 47)', () => {
     expect(adminStored(defaultSave()).ladder).toBeNull();
     const forged = parseSave({ ...JSON.parse(JSON.stringify(defaultSave())), admin: true });
     expect(forged?.admin).toBe(false);
+  });
+
+  it('opens the whole COMMAND campaign — six missions, seven camo schemes — and keeps no flag (doc 175)', () => {
+    const plain = defaultSave().command;
+    const admin = adminView(defaultSave()).command;
+    expect(MISSION_IDS.filter((id) => missionOpen(plain, id))).toEqual(['c1m1']);
+    expect(MISSION_IDS.every((id) => missionOpen(admin, id) && nodeState(admin, id) === 'open')).toBe(true);
+    expect(CAMO_SCHEMES.filter((c) => !camoOpen(plain, c.id)).length).toBe(4);
+    expect(CAMO_SCHEMES.every((c) => camoOpen(admin, c.id))).toBe(true);
+    expect(pickCamo(admin, 'winter').camo).toBe('winter');
+    expect(pickCamo(admin, 'toString').camo).toBe('desert');
+    expect(nextCommand(admin)).toBe('c1m1');
+    expect(nextCommand({ ...admin, stars: { c1m1: 2, c1m2: 1 } })).toBe('c1m3');
+    const stored = adminStored({ ...adminView(defaultSave()), command: pickCamo(admin, 'winter') }).command;
+    expect('admin' in stored).toBe(false);
+    expect(stored.camo).toBe('winter');
+    expect(parseCommand({ ...JSON.parse(JSON.stringify(plain)), admin: true }).admin).toBeUndefined();
   });
 });

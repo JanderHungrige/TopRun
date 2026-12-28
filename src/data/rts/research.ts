@@ -1,6 +1,6 @@
 import type { BuildingKind, Side, UnitKind } from './match-kinds';
 
-// The tech tree of a Ground Command match (docs 134, 136, 155): what each building, unit and research level needs, and
+// The tech tree of a Ground Command match (docs 134, 136, 155, 169, 170): what each building, unit and research level needs, and
 // what research costs (the Warpacks pay `fuel` in scrap). The effects are applied in src/game/rts/match-tech.ts.
 
 export type ResearchKind =
@@ -74,6 +74,8 @@ export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
   flak: { building: 'armoury' },
   rocket: { building: 'armoury' },
   artillery: { building: 'lab' },
+  sniper: { building: 'armoury' },
+  stomper: { building: 'lab' },
   glider: { research: 'evolution', level: 1 },
   brute: { research: 'evolution', level: 1 },
   bombard: { research: 'evolution', level: 2 },

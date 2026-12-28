@@ -90,7 +90,7 @@ describe('What the hive knows and gets (doc 141)', () => {
     expect(estimate(m, HIVES.brutal, newIntel(HIVES.brutal))).toBe(12);
   });
 
-  it('Brutal mines a quarter more, and a difficulty changed mid-match applies at once', () => {
+  it('Brutal mines more, and a difficulty changed mid-match applies at once', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     let level: HiveParams = HIVES.normal;
     const brain = hiveBrain(() => level);
@@ -98,11 +98,13 @@ describe('What the hive knows and gets (doc 141)', () => {
     expect(m.income[1]).toBe(1);
     level = HIVES.brutal;
     for (let i = 0; i < 20; i++) tickMatch(m, [brain]);
-    expect(m.income[1]).toBe(1.25);
+    expect(m.income[1]).toBe(HIVES.brutal.income);
+    expect(HIVES.brutal.income).toBeGreaterThan(HIVES.hard.income);
+    expect(HIVES.hard.income).toBeGreaterThan(1);
     const drone = addUnit(m, 1, 'drone', 50, 12);
     const before = m.minerals[1];
     drone.carry = 5;
     deliver(m, drone);
-    expect(m.minerals[1] - before).toBeCloseTo(6.25);
+    expect(m.minerals[1] - before).toBeCloseTo(5 * HIVES.brutal.income);
   });
 });

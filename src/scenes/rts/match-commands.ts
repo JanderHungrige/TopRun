@@ -38,6 +38,11 @@ function select(s: Session, ids: number[]): void {
 
 /** A tap (or right click, `alt`) on the ground at world point w. */
 export function ground(s: Session, w: Point, alt: boolean): void {
+  if (s.mode.type === 'flare') {
+    s.mode = { type: 'normal' };
+    if (!alt) order(s, { type: 'flare', ids: s.selected, x: w.x, y: w.y });
+    return;
+  }
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -74,6 +79,7 @@ function cancel(s: Session): void {
 
 function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'attack') return mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
+  if (id === 'flare') return mode.type === 'flare' ? { type: 'normal' } : { type: 'flare' };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   return null;

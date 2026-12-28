@@ -1,7 +1,8 @@
 import { BUILDINGS, SIDES, UNITS, type Side } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Target } from './match';
+import { FLARE_RADIUS, markHidden } from './recon';
 
-// Fog of war (doc 139): what each side sees now and has explored, and the enemy buildings it remembers as it last saw
+// Fog of war (docs 139, 169): what each side sees now and has explored, and the enemy buildings it remembers as it last saw
 // them. Worked out every VISION_EVERY ticks from every live unit's and building's sight; no line of sight yet.
 
 export const VISION_EVERY = 4;
@@ -54,9 +55,9 @@ function seesRect(m: Match, side: Side, b: { cx: number; cy: number; size: numbe
   return false;
 }
 
-/** Whether a side sees a unit (its cell) or a building (any of its cells). */
+/** Whether a side sees a unit (its cell; never an enemy's hidden sniper, doc 169) or a building (any of its cells). */
 export const seesThing = (m: Match, side: Side, t: Target): boolean =>
-  t.cat === 'unit' ? sees(m, side, t.x, t.y) : seesRect(m, side, t);
+  t.cat === 'unit' ? !(t.hidden && t.side !== side) && sees(m, side, t.x, t.y) : seesRect(m, side, t);
 
 /** Whether one of a side's units or buildings has a point in sight right now (for orders, which come between vision
  * updates). */
@@ -83,12 +84,15 @@ function remember(m: Match): void {
 /** How far a building sees: its sight beyond its edge (a site only a little). */
 const buildingSight = (b: Building): number => (b.done ? BUILDINGS[b.kind].sight + b.size / 2 : SITE_SIGHT);
 
-/** Works out what both sides see now and adds it to what they have explored. */
+/** Works out what both sides see now (flares light the fog too, doc 169) and adds it to what they have explored; and
+ * which camouflaged units are hidden, with or without fog. */
 export function updateVision(m: Match): void {
+  markHidden(m);
   if (!m.fog) return;
   for (const side of SIDES) m.seen[side].fill(0);
   for (const u of m.units) if (u.hp > 0 && u.inside === 0) stamp(m, u.side, u.x, u.y, UNITS[u.kind].sight);
   for (const b of m.buildings) if (b.hp > 0) stamp(m, b.side, b.x, b.y, buildingSight(b));
+  for (const f of m.flares) stamp(m, f.side, f.x, f.y, FLARE_RADIUS);
   for (const side of SIDES) {
     const [seen, known] = [m.seen[side], m.explored[side]];
     for (let i = 0; i < seen.length; i++) known[i] = (known[i] ?? 0) | (seen[i] ?? 0);

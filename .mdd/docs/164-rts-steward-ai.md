@@ -36,7 +36,7 @@ known_issues: []
 # RTS Steward AI
 
 ## Purpose
-The Stewards' brain plays by the same rules as the commander (no cheats below Brutal), on the four difficulties of doc
+The Stewards' brain plays by the same rules as the commander (no cheats below Hard, which mines 2 % more since wave 10, doc 172), on the four difficulties of doc
 141, and is balanced against the steady, turtle and passive bots to the same targets as the Swarm and the Warpacks.
 Its character: it **grows its ground first** (spires toward its patches and the middle), fights with few, dear units,
 **pulls hurt units back** onto its glow to let their shields come back, **opens a rift** at the front when a wave is

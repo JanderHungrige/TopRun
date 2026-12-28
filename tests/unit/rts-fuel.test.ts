@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VENT_FUEL } from '../../src/data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
-import { addBuilding, makeMatch, type Match, type Vent } from '../../src/game/rts/match';
+import { addBuilding, addUnit, makeMatch, type Match, type Vent } from '../../src/game/rts/match';
 import { issue } from '../../src/game/rts/match-orders';
 import { stepMatch } from '../../src/game/rts/match-step';
 
@@ -39,11 +39,12 @@ describe('Fuel (doc 133)', () => {
     const m = makeMatch(SKIRMISH_MAP, 1);
     m.minerals[0] = 1000;
     const v = homeVent(m, 0);
-    const [a, b] = m.units.filter((u) => u.side === 0);
-    if (!a || !b) throw new Error('setup');
+    const a = m.units.find((u) => u.side === 0 && u.kind === 'engineer'); // pioneers build (doc 167)
+    const b = addUnit(m, 0, 'engineer', (a?.x ?? 0) + 1, a?.y ?? 0);
+    if (!a) throw new Error('setup');
     expect(issue(m, 0, { type: 'build', id: a.id, kind: 'pump', cx: 20, cy: 44 })).toBe('place');
     expect(issue(m, 0, { type: 'build', id: a.id, kind: 'pump', cx: v.cx, cy: v.cy })).toBeNull();
-    run(m, 6);
+    run(m, 14);
     expect(issue(m, 0, { type: 'build', id: b.id, kind: 'pump', cx: v.cx, cy: v.cy })).toBe('place');
   });
 
@@ -86,7 +87,7 @@ describe('Fuel (doc 133)', () => {
     run(m, 0.1);
     expect(m.buildings.includes(pump)).toBe(false);
     expect(blocked(m, v.cx, v.cy)).toBe(true);
-    const [a] = m.units.filter((u) => u.side === 0);
+    const a = m.units.find((u) => u.side === 0 && u.kind === 'engineer');
     if (!a) throw new Error('setup');
     m.minerals[0] = 100;
     expect(issue(m, 0, { type: 'build', id: a.id, kind: 'pump', cx: v.cx, cy: v.cy })).toBeNull();

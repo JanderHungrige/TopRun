@@ -1,5 +1,5 @@
 import { createRng } from '../../core/rng';
-import { mainKind, workerOf } from '../../data/rts/families';
+import { builderOf, mainKind, workerOf } from '../../data/rts/families';
 import { BUILDINGS, SITE_HP, UNITS, VENT_FUEL, VENT_SIZE, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
 import { noLevels } from '../../data/rts/research';
@@ -14,7 +14,7 @@ export const DT = 0.05;
 
 export type {
   GatherPhase, Order, Unit, Building, Patch, Vent, Thing, Target, Refusal, MatchEvent, Group, Match, MatchOptions, Brain,
-  Wreck, WreckLook,
+  Wreck, WreckLook, Flare,
 } from './match-types';
 import type { Building, Match, MatchOptions, Patch, Target, Thing, Unit, Vent, Wreck } from './match-types';
 
@@ -35,7 +35,7 @@ export function targetOf(m: Match, id: number): Target | null {
 export function setCells(m: Match, cx: number, cy: number, size: number, blocked: boolean): void {
   for (let y = cy; y < cy + size; y++) for (let x = cx; x < cx + size; x++) m.grid.blocked[y * m.cells + x] = blocked ? 1 : 0;
   m.fields.clear();
-  m.paths = [null, null];
+  m.paths = [];
 }
 
 export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: number): Unit {
@@ -45,7 +45,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
     dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
-    charge: 0,
+    charge: 0, heals: 0, still: 0, hidden: false, cooldown2: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);
@@ -87,6 +87,9 @@ function addHeap(m: Match, x: number, y: number, amount: number): void {
   m.byId.set(w.id, w);
 }
 
+/** The commander's crawlers haul twice an engineer's load, so it starts with fewer of them, and a pioneer team (doc 167). */
+export const startCrawlers = (workers: number): number => Math.ceil(workers * 0.7);
+
 const cellsOf = (n: number): [Uint8Array, Uint8Array] => [new Uint8Array(n * n), new Uint8Array(n * n)];
 
 /** The match at its start: rocks, patches, vents, each side's main building and workers (side 1's by its family). */
@@ -98,7 +101,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     fields: new Map(), nextId: 1, nextWreck: -1, nextGroup: 1, events: [], warned: [-99, -99],
     stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
     share: [1, 1], lowPower: [false, false], fog: opts.fog ?? true, seen: cellsOf(map.cells),
-    explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [null, null],
+    explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
   };
@@ -113,7 +116,9 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     const main = addBuilding(m, side, mainKind(m, side), cx, cy, true);
     const worker: UnitKind = workerOf(m, side);
     const toward = side === 0 ? -1 : 1; // workers stand on the side of the patches
-    for (let i = 0; i < map.workers; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
+    const n = side === 0 ? startCrawlers(map.workers) : map.workers;
+    for (let i = 0; i < n; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
+    if (side === 0 && n > 0) addUnit(m, side, builderOf(m, side), main.x, main.y + main.size / 2 + 0.9);
   }
   seedGlow(m);
   m.fields.clear();

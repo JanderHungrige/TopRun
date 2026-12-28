@@ -10,14 +10,15 @@ const plain = { attack: false, command: false };
 function setup() {
   const m = makeMatch(SKIRMISH_MAP, 1, { fog: false }); // picking what is hidden is doc 139's
   const hq = m.buildings[0];
-  const engineer = m.units[0];
+  const crawler = m.units[0];
+  const engineer = m.units.find((u) => u.kind === 'engineer'); // the pioneer team (doc 167)
   const rifle = addUnit(m, 0, 'rifleman', 30, 40);
   const tank = addUnit(m, 0, 'tank', 32, 40);
   const warrior = addUnit(m, 1, 'warrior', 36, 40);
   const site = addBuilding(m, 0, 'barracks', 20, 50, false);
   const patch = m.patches[0];
-  if (!hq || !engineer || !patch) throw new Error('setup');
-  return { m, hq, engineer, rifle, tank, warrior, site, patch };
+  if (!hq || !engineer || !crawler || !patch) throw new Error('setup');
+  return { m, hq, engineer, crawler, rifle, tank, warrior, site, patch };
 }
 
 describe('Match intent: what is under a tap (doc 127)', () => {
@@ -51,9 +52,10 @@ describe('Match intent: taps (doc 127)', () => {
     expect(intentAt(m, 0, sel, 30, 39.8, { attack: false, command: true })).toMatchObject({ command: { type: 'move' } });
   });
 
-  it('sends workers to a patch, engineers back to an own site; a selected building gets a rally point', () => {
-    const { m, engineer, patch, site, hq } = setup();
-    expect(intentAt(m, 0, [engineer.id], patch.x, patch.y, plain)).toEqual({ type: 'order', command: { type: 'gather', ids: [engineer.id], patch: patch.id } });
+  it('sends crawlers to a patch, pioneers back to an own site; a selected building gets a rally point', () => {
+    const { m, engineer, crawler, patch, site, hq } = setup();
+    expect(intentAt(m, 0, [crawler.id], patch.x, patch.y, plain)).toEqual({ type: 'order', command: { type: 'gather', ids: [crawler.id], patch: patch.id } });
+    expect(intentAt(m, 0, [crawler.id], site.x, site.y, plain)).toEqual({ type: 'select', ids: [site.id] });
     expect(intentAt(m, 0, [engineer.id], site.x, site.y, plain)).toEqual({ type: 'order', command: { type: 'resume', ids: [engineer.id], site: site.id } });
     expect(intentAt(m, 0, [hq.id], 20, 44, plain)).toEqual({ type: 'order', command: { type: 'rally', id: hq.id, x: 20, y: 44, patch: 0 } });
     expect(intentAt(m, 0, [hq.id], patch.x, patch.y, plain)).toMatchObject({ command: { type: 'rally', patch: patch.id } });
@@ -67,7 +69,7 @@ describe('Match intent: taps (doc 127)', () => {
 });
 
 describe('Match intent: defences (doc 132)', () => {
-  it('engineers mend a damaged own building; riflemen go into an own bunker', () => {
+  it('pioneers mend a damaged own building; riflemen go into an own bunker', () => {
     const { m, engineer, rifle } = setup();
     const wall = addBuilding(m, 0, 'wall', 26, 44, true);
     const bunker = addBuilding(m, 0, 'bunker', 22, 40, true);
@@ -105,8 +107,8 @@ describe('Match intent: defences (doc 132)', () => {
 });
 
 describe('Match intent: fuel (doc 138)', () => {
-  it('finds a vent under a tap; engineers tapping an own finished pump or its vent go pumping', () => {
-    const { m, engineer } = setup();
+  it('finds a vent under a tap; crawlers tapping an own finished pump or its vent go pumping', () => {
+    const { m, crawler: engineer } = setup();
     const v = m.vents[0];
     if (!v) throw new Error('setup');
     expect(thingAt(m, v.x, v.y)).toBe(v);

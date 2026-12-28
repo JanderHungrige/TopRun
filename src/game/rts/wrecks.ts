@@ -1,5 +1,5 @@
 import { FAMILY } from '../../data/rts/families';
-import { BUILDINGS, CARRY, MINE_TIME, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, CARRY, haulOf, MINE_TIME, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { Building, Match, Order, Unit, Wreck, WreckLook } from './match-types';
 import { steerTo } from './match-move';
 
@@ -60,12 +60,12 @@ export function stepLoot(m: Match, u: Unit, o: GatherOrder, dt: number): boolean
   if (!isWreck(w) || o.phase === 'back') return false;
   if (o.phase === 'go') {
     if (Math.hypot(w.x - u.x, w.y - u.y) - WRECK_RADIUS - UNITS[u.kind].radius > REACH) steerTo(m, u, w.x, w.y, dt, CLEAR);
-    else [o.phase, o.t] = ['mine', MINE_TIME];
+    else [o.phase, o.t] = ['mine', MINE_TIME * haulOf(u.kind)];
     return true;
   }
   o.t -= dt;
   if (o.t > 0) return true;
-  [u.carry, u.carryFuel] = [Math.min(CARRY, w.amount), u.side === 1]; // scrap is the Warpacks' "fuel"
+  [u.carry, u.carryFuel] = [Math.min(CARRY * haulOf(u.kind), w.amount), u.side === 1]; // scrap is the Warpacks' "fuel"
   w.amount -= u.carry;
   o.phase = 'back';
   if (w.amount <= 0) removeWreck(m, w);

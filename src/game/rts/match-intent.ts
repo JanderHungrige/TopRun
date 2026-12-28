@@ -1,4 +1,4 @@
-import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, builds, gathers, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit, type Wreck } from './match';
 import { explored, seesThing } from './fog';
 import { canEnter } from './match-defence';
@@ -92,21 +92,28 @@ export function linePlan(m: Match, side: Side, kind: BuildingKind, from: { cx: n
   return { cells, count, cost: count * price };
 }
 
-/** A tap on an own building with units selected: engineers build on a site or mend damage, or pump a finished pump;
- * infantry (engineers too, unless only engineers and the bunker is damaged) go into a bunker. Null when it means
+/** A tap on an own building with units selected: builders build on a site or mend damage, gatherers pump a finished
+ * pump; infantry (builders too, unless only builders and the bunker is damaged) go into a bunker. Null when it means
  * nothing for them. */
 function ownBuildingOrder(m: Match, units: Unit[], b: Building): Intent | null {
-  const engineers = units.filter((u) => u.kind === 'engineer').map((u) => u.id);
+  const engineers = units.filter((u) => builds(u.kind)).map((u) => u.id);
   if (!b.done && engineers.length > 0) return { type: 'order', command: { type: 'resume', ids: engineers, site: b.id } };
   const s = BUILDINGS[b.kind];
   const mend = b.done && b.hp < s.hp && engineers.length > 0;
   if (mend && engineers.length === units.length) return { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } };
   const vent = s.onVent && b.done ? ventAt(m, b.cx, b.cy) : null;
-  const workers = units.filter((u) => UNITS[u.kind].worker).map((u) => u.id);
+  const workers = units.filter((u) => gathers(u.kind)).map((u) => u.id);
   if (vent && workers.length > 0) return { type: 'order', command: { type: 'gather', ids: workers, patch: vent.id } };
   const walkers = units.filter(canEnter).map((u) => u.id);
   if (b.done && s.holds && walkers.length > 0) return { type: 'order', command: { type: 'enter', ids: walkers, bunker: b.id } };
   return mend ? { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } } : null;
+}
+
+/** A tap on an own damaged ground vehicle with only builders selected mends it (doc 167). */
+function vehicleMend(side: Side, units: Unit[], hit: Unit): Intent | null {
+  const fits = hit.side === side && UNITS[hit.kind].vehicle && !UNITS[hit.kind].air && hit.hp < UNITS[hit.kind].hp;
+  if (!fits || units.length === 0 || !units.every((u) => builds(u.kind) && u !== hit)) return null;
+  return { type: 'order', command: { type: 'repair', ids: units.map((u) => u.id), target: hit.id } };
 }
 
 function ownBuilding(m: Match, side: Side, ids: readonly number[]): Building | null {
@@ -120,7 +127,7 @@ function unitOrder(m: Match, side: Side, units: Unit[], hit: Thing | null, x: nu
     return { type: 'order', command: { type: 'attack', ids, target: hit.id } };
   }
   const pumpable = hit?.cat === 'vent' && extractorOn(m, hit)?.side === side;
-  const loot = hit?.cat === 'wreck' && units.some((u) => UNITS[u.kind].worker);
+  const loot = hit?.cat === 'wreck' && units.some((u) => gathers(u.kind));
   if (hit?.cat === 'patch' || pumpable || loot) return { type: 'order', command: { type: 'gather', ids, patch: hit.id } };
   return { type: 'order', command: { type: attack ? 'attackMove' : 'move', ids, x, y } };
 }
@@ -135,6 +142,8 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   const units = ownUnits(m, side, selected);
   const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(m, units, hit) : null;
   if (work) return work;
+  const mend = hit?.cat === 'unit' && !o.attack ? vehicleMend(side, units, hit) : null;
+  if (mend) return mend;
   const own = (hit?.cat === 'unit' || hit?.cat === 'building') && hit.side === side;
   if (own && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
   if (units.length > 0) return unitOrder(m, side, units, own ? null : hit, x, y, o.attack);

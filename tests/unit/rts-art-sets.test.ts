@@ -40,17 +40,21 @@ describe('RTS art sets (doc 145)', () => {
       for (const id of unitSheets(k)) {
         expect(hasSheet(id), id).toBe(true);
         const m = manifest(id);
-        if (id === UNIT_ART[k].body && !UNIT_ART[k].turret) {
-          const poses = isSquad(k) ? [...POSES, 'down'] : POSES; // squads' figures fall (doc 152)
-          expect([m.dirs, m.poses], id).toEqual([16, poses]);
-          expect(m.frames, id).toHaveLength(16 * poses.length);
+        if (id !== UNIT_ART[k].body || UNIT_ART[k].turret) continue;
+        if (UNITS[k].vehicle && m.poses === undefined) { // a vehicle without legs turns, it does not pose (doc 171)
+          expect([m.dirs, m.frames.length], id).toEqual([16, 16]);
+          continue;
         }
+        const poses = isSquad(k) ? [...POSES, 'down'] : POSES; // squads' figures fall (doc 152)
+        expect([m.dirs, m.poses], id).toEqual([16, poses]);
+        expect(m.frames, id).toHaveLength(16 * poses.length);
       }
     }
   });
 
   it('turns vehicles hull and gun alike, with masks for the camo', () => {
-    for (const id of ['army/tank_turret_w0', 'army/artillery_hull_w3', 'army/artillery_gun_w4', 'army/gunship_w2']) {
+    for (const id of ['army/tank_turret_w0', 'army/artillery_hull_w3', 'army/artillery_gun_w4', 'army/gunship_w2',
+      'army/crawler', 'army/ambulance', 'army/buggy_hull', 'army/buggy_gun']) {
       const m = manifest(id);
       expect([m.dirs, m.frames.length, m.mask !== undefined], id).toEqual([16, 16, true]);
     }

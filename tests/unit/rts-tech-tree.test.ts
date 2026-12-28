@@ -20,11 +20,12 @@ function rich(): Match {
   m.fuel[0] = 5000;
   addBuilding(m, 0, 'generator', 24, 56, true);
   addBuilding(m, 0, 'generator', 27, 56, true);
+  for (let i = 0; i < 5; i++) addUnit(m, 0, 'engineer', 12 + i, 49); // pioneer teams build (doc 167)
   return m;
 }
 
 const engineer = (m: Match): number => {
-  const u = m.units.find((x) => x.side === 0 && x.order.type === 'idle');
+  const u = m.units.find((x) => x.side === 0 && x.kind === 'engineer' && x.order.type === 'idle');
   if (!u) throw new Error('setup');
   return u.id;
 };

@@ -1,4 +1,4 @@
-import { BUILDINGS, type BuildingKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, builds, type BuildingKind } from '../../data/rts/match-kinds';
 import { isUnit, type Match, type Vent } from '../../game/rts/match';
 import { linePlan, siteAt, type LinePlan } from '../../game/rts/match-intent';
 import type { Command } from '../../game/rts/match-orders';
@@ -19,6 +19,7 @@ export type Menu = 'build' | 'defend';
 export type Mode =
   | { type: 'normal' }
   | { type: 'attack' }
+  | { type: 'flare' }
   | { type: 'menu'; menu: Menu }
   | { type: 'place'; kind: BuildingKind; worker: number; at: Cell | null }
   | { type: 'line'; kind: BuildingKind; workers: number[]; from: Cell | null; to: Cell | null };
@@ -30,11 +31,11 @@ export interface Ghost extends Cell {
 
 const NORMAL: Mode = { type: 'normal' };
 
-/** The placing mode for a kind, with the selected engineers (none selected: null). */
+/** The placing mode for a kind, with the selected builders (none selected: null). */
 export function startPlacing(m: Match, selected: readonly number[], kind: BuildingKind): Mode | null {
   const workers = selected.filter((id) => {
     const u = m.byId.get(id);
-    return isUnit(u) && u.kind === 'engineer' && u.inside === 0;
+    return isUnit(u) && builds(u.kind) && u.inside === 0;
   });
   const worker = workers[0];
   if (worker === undefined) return null;

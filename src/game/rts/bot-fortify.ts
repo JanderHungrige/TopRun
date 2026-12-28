@@ -4,11 +4,11 @@ import { issue } from './match-orders';
 import { lineCells } from './match-sites';
 import { missing } from './match-tech';
 import {
-  buildingsOf, buildNear, countWithPlanned, mainOf, powerFor, staging, threat, unitsOf,
+  buildingsOf, buildNear, countWithPlanned, freeBuilder, mainOf, powerFor, staging, threat, unitsOf,
 } from './brain-kit';
 
 // How the bot commander holds its base (doc 131): MG nests, cannon towers and a sandbag line in front of it, flak once
-// it has seen a glider, and an engineer who mends what is damaged. Level 1 is a steady player's few defences, level 2
+// it has seen a glider, and a pioneer team that mends what is damaged (doc 167). Level 1 is a steady player's few defences, level 2
 // a turtle that puts everything into them.
 
 const SIDE = 0;
@@ -51,17 +51,17 @@ function sandbags(m: Match, s: { bags: boolean }): void {
   const d = Math.hypot(at.x - home.x, at.y - home.y) || 1;
   const [px, py] = [-(at.y - home.y) / d, (at.x - home.x) / d];
   const cells = lineCells(Math.round(at.x - px * 3), Math.round(at.y - py * 3), Math.round(at.x + px * 3), Math.round(at.y + py * 3));
-  const worker = unitsOf(m, SIDE, 'engineer').find((u) => u.order.type === 'gather' && u.carry === 0);
+  const worker = freeBuilder(m, SIDE, at);
   if (worker && issue(m, SIDE, { type: 'buildLine', ids: [worker.id], kind: 'sandbags', cells }) === null) s.bags = true;
 }
 
-/** One engineer mends the most damaged building while no enemy is near. */
+/** One pioneer team mends the most damaged building while no enemy is near. */
 function mend(m: Match): void {
   if (threat(m, SIDE, 8) || unitsOf(m, SIDE, 'engineer').some((u) => u.order.type === 'repair')) return;
   const hurt = buildingsOf(m, SIDE).filter((b) => b.done && b.hp < BUILDINGS[b.kind].hp * MEND_BELOW);
   hurt.sort((a, b) => a.hp / BUILDINGS[a.kind].hp - b.hp / BUILDINGS[b.kind].hp);
-  const worker = unitsOf(m, SIDE, 'engineer').find((u) => u.order.type === 'gather' && u.carry === 0);
   const b = hurt[0];
+  const worker = b ? freeBuilder(m, SIDE, b) : null;
   if (b && worker) issue(m, SIDE, { type: 'repair', ids: [worker.id], target: b.id });
 }
 

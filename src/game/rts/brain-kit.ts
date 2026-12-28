@@ -1,5 +1,5 @@
 import { mainKind } from '../../data/rts/families';
-import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, builds, gathers, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Patch, type Unit } from './match';
 import { seesThing } from './fog';
 import { canPay, priceOf } from './match-cost';
@@ -52,10 +52,10 @@ function patchFor(m: Match, side: Side, x: number, y: number): Patch | null {
   return best;
 }
 
-/** Idle workers go mining, spread over the patches near a drop-off. */
+/** Idle gatherers go mining, spread over the patches near a drop-off. */
 export function putIdleToWork(m: Match, side: Side): void {
   for (const u of unitsOf(m, side)) {
-    if (!UNITS[u.kind].worker || (u.order.type !== 'idle' && u.order.type !== 'stop')) continue;
+    if (!gathers(u.kind) || (u.order.type !== 'idle' && u.order.type !== 'stop')) continue;
     const p = patchFor(m, side, u.x, u.y);
     if (p) issue(m, side, { type: 'gather', ids: [u.id], patch: p.id });
   }
@@ -71,12 +71,25 @@ export function staging(m: Match, side: Side, ahead: number): { x: number; y: nu
   return { x: home.x + ((foe.x - home.x) / d) * ahead, y: home.y + ((foe.y - home.y) / d) * ahead };
 }
 
-/** Starts a building near a point with a mining worker (one not carrying). True if the order went through. */
+/** Whether a builder is free for a new job: a pioneer team idle or mending (doc 167), a worker that does both while it
+ * mines. */
+function free(u: Unit): boolean {
+  if (UNITS[u.kind].job === 'build') return u.order.type === 'idle' || u.order.type === 'stop' || u.order.type === 'repair';
+  return u.order.type === 'gather';
+}
+
+/** The free builder nearest a point (one not carrying first), or null. */
+export function freeBuilder(m: Match, side: Side, at: { x: number; y: number }): Unit | null {
+  const near = (a: Unit, b: Unit): number => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y);
+  const all = unitsOf(m, side).filter((u) => builds(u.kind) && u.inside === 0 && free(u)).sort(near);
+  return all.find((u) => u.carry === 0) ?? all[0] ?? null;
+}
+
+/** Starts a building near a point with a free builder. True if the order went through. */
 export function buildNear(m: Match, side: Side, kind: BuildingKind, at: { x: number; y: number }): boolean {
   if (!canPay(m, side, priceOf(kind)) || missing(m, side, kind)) return false;
   const site = findSite(m, side, kind, at.x, at.y);
-  const workers = unitsOf(m, side).filter((u) => UNITS[u.kind].worker && u.order.type === 'gather');
-  const worker = workers.find((u) => u.carry === 0) ?? workers[0];
+  const worker = site ? freeBuilder(m, side, { x: site.cx, y: site.cy }) : null;
   if (!site || !worker) return false;
   return issue(m, side, { type: 'build', id: worker.id, kind, cx: site.cx, cy: site.cy }) === null;
 }
@@ -87,7 +100,7 @@ export function threat(m: Match, side: Side, radius: number, all = false): Unit 
   let bestD = radius;
   for (const b of buildingsOf(m, side)) {
     for (const u of m.units) {
-      if (u.side === side || u.hp <= 0 || (!all && !seesThing(m, side, u))) continue;
+      if (u.side === side || u.hp <= 0 || u.hidden || (!all && !seesThing(m, side, u))) continue;
       const d = Math.hypot(u.x - b.x, u.y - b.y) - b.size / 2;
       if (d < bestD) [best, bestD] = [u, d];
     }
@@ -106,7 +119,9 @@ export function attackMove(m: Match, side: Side, units: readonly Unit[], x: numb
 }
 
 /** An army's strength: the supply its units draw. */
-export const strengthOf = (units: readonly Unit[]): number => units.reduce((n, u) => n + UNITS[u.kind].supply, 0);
+/** An army's strength: its supply, the unarmed (medics, doc 168) left out. */
+export const strengthOf = (units: readonly Unit[]): number =>
+  units.reduce((n, u) => n + (UNITS[u.kind].weapon.hits === 'none' ? 0 : UNITS[u.kind].supply), 0);
 
 /** Power left for a new building: made minus drawn, minus what sites and planned buildings will draw (doc 128). */
 export function spare(m: Match, side: Side): number {

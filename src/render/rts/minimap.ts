@@ -1,6 +1,6 @@
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
-import { explored, knownBuildings, sees } from '../../game/rts/fog';
+import { explored, knownBuildings, sees, seesThing } from '../../game/rts/fog';
 import type { Building, Match } from '../../game/rts/match';
 import { MINIMAP, viewOf, worldToMinimap } from '../../game/rts/minimap';
 import type { Camera } from '../../game/rts/view';
@@ -66,7 +66,7 @@ export class Minimap {
     for (const b of m.buildings) if (b.side === 0 && BUILDINGS[b.kind].targetable) this.building(ctx, b, OWN);
     for (const b of knownBuildings(m, 0)) this.building(ctx, b, FOE);
     for (const u of m.units) {
-      if (u.hp <= 0 || u.inside !== 0 || (u.side !== 0 && !sees(m, 0, u.x, u.y))) continue;
+      if (u.hp <= 0 || u.inside !== 0 || (u.side !== 0 && !seesThing(m, 0, u))) continue;
       const p = worldToMinimap(u.x, u.y, this.map.cells);
       ctx.fillStyle = u.side === 0 ? '#b8ffc4' : FOE;
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);

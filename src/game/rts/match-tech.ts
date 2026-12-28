@@ -22,8 +22,15 @@ const infantry = (kind: UnitKind): boolean => UNITS[kind].side === 0 && !UNITS[k
 const vehicle = (kind: UnitKind): boolean => UNITS[kind].side === 0 && UNITS[kind].vehicle;
 
 /** A unit's weapon with its side's research: weapons levels add damage, ballistics adds range to cannons. */
-export function weaponOf(m: Match, side: Side, kind: UnitKind): Weapon {
-  const w = UNITS[kind].weapon;
+export const weaponOf = (m: Match, side: Side, kind: UnitKind): Weapon => researched(m, side, kind, UNITS[kind].weapon);
+
+/** A unit's second gun (the Stomper's rocket pods, doc 170) with its side's research, if it has one. */
+export function podsOf(m: Match, side: Side, kind: UnitKind): Weapon | null {
+  const w = UNITS[kind].antiAir;
+  return w ? researched(m, side, kind, w) : null;
+}
+
+function researched(m: Match, side: Side, kind: UnitKind, w: Weapon): Weapon {
   const lv = m.levels[side];
   const level = infantry(kind) ? lv.infantryWeapons : vehicle(kind) ? lv.vehicleWeapons : 0;
   const damage = level * (w.perLevel ?? 0);

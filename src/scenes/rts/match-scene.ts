@@ -24,7 +24,7 @@ import { SheetStore } from '../../render/rts/sheet-store';
 import { Minimap } from '../../render/rts/minimap';
 import { hit } from '../../ui/widgets';
 import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
-import { onMatchEvent, watchCry } from './match-events';
+import { onMatchEvent, stompDue, watchCry } from './match-events';
 import { drawGroups, groupKey, groupTap } from './match-groups';
 import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
 import { drawCryMeter, drawStormBanner } from '../../render/rts/war-cry-look';
@@ -51,6 +51,8 @@ interface Round {
   s: Session;
   brains: Brain[];
   prints: Map<number, Point>;
+  /** When the last Stomper footfall sounded (doc 171). */
+  stomp: { last: number };
   fog: FogLayer;
   glow: GlowLayer;
   salt: SaltLayer;
@@ -110,7 +112,8 @@ export class MatchScene implements Scene {
     this.store.want(sheetsOnMap(m));
     const brains = [enemyBrain(this.family, () => this.difficulty)];
     const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
-    return { s: newSession(m, this.time), brains, prints: new Map(), ...layers, minimap: new Minimap(MAPS[this.map]) };
+    const minimap = new Minimap(MAPS[this.map]);
+    return { s: newSession(m, this.time), brains, prints: new Map(), stomp: { last: -Infinity }, ...layers, minimap };
   }
 
   /** A new match, after the difficulty is picked again. */
@@ -140,7 +143,7 @@ export class MatchScene implements Scene {
   }
 
   private tick(dt: number): void {
-    const { s, brains, prints } = this.r;
+    const { s, brains, prints, stomp } = this.r;
     this.acc = Math.min(this.acc + dt, DT * MAX_TICKS);
     while (this.acc >= DT) {
       this.acc -= DT;
@@ -150,6 +153,10 @@ export class MatchScene implements Scene {
         if (sound) this.game.audio.play(sound, { volume: 0.8 });
       }
       watchCry(s);
+      if (stompDue(s.m, stomp.last)) {
+        stomp.last = s.m.time;
+        this.game.audio.play('stomp', { volume: 0.5 });
+      }
       s.marks.addPrints(duePrints(s.m.units.filter((u) => u.kind === 'tank'), prints));
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));

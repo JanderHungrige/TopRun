@@ -1,5 +1,5 @@
 import { FAMILY, mainKind } from '../../data/rts/families';
-import { BUILDINGS, type Side } from '../../data/rts/match-kinds';
+import { BUILDINGS, UNITS, type Side } from '../../data/rts/match-kinds';
 import { updateVision, VISION_EVERY } from './fog';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
 import { stepCombat } from './match-combat';
@@ -16,6 +16,8 @@ import { stepShields } from './shields';
 import { stepGlow } from './glow';
 import { stepRifts } from './rifts';
 import { gateFell, intoGate, stepRenewal } from './renewal';
+import { stepRoles } from './roles';
+import { stepPods } from './stomper';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -37,6 +39,7 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
   stepRefill(m, u, DT);
   if (u.fear > 0) return stepFear(m, u, DT);
   if (u.inside !== 0) return stepInside(m, u, DT, b);
+  if (UNITS[u.kind].antiAir) stepPods(m, u, DT, b); // the Stomper's rocket pods (doc 170)
   if (stepCombat(m, u, DT, b)) return;
   restTurret(u, DT);
   const o = u.order;
@@ -141,6 +144,7 @@ export function stepMatch(m: Match): void {
     stepArmed(m, bd, DT, b);
   }
   for (const u of m.units) if (u.hp > 0) stepUnit(m, u, b);
+  stepRoles(m);
   b.fill(m.units);
   separate(m, b);
   eject(m);

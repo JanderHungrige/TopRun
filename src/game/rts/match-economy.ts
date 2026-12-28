@@ -1,5 +1,5 @@
 import { FAMILY } from '../../data/rts/families';
-import { BUILDINGS, CARRY, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
+import { BUILDINGS, CARRY, gathers, haulOf, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
 import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
 import { priceOf, refund } from './match-cost';
 import { refreshCover } from './match-defence';
@@ -54,7 +54,7 @@ function goMine(m: Match, u: Unit, o: GatherOrder, dt: number): void {
   if (Math.hypot(patch.x - u.x, patch.y - u.y) - 0.5 - UNITS[u.kind].radius > REACH) return steerTo(m, u, patch.x, patch.y, dt, PATCH_CLEAR);
   if (!taken(m, patch, u)) {
     patch.miner = u.id;
-    [o.phase, o.t] = ['mine', MINE_TIME];
+    [o.phase, o.t] = ['mine', MINE_TIME * haulOf(u.kind)];
     return;
   }
   const alt = nearestPatch(m, u.x, u.y, SWITCH, (q) => !taken(m, q, u));
@@ -66,7 +66,7 @@ function mine(m: Match, u: Unit, o: GatherOrder, dt: number): void {
   if (!isPatch(p) || p.amount <= 0) return void (o.phase = 'go');
   o.t -= dt;
   if (o.t > 0) return;
-  [u.carry, u.carryFuel] = [Math.min(CARRY, p.amount), false];
+  [u.carry, u.carryFuel] = [Math.min(CARRY * haulOf(u.kind), p.amount), false];
   p.amount -= u.carry;
   p.miner = 0;
   o.phase = 'back';
@@ -152,7 +152,7 @@ function spawn(m: Match, b: Building): void {
   m.stats.trained[b.side] += 1;
   m.events.push({ type: 'trained', side: b.side, kind, id: u.id });
   const p = r ? m.byId.get(r.patch) : undefined;
-  if (UNITS[kind].worker && (isPatch(p) || isVent(p))) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
+  if (gathers(kind) && (isPatch(p) || isVent(p))) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
   else if (r && !rift) orderGroup(m, [u], r.x, r.y, false);
 }
 

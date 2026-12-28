@@ -45,6 +45,13 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   engineer: figure('engineer'),
   rifleman: { ...figure('rifleman'), leader: 'army/squad_leader' },
   rocket: { ...figure('rocket'), leader: 'army/squad_leader' },
+  medic: figure('medic'),
+  sniper: figure('sniper'),
+  // The new vehicles are rendered once, with no wear levels: the download budget (doc 171).
+  crawler: { body: 'army/crawler', wear: false, tint: true },
+  buggy: { body: 'army/buggy_hull', turret: 'army/buggy_gun', wear: false, tint: true },
+  ambulance: { body: 'army/ambulance', wear: false, tint: true },
+  stomper: { body: 'army/stomper', wear: false, tint: true },
   tank: { body: 'army/tank_hull', turret: 'army/tank_turret', wear: true, tint: true },
   artillery: { body: 'army/artillery_hull', turret: 'army/artillery_gun', wear: true, tint: true },
   gunship: { body: 'army/gunship', shadow: 'army/gunship_shadow', wear: true, tint: true, rotor: true },

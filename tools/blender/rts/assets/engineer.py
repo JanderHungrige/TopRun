@@ -1,11 +1,12 @@
 """The engineer (doc 146): the commander's worker. A frame pack with two yellow gas bottles and a hose, a heavy
-combination tool in the right hand, a yellow-striped helmet with a headlamp. 16 directions × 7 poses, camo-tinted."""
+combination tool in the right hand, a yellow-striped helmet with a headlamp. 16 directions × 8 poses (a pioneer team
+falls figure by figure, doc 167), camo-tinted."""
 from kit import figure as F
 from kit import gear as G
 from kit import materials as M
 
 SET = 'army'
-POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1']
+POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1', 'down']
 
 CARRY = {'shoulder1': (18, 0, 6), 'elbow1': (40, 0, 0), 'hand1': (-30, 0, 0), 'shoulder-1': (4, 0, -6),
          'elbow-1': (14, 0, 0), 'chest': (3, 0, 0)}
@@ -30,7 +31,8 @@ def pose(model, name):
         p['elbow1'] = (40, 0, 0)
         p['hand1'] = (-30, 0, 0)
     else:
-        p = {'stand': {**CARRY, 'hip-1': (4, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': RAISE, 'act1': STRIKE}[name]
+        p = {'stand': {**CARRY, 'hip-1': (4, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': RAISE, 'act1': STRIKE,
+             'down': F.down(CARRY)}[name]
     F.apply(model['joints'], p)
 
 

@@ -68,11 +68,11 @@ export const HIVES: Readonly<Record<Difficulty, HiveParams>> = {
   hard: {
     ...NORMAL, drones: 18, secondNestAt: 300, firstWave: 240, waveEvery: 130, minWave: 10, waveGrow: 4, jitter: 15,
     dare: 0.8, tapsAt: [0, 240], evolveAt: [270, 570], glidersPer: 3, brutesPer: 7, bombardsPer: 4, expandAt: 420,
-    scoutEvery: 120, glideScout: true, eager: false, raid: 4, raidEvery: 120,
+    scoutEvery: 120, glideScout: true, eager: false, raid: 4, raidEvery: 120, income: 1.15,
   },
   brutal: {
     ...NORMAL, drones: 20, secondNestAt: 270, firstWave: 210, waveEvery: 120, minWave: 8, waveGrow: 4, jitter: 10,
     dare: 0.7, tapsAt: [0, 210], evolveAt: [240, 480], glidersPer: 3, brutesPer: 6, bombardsPer: 4, expandAt: 360,
-    scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120, income: 1.25, sees: true,
+    scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120, income: 1.6, sees: true,
   },
 };

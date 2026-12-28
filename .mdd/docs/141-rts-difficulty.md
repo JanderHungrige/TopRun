@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-difficulty.test.ts
   - tests/unit/rts-hive-ai.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-27
+last_synced: 2026-12-28
 status: complete
 phase: 1
 mdd_version: 11
@@ -52,7 +52,7 @@ better, not just bigger — it scouts, expands, times its attacks and raids — 
 | scouts | never | a drone at 1:30, then every 3 min | a drone at 1:30, then every 2 min (a glider once it has one) | sees through the fog |
 | times its attacks | by the clock | by the clock, and straight after evolving | by the clock, and straight after evolving | whenever it is strong enough (at most once a minute), and after evolving |
 | glider raids on the miners | — | — | 4 gliders every 2 min | 5 gliders every 2 min |
-| mining | ×1 | ×1 | ×1 | ×1.25 |
+| mining | ×1 | ×1 | ×1.15 | ×1.6 |
 
 The numbers are doc 144's measured ones (the first tables made Easy's late first wave its biggest, Normal too hard
 for the steady bot with fog, and Hard easier than Normal with small eager waves).
@@ -85,8 +85,10 @@ drones wanted), `hive-intel.ts` (scouting, what it knows), `hive-expand.ts`, `hi
   two minutes; the raid turns home when half the gliders are lost.
 
 ## Mining bonus
-`Match.income` is each side's mining factor (1 by default); Brutal sets the hive's to 1.25 — every trip delivers a
-quarter more minerals and fuel.
+`Match.income` is each side's mining factor (1 by default); Brutal sets the hive's to 1.6 and Hard to 1.15 — every
+trip delivers that much more minerals and fuel. Until wave 10 it was 1.25 on Brutal and 1 on Hard; the commander's new
+roles (crawlers, pioneers, medics, the Stomper, doc 172) made the steady bot win 8 of 9 on Brutal and Hard, so both got
+more (each family's own factor is in its table: Warpacks 1.2 / 1.45, Stewards 1.02 / 1.25).
 
 ## Test plan (`tests/unit/rts-difficulty.test.ts`)
 - The tables get harder from Easy to Brutal (earlier first wave, more drones, earlier evolution).

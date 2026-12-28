@@ -17,7 +17,7 @@ export const WORK_RATE = 2;
 /** A flier's wing beat or hover, frames a second. */
 export const FLAP_RATE = 8;
 
-export type PoseUnit = Pick<Unit, 'id' | 'kind' | 'moving' | 'target' | 'cooldown' | 'order'>;
+export type PoseUnit = Pick<Unit, 'id' | 'kind' | 'moving' | 'target' | 'cooldown' | 'order' | 'heals'>;
 
 /** Each unit starts its cycles at its own point, so a squad does not march in step. */
 const phase = (id: number): number => ((id * 0.618034) % 1) * 4;
@@ -27,9 +27,10 @@ function walkFrame(u: PoseUnit, time: number, rate: number): Pose {
   return WALK[i] ?? 'walk0';
 }
 
-/** Working: an engineer or drone mining, or building or mending what it stands at. */
+/** Working: an engineer or drone mining, or building or mending what it stands at; a healer at work (doc 171). */
 export function working(u: PoseUnit): boolean {
   if (u.moving) return false;
+  if (u.heals !== 0) return true;
   switch (u.order.type) {
     case 'gather':
       return u.order.phase === 'mine';

@@ -1,11 +1,12 @@
 import { type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { RESEARCH, type ResearchKind } from '../../data/rts/research';
 import type { Building, Match } from './match';
-import { researchPrice } from './match-cost';
+import { lack, priceOf, researchPrice } from './match-cost';
 import { issue } from './match-orders';
 import { researchRefusal } from './match-tech';
 import { buildingsOf, buildNear, countWithPlanned, countWithQueued, powerFor, staging } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
+import { roleUnit } from './bot-roles';
 
 // How the bot commander climbs the tech tree (doc 137): pumps on the home vents, an armoury and a lab, research in a
 // fixed order as it can pay, rocket squads (one for every two rifle squads) and artillery in its mix, an airfield and gunships when it is rich.
@@ -71,6 +72,8 @@ export function tech(m: Match): void {
 /** What a production building of the bot trains next. */
 export function nextUnit(m: Match, b: Building, withTech: boolean): UnitKind {
   const n = (k: UnitKind): number => countWithQueued(m, SIDE, k);
+  const role = roleUnit(m, b, withTech); // medics, ambulance, buggy, snipers, Stomper (doc 172), when it can pay
+  if (role && !lack(m, SIDE, priceOf(role))) return role;
   switch (b.kind) {
     case 'barracks':
       return withTech && has(m, 'armoury') && n('rocket') * 2 < n('rifleman') ? 'rocket' : 'rifleman';

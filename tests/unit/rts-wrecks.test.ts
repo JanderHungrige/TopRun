@@ -33,7 +33,7 @@ describe('Wrecks and scrap (doc 157)', () => {
     expect(m.wrecks).toHaveLength(2);
   });
 
-  it('a scav brings scrap to the camp, an engineer minerals to the HQ, a drone is refused', () => {
+  it('a scav brings scrap to the camp, a crawler minerals to the HQ, a drone is refused', () => {
     const m = arena();
     const camp = m.buildings.find((b) => b.kind === 'camp');
     if (!camp) throw new Error('no camp');
@@ -49,7 +49,7 @@ describe('Wrecks and scrap (doc 157)', () => {
     if (!hq) throw new Error('no hq');
     const v = addWreck(m, hq.x + 3, hq.y - 3, 100, 'heap', 0);
     if (!v) throw new Error('no wreck');
-    const eng = addUnit(m, 0, 'engineer', hq.x + 2, hq.y - 2.5);
+    const eng = addUnit(m, 0, 'crawler', hq.x + 2, hq.y - 2.5); // crawlers gather (doc 167)
     const before = m.minerals[0];
     issue(m, 0, { type: 'gather', ids: [eng.id], patch: v.id });
     run(m, 12);

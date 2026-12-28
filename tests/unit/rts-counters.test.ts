@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { counterOf, COUNTERS } from '../../src/data/rts/counters';
+import { BANDS, counterOf, COUNTERS } from '../../src/data/rts/counters';
 import type { UnitKind } from '../../src/data/rts/match-kinds';
 import { bandBreaks, pairExchange, turnedByMoney } from '../../src/game/rts/counter-check';
 import { matrix } from '../../src/game/rts/fight-lab';
 
 // The designed counters hold in the fight lab (docs 153, 158): at equal value a counter wins with an exchange of at least
 // 1.2 and every other pair where both can hit each other stays between 0.5 and 2; with twice the money, a soft
-// counter's loser turns the fight and a hard counter's does not.
+// counter's loser turns the fight and a hard counter's does not. The new roles join (doc 172).
 
-const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship'];
+const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship', 'stomper'];
+// specialists (doc 172): held only to their listed counters
+const SPECIALISTS: readonly UnitKind[] = ['sniper', 'buggy'];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
 const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker'];
 // the caller is left out: its worth is the rift (doc 164)
@@ -35,6 +37,14 @@ describe('RTS counters (doc 153)', () => {
     const wrong = COUNTERS.map((c) => ({ c, won: turnedByMoney(c) }))
       .filter(({ c, won }) => (c.kind === 'soft' ? won < 4 : won > 2))
       .map(({ c, won }) => `${c.kind} ${c.winner}>${c.loser} ${won}/6`);
+    expect(wrong).toEqual([]);
+  }, 120_000);
+
+  it("holds the specialists' counters (doc 172)", () => {
+    const listed = COUNTERS.filter((c) => SPECIALISTS.includes(c.winner) || SPECIALISTS.includes(c.loser));
+    const pairs = listed.flatMap((c) => [...matrix([c.winner], [c.loser]), ...matrix([c.loser], [c.winner])]);
+    const wrong = listed.map((c) => ({ c, ex: pairExchange(pairs, c.winner, c.loser) }))
+      .filter(({ ex }) => ex < BANDS.counter).map(({ c, ex }) => `${c.winner}>${c.loser} ${ex.toFixed(2)}`);
     expect(wrong).toEqual([]);
   }, 120_000);
 

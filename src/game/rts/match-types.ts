@@ -5,7 +5,7 @@ import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 
-// The state of a Ground Command match (docs 123, 154, 161–163, 165): its things, orders, events and the match itself. The helpers
+// The state of a Ground Command match (docs 123, 154, 161–163, 165, 167–170): its things, orders, events and the match itself. The helpers
 // that change it live in match.ts, which exports these types too.
 
 export type GatherPhase = 'go' | 'mine' | 'back';
@@ -78,8 +78,23 @@ export interface Unit {
   /** What is left of its shield, and the seconds since it was last hit (doc 161). */
   shield: number;
   calm: number;
-  /** A caller's seconds until it can open the next rift (doc 163). */
+  /** A caller's seconds until it can open the next rift (doc 163), a buggy's until its next flare (doc 169). */
   charge: number;
+  /** What a healer heals now (0 = nothing, doc 168). */
+  heals: number;
+  /** Seconds it has stood still and held its fire, and whether that hides it from the enemy (doc 169). */
+  still: number;
+  hidden: boolean;
+  /** A second gun's time to its next shot (the Stomper's rocket pods, doc 170). */
+  cooldown2: number;
+}
+
+/** A flare's light (doc 169): where it burns, for whom, and the seconds it has left. */
+export interface Flare {
+  side: Side;
+  x: number;
+  y: number;
+  left: number;
 }
 
 export interface Building {
@@ -171,7 +186,7 @@ export interface Wreck {
 export type Thing = Unit | Building | Patch | Vent | Wreck;
 export type Target = Unit | Building;
 
-export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind';
+export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind' | 'wait';
 
 export type MatchEvent =
   | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number }
@@ -190,7 +205,9 @@ export type MatchEvent =
   | { type: 'riftClosed'; side: Side; x: number; y: number }
   | { type: 'stepped'; side: Side; x: number; y: number }
   | { type: 'renewed'; side: Side; kind: UnitKind; x: number; y: number }
-  | { type: 'podsLost'; side: Side; x: number; y: number; n: number };
+  | { type: 'podsLost'; side: Side; x: number; y: number; n: number }
+  | { type: 'healed'; side: Side; x: number; y: number }
+  | { type: 'flare'; side: Side; x0: number; y0: number; x: number; y: number };
 
 export interface Group {
   x: number;
@@ -240,8 +257,9 @@ export interface Match {
   memory: [Map<number, Building>, Map<number, Building>];
   /** Each side's mining factor (doc 141: the Brutal hive mines a quarter more). */
   income: [number, number];
-  /** Each side's path grid, made when first asked for after the grid changed (doc 140). */
-  paths: [Grid | null, Grid | null];
+  /** Path grids by lane (side, and side + 2 for striding units), made when first asked for after the grid changed
+   * (docs 140, 170). */
+  paths: (Grid | null)[];
   /** Side 1's enemy family (doc 154). */
   family: Family;
   /** The Warpacks' war cry (doc 156): the meter, the storm's seconds left, where the ringleaders stand this tick. */
@@ -253,6 +271,8 @@ export interface Match {
   lit: number;
   /** The map it is played on (doc 165). */
   map: MapId;
+  /** Flares burning (doc 169). */
+  flares: Flare[];
 }
 
 export interface MatchOptions {

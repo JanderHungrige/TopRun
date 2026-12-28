@@ -1,4 +1,4 @@
-import { BASE_KINDS, BUILDINGS, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { BASE_KINDS, BUILDINGS, builds, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { hotkeyLabel } from '../../game/rts/control-groups';
 import { isBuilding, isPatch, isUnit, isVent, isWreck, type Building, type Match, type Thing } from '../../game/rts/match';
 import { aboard } from '../../game/rts/match-defence';
@@ -8,7 +8,7 @@ import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { makeSpec, nameKey, researchLine, researchSpecs, type Spec } from './match-panel-tech';
-import { squadSpecs, unitLine } from './match-panel-squad';
+import { flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
@@ -57,12 +57,13 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
   const units = things.filter(isUnit).filter((u) => u.side === 0);
   if (mode.type === 'place' || mode.type === 'line') return row([{ id: 'cancel', label: t('rts.m.cancel') }]);
   if (units.length > 0) {
-    const engineers = units.some((u) => u.kind === 'engineer');
+    const engineers = units.some((u) => builds(u.kind));
     if (mode.type === 'menu' && engineers) return row(menuButtons(m, mode.menu === 'build' ? BASE_KINDS : DEFENCE_KINDS));
     const base: Spec[] = [
       { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
       { id: 'stop', label: t('rts.m.stop') },
       ...squadSpecs(units),
+      ...flareSpecs(m, units, mode),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
@@ -123,6 +124,8 @@ function hintOf(m: Match, mode: Mode): string | null {
       return t('rts.m.placeHint');
     case 'attack':
       return t('rts.m.attackHint');
+    case 'flare':
+      return t('rts.m.flareHint');
     case 'line': {
       const plan = planOf(m, mode);
       if (!mode.from) return t('rts.m.lineStart');

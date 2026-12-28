@@ -1,5 +1,5 @@
 import { buildsOf } from '../../data/rts/families';
-import { BUILDINGS, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, builds, gathers, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
 import { isBuilding, isPatch, isUnit, isVent, isWreck, targetOf, type Match, type Refusal, type Unit } from './match';
 import { spotted } from './fog';
@@ -16,6 +16,7 @@ import { reinforce, retreat } from './squad-orders';
 import { salvages } from './wrecks';
 import { callStorm } from './war-cry';
 import { openRift } from './rifts';
+import { fireFlare } from './recon';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -40,16 +41,17 @@ export type Command =
   | { type: 'reinforce'; ids: readonly number[] }
   | { type: 'retreat'; ids: readonly number[] }
   | { type: 'storm' }
-  | { type: 'rift'; id: number };
+  | { type: 'rift'; id: number }
+  | { type: 'flare'; ids: number[]; x: number; y: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
   const p = m.byId.get(patch);
   const loot = isWreck(p) && salvages(m, side);
   if (!isPatch(p) && !loot && !(isVent(p) && extractorOn(m, p)?.side === side)) return 'kind';
-  const others = units.filter((u) => !UNITS[u.kind].worker);
+  const others = units.filter((u) => !gathers(u.kind));
   for (const u of units) {
-    if (!UNITS[u.kind].worker) continue;
+    if (!gathers(u.kind)) continue;
     reset(m, u);
     u.order = { type: 'gather', patch, phase: u.carry > 0 ? 'back' : 'go', t: 0 };
   }
@@ -59,7 +61,7 @@ function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | n
 
 function build(m: Match, side: Side, c: Extract<Command, { type: 'build' }>): Refusal | null {
   const [u] = own(m, side, [c.id]);
-  if (!u || !UNITS[u.kind].worker || !buildsOf(m, side).includes(c.kind)) return 'kind';
+  if (!u || !builds(u.kind) || !buildsOf(m, side).includes(c.kind)) return 'kind';
   if (missing(m, side, c.kind)) return 'locked';
   if (!canPlace(m, side, c.kind, c.cx, c.cy)) return 'place';
   const price = priceOf(c.kind);
@@ -75,7 +77,7 @@ function resume(m: Match, units: Unit[], site: number): Refusal | null {
   const b = m.byId.get(site);
   if (!isBuilding(b) || b.done || b.side !== 0) return 'kind';
   for (const u of units) {
-    if (u.kind !== 'engineer') continue;
+    if (!builds(u.kind)) continue;
     reset(m, u);
     u.order = { type: 'build', kind: b.kind, cx: b.cx, cy: b.cy, site: b.id, paid: false };
   }
@@ -106,13 +108,15 @@ function cancel(m: Match, side: Side, id: number): Refusal | null {
 /** An attack on a building, or on a unit the side sees (doc 139). */
 function attack(m: Match, side: Side, units: Unit[], target: number): Refusal | null {
   const t = targetOf(m, target);
-  if (!t || (t.cat === 'unit' && !spotted(m, side, t.x, t.y))) return 'kind';
+  if (!t || (t.cat === 'unit' && (!spotted(m, side, t.x, t.y) || (t.hidden && t.side !== side)))) return 'kind'; // doc 169
+  const unarmed = units.filter((u) => UNITS[u.kind].weapon.hits === 'none');
   for (const u of units) {
     if (t.side === u.side || !canHit(weaponOf(m, u.side, u.kind), isAir(t))) continue;
     reset(m, u);
     u.order = { type: 'attack', target };
     [u.target, u.chosen] = [target, true];
   }
+  if (unarmed.length > 0) moveUnits(m, unarmed, t.x, t.y, false); // medics follow the attack (doc 168)
   return null;
 }
 
@@ -193,6 +197,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return callStorm(m, side);
     case 'rift':
       return riftAt(m, side, c.id);
+    case 'flare':
+      return fireFlare(m, side, c.ids, c.x, c.y);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

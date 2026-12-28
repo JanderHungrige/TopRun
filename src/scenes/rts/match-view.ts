@@ -1,7 +1,7 @@
 import { MAP_ART, type WorldLook } from '../../data/rts/art';
 import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
-import { sees } from '../../game/rts/fog';
+import { seesThing } from '../../game/rts/fog';
 import { isSquad, rank, squadSize } from '../../game/rts/squads';
 import { shieldMax } from '../../game/rts/shields';
 import type { Building, Match, Unit } from '../../game/rts/match';
@@ -19,6 +19,8 @@ import { drawLineShadows } from '../../render/rts/line-shadows';
 import type { ShadowLayer } from '../../render/rts/shadow-layer';
 import type { SheetStore } from '../../render/rts/sheet-store';
 import { buildingHeight, drawBuilding, drawFigure } from '../../render/rts/standins';
+import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
+import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
 import { drawMachine } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
@@ -96,17 +98,26 @@ const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - 
 const artOf = (v: MatchView): ArtView => ({ store: v.store, cam: v.cam, scheme: v.scheme, time: v.m.time });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
+  if (!u.hidden) return drawUnitBody(ctx, v, a, u);
+  ctx.save();
+  ctx.globalAlpha *= HIDDEN_ALPHA;
+  drawUnitBody(ctx, v, a, u);
+  ctx.restore();
+}
+
+function drawUnitBody(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
   const p = at(u, v.alpha);
   if (drawUnitArt(ctx, a, u, p.x, p.y, wearOf(wearLevel(v.m, u)))) return;
   if (u.kind === 'artillery' || u.kind === 'gunship') return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
+  if (isRoleMachine(u.kind)) return drawRoleMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
   if (u.kind !== 'tank') drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
 }
 
-/** The units to draw: out in the open, on screen, and the enemy's only where the commander sees them. */
+/** The units to draw: out in the open, on screen, and the enemy's only where the commander sees them (never hidden). */
 function drawnUnits(v: MatchView): Unit[] {
   return v.m.units.filter((u) => {
     const p = at(u, v.alpha);
-    return u.inside === 0 && onScreen(v.cam, p.x, p.y) && (u.side === 0 || sees(v.m, 0, u.x, u.y));
+    return u.inside === 0 && onScreen(v.cam, p.x, p.y) && (u.side === 0 || seesThing(v.m, 0, u));
   });
 }
 
@@ -237,6 +248,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.fog.draw(ctx, v.m, v.cam);
   drawBars(ctx, v);
   drawGhosts(ctx, v);
+  drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v.alpha));
   v.fx.draw(ctx, v.cam);
   if (v.box) {
     const { x0, y0, x1, y1 } = v.box;

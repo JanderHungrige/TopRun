@@ -1,4 +1,4 @@
-import { BUILDINGS, FUEL_CARRY, PUMP_TIME, UNITS } from '../../data/rts/match-kinds';
+import { BUILDINGS, FUEL_CARRY, haulOf, PUMP_TIME, UNITS } from '../../data/rts/match-kinds';
 import { isUnit, isVent, type Building, type Match, type Order, type Unit, type Vent } from './match';
 import { footprintClear, steerTo } from './match-move';
 import { extractorOn, rectDist } from './match-sites';
@@ -51,13 +51,13 @@ export function stepPump(m: Match, u: Unit, o: GatherOrder, dt: number): boolean
   }
   if (o.phase === 'go') {
     if (rectDist(u.x, u.y, pump) - UNITS[u.kind].radius > REACH) steerTo(m, u, pump.x, pump.y, dt, footprintClear(pump.size));
-    else if (pump.done && !busy(m, v, u)) [v.miner, o.phase, o.t] = [u.id, 'mine', PUMP_TIME];
+    else if (pump.done && !busy(m, v, u)) [v.miner, o.phase, o.t] = [u.id, 'mine', PUMP_TIME * haulOf(u.kind)];
     return true;
   }
   if (o.phase !== 'mine') return false;
   o.t -= dt;
   if (o.t > 0) return true;
-  [u.carry, u.carryFuel] = [Math.min(FUEL_CARRY, v.amount), true];
+  [u.carry, u.carryFuel] = [Math.min(FUEL_CARRY * haulOf(u.kind), v.amount), true];
   v.amount -= u.carry;
   [v.miner, o.phase] = [0, 'back'];
   return true;

@@ -1,6 +1,7 @@
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
-import { sees } from '../../game/rts/fog';
+import { UNITS } from '../../data/rts/match-kinds';
+import { sees, seesThing } from '../../game/rts/fog';
 import type { Match, MatchEvent } from '../../game/rts/match';
 import { t } from '../../i18n/i18n';
 import { nameKey } from './match-panel';
@@ -12,6 +13,12 @@ import { refusalText, say, type Session } from './match-session';
 // pods, and alerts for the minimap and Space.
 
 const ALERTS_KEPT = 5;
+/** Seconds between two of the Stompers' footfalls, all of them together (doc 171). */
+export const STOMP_EVERY = 0.4;
+
+/** Whether a footfall is due: a Stomper the commander sees is walking, and the last one was STOMP_EVERY ago. */
+export const stompDue = (m: Match, last: number): boolean =>
+  m.time - last >= STOMP_EVERY && m.units.some((u) => UNITS[u.kind].stride && u.moving && u.hp > 0 && seesThing(m, 0, u));
 
 /** Whether the commander sees where an event happened. */
 function shown(m: Match, e: MatchEvent): boolean {
@@ -51,6 +58,8 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'riftClosed':
     case 'stepped':
     case 'renewed':
+    case 'healed':
+    case 'flare':
       return null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
@@ -80,6 +89,8 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'rift':
     case 'renewed':
     case 'podsLost':
+    case 'flare':
+    case 'healed':
       return e.type;
     case 'shield':
       return e.broke ? 'shieldBreak' : null;

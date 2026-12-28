@@ -1,10 +1,11 @@
+import { COMMANDER_UNITS, type CommanderUnit } from './commander-kinds';
 import { lineOf, melee, ours, theirs, unit } from './kind-helpers';
 import { STEWARD_BUILDINGS, STEWARD_UNITS, type StewardBuilding, type StewardUnit } from './steward-kinds';
 import { WARPACK_BUILDINGS, WARPACK_UNITS, type WarpackBuilding, type WarpackUnit } from './warpack-kinds';
 
 // What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140,
-// 155, 160). Side 1 is one enemy family a match (doc 154): the Swarm's rows are here, the Warpacks' in warpack-kinds.ts,
-// the Stewards' in steward-kinds.ts.
+// 155, 160, 167–170). The commander's units are in commander-kinds.ts. Side 1 is one enemy family a match (doc 154): the
+// Swarm's rows are here, the Warpacks' in warpack-kinds.ts, the Stewards' in steward-kinds.ts.
 // Distances in cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost`
 // minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157, the Stewards in light, doc 162).
 
@@ -12,7 +13,7 @@ export type Side = 0 | 1; // 0 = the commander (the player), 1 = the enemy famil
 export const SIDES: readonly Side[] = [0, 1];
 
 export type UnitKind =
-  | 'engineer' | 'rifleman' | 'rocket' | 'tank' | 'artillery' | 'gunship'
+  | CommanderUnit
   | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
   | WarpackUnit
   | StewardUnit;
@@ -36,8 +37,10 @@ export interface Weapon {
   minRange?: number;
   /** Damage each weapons research level adds (doc 134). */
   perLevel?: number;
-  /** What it can shoot at (doc 130); ground when not given. */
-  hits?: 'ground' | 'air' | 'both';
+  /** What it can shoot at (doc 130); ground when not given; nothing for an unarmed unit (doc 168). */
+  hits?: 'ground' | 'air' | 'both' | 'none';
+  /** Extra damage against infantry: units that are not vehicles, fliers or large (the sniper's, doc 169). */
+  vsInfantry?: number;
   /** It fires once and its bearer dies in the blast (a barrel runner, doc 155). */
   once?: boolean;
   /** For the scene's shot effects. */
@@ -73,6 +76,20 @@ export interface UnitStats {
   metal?: boolean;
   /** Its shield pool on top of `hp` (doc 161). */
   shield?: number;
+  /** A worker that only gathers or only builds (the commander's crawler and pioneers, doc 167); both when not given. */
+  job?: 'gather' | 'build';
+  /** A gatherer's load and mining time are CARRY, MINE_TIME (and their fuel twins) times this (doc 167). */
+  haul?: number;
+  /** It heals own infantry near it: hp a second and cells edge to edge (doc 168). */
+  heal?: { rate: number; reach: number };
+  /** It can fire flares that light the fog (the scout buggy, doc 169). */
+  flare?: boolean;
+  /** Hidden while it stands still and holds its fire (the sniper team, doc 169). */
+  camo?: boolean;
+  /** A second gun that aims on its own, at fliers first (the Stomper's rocket pods, doc 170). */
+  antiAir?: Weapon;
+  /** Walks over low cover (doc 170). */
+  stride?: boolean;
 }
 
 export interface BuildingStats {
@@ -120,34 +137,12 @@ export interface BuildingStats {
   field?: number;
   /** Fallen units it holds for renewal (doc 163). */
   pods?: number;
+  /** Low cover a striding unit walks over (doc 170). */
+  low?: boolean;
 }
 
 export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
-  engineer: unit({
-    side: 0, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7, weapon: melee(4, 1.2),
-    worker: true, madeBy: 'hq',
-  }),
-  rifleman: unit({
-    side: 0, cost: 200, time: 30, supply: 4, hp: 225, squad: 5, armour: 0, speed: 2.2, radius: 0.6, sight: 8,
-    madeBy: 'barracks', weapon: { damage: 5, range: 5, cooldown: 0.9, hits: 'both', perLevel: 1, look: 'rifle' },
-  }),
-  rocket: unit({
-    side: 0, cost: 160, fuel: 60, time: 32, supply: 3, hp: 150, squad: 3, armour: 0, speed: 2.1, radius: 0.5, sight: 8,
-    madeBy: 'barracks', weapon: { damage: 13, range: 7, cooldown: 1.8, vsLarge: 23, hits: 'both', perLevel: 2, look: 'rocket' },
-  }),
-  tank: unit({
-    side: 0, cost: 150, fuel: 50, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9, madeBy: 'depot',
-    weapon: { damage: 30, range: 6.5, cooldown: 1.8, splash: 0.6, perLevel: 3, look: 'cannon' }, vehicle: true, large: true,
-  }),
-  artillery: unit({
-    side: 0, cost: 150, fuel: 100, time: 40, supply: 3, hp: 140, armour: 1, speed: 1.4, radius: 0.55, sight: 8, madeBy: 'depot',
-    weapon: { damage: 40, range: 11, minRange: 3, cooldown: 3.5, splash: 1.2, vsBuilding: 20, perLevel: 5, look: 'cannon' },
-    vehicle: true, large: true,
-  }),
-  gunship: unit({
-    side: 0, cost: 200, fuel: 125, time: 45, supply: 4, hp: 220, armour: 1, speed: 3, radius: 0.6, sight: 10, madeBy: 'airfield',
-    weapon: { damage: 9, range: 5, cooldown: 0.5, perLevel: 1, look: 'mg' }, vehicle: true, air: true, large: true,
-  }),
+  ...COMMANDER_UNITS,
   drone: unit({
     side: 1, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7, weapon: melee(4, 1.2),
     worker: true, madeBy: 'hive',
@@ -177,19 +172,21 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
 };
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
-  hq: ours({ cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['engineer'], dropOff: true, sight: 10 }),
+  hq: ours({
+    cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['crawler', 'engineer'], dropOff: true, sight: 10,
+  }),
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
   pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
-  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket'], sight: 7 }),
-  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery'], sight: 7 }),
+  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket', 'medic', 'sniper'], sight: 7 }),
+  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery', 'buggy', 'ambulance', 'stomper'], sight: 7 }),
   armoury: ours({ cost: 150, time: 40, power: -2, hp: 900, armour: 1, size: 2 }),
   lab: ours({ cost: 150, fuel: 100, time: 50, power: -3, hp: 800, armour: 1, size: 2, sight: 7 }),
   airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship'], sight: 8 }),
   fence: ours(lineOf(10, 4, 120, 0)),
   wall: ours(lineOf(30, 8, 600, 4)),
   gate: ours({ ...lineOf(40, 10, 600, 4), gate: true }),
-  sandbags: ours({ ...lineOf(15, 5, 250, 2), cover: { reach: 1.5, share: 0.5 } }),
+  sandbags: ours({ ...lineOf(15, 5, 250, 2), cover: { reach: 1.5, share: 0.5 }, low: true }),
   trench: ours({ ...lineOf(20, 8, 400, 0), solid: false, targetable: false, cover: { reach: 0.5, share: 0.5 } }),
   mg: ours({
     cost: 100, time: 25, hp: 500, armour: 2, size: 2, sight: 7, weapon: { damage: 4, range: 6, cooldown: 0.2, look: 'mg' },
@@ -224,8 +221,19 @@ export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'gate', 
 /** Which weapons can hit which targets (doc 130). */
 export function canHit(w: Weapon, air: boolean): boolean {
   const h = w.hits ?? 'ground';
+  if (h === 'none') return false;
   return h === 'both' || (h === 'air') === air;
 }
+
+/** Workers that mine, pump and loot, and workers that build and repair (doc 167): enemy workers do both. */
+export const gathers = (kind: UnitKind): boolean => UNITS[kind].worker && UNITS[kind].job !== 'build';
+export const builds = (kind: UnitKind): boolean => UNITS[kind].worker && UNITS[kind].job !== 'gather';
+
+/** Not a vehicle, not a flier, not large: what medics heal and snipers aim for (docs 168, 169). */
+/** A gatherer's load and mining time over an engineer's (doc 167). */
+export const haulOf = (kind: UnitKind): number => UNITS[kind].haul ?? 1;
+
+export const infantry = (kind: UnitKind): boolean => !UNITS[kind].vehicle && !UNITS[kind].air && !UNITS[kind].large;
 
 export const SUPPLY_MAX = 100;
 export const MINE_TIME = 2.5;

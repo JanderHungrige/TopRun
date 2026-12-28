@@ -8,7 +8,7 @@ import { bodyFacing } from '../../src/render/rts/draw-unit';
 // stand.
 
 const unit = (kind: UnitKind, more: Partial<PoseUnit> = {}): PoseUnit =>
-  ({ id: 7, kind, moving: false, target: 0, cooldown: 0, order: { type: 'idle' }, ...more });
+  ({ id: 7, kind, moving: false, target: 0, cooldown: 0, order: { type: 'idle' }, heals: 0, ...more });
 const mining: Order = { type: 'gather', patch: 3, phase: 'mine', t: 0 };
 
 describe('RTS unit poses (doc 145)', () => {

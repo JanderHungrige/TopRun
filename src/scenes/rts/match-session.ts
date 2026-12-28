@@ -17,7 +17,7 @@ import type { Mode } from './match-place';
 const MESSAGE_TIME = 3;
 const REFUSAL_KEY: Readonly<Record<Refusal, UiKey>> = {
   cost: 'rts.m.noMinerals', fuel: 'rts.m.noFuel', locked: 'rts.m.locked', place: 'rts.m.noPlace', queue: 'rts.m.queueFull',
-  kind: 'rts.m.noPlace',
+  kind: 'rts.m.noPlace', wait: 'rts.m.flareNone',
 };
 
 export interface Session {

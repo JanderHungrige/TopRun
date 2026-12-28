@@ -1,12 +1,14 @@
 import { UNITS } from '../../data/rts/match-kinds';
-import type { Unit } from '../../game/rts/match';
+import type { Match, Unit } from '../../game/rts/match';
+import { flareWait } from '../../game/rts/recon';
+import type { Mode } from './match-place';
 import { refillPrice } from '../../game/rts/squad-orders';
 import { figureHp, figures, isSquad, rank, squadSize } from '../../game/rts/squads';
 import { t } from '../../i18n/i18n';
 import { priceHint, type Spec } from './match-panel-tech';
 
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
-// buttons work on every selected unit they fit; Reinforce shows the price of one figure.
+// buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169).
 
 /** One unit's second line: health, and for a squad its figures, rank and whether it is being reinforced. */
 export function unitLine(u: Unit): string {
@@ -16,7 +18,17 @@ export function unitLine(u: Unit): string {
   const r = rank(u);
   if (r > 0) parts.push(t('rts.m.rank', { n: r }));
   if (u.reinforce !== 'off') parts.push(t('rts.m.reinforcing'));
+  if (u.hidden) parts.push(t('rts.m.hidden'));
   return parts.join('  ·  ');
+}
+
+/** Flare when the selection has a buggy (doc 169): pressing it waits for a tap; its wait in seconds while none is
+ * ready. */
+export function flareSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] {
+  const wait = flareWait(m, 0, units.map((u) => u.id));
+  if (wait === null) return [];
+  const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
+  return [{ id: 'flare', label: t('rts.m.flare'), hint, enabled: wait === 0, why: t('rts.m.flareNone'), primary: mode.type === 'flare' }];
 }
 
 /** Reinforce (for squads) and Retreat (for fighters) when the selection has any. */

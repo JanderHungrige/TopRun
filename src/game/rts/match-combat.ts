@@ -1,8 +1,9 @@
-import { BUILDINGS, canHit, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
+import { BUILDINGS, canHit, infantry, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
 import { seesThing } from './fog';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
+import { laneOf } from './paths';
 import { edgeDist, gap, rectDist, type Body } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
@@ -102,7 +103,7 @@ function warn(m: Match, t: Target): void {
 /** What one hit does to a target: damage (with its bonuses) times `share`, minus armour (with research), never below
  * 0.5. */
 export function hitFor(m: Match, w: Weapon, t: Target, share = 1): number {
-  const bonus = isUnit(t) ? (UNITS[t.kind].large ? (w.vsLarge ?? 0) : 0) : (w.vsBuilding ?? 0);
+  const bonus = isUnit(t) ? (UNITS[t.kind].large ? (w.vsLarge ?? 0) : infantry(t.kind) ? (w.vsInfantry ?? 0) : 0) : (w.vsBuilding ?? 0);
   const armour = isUnit(t) ? armourOf(m, t.side, t.kind) : BUILDINGS[t.kind].armour;
   return Math.max(0.5, (w.damage + bonus) * share - armour);
 }
@@ -151,7 +152,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
 
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
   shoot(m, u, w, t, buckets);
-  u.cooldown = w.cooldown;
+  [u.cooldown, u.still, u.hidden] = [w.cooldown, 0, false]; // a shot gives a sniper away (doc 169)
   u.exp += 1;
   if (w.once) u.hp = 0; // a barrel runner dies in its own blast (doc 155)
 }
@@ -169,7 +170,7 @@ export function letGo(u: Unit): void {
  * tight) does not touch the building. A crowd queueing at a gap is not shut out. */
 function breachFor(m: Match, u: Unit, t: Target): Target | null {
   if (UNITS[u.kind].air) return null;
-  const f = fieldTo(m, u.side, Math.floor(t.x), Math.floor(t.y));
+  const f = fieldTo(m, laneOf(u), Math.floor(t.x), Math.floor(t.y));
   const left = f.dist[Math.floor(u.y) * m.cells + Math.floor(u.x)] ?? -1;
   const walled = isBuilding(t) && rectDist(f.gx + 0.5, f.gy + 0.5, t) > TOUCH;
   if (left !== -1 && !walled) return null;
@@ -209,7 +210,7 @@ function tooClose(u: Unit): boolean {
 /** The unit's fight this tick; true when it is busy fighting (in range or chasing), so it does not follow its order. */
 export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boolean {
   u.cooldown -= dt;
-  if (u.order.type === 'retreat') return false;
+  if (u.order.type === 'retreat' || UNITS[u.kind].weapon.hits === 'none') return false; // unarmed (doc 168)
   const s = UNITS[u.kind];
   let t = u.target ? targetOf(m, u.target) : null;
   if (u.target && t && t.side !== u.side && !inSight(m, u.side, t)) lost(m, u, t);
@@ -221,7 +222,7 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
   const aim = angleOf(t.x - u.x, t.y - u.y);
   const w = weaponOf(m, u.side, u.kind);
   if (w.minRange && d < w.minRange) return tooClose(u); // bodies that touch have a gap below 0
-  if (d <= w.range) {
+  if (d <= w.range && (isUnit(t) || seesThing(m, u.side, t))) { // a building in the fog is closed in on (doc 169)
     if (s.vehicle) u.turret = turnToward(u.turret, aim, TURRET_SPEED * dt);
     else u.hull = turnToward(u.hull, aim, 12 * dt);
     if (u.cooldown <= 0) fire(m, u, w, t, buckets);

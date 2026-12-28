@@ -1,19 +1,20 @@
 import { buildsOf } from '../../data/rts/families';
-import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
+import { BUILDINGS, builds, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
-import { addBuilding, isBuilding, type Building, type Match, type Refusal, type Unit } from './match';
+import { addBuilding, isBuilding, isUnit, type Building, type Match, type Refusal, type Unit } from './match';
 import { lack, pay, priceOf } from './match-cost';
 import { canEnter } from './match-defence';
 import { own, ownBuilding, reset } from './match-orders-kit';
 import { canPlace, LINE_MAX } from './match-sites';
 import { cancelResearch, missing, startResearch } from './match-tech';
+import { mendable } from './match-works';
 
-// The engineers' and the buildings' orders (docs 129, 134): lines of defences, bunkers, repairs, research.
+// The builders' and the buildings' orders (docs 129, 134, 167): lines of defences, bunkers, repairs, research.
 
 /** Puts up sites for a line of fences, walls, sandbags or trenches at once, paid at once, as far as the minerals go;
- * the engineers share them out and go on from one to the next (doc 129). */
+ * the builders share them out and go on from one to the next (doc 129). */
 export function buildLine(m: Match, side: Side, ids: readonly number[], kind: BuildingKind, cells: readonly (readonly [number, number])[]): Refusal | null {
-  const workers = own(m, side, ids).filter((u) => UNITS[u.kind].worker);
+  const workers = own(m, side, ids).filter((u) => builds(u.kind));
   const s = BUILDINGS[kind];
   if (workers.length === 0 || !s.line || !buildsOf(m, side).includes(kind)) return 'kind';
   if (missing(m, side, kind)) return 'locked';
@@ -47,11 +48,14 @@ export function enter(m: Match, units: Unit[], bunker: number): Refusal | null {
   return null;
 }
 
+/** Builders mend a damaged own building or ground vehicle (doc 167). */
 export function repair(m: Match, units: Unit[], target: number): Refusal | null {
   const b = m.byId.get(target);
-  if (!isBuilding(b) || !b.done || b.hp >= BUILDINGS[b.kind].hp) return 'kind';
+  const house = isBuilding(b) && b.done && b.hp < BUILDINGS[b.kind].hp;
+  const car = isUnit(b) && mendable(b.kind) && b.hp < UNITS[b.kind].hp;
+  if (!b || (!house && !car) || (b.cat !== 'unit' && b.cat !== 'building')) return 'kind';
   for (const u of units) {
-    if (u.kind !== 'engineer' || u.side !== b.side) continue;
+    if (!builds(u.kind) || u.side !== b.side || u === b) continue;
     reset(m, u);
     u.order = { type: 'repair', target };
   }

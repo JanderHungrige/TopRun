@@ -73,8 +73,8 @@ Code: `src/game/rts/pack-ai.ts` (the brain), `pack-loot.ts` (loot crew), `pack-t
 `hive-expand`, the tier steps of `hive-tiers`) read the family's kinds and serve both.
 
 The same steps as the Swarm (doc 141): Easy attacks late and small, never expands or raids, reaches renown 1 late
-and never renown 2; Normal plays the plain rules; Hard scouts with kites, raids, expands, renowns early; Brutal is
-eager and has the open cheats (mines a quarter more, no fog). Easy fires its storm as soon as the meter is full;
+and never renown 2; Normal plays the plain rules; Hard scouts with kites, raids, expands, renowns early and (since
+wave 10, doc 172) mines a fifth more; Brutal is eager and has the open cheats (mines 1.45 times as much, no fog). Easy fires its storm as soon as the meter is full;
 from Normal the storm is timed. Numbers settled by the bot playtests below.
 
 ## Balance

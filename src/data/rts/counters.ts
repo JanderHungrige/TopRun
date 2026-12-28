@@ -64,6 +64,28 @@ export const COUNTERS: readonly Counter[] = [
   soft('bulwark', 'artillery', 'the shield holds while it walks inside the minimum range'),
   hard('rifleman', 'skimmer', 'ground fire into a light flier that has to come close to strike'),
   hard('skimmer', 'gunship', 'the gunship cannot shoot at fliers'),
+  // The new roles (doc 172). The Stomper is held to the bands like every fighter; the sniper and the buggy are
+  // specialists, held only to the counters listed here.
+  soft('stomper', 'tank', 'an autocannon with a bonus against large bodies, and armour 4 against one shell at a time'),
+  soft('stomper', 'walker', "armour 4 and the autocannon's bonus against a large walker"),
+  soft('stomper', 'rifleman', "armour 4 against rifles' small calibre"),
+  soft('stomper', 'artillery', 'armour 4 shrugs off shells while it walks inside the minimum range'),
+  soft('stomper', 'seer', 'armour 4 against light orbs, and its splash bursts the shield'),
+  soft('stomper', 'gunship', 'rocket pods made for fliers, and a large flier cannot dodge them'),
+  soft('stomper', 'glider', 'rocket pods into a flier that has to come close to strike'),
+  soft('stomper', 'kite', 'rocket pods into a flier that has to come close to strike'),
+  soft('stomper', 'skimmer', 'rocket pods into a light flier that has to come close to strike'),
+  hard('stomper', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  soft('rocket', 'stomper', 'rockets into a large body'),
+  soft('spitter', 'stomper', "acid's bonus against large bodies"),
+  soft('lobber', 'stomper', 'charges burst on a large, slow walker'),
+  soft('sniper', 'rifleman', 'range 9 against 5, and a long rifle with a bonus against infantry'),
+  hard('sniper', 'rocket', 'a slow reload at short range against a long rifle made for infantry'),
+  soft('sniper', 'warrior', 'a long rifle with a bonus against infantry, from beyond its reach'),
+  soft('sniper', 'spitter', 'a long rifle against acid made for armour'),
+  soft('sniper', 'brawler', 'a long rifle with a bonus against infantry, from beyond its reach'),
+  soft('sniper', 'lobber', 'a long rifle outranges the throwers'),
+  soft('buggy', 'sniper', "fast and armoured: it closes in quickly, and the long rifle's bonus is for infantry"),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

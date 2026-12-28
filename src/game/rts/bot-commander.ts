@@ -1,4 +1,3 @@
-import { PUMP_CREW } from '../../data/rts/match-kinds';
 import { other, type Brain, type Match } from './match';
 import { issue } from './match-orders';
 import { supply } from './match-power';
@@ -7,17 +6,20 @@ import {
   armyOf, attackMove, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, mainOf, powerFor,
   putIdleToWork, staging, strengthOf, threat, unitsOf,
 } from './brain-kit';
-import { crewPumps, extractorsOf } from './brain-fuel';
+import { crewOf, crewPumps, extractorsOf } from './brain-fuel';
 import { nextUnit, pumps, researchReserve, tech, wantsGunship } from './bot-tech';
 import { priceOf } from './match-cost';
+import { escortHealers, spot } from './bot-roles';
+import { UNITS } from '../../data/rts/match-kinds';
 
 // A scripted commander for headless playtests (docs 126, 131, 137): a steady, average player who mines, pumps fuel,
-// builds supply, power and production, a few defences, climbs the tech tree, trains riflemen, rockets, tanks,
+// builds supply, power and production with its pioneers (doc 167), a few defences, climbs the tech tree, trains riflemen, rockets, tanks,
 // artillery and gunships, defends, and attacks the hive once its army is big enough. The passive bot only mines and
 // builds quarters; the turtle adds every defence but no army.
 
 export interface BotParams {
-  engineers: number;
+  /** Mining crawlers it keeps, besides its pump crews (doc 167). */
+  crawlers: number;
   /** Army supply at which it attacks. */
   attackAt: number;
   defend: number;
@@ -29,20 +31,43 @@ export interface BotParams {
   tech: boolean;
 }
 
-export const BOT_STEADY: BotParams = { engineers: 16, attackAt: 24, defend: 14, passive: false, fortify: 1, tech: true };
+export const BOT_STEADY: BotParams = { crawlers: 14, attackAt: 24, defend: 14, passive: false, fortify: 1, tech: true };
 export const BOT_PASSIVE: BotParams = { ...BOT_STEADY, passive: true, fortify: 0, tech: false };
 export const BOT_TURTLE: BotParams = { ...BOT_STEADY, passive: true, fortify: 2, tech: false };
 
 const THINK_EVERY = 20;
 const SIDE = 0;
 
+/** The most pioneer teams a fortifying bot keeps: the steady player 5, the turtle 6 (doc 167). */
+const pioneersMax = (p: BotParams): number => (p.fortify >= 2 ? 6 : 5);
+/** Crawlers it trains before a second pioneer team. */
+const EARLY_CRAWLERS = 7;
+
+/** Pioneer teams it keeps: three, four once the depot stands, and while it builds defences one more for every 300
+ * minerals it cannot spend (a turtle's many defences), up to pioneersMax (doc 167). */
+function pioneersWanted(m: Match, p: BotParams): number {
+  const base = buildingsOf(m, SIDE, 'depot').some((b) => b.done) ? 4 : 3;
+  return p.fortify > 0 ? Math.min(pioneersMax(p), base + Math.floor(m.minerals[SIDE] / 300)) : base;
+}
+
+/** Pioneers with nothing to do wait behind the base, out of the attacks' way (doc 167). */
+function parkPioneers(m: Match): void {
+  const home = staging(m, SIDE, -3);
+  const far = unitsOf(m, SIDE, 'engineer').filter((u) => u.order.type === 'idle' && Math.hypot(u.x - home.x, u.y - home.y) > 4);
+  if (far.length > 0) issue(m, SIDE, { type: 'move', ids: far.map((u) => u.id), x: home.x, y: home.y });
+}
+
 function economy(m: Match, p: BotParams): void {
   crewPumps(m, SIDE);
   putIdleToWork(m, SIDE);
+  parkPioneers(m);
   const hq = mainOf(m, SIDE);
-  const engineers = p.engineers + PUMP_CREW * extractorsOf(m, SIDE);
-  if (hq?.done && countWithQueued(m, SIDE, 'engineer') < engineers && hq.queue.length < 2) {
-    issue(m, SIDE, { type: 'train', id: hq.id, kind: 'engineer' });
+  const crawlers = p.crawlers + crewOf(m, SIDE) * extractorsOf(m, SIDE);
+  const have = countWithQueued(m, SIDE, 'crawler');
+  if (hq?.done && hq.queue.length < 2) {
+    const pioneers = have >= EARLY_CRAWLERS && countWithQueued(m, SIDE, 'engineer') < pioneersWanted(m, p);
+    if (pioneers) issue(m, SIDE, { type: 'train', id: hq.id, kind: 'engineer' });
+    else if (have < crawlers) issue(m, SIDE, { type: 'train', id: hq.id, kind: 'crawler' });
   }
   const { used, cap } = supply(m, SIDE);
   if (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'quarters') && powerFor(m, SIDE, 'quarters')) {
@@ -52,11 +77,11 @@ function economy(m: Match, p: BotParams): void {
 
 function production(m: Match, p: BotParams): void {
   const barracks = countWithPlanned(m, SIDE, 'barracks');
-  const engineers = unitsOf(m, SIDE, 'engineer').length;
+  const crawlers = unitsOf(m, SIDE, 'crawler').length;
   const put = (kind: 'barracks' | 'depot', ahead: number): void => {
     if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));
   };
-  if (barracks === 0 && engineers >= 8) put('barracks', 4);
+  if (barracks === 0 && crawlers >= 6) put('barracks', 4);
   const standing = buildingsOf(m, SIDE, 'barracks').some((b) => b.done);
   if (standing && countWithPlanned(m, SIDE, 'depot') === 0) put('depot', 3);
   if (barracks === 1 && m.minerals[SIDE] >= 400) put('barracks', 5);
@@ -79,7 +104,7 @@ interface WarState {
 }
 
 function war(m: Match, p: BotParams, s: WarState): void {
-  const army = armyOf(m, SIDE);
+  const army = armyOf(m, SIDE).filter((u) => !UNITS[u.kind].heal); // healers follow on their own (doc 172)
   const danger = threat(m, SIDE, p.defend);
   if (danger) return attackMove(m, SIDE, army, danger.x, danger.y);
   const strength = strengthOf(army);
@@ -109,5 +134,7 @@ export function commanderBot(p: BotParams = BOT_STEADY): Brain {
     else pumps(m);
     production(m, p);
     war(m, p, state);
+    escortHealers(m);
+    spot(m);
   };
 }

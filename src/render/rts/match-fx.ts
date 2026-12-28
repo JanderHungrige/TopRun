@@ -1,14 +1,15 @@
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { drawRoleFx, isRoleFx, ROLE_LIFE, roleFxOf, type RoleFx } from './roles-look';
 import { drawLightFx, isLightFx, LIGHT_LIFE, type LightFx } from './steward-look';
 
-// Shots and deaths in the match (docs 127, 129, 138, 152, 155), and the Stewards' flashes (doc 166): short-lived
-// effects made from the match's events, in world positions.
+// Shots and deaths in the match (docs 127, 129, 138, 152, 155), the Stewards' flashes (doc 166) and the new roles'
+// flares and heals (doc 171): short-lived effects made from the match's events, in world positions.
 
 type ShotFx =
   | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
   | 'beam' | 'orb';
-type FxKind = ShotFx | LightFx;
+type FxKind = ShotFx | LightFx | RoleFx;
 
 interface Fx {
   kind: FxKind;
@@ -22,7 +23,7 @@ interface Fx {
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
-  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, ...LIGHT_LIFE,
+  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, ...LIGHT_LIFE, ...ROLE_LIFE,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -44,6 +45,8 @@ export class MatchFx {
     if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
     const light = lightOf(e);
     if (light && 'x' in e) this.push(light, e.x, e.y, e.x, e.y);
+    const role = roleFxOf(e);
+    if (role) this.push(role.kind, ...role.ends);
   }
 
   /** A shot, or a squad's volley: a tracer from each figure that fired, from round the squad's middle (doc 152). */
@@ -81,6 +84,7 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
   const k = f.age / f.life;
   const s = CELL_PX * cam.zoom;
   if (isLightFx(f.kind)) return drawLightFx(ctx, f.kind, a.x, a.y, k, s);
+  if (isRoleFx(f.kind)) return drawRoleFx(ctx, f.kind, a.x, a.y, b.x, b.y, k, s);
   switch (f.kind) {
     case 'rifle':
       return line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,230,140,0.9)', 1.5);

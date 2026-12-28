@@ -198,6 +198,11 @@ export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   'rts.m.flareWait': '{n} s',
   'rts.m.flareHint': 'Tippe, wo die Leuchtrakete landen soll',
   'rts.m.flareNone': 'Leuchtrakete noch nicht bereit',
+  'rts.m.bridge': 'BRÜCKE',
+  'rts.m.bridgeHint': 'Tippe auf eine Brücke: sprengen oder wieder aufbauen ({cost} Mineralien)',
+  'rts.m.bridgeNone': 'Keine Brücke auf dieser Karte',
+  'rts.m.bridgeDown': 'Brücke gesprengt!',
+  'rts.m.bridgeUp': 'Brücke wieder aufgebaut',
   'rts.m.hidden': 'getarnt',
   'rts.m.noBuilder': 'Pioniertrupps bauen – Abbauraupen bauen nur ab',
 };

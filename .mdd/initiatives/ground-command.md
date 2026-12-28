@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 12
-hash: 0a34757a
+version: 13
+hash: 254b3093
 created: 2026-12-27
 ---
 
@@ -118,6 +118,20 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   new unit is built to), then the new units; the worlds move to waves 20–23. New units are playable in the free
   skirmish (wave 15) as they come, and the worlds' missions unlock them over the campaign.
 
+- **Height and the night's plan** (owner, 2026-12-29, after wave 12 went live): *"mit den neuen Einheiten und
+  3D-Elementen (Schlucht, Plateau, …) bitte einen kompletten Test bzgl. Balance, Spaß, Spielaufbau etc. machen.
+  Berücksichtige dabei das Wissen aus StarCraft etc."* Question rounds:
+  - order *"Erst bauen, dann testen"* — height terrain, then the new units, then the full test; the detail passes
+    after that;
+  - height *"Wie StarCraft"* — plateaus with ramps, the low ground cannot see up; on *"Alle 6, mach aber 7 draus"*
+    maps; bridges *"Sprengbar + Furten"*;
+  - new units *"Auch alle Gegner"* before the test — the commander's eight and eleven more for each family, designed
+    here (*"Du entwirfst sie"*), at *"Gleich voller Detailgrad"*, in the skirmish and the campaign
+    (*"Gefecht + Kampagne"*);
+  - the full test ends in a report with fixes made at once (*"Alles außer Streichen"*), a match on Normal lasting
+    *"12–20 Minuten"*;
+  - each finished wave goes live when every check is green (*"Ja, jede Welle live"*).
+
 ## Open Product Questions
 - [x] Rendering — Blender, angled view, Canvas 2D (owner)
 - [x] Where in the game — an own campaign from the home base (owner)
@@ -133,7 +147,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
 - Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
   Ortega, whose portraits exist.
-- Medals, a ceremony, music — wave 24; a free skirmish against the AI, from the campaign map — wave 15 (moved forward
+- Medals, a ceremony, music — wave 24; a free skirmish against the AI, from the campaign map — wave 14 (moved forward
   so the new units can be played as they come).
 
 ## Waves
@@ -151,15 +165,17 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 10 | waves/ground-command-wave-10.md | New roles for the commander: mining crawler, pioneer team, medic team and ambulance, scout buggy with flare and sniper team, the Stomper walker; artillery needs sight; art and balance in the matrix. | complete |
 | Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | complete |
 | Wave 12 | waves/ground-command-wave-12.md | Field works that look right: sandbag lines rebuilt from varied, worn, sagging bags with real ends and corners, in four variants so a long line never repeats; trenches dug deep with plank and corrugated revetments, duckboards, posts and a sandbag parapet, in variants; the bunker in four types, each with a camo net half draped over it; the camo net as a building that hides the commander's units standing still under it until an enemy comes close or they move or fire; their first shot from hiding opens an ambush. Goes live. | complete |
-| Wave 13 | — | The detail pass, the commander: all twelve units rebuilt with love for detail — webbing, pouches, helmets with goggles, radios, rolled mats, stencils, chipped paint, dust, tools, jerrycans, spare wheels, antennas and stowage; a shared gear and wear kit every later unit uses. Goes live. | planned |
-| Wave 14 | — | The detail pass, the enemies: the Warpacks, the Stewards and the Swarm rebuilt to the same standard. Goes live. | planned |
-| Wave 15 | — | New commander units I and the free skirmish: the flamethrower and mortar teams, the infantry carrier (carries a squad) and the flak tank; a skirmish against any family on any map, from the campaign map. Goes live. | planned |
-| Wave 16 | — | New commander units II: the transport helicopter (carries squads over rocks), the ground-attack plane from the airfield, the minelayer and its minefields, the commando team (hides, plants charges); the commander at 20 units. Goes live. | planned |
-| Wave 17 | — | The Warpacks at 18 units: eleven new orc-like units with roles, counters, brain use, art and balance. Goes live. | planned |
-| Wave 18 | — | The Stewards at 17 units: eleven new high-tech units, the same way. Goes live. | planned |
-| Wave 19 | — | The Swarm at 17 units: eleven new units, the same way. Goes live. | planned |
-| Wave 20 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them. | planned |
-| Wave 21 | — | World 3, the steppe: the same. | planned |
-| Wave 22 | — | World 4, winter: the same. | planned |
-| Wave 23 | — | World 5, the city: the same, and the campaign's finale. | planned |
-| Wave 24 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish. | planned |
+| Wave 13 | waves/ground-command-wave-13.md | Height: plateaus with ramps, canyons crossed on bridges the pioneers blow and rebuild, rivers with slow fords; the low ground cannot see up; all six maps rebuilt and a seventh, the mesas; terrain rendered per map in Blender. Goes live. | in_progress |
+| Wave 14 | — | New commander units I and the free skirmish: the flamethrower and mortar teams, the infantry carrier (carries a squad) and the flak tank, built at full detail on a shared gear-and-wear kit; a skirmish against any family on any of the seven maps, from the campaign map; the new units unlock over the desert missions. Goes live. | planned |
+| Wave 15 | — | New commander units II: the transport helicopter (carries squads over cliffs and canyons), the ground-attack plane from the airfield, the minelayer and its minefields, the commando team (hides, plants charges); the commander at 20 units. Goes live. | planned |
+| Wave 16 | — | The Warpacks at 18 units: eleven new orc-like units with roles, counters, fliers and anti-air, brain use, full-detail art and balance. Goes live. | planned |
+| Wave 17 | — | The Stewards at 17 units: eleven new high-tech units, the same way. Goes live. | planned |
+| Wave 18 | — | The Swarm at 17 units: eleven new units, the same way. Goes live. | planned |
+| Wave 19 | — | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | planned |
+| Wave 20 | — | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | planned |
+| Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard. Goes live. | planned |
+| Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them. | planned |
+| Wave 23 | — | World 3, the steppe: the same. | planned |
+| Wave 24 | — | World 4, winter: the same. | planned |
+| Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |
+| Wave 26 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish. | planned |

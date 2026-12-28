@@ -4,6 +4,7 @@ import type { MapId } from '../../data/rts/match-map';
 import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
+import type { Ground } from './terrain-types';
 
 // The state of a Ground Command match (docs 123, 154, 161–170, 183): its things, orders, events and the match. match.ts changes it.
 
@@ -21,7 +22,8 @@ export type Order =
   | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean }
   | { type: 'enter'; bunker: number }
   | { type: 'repair'; target: number }
-  | { type: 'retreat'; group: number; to: number };
+  | { type: 'retreat'; group: number; to: number }
+  | { type: 'bridge'; bridge: number };
 
 /** A fallen Steward waiting in a renewal gate (doc 163): its kind and the seconds until it steps out. */
 export interface Pod {
@@ -93,12 +95,7 @@ export interface Unit {
 }
 
 /** A flare's light (doc 169): where it burns, for whom, and the seconds it has left. */
-export interface Flare {
-  side: Side;
-  x: number;
-  y: number;
-  left: number;
-}
+export interface Flare { side: Side; x: number; y: number; left: number }
 
 export interface Building {
   cat: 'building';
@@ -210,7 +207,8 @@ export type MatchEvent =
   | { type: 'renewed'; side: Side; kind: UnitKind; x: number; y: number }
   | { type: 'podsLost'; side: Side; x: number; y: number; n: number }
   | { type: 'healed'; side: Side; x: number; y: number }
-  | { type: 'flare'; side: Side; x0: number; y0: number; x: number; y: number };
+  | { type: 'flare'; side: Side; x0: number; y0: number; x: number; y: number }
+  | { type: 'bridge'; side: Side; x: number; y: number; up: boolean };
 
 export interface Group {
   x: number;
@@ -274,8 +272,9 @@ export interface Match {
   lit: number;
   /** The map it is played on (doc 165). */
   map: MapId;
-  /** Flares burning (doc 169). */
+  /** Flares burning (doc 169); the ground's height, water and bridges (docs 184, 185). */
   flares: Flare[];
+  ground: Ground;
   /** What side 0 may make in a campaign mission (doc 173); null in the skirmish. */
   allowed: ReadonlySet<Makeable> | null;
   /** What a mission brings in, tagged NEW in the panel (doc 176); empty in the skirmish. */

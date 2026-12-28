@@ -17,6 +17,7 @@ import { salvages } from './wrecks';
 import { callStorm } from './war-cry';
 import { openRift } from './rifts';
 import { fireFlare } from './recon';
+import { workBridge } from './bridges';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -42,7 +43,8 @@ export type Command =
   | { type: 'retreat'; ids: readonly number[] }
   | { type: 'storm' }
   | { type: 'rift'; id: number }
-  | { type: 'flare'; ids: number[]; x: number; y: number };
+  | { type: 'flare'; ids: number[]; x: number; y: number }
+  | { type: 'bridge'; ids: readonly number[]; bridge: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -199,6 +201,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return riftAt(m, side, c.id);
     case 'flare':
       return fireFlare(m, side, c.ids, c.x, c.y);
+    case 'bridge':
+      return workBridge(m, side, own(m, side, c.ids), c.bridge);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

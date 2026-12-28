@@ -3,6 +3,7 @@ import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/m
 import { footprintLit } from './glow';
 import { isOpen } from './flow';
 import { isUnit, type Building, type Match, type Target, type Unit, type Vent } from './match';
+import { buildable } from './terrain';
 
 // Where things may stand (doc 123): building sites, the spots brains pick for buildings, where a trained unit appears,
 // and distances from edge to edge.
@@ -78,15 +79,17 @@ export const needsGlow = (m: Match, side: Side, kind: BuildingKind): boolean =>
 const offGlow = (m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean =>
   needsGlow(m, side, kind) && !footprintLit(m, cx, cy, BUILDINGS[kind].size);
 
-/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it, on lit
- * glow for the Stewards; an extractor exactly on a vent with none on it yet. */
+/** A building of this kind may start here: inside the map, on open cells of one level that are no ramp, ford or bridge
+ * (doc 184), no trench under it, no enemy on it, on lit glow for the Stewards; an extractor exactly on a vent with none
+ * on it yet. */
 export function canPlace(m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean {
   if (BUILDINGS[kind].onVent) {
     const v = ventAt(m, cx, cy);
     return v !== null && v.amount > 0 && extractorOn(m, v) === null;
   }
   const size = BUILDINGS[kind].size;
-  return cellsOpen(m, cx, cy, size, 0) && !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size) && !offGlow(m, side, kind, cx, cy);
+  if (!cellsOpen(m, cx, cy, size, 0) || !buildable(m.ground, m.cells, cx, cy, size)) return false;
+  return !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size) && !offGlow(m, side, kind, cx, cy);
 }
 
 export const LINE_MAX = 24;

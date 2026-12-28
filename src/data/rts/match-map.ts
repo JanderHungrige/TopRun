@@ -13,6 +13,18 @@ export type MapId = 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats'
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
 
+/** Height and water (doc 184): raised plateaus and their ramps, canyons, rivers with fords, and bridges (doc 185).
+ * Every rectangle is inclusive like the rocks. */
+export interface Terrain {
+  plateaus: readonly { rect: CellRect; level: 1 | 2 }[];
+  ramps: readonly CellRect[];
+  canyons: readonly CellRect[];
+  rivers: readonly CellRect[];
+  fords: readonly CellRect[];
+  /** `along`: the way across ('ns': north–south). */
+  bridges: readonly { rect: CellRect; along: 'ns' | 'ew' }[];
+}
+
 export interface PatchSpot {
   cx: number;
   cy: number;
@@ -25,6 +37,7 @@ export interface MatchMap {
   family?: Family;
   cells: number;
   rocks: readonly CellRect[];
+  terrain?: Terrain;
   patches: readonly PatchSpot[];
   /** Fuel vents (top-left cell; 2 × 2). */
   vents: readonly { cx: number; cy: number }[];

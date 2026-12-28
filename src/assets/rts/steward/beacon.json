@@ -1,0 +1,28 @@
+{
+ "image": "beacon.webp",
+ "width": 1057,
+ "height": 393,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 564,
+   "h": 384,
+   "ax": 195.1,
+   "ay": 256.6,
+   "name": "done"
+  },
+  {
+   "x": 564,
+   "y": 0,
+   "w": 493,
+   "h": 393,
+   "ax": 195.1,
+   "ay": 265.6,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "beacon.shadow.webp"
+}

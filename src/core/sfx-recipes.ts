@@ -8,7 +8,7 @@ type LayerSfx =
   | 'hit' | 'playerHit' | 'pickup' | 'cash' | 'powerup' | 'flare' | 'catapult' | 'warning'
   | 'uiMove' | 'uiSelect' | 'uiBack' | 'buy' | 'denied' | 'enemyShot' | 'enemyMissile' | 'special' | 'splash'
   | 'radioClick' | 'cannon' | 'stealth' | 'nukeLaunch' | 'nuke' | 'chalk' | 'wipe' | 'clap' | 'bofors' | 'sonar'
-  | 'zap' | 'sonic' | 'drones' | 'roar' | 'shout' | 'barrel';
+  | 'zap' | 'sonic' | 'drones' | 'roar' | 'shout' | 'barrel' | 'beam' | 'rift' | 'renewed' | 'shieldBreak' | 'podsLost';
 /** Procedural babble syllables (see sfx-voice.ts). */
 type VoiceSfx = 'voice' | 'radioVoice';
 export type SfxName = LayerSfx | VoiceSfx;
@@ -132,6 +132,16 @@ const SFX: Record<LayerSfx, Layer[]> = {
     thump(130, 44, 0.08, 0.5, 0.55), hiss('lowpass', 4200, 240, 0.55, 0.65, { a: 0.004 }),
     tone('triangle', 640, 560, 0.55, 0.1, { at: 0.02 }), tone('triangle', 910, 830, 0.4, 0.06, { at: 0.03 }),
   ],
+  // The Stewards (doc 166): a beam's thin bright zing, a rift's hollow rising swell, the soft chime of a renewed unit,
+  // a shield shattering like glass, and the falling whine of a gate's lost pods.
+  beam: [tone('sine', 2200, 1400, 0.12, 0.07, { a: 0.003 }), tone('triangle', 1100, 880, 0.1, 0.05), hiss('bandpass', 5000, 3000, 0.08, 0.08, { q: 4 })],
+  rift: [
+    tone('sine', 110, 330, 0.6, 0.18, { a: 0.3, h: 0.4, sw: 0.9 }), tone('sine', 166, 495, 0.6, 0.1, { a: 0.3, h: 0.4, sw: 0.9 }),
+    hiss('bandpass', 400, 2400, 0.7, 0.22, { q: 3, a: 0.3, h: 0.3 }),
+  ],
+  renewed: arp('sine', [660, 880, 1320], 0.08, 0.1, 0.12),
+  shieldBreak: [hiss('highpass', 7000, 3000, 0.25, 0.3, { a: 0.002 }), tone('triangle', 1900, 600, 0.3, 0.1), tone('sine', 2600, 900, 0.25, 0.05, { at: 0.02 })],
+  podsLost: [tone('sine', 900, 180, 0.7, 0.13, { a: 0.02, h: 0.3 }), hiss('bandpass', 1500, 300, 0.6, 0.18, { q: 2, a: 0.02 })],
   splash: [
     hiss('lowpass', 5000, 200, 0.6, 0.7, { a: 0.005, h: 0.05 }), thump(220, 60, 0.06, 0.25, 0.4),
     hiss('bandpass', 2500, 900, 0.45, 0.2, { q: 1.2, at: 0.08 }),
@@ -180,6 +190,7 @@ export const GAP: Partial<Record<SfxName, number>> = {
   missile: 0.06, explosionLarge: 0.06, explosionHuge: 0.15, pickup: 0.04, cash: 0.04, uiMove: 0.03,
   flare: 0.08, splash: 0.08, bombDrop: 0.08, warning: 1.4, playerHit: 0.08,
   voice: 0.055, radioVoice: 0.055, radioClick: 0.05, chalk: 0.06, wipe: 0.1, clap: 0.05,
+  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1,
 };
 
 /** Impacts and launches: played into the low-shelf impact bus (doc 01 Audio). UI sounds never are. */

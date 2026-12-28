@@ -3,11 +3,11 @@ id: ground-command-wave-9
 title: "Wave 9: The Stewards, the high-tech enemy family"
 initiative: ground-command
 initiative_version: 9
-status: in_progress
+status: complete
 depends_on: ground-command-wave-8
 demo_state: "In the dev match on the salt pan (?lab=rts-match&map=saltpan) the Stewards (Aufseher) hold the east: few tall violet-black beings with magenta veins and a floating ring, rendered in Blender. Their beacon and shield spires spread a glowing magenta ground that pays their light and on which they build; the commander's shells and rockets burn it out and it withers when its source falls. Every Steward unit and building has a shield that soaks hits first and comes back after a few calm seconds, faster on their ground and by a spire. Callers open rifts through which new and waiting units step to the front; killing the caller or the rift closes it. The renewal gate brings fallen Stewards back after a while until it is destroyed. The steward brain plays on Easy, Normal, Hard and Brutal to the same targets as the other families, and the counter matrix shows the new pairs inside their bands. The desert map still plays the Warpacks and &family=swarm the Swarm."
 created: 2026-12-28
-hash: c399681b
+hash: 4e4e2fc0
 ---
 
 # Wave 9: The Stewards, the high-tech enemy family
@@ -29,6 +29,9 @@ In the dev match on the salt pan (`?lab=rts-match&map=saltpan`):
 
 *(This wave is not complete until this can be manually demonstrated.)*
 
+Demonstrated 2026-12-28 in the dev match on the salt pan: the Stewards' base on its glowing ground, a fight with
+shield flashes, a rift and a renewal gate with pods (doc 166, Built); the bot balance is in doc 164's Final table.
+
 Owner (2026-12-28): the family is called *"Aufseher / Stewards"*, wears *"violett-schwarz, Magenta"*, and its ground
 is burnt out by *"Explosionen und Feuer"* (no new commander unit).
 
@@ -41,7 +44,7 @@ is burnt out by *"Explosionen und Feuer"* (no new commander unit).
 | 4 | rts-rifts-renewal (callers' rifts for reinforcements; the renewal gate bringing the fallen back) | 163-rts-rifts-renewal | complete | rts-shields |
 | 5 | rts-maps (a map table; the salt pan as the Stewards' test map; the map picks its family) | 165-rts-maps | complete | rts-stewards |
 | 6 | rts-steward-ai (steward brain, four difficulties, fight-lab counters, bot balance) | 164-rts-steward-ai | complete | rts-glow, rts-rifts-renewal, rts-maps |
-| 7 | rts-steward-art (Blender set, glow look, beams, shield shimmer, rift and renewal sounds) | 166-rts-steward-art | in_progress | rts-glow, rts-rifts-renewal |
+| 7 | rts-steward-art (Blender set, glow look, beams, shield shimmer, rift and renewal sounds) | 166-rts-steward-art | complete | rts-glow, rts-rifts-renewal |
 
 ## Open Research
 - How fast the glow spreads and how much light a cell pays: start values in doc 162, settled by the bot playtests

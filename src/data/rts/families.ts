@@ -63,4 +63,7 @@ export const workerOf = (m: HasFamily, side: Side): UnitKind => (side === 0 ? 'e
 export const livingBuilding = (kind: BuildingKind): boolean => FAMILIES.some((f) => FAMILY[f].selfGrow && FAMILY[f].builds.includes(kind));
 
 /** The family whose units include this kind (the commander's kinds have none). */
+/** A building of a family that lives on glowing ground, or a rift: formed of light, not hammered up (doc 166). */
+export const lightBuilding = (kind: BuildingKind): boolean =>
+  kind === 'rift' || FAMILIES.some((f) => FAMILY[f].glows && FAMILY[f].builds.includes(kind));
 export const familyOfKind = (kind: UnitKind): Family | null => FAMILIES.find((f) => FAMILY[f].units.includes(kind)) ?? null;

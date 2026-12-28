@@ -67,13 +67,25 @@ export function watchCry(s: Session): void {
   } else if (level < 50) s.cryWarned = false;
 }
 
-/** The sound of an event (doc 159: the first sounds of the RTS are the Warpacks'): the storm's roar wherever it is,
- * a ringleader's fall and a barrel blast where the commander sees them. */
+/** The sound of an event (docs 159, 166): the storm's roar wherever it is; where the commander sees them a
+ * ringleader's fall, a barrel blast, the Stewards' beams, rifts, renewals, broken shields and lost pods. */
 export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
   if (e.type === 'storm') return 'roar';
   if (!seen) return null;
-  if (e.type === 'broke') return 'shout';
-  return e.type === 'shot' && e.look === 'blast' ? 'barrel' : null;
+  switch (e.type) {
+    case 'broke':
+      return 'shout';
+    case 'shot':
+      return e.look === 'blast' ? 'barrel' : e.look === 'beam' ? 'beam' : null;
+    case 'rift':
+    case 'renewed':
+    case 'podsLost':
+      return e.type;
+    case 'shield':
+      return e.broke ? 'shieldBreak' : null;
+    default:
+      return null;
+  }
 }
 
 /** Shows, marks and tells an event; returns the sound to play, if any. */

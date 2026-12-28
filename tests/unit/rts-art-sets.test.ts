@@ -12,7 +12,7 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 // download budget.
 
 const ROOT = 'src/assets/rts';
-const ENEMY_SETS = ['hive', 'warpack'];
+const ENEMY_SETS = ['hive', 'warpack', 'steward'];
 const POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1'];
 
 function manifest(id: string): SheetManifest {
@@ -104,12 +104,12 @@ describe('RTS art sets (doc 145)', () => {
     expect(m.shadow).toBe('wrecks.shadow.webp');
   });
 
-  it('keeps the shadows of every army, Warpack and desert sheet apart from the picture (doc 151)', () => {
+  it('keeps the shadows of every army, Warpack, Steward and desert sheet apart from the picture (docs 151, 166)', () => {
     // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's gun sits too high to
     // throw one of its own, and the ground and the portraits have none. The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|tower_gun|.*_portraits|ground_desert)$/.test(n);
-    for (const set of ['army', 'warpack', 'desert']) {
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|skimmer.*|tower_gun|.*_portraits|ground_desert)$/.test(n);
+    for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
     }
@@ -119,7 +119,7 @@ describe('RTS art sets (doc 145)', () => {
     expect(hasSheet('army/nope')).toBe(false);
   });
 
-  it('keeps what one match loads under 12 MB: the army, the desert and one enemy family (doc 159)', () => {
+  it('keeps what one match loads under 12 MB: the army, the desert and one enemy family (docs 159, 166)', () => {
     const size = (set: string): number => readdirSync(join(ROOT, set)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
     for (const enemy of ENEMY_SETS) expect(size('army') + size('desert') + size(enemy), enemy).toBeLessThan(12 * 1024 * 1024);
   });

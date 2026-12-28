@@ -3,7 +3,7 @@ import { HEAVY, lowestHz, thumpCount } from '../../src/core/sfx-recipes';
 import { soundOf } from '../../src/scenes/rts/match-events';
 
 // The Warpacks' sounds (doc 159): the storm roars wherever it is, a ringleader's fall and a barrel blast only where
-// the commander sees them; nothing else in a match makes a sound yet.
+// the commander sees them (the Stewards' sounds: rts-steward-look.test.ts).
 
 describe('Warpack sounds (doc 159)', () => {
   it('roars at every storm, shouts and blasts only where seen', () => {

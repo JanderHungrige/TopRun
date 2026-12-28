@@ -15,6 +15,8 @@ import { duePrints } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
+import { GlowLayer } from '../../render/rts/glow-layer';
+import { SaltLayer } from '../../render/rts/salt-layer';
 import { ShadowLayer } from '../../render/rts/shadow-layer';
 import { FallenFigures } from '../../render/rts/squad-figures';
 import { drawPortrait, sheetsOnMap } from '../../render/rts/match-art';
@@ -50,6 +52,8 @@ interface Round {
   brains: Brain[];
   prints: Map<number, Point>;
   fog: FogLayer;
+  glow: GlowLayer;
+  salt: SaltLayer;
   minimap: Minimap;
 }
 
@@ -105,7 +109,8 @@ export class MatchScene implements Scene {
     const m = startMatch(seed, this.family, this.map);
     this.store.want(sheetsOnMap(m));
     const brains = [enemyBrain(this.family, () => this.difficulty)];
-    return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(MAPS[this.map]) };
+    const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
+    return { s: newSession(m, this.time), brains, prints: new Map(), ...layers, minimap: new Minimap(MAPS[this.map]) };
   }
 
   /** A new match, after the difficulty is picked again. */
@@ -220,11 +225,11 @@ export class MatchScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    const { s, fog, minimap } = this.r;
+    const { s, fog, glow, salt, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
       m, store: this.store, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
-      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, shadows: this.shadows, look: WORLD_LOOK.desert,
+      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: WORLD_LOOK.desert,
       fallen: this.fallen,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.difficulty));

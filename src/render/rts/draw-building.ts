@@ -1,5 +1,5 @@
 import { BUILDING_ART, MAP_ART } from '../../data/rts/art';
-import { livingBuilding } from '../../data/rts/families';
+import { lightBuilding, livingBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
 import type { Building, Patch, Vent } from '../../game/rts/match';
@@ -11,10 +11,11 @@ import { gateOpen, isLine, lineFrames, STEP, type Dir, type LineKind, type Neigh
 import { frameIndex, type Sheet } from './sheet';
 import { buildingHeight, scaffold } from './standins';
 import { drawSteam } from './standins-tech';
+import { drawLightWork, drawSparks } from './steward-look';
 
 // A building from its Blender sheet (doc 145): the commander's site as a blueprint filling up from the ground, the
-// Swarm's growth swelling, the damaged frame, fire or ooze, a defence's gun turned to its aim, and line cells from
-// their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in. Shadow passes go into
+// Swarm's growth swelling, the Stewards' light work over theirs (doc 166), the damaged frame, fire, ooze or sparks, a
+// defence's gun turned to its aim, and line cells from their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in. Shadow passes go into
 // the match's shadow layer (doc 151); lines cast theirs in code (line-shadows.ts).
 
 /** The line cells of the map by cell, so a piece knows its neighbours. */
@@ -115,10 +116,11 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   ctx.restore();
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
   const width = b.size * CELL_PX * v.cam.zoom;
-  if (livingBuilding(b.kind)) drawPulse(ctx, b.id, g.x, g.y, width * look.grow, buildingHeight(b, v.cam) * look.grow, v.time);
-  if (look.burning) {
-    drawBurning(ctx, look.burning, b.id, g.x, g.y, width * 0.8, buildingHeight(b, v.cam), v.time);
-  }
+  const height = buildingHeight(b, v.cam);
+  if (livingBuilding(b.kind)) drawPulse(ctx, b.id, g.x, g.y, width * look.grow, height * look.grow, v.time);
+  if (lightBuilding(b.kind)) drawLightWork(ctx, b, look, g.x, g.y, CELL_PX * v.cam.zoom, height, v.time);
+  if (look.burning === 'sparks') drawSparks(ctx, b.id, g.x, g.y, width * 0.8, height, v.time);
+  else if (look.burning) drawBurning(ctx, look.burning, b.id, g.x, g.y, width * 0.8, height, v.time);
   return true;
 }
 

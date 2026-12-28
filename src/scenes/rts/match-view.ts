@@ -8,6 +8,8 @@ import type { Building, Match, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import type { FogLayer } from '../../render/rts/fog-layer';
+import type { GlowLayer } from '../../render/rts/glow-layer';
+import type { SaltLayer } from '../../render/rts/salt-layer';
 import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { drawBuildingArt, drawBuildingShadow, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
@@ -23,10 +25,10 @@ import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } f
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
 
-// Drawing the match world (docs 127, 132, 138, 139, 145, 151): desert, footprints, marks, every shadow in one layer,
-// selection rings, then rocks, patches, vents, buildings and units sorted by ground row (trenches first, fliers last),
-// the fog, health bars, the building ghosts, shots, and the selection box. Everything draws from its Blender sheet once that has
-// loaded, from the stand-in until then. Enemies show only where the commander sees them; enemy buildings out of sight
+// Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166): desert, salt and glowing ground, footprints,
+// marks, every shadow in one layer, selection rings, then rocks, patches, vents, buildings and units sorted by ground
+// row (trenches first, fliers last), the fog, health bars, the building ghosts, shots, and the selection box.
+// Everything draws from its Blender sheet once that has loaded, from the stand-in until then. Enemies show only where the commander sees them; enemy buildings out of sight
 // are drawn as it remembers them.
 
 export interface MatchView {
@@ -42,6 +44,8 @@ export interface MatchView {
   ghosts: readonly Ghost[];
   box: Box | null;
   fog: FogLayer;
+  glow: GlowLayer;
+  salt: SaltLayer;
   shadows: ShadowLayer;
   look: WorldLook;
   fallen: FallenFigures;
@@ -219,6 +223,8 @@ function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const buildings = drawnBuildings(v.m, v.cam);
   drawGround(ctx, v);
+  v.salt.draw(ctx, v.cam);
+  v.glow.draw(ctx, v.m, v.cam);
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);
   const a = artOf(v);

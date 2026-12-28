@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 9
-hash: e00e8a5e
+hash: e6faa00a
 created: 2026-12-27
 ---
 
@@ -125,7 +125,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 6 | waves/ground-command-wave-6.md | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1 — animated infantry and aliens in 16 directions, buildings with blueprint, damaged and burning states, joining wall pieces, turning guns, portraits; art loaded by set. | complete |
 | Wave 7 | waves/ground-command-wave-7.md | Units and buildings sit in the ground: shadows rendered apart and drawn as one warm, tinted layer under everything, contact shadows under every unit, footprints and sand drift round every building, warm bounce light on the lower parts, a ground without seams; riflemen and rocket troopers fight as squads of five and three with one pool of health, figures fall at thresholds, reinforce and retreat with one tap, three veterancy ranks; a fight lab and counter matrix check every pairing on the real rules. | complete |
 | Wave 8 | waves/ground-command-wave-8.md | The Warpacks (*Rotten*), the orc-like family, hold the desert: scavengers loot scrap from heaps and battle wrecks, brawler packs and lobbers, ringleaders, barrel runners, scrap gliders and scrap walkers; a war-cry meter that ends in a storm, packs that break when their ringleader falls; the pack brain on four difficulties, balanced like the Swarm; Blender art; the Swarm is kept as a family of its own. | complete |
-| Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | in_progress |
+| Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | complete |
 | Wave 10 | — | New roles for the commander: mining crawler, pioneer team, medic, recon, mech walker; artillery needs sight; art and balance in the matrix. | planned |
 | Wave 11 | — | The COMMAND campaign from the home base, world 1 (desert): the touch scheme (big targets for children, type select, hold for a radial menu with slowed time), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, stars, difficulty at the start and in the pause menu, progress per pilot, the player's camo scheme. Goes live. | planned |
 | Wave 12 | — | World 2, the jungle: ground, props, new units, six missions. | planned |

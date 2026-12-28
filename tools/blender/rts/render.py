@@ -32,6 +32,8 @@ SETS = {
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'hive', 'nest', 'tap', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'camp', 'pit', 'yard',
                 'portraits_warpack'],
+    'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'beacon', 'chamber', 'spire', 'cradle',
+                'renewal', 'rift', 'portraits_steward'],
     'desert': ['props', 'ground_desert', 'resources', 'wrecks'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))

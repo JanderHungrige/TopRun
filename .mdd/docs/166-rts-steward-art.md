@@ -6,26 +6,31 @@ depends_on: [160-rts-stewards, 161-rts-shields, 162-rts-glow, 163-rts-rifts-rene
 relates: [159-rts-warpack-art, 150-rts-swarm-art, 121-rts-art-pipeline]
 source_files:
   - tools/blender/rts/render.py
-  - tools/blender/rts/kit/steward_figure.py
   - tools/blender/rts/kit/lumen.py
   - tools/blender/rts/assets/
   - src/assets/rts/steward/
   - src/data/rts/art.ts
+  - src/data/rts/families.ts
   - src/render/rts/glow-layer.ts
-  - src/render/rts/steward-fx.ts
+  - src/render/rts/salt-layer.ts
+  - src/render/rts/steward-look.ts
   - src/render/rts/match-fx.ts
   - src/render/rts/building-look.ts
-  - src/core/sfx-recipes-rts.ts
+  - src/render/rts/draw-building.ts
+  - src/core/sfx-recipes.ts
   - src/scenes/rts/match-events.ts
+  - src/scenes/rts/match-view.ts
+  - src/scenes/rts/match-scene.ts
 routes: []
 models: []
 test_files:
   - tests/unit/rts-art-sets.test.ts
-  - tests/unit/rts-steward-sounds.test.ts
+  - tests/unit/rts-steward-look.test.ts
   - tests/unit/rts-building-look.test.ts
+  - tests/unit/rts-warpack-sounds.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-28
-status: planned
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, art, blender, stewards, glow, shields, sound, ground-command]
@@ -53,41 +58,73 @@ renewal gate's pods. Owner: *"violett-schwarz, Magenta"*.
 - No Protoss gold and blue, no Necron green skeletons, no Covenant purple plasma armour, no Scrin tripods.
 
 ## Sheets (`src/assets/rts/steward/`)
-- **Units, 16 directions:** gleaner (an orb with three hanging blades and a small ring; poses idle, move, work), lancer
-  (a tall figure with a long lance-arm, ring over the head; idle, move, fire, down), seer (a figure with a big eye-disc
-  and a ring of floating shards; idle, move, fire), caller (taller, two rings, a staff that opens rifts; idle, move,
-  fire, call), skimmer (a crescent wing with an orb, `skimmer_shadow` apart like the kite), bulwark (a floating hull with
-  a big shield disc and an orbiting ring; idle, move, fire).
-- **Buildings, done and damaged** (sites *form*: they fade in from 30 % with a shimmer instead of a scaffold; burning
-  becomes magenta sparks): beacon (a tall blade tower with a ring), chamber, spire (a thin needle with a floating
-  ring), cradle, renewal gate (an arch with four pod niches, lit as the pods fill), rift (two curved blades round a
-  swirl drawn in code).
-- **Portraits** for the six units.
-- Shadows rendered apart (doc 151); hovering units' shadows offset by their lift.
+Built with one kit, `kit/lumen.py`: the materials (`hull` violet-black with a coat, a thin-film pearl sheen and long
+hairline scratches; `trim` pale violet-grey metal; `glow` and `core` magenta emission; `plate` the matt floor plates,
+kept out of the dust pass that would bury them), the shapes (`torus`, `blade` — a diamond-section spike —, `crescent`,
+`halo` — the floating ring with glowing studs, every unit's mark —), the shared `hover` poses and the building sheet
+with its damage (blades and rings knocked askew or gone, cracks of light, hull shards on the plate).
+- **Units, 16 directions × 7 poses** (stand, walk0–3, act0–1; units hover, so a walk frame is a bob, a lean into the
+  move and the rings turning a step; act0 leans in to aim, act1 shows the shot's flash):
+  gleaner (an orb with a glowing seam, three hanging blades that open to cut, a small ring; act shows its work beam),
+  lancer (tall and narrow, pointed shoulder blades, a helm with a magenta slit, a ring over the head, a long lance-arm),
+  seer (a slender column under a great eye-disc with a magenta iris, a ring of shards that tilts forward to cast),
+  caller (taller, a skirt of hanging blades, a ring over its head and a great tilted one round its waist, a forked
+  staff), skimmer (a crescent wing with a glowing edge, an orb at its heart, a ring standing over it; `skimmer_shadow`
+  apart and lifted like the kite's), bulwark (a floating lens hull girded by a pale band, a dorsal spine, a great
+  shield disc with a magenta rim held before it, a ring orbiting the whole at a tilt).
+- **Buildings, done and damaged**, each on a matt violet floor plate with a magenta seam: beacon (three tall blades
+  round a column of light, a ring and an orb over their points), chamber (a split shell with a slit of light and a
+  lit door, two curved horns, a small ring over its crown), spire (a needle on three feet, a studded ring round its
+  eye), cradle (four curved arms holding a great orb of light over a lit bowl, a ring round it), renewal gate (an arch
+  of two leaning blades under a crescent, a back wall with four pod niches, a floor of light), rift (two curved blades
+  standing round the swirl the game draws, a seam of light on the ground).
+- **Portraits** for the six units (`steward_portraits`).
+- Shadows rendered apart (doc 151) for everything but the skimmer, which has its own shadow sheet.
 
 ## Code-drawn effects
-- **Glow layer** (`glow-layer.ts`): lit cells drawn under units as a magenta vein texture (a few tileable vein frames
-  rendered in Blender, drawn with `lighter` at the cell's strength), dimmer where only explored, a slow pulse; scorched
-  cells as dark burnt ground.
+- **Glow layer** (`glow-layer.ts`): a map-sized picture redrawn once a glow step (a second), only over cells the
+  commander has looked at (the fog dims what it does not see now): a violet sheen over lit cells, a fainter one where
+  the glow is still growing, magenta veins running from each lit cell's knot to lit neighbours (which ones and where
+  the knot sits come from the cell's hash, so the net is the same every time), a bright knot here and there, burnt
+  cells dark. Laid stretched over the map after the ground, breathing slowly (alpha 0.64–1). Code-drawn: no vein tiles
+  from Blender were needed.
+- **Buildings formed of light** (`building-look.ts`, `steward-look.ts`): a Steward site or an opening rift fades in from
+  30 % with a band of light sliding up it, no scaffold; below a quarter of its health it spits magenta sparks instead
+  of burning; a renewal gate's niches light with the pods it holds; a rift's swirl turns between its blades, growing
+  as it opens and flickering in its last 5 s.
 - **Beams:** a thin magenta line with a white core for 0.1 s; **orbs:** a glowing ball on a high arc taking 0.8 s.
-- **Shield shimmer:** an ellipse of light round the bearer for 0.25 s on a `shield` event, a crack of light when it
-  breaks; a violet shield bar over the health bar.
-- **Rift:** a turning magenta swirl in the rift's frame, growing during its 3 s of opening; a flash at each `stepped`.
-- **Renewal:** the gate's niches light one by one with its pods; a column of light on `renewed`.
+- **Flashes** (`steward-look.ts` via `match-fx.ts`): a shield's ellipse of light for 0.25 s on each `shield` event,
+  shards and a burst when it breaks; a burst on `rift`; a short column of light on `stepped` and a tall one on
+  `renewed`. The violet shield bar sits over the health bar (doc 161).
+- **The salt flat** (`salt-layer.ts`, doc 165): on the salt pan 52 pale, soft-edged patches, each mirrored through the
+  map's middle, drawn once into a map-sized picture and laid over the ground.
 
-- **The salt flat** (doc 165): on the salt pan a few large, pale, soft-edged ground patches over the middle ford,
-  drawn in code under the props.
-
-## Sounds (`sfx-recipes-rts.ts`, WebAudio)
-`beam` (a short glassy zap, played only when seen and at most four times a second), `rift` (a rising glass chord),
-`renewed` (a soft bell), `shieldBreak` (a high glass crack), `podsLost` (a falling chord). The Warpack and commander
-sounds stay as they are.
+## Sounds (`sfx-recipes.ts`, WebAudio)
+Played only where the commander sees them: `beam` (a short thin zing; at most four a second), `rift` (a hollow
+rising swell), `renewed` (a soft three-note chime), `shieldBreak` (a glassy shatter, only when a shield breaks, not
+on every hit), `podsLost` (a falling whine). None goes on the impact bus. The Warpack and commander sounds stay as
+they are.
 
 ## Budget
 What one match loads (army + desert + one family) stays under 12 MB (doc 145); the Steward set aims at 3 MB.
 
+## Built (2026-12-28)
+- The set is **2.8 MB** (the budget aimed at 3); one match on the salt pan loads army 6.1 + desert 0.8 + Stewards
+  2.8 = 9.7 MB, under 12. Rendered in about 7 minutes on four Blender processes (the bulwark longest, 430 s).
+- Checked in the dev match on the salt pan (Normal): the beacon, chambers and spires on the soft violet glow with its
+  thin breathing veins, gleaners at work, lancers, seers, a caller, a skimmer and a bulwark fighting riflemen and a
+  tank with shield flashes on hits, a rift opening and swirling, a renewal gate with three lit pods, a chamber forming
+  from 30 % with its shimmer; 60 fps, no console errors.
+- First look, then adjusted: the magenta was too pale (now `(1, 0.04, 0.5)`, emission 1.3, the cores 2.6); the
+  floor plates were buried by the dust pass (now kept out of it); entrances faced away from the camera (fronts are +Y,
+  as the building sheet turns the model to the camera); horns and rift blades stood edge-on (now facing the camera);
+  the first vein net was far too thick (now 0.55 px veins at 55 % over a one-pixel-a-cell sheen).
+
 ## Test plan
 - Every Steward unit and building kind has a sheet with its poses and shadows apart (art-sets test).
-- Steward sites fade in without a scaffold and burn with sparks (building-look test).
-- `soundOf` maps `rift`, `renewed`, `podsLost` and shield breaks; the beam sound is throttled.
+- Steward sites and opening rifts fade in from 30 % with a shimmer and no scaffold, burn with sparks; only the
+  Stewards' buildings and the rift are formed of light; each shimmer runs on its own beat (steward-look test).
+- The glow's cell tones; every lit cell's veins and knot are stable and inside it; salt only on the salt pan, mirrored.
+- The flashes are short; `soundOf` maps beams, `rift`, `renewed`, `podsLost` and shield breaks only where seen; the
+  beam is not on the impact bus (and is throttled by its gap).
 - Per-match budget under 12 MB.

@@ -94,16 +94,19 @@ function glow(ctx: CanvasRenderingContext2D, color: string, x: number, y: number
   ctx.fill();
 }
 
+function disc(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, r: number): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /** A sign of what the building is: a power core, doors, a vent. */
 function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: number, y1: number, h: number, s: number): void {
   const mid = (x0 + x1) / 2;
   switch (b.kind) {
     case 'generator':
-      ctx.fillStyle = b.done ? '#ffd65a' : '#6b6340';
-      ctx.beginPath();
-      ctx.arc(mid, y1 - h - s * 0.55, s * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      return;
+      return disc(ctx, b.done ? '#ffd65a' : '#6b6340', mid, y1 - h - s * 0.55, s * 0.28);
     case 'barracks':
     case 'depot':
     case 'hq': {

@@ -1,0 +1,28 @@
+{
+ "image": "spire.webp",
+ "width": 567,
+ "height": 242,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 297,
+   "h": 218,
+   "ax": 78.1,
+   "ay": 178.0,
+   "name": "done"
+  },
+  {
+   "x": 297,
+   "y": 0,
+   "w": 270,
+   "h": 242,
+   "ax": 78.1,
+   "ay": 202.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "spire.shadow.webp"
+}

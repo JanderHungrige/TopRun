@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { areaDef, areaIds, BASE_AREAS, baseAreas, baseLookOf } from '../../src/data/base-areas';
-import { CARRIER_AREAS, CARRIER_LAYOUT, HELI_LAYOUT, JUNGLE_LAYOUT, scaleAt, SEA_LAYOUT, SPACE_LAYOUT, STEPPE_LAYOUT } from '../../src/data/base-docks';
-import { areaAt, arrivedAt, neighbour, walkerAt, walkerAtArea } from '../../src/game/base-hangar';
+import {
+  CARRIER_AREAS, CARRIER_LAYOUT, HANGAR_POST, HELI_LAYOUT, JUNGLE_LAYOUT, scaleAt, SEA_LAYOUT, SPACE_LAYOUT, STEPPE_LAYOUT,
+} from '../../src/data/base-docks';
+import { areaAt, areaRoute, arrivedAt, neighbour, walkerAt, walkerAtArea } from '../../src/game/base-hangar';
 import { wallColumn } from '../../src/render/base/dock-wall';
 
 // The home docks (doc 73): the base wears the look of the map the pilot came from; each look has its own geometry.
@@ -28,9 +30,29 @@ describe('Home docks (doc 73)', () => {
     for (const L of [CARRIER_LAYOUT, SPACE_LAYOUT, SEA_LAYOUT, JUNGLE_LAYOUT, STEPPE_LAYOUT]) for (const r of [L.board, L.slate, L.neon]) expect(inside(r)).toBe(true);
   });
 
+  it('stands the command post on free floor in every look: its hotspot overlaps no other, the post inside it (doc 177)', () => {
+    const over = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
+      a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const looks = [
+      [BASE_AREAS, HANGAR_POST], [baseAreas('carrier'), CARRIER_LAYOUT.post], [baseAreas('heli'), HELI_LAYOUT.post],
+      [baseAreas('space'), SPACE_LAYOUT.post], [baseAreas('sea'), SEA_LAYOUT.post], [baseAreas('jungle'), JUNGLE_LAYOUT.post],
+      [baseAreas('steppe'), STEPPE_LAYOUT.post],
+    ] as const;
+    for (const [areas, post] of looks) {
+      const hot = areaDef(areas, 'command').hot;
+      for (const id of areaIds(areas)) if (id !== 'command') expect(over(hot, areaDef(areas, id).hot), id).toBe(false);
+      expect(post.x).toBeGreaterThan(hot.x);
+      expect(post.x).toBeLessThan(hot.x + hot.w);
+      expect(post.foot).toBeGreaterThan(hot.y);
+      expect(post.foot).toBeLessThanOrEqual(hot.y + hot.h + 8);
+      expect(areaAt({ x: post.x, y: post.foot - 40 }, areas)).toBe('command');
+    }
+    expect(areaRoute('command')).toEqual({ to: 'command' });
+  });
+
   it('gives the steppe tent the lab but no ground base (doc 111)', () => {
     const steppe = baseAreas('steppe');
-    expect(areaIds(steppe)).toEqual(['fun', 'tv', 'locker', 'photos', 'jet', 'lab', 'ladder', 'chalk', 'exit']);
+    expect(areaIds(steppe)).toEqual(['command', 'fun', 'tv', 'locker', 'photos', 'jet', 'lab', 'ladder', 'chalk', 'exit']);
     expect(areaAt({ x: 600, y: 560 }, steppe)).toBe('exit'); // the map table
     expect(areaAt({ x: 1040, y: 300 }, steppe)).toBe('jet'); // the tank out through the flap
     expect(areaAt({ x: 667, y: 326 }, steppe)).toBe('lab'); // the container door with the violet window
@@ -38,8 +60,8 @@ describe('Home docks (doc 73)', () => {
   });
 
   it('gives only the jungle base the ground base, and the lab beside the steppe tent (docs 86, 95)', () => {
-    expect(areaIds(baseAreas('jungle'))).toEqual(['fun', 'tv', 'locker', 'photos', 'jet', 'base', 'lab', 'ladder', 'chalk', 'exit']);
-    for (const look of ['carrier', 'heli', 'space', 'sea'] as const) expect(areaIds(baseAreas(look))).toHaveLength(8);
+    expect(areaIds(baseAreas('jungle'))).toEqual(['command', 'fun', 'tv', 'locker', 'photos', 'jet', 'base', 'lab', 'ladder', 'chalk', 'exit']);
+    for (const look of ['carrier', 'heli', 'space', 'sea'] as const) expect(areaIds(baseAreas(look))).toHaveLength(9);
     const jungle = baseAreas('jungle');
     expect(areaAt({ x: 950, y: 560 }, jungle)).toBe('exit'); // the map table
     expect(areaAt({ x: 720, y: 380 }, jungle)).toBe('base'); // the track to the ground base's buildings

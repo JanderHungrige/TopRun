@@ -1,0 +1,28 @@
+{
+ "image": "depot.webp",
+ "width": 1087,
+ "height": 381,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 543,
+   "h": 381,
+   "ax": 243.6,
+   "ay": 223.7,
+   "name": "done"
+  },
+  {
+   "x": 543,
+   "y": 0,
+   "w": 544,
+   "h": 381,
+   "ax": 243.6,
+   "ay": 223.7,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "depot.shadow.webp"
+}

@@ -1,0 +1,28 @@
+import { FAMILY } from '../../data/rts/families';
+import type { Match, Unit } from './match-types';
+import { isSquad } from './squads';
+
+// The war cry's effects (doc 156), read by movement and combat: whether the Warpacks storm, and a ringleader's aura.
+// Stepping the meter is war-cry.ts's.
+
+export const CRY_MAX = 100;
+export const STORM_TIME = 15;
+export const STORM_SPEED = 1.3;
+export const STORM_DAMAGE = 1.25;
+export const AURA_REACH = 5;
+export const AURA_DAMAGE = 1.2;
+
+/** Whether side 1's family has a war cry. */
+export const cries = (m: Match): boolean => FAMILY[m.family].cries;
+
+export const storming = (m: Match, side: number): boolean => side === 1 && m.cry.storm > 0;
+
+/** What a unit's speed is multiplied by: the storm's. */
+export const stormPace = (m: Match, u: Unit): number => (storming(m, u.side) ? STORM_SPEED : 1);
+
+/** A Warpack squad within a ringleader's aura (auras do not stack). */
+export const inAura = (m: Match, u: Unit): boolean =>
+  u.side === 1 && isSquad(u.kind) && m.cry.leaders.some((l) => Math.hypot(l.x - u.x, l.y - u.y) < AURA_REACH);
+
+/** What a shooter's damage is multiplied by: the storm, and a ringleader's aura. */
+export const cryDamage = (m: Match, u: Unit): number => (storming(m, u.side) ? STORM_DAMAGE : 1) * (inAura(m, u) ? AURA_DAMAGE : 1);

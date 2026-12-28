@@ -1,0 +1,28 @@
+{
+ "image": "barracks.webp",
+ "width": 1048,
+ "height": 315,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 524,
+   "h": 315,
+   "ax": 243.6,
+   "ay": 157.7,
+   "name": "done"
+  },
+  {
+   "x": 524,
+   "y": 0,
+   "w": 524,
+   "h": 315,
+   "ax": 243.6,
+   "ay": 157.7,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "barracks.shadow.webp"
+}

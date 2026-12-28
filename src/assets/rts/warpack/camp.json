@@ -1,0 +1,28 @@
+{
+ "image": "camp.webp",
+ "width": 1084,
+ "height": 351,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 542,
+   "h": 351,
+   "ax": 243.6,
+   "ay": 193.6,
+   "name": "done"
+  },
+  {
+   "x": 542,
+   "y": 0,
+   "w": 542,
+   "h": 351,
+   "ax": 243.6,
+   "ay": 193.6,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "camp.shadow.webp"
+}

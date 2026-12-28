@@ -1,0 +1,28 @@
+{
+ "image": "cradle.webp",
+ "width": 788,
+ "height": 268,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 394,
+   "h": 268,
+   "ax": 194.6,
+   "ay": 141.0,
+   "name": "done"
+  },
+  {
+   "x": 394,
+   "y": 0,
+   "w": 394,
+   "h": 268,
+   "ax": 194.6,
+   "ay": 141.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "cradle.shadow.webp"
+}

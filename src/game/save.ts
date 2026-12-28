@@ -10,6 +10,7 @@ import { AMMO_TYPES, MAX_AMMO_LEVEL, MAX_INCENDIARY_LEVEL, MAX_MARK, type AmmoTy
 import { MAX_HE_LEVEL } from '../data/he-gun';
 import { MAX_GUN2_LEVEL, MAX_GUN_LEVEL, secondaryAllowedOn } from '../data/weapons';
 import { parseLook, type AvatarLook } from './avatar-look';
+import { freshCommand, parseCommand, type CommandSave } from './command-save';
 import { freshChallenge, parseChallenge, parseSorties, type ChallengeState, type SortieEntry } from './challenge';
 import { INTRO_WORLDS } from './intro';
 import { freshHeliArms, parseHeliArms, type HeliArms } from './heli-arms';
@@ -100,6 +101,8 @@ export interface SaveData {
   steppeLab: SteppeLab;
   /** The worlds whose welcome film the pilot has seen (doc 97). */
   intros: CampaignId[];
+  /** The COMMAND campaign (doc 175). */
+  command: CommandSave;
 }
 
 /** A cleared mission; `at` / `plane` / `livery` describe the best run for its photo (docs 24, 27). */
@@ -157,6 +160,7 @@ export function defaultSave(): SaveData {
     tankArms: freshTankArms(),
     steppeLab: freshSteppeLab(),
     intros: [],
+    command: freshCommand(),
   };
 }
 
@@ -227,6 +231,23 @@ function parseEquipment(v: unknown): Record<EquipmentId, number> {
 }
 
 /** Validates an untrusted JSON value into a SaveData. Returns null when it is not a v1 save at all. */
+/** The other kits' fields: the helicopter, the sub, the ship, the mech and the tank. */
+type Fleets = Pick<SaveData, 'heli' | 'heliArms' | 'sub' | 'subArms' | 'ship' | 'mech' | 'outpost' | 'mechPaint' | 'tank' | 'tankArms' | 'steppeLab'>;
+
+const parseFleets = (raw: Record<string, unknown>): Fleets => ({
+    heli: parseFleetKit('heli', raw.heli),
+    heliArms: parseHeliArms(raw.heliArms),
+    sub: parseFleetKit('sub', raw.sub),
+    subArms: parseSubArms(raw.subArms),
+    ship: parseShip(raw.ship),
+    mech: parseFleetKit('mech', raw.mech),
+    outpost: parseOutpost(raw.outpost),
+    mechPaint: parsePaints(raw.mechPaint),
+    tank: parseFleetKit('tank', raw.tank),
+    tankArms: parseTankArms(raw.tankArms),
+    steppeLab: parseSteppeLab(raw.steppeLab),
+});
+
 export function parseSave(input: unknown): SaveData | null {
   if (!isRecord(input) || input.version !== 1) return null;
   const raw = reorderWorlds(input);
@@ -264,18 +285,9 @@ export function parseSave(input: unknown): SaveData | null {
     rookie: raw.rookie === true,
     admin: false,
     kit: 'jet',
-    heli: parseFleetKit('heli', raw.heli),
-    heliArms: parseHeliArms(raw.heliArms),
-    sub: parseFleetKit('sub', raw.sub),
-    subArms: parseSubArms(raw.subArms),
-    ship: parseShip(raw.ship),
-    mech: parseFleetKit('mech', raw.mech),
-    outpost: parseOutpost(raw.outpost),
-    mechPaint: parsePaints(raw.mechPaint),
-    tank: parseFleetKit('tank', raw.tank),
-    tankArms: parseTankArms(raw.tankArms),
-    steppeLab: parseSteppeLab(raw.steppeLab),
+    ...parseFleets(raw),
     intros: ids(raw.intros, INTRO_WORLDS),
+    command: parseCommand(raw.command),
   };
 }
 

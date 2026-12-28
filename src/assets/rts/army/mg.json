@@ -1,0 +1,28 @@
+{
+ "image": "mg.webp",
+ "width": 494,
+ "height": 159,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 226,
+   "h": 144,
+   "ax": 97.6,
+   "ay": 79.6,
+   "name": "done"
+  },
+  {
+   "x": 226,
+   "y": 0,
+   "w": 268,
+   "h": 159,
+   "ax": 135.6,
+   "ay": 79.6,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "mg.shadow.webp"
+}

@@ -1,0 +1,169 @@
+import { BASE_KINDS, BUILDINGS, builds, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { hotkeyLabel } from '../../game/rts/control-groups';
+import { isBuilding, isPatch, isUnit, isVent, isWreck, type Building, type Match, type Thing } from '../../game/rts/match';
+import { aboard } from '../../game/rts/match-defence';
+import { extractorOn } from '../../game/rts/match-sites';
+import { researchDone } from '../../game/rts/match-tech';
+import { t } from '../../i18n/i18n';
+import { COLORS, text } from '../../render/text';
+import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
+import { flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
+import { planOf, type Mode } from './match-place';
+
+export { nameKey } from './match-panel-tech';
+
+// The match's bottom panel (docs 127, 132, 138, 145, 152): what is selected, with its portrait, and big buttons for what it can do; more than five
+// buttons go in two rows, each with its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
+// drawMatchPanel() paints it.
+
+const TOP = 618;
+const BW = 150;
+const BX = 446;
+const GAP = 10;
+const PER_ROW = 5;
+
+/** A laid-out panel button; `why` is said when a disabled one is pressed. */
+export type PanelButton = Button & { why?: string; fresh?: boolean };
+
+function row(specs: readonly Spec[]): PanelButton[] {
+  const two = specs.length > PER_ROW;
+  const h = two ? 42 : 50;
+  return specs.map((s, i) => {
+    const [col, line] = [i % PER_ROW, Math.floor(i / PER_ROW)];
+    return { ...s, x: BX + col * (BW + GAP), y: two ? TOP + 6 + line * (h + 4) : TOP + 40, w: BW, h };
+  });
+}
+
+const selectedThings = (m: Match, ids: readonly number[]): Thing[] =>
+  ids.map((id) => m.byId.get(id)).filter((x): x is Thing => x !== undefined);
+
+function menuButtons(m: Match, kinds: readonly BuildingKind[]): Spec[] {
+  return [...open(m, kinds).map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') }];
+}
+
+function buildingButtons(m: Match, b: Building): PanelButton[] {
+  if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }]);
+  const trains = open(m, BUILDINGS[b.kind].trains).map((k) => makeSpec(m, `t:${k}`, k));
+  if (trains.length > 0) return row([...trains, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 }]);
+  const research = researchSpecs(m, b);
+  if (b.research !== null) return row([...research, { id: 'stopResearch', label: t('rts.m.cancel') }]);
+  return row(research);
+}
+
+/** The buttons for this selection and mode. */
+export function panelButtons(m: Match, ids: readonly number[], mode: Mode): PanelButton[] {
+  const things = selectedThings(m, ids);
+  const units = things.filter(isUnit).filter((u) => u.side === 0);
+  if (mode.type === 'place' || mode.type === 'line') return row([{ id: 'cancel', label: t('rts.m.cancel') }]);
+  if (units.length > 0) {
+    const engineers = units.some((u) => builds(u.kind));
+    if (mode.type === 'menu' && engineers) return row(menuButtons(m, mode.menu === 'build' ? BASE_KINDS : DEFENCE_KINDS));
+    const base: Spec[] = [
+      { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
+      { id: 'stop', label: t('rts.m.stop') },
+      ...squadSpecs(units),
+      ...flareSpecs(m, units, mode),
+    ];
+    return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
+  }
+  const b = things.find(isBuilding);
+  return b && b.side === 0 && b.done ? buildingButtons(m, b) : [];
+}
+
+/** A building's second line: its site, what it trains, who is inside, or that it has no power. */
+function buildingState(m: Match, b: Building): string | null {
+  if (!b.done) return t('rts.m.site', { pct: Math.floor(b.progress * 100) });
+  const s = BUILDINGS[b.kind];
+  if (s.holds) return t('rts.m.inside', { n: aboard(m, b), max: s.holds });
+  if (s.powered && m.share[0] < 1) return t('rts.m.offline');
+  const research = researchLine(m, b);
+  if (research) return research;
+  const k = b.queue[0];
+  if (!k) return null;
+  if (b.waiting && !b.training) return t('rts.m.waitSupply');
+  const pct = Math.floor((1 - b.trainLeft / UNITS[k].time) * 100);
+  return t('rts.m.training', { name: t(nameKey(k)), pct }) + (b.queue.length > 1 ? `  +${b.queue.length - 1}` : '');
+}
+
+/** What the selection is, in a line or two: counts by kind, or one thing's state. */
+function summary(m: Match, things: Thing[]): string[] {
+  const units = things.filter(isUnit);
+  if (units.length > 1) {
+    const counts = new Map<UnitKind, number>();
+    for (const u of units) counts.set(u.kind, (counts.get(u.kind) ?? 0) + 1);
+    return [[...counts].map(([k, n]) => t('rts.m.count', { n, name: t(nameKey(k)) })).join('  ')];
+  }
+  const one = things[0];
+  if (!one) return [];
+  if (isPatch(one)) return [t('rts.u.patch'), t('rts.m.left', { n: one.amount })];
+  if (isVent(one)) {
+    const free = extractorOn(m, one) === null;
+    return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
+  }
+  if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one)];
+  if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
+  const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
+  if (one.side !== 0) return [head]; // what the enemy trains stays hidden
+  const state = buildingState(m, one);
+  return state ? [head, state] : [head];
+}
+
+function progressOf(m: Match, things: Thing[]): number | null {
+  const one = things[0];
+  if (things.length !== 1 || !isBuilding(one) || one.side !== 0) return null;
+  if (!one.done) return one.progress;
+  if (one.research !== null) return researchDone(m, one);
+  const k = one.queue[0];
+  return k && one.training ? 1 - one.trainLeft / UNITS[k].time : null;
+}
+
+function hintOf(m: Match, mode: Mode): string | null {
+  switch (mode.type) {
+    case 'place':
+      return t('rts.m.placeHint');
+    case 'attack':
+      return t('rts.m.attackHint');
+    case 'flare':
+      return t('rts.m.flareHint');
+    case 'line': {
+      const plan = planOf(m, mode);
+      if (!mode.from) return t('rts.m.lineStart');
+      if (!mode.to || !plan) return t('rts.m.lineEnd');
+      return t('rts.m.linePlan', { n: plan.count, name: t(nameKey(mode.kind)), cost: plan.cost });
+    }
+    case 'normal':
+    case 'menu':
+      return null;
+    default:
+      throw new Error(`unhandled: ${mode satisfies never}`);
+  }
+}
+
+/** Draws the selected kind's picture into a size × size box at (x, y); false when there is none. */
+export type PortraitDrawer = (x: number, y: number, size: number) => boolean;
+const PORTRAIT = 80;
+
+export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: readonly number[], mode: Mode, time: number,
+  portrait?: PortraitDrawer): void {
+  const things = selectedThings(m, ids);
+  const hint = hintOf(m, mode);
+  if (things.length === 0 && !hint) return;
+  drawPanel(ctx, { x: 8, y: TOP, w: 1264, h: 720 - TOP - 8 }, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  const pic = !hint && portrait ? portrait(18, TOP + 7, PORTRAIT) : false;
+  const x = pic ? 18 + PORTRAIT + 12 : 24;
+  const lines = hint ? [hint] : summary(m, things);
+  lines.forEach((l, i) => {
+    text(ctx, l, x, TOP + 30 + i * 26, { size: i === 0 ? 18 : 15, color: i === 0 ? COLORS.gold : COLORS.ink, maxWidth: 434 - x });
+  });
+  const p = progressOf(m, things);
+  if (p !== null) drawBar(ctx, { x, y: TOP + 72, w: 424 - x, h: 8 }, p, COLORS.gold);
+  panelButtons(m, ids, mode).forEach((b, i) => {
+    drawButton(ctx, b, false, time);
+    const key = hotkeyLabel(i);
+    if (key) text(ctx, key, b.x + 7, b.y + 13, { size: 10, color: COLORS.dim });
+    if (b.fresh) text(ctx, t('rts.m.new'), b.x + b.w - 6, b.y + 13, { size: 10, align: 'right', color: COLORS.gold, display: true });
+  });
+}
+
+export const PANEL_TOP = TOP;

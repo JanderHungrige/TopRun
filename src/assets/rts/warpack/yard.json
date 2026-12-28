@@ -1,0 +1,28 @@
+{
+ "image": "yard.webp",
+ "width": 1306,
+ "height": 424,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 653,
+   "h": 424,
+   "ax": 243.6,
+   "ay": 267.3,
+   "name": "done"
+  },
+  {
+   "x": 653,
+   "y": 0,
+   "w": 653,
+   "h": 424,
+   "ax": 243.6,
+   "ay": 267.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "yard.shadow.webp"
+}

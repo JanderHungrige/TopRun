@@ -1,0 +1,113 @@
+import type { SfxName } from '../../core/audio';
+import { cries } from '../../game/rts/cry-state';
+import { UNITS } from '../../data/rts/match-kinds';
+import { sees, seesThing } from '../../game/rts/fog';
+import type { Match, MatchEvent } from '../../game/rts/match';
+import { t } from '../../i18n/i18n';
+import { nameKey } from './match-panel';
+import { researchKey } from './match-panel-tech';
+import { refusalText, say, type Session } from './match-session';
+
+// What the player hears of a tick (docs 127, 139, 142, 156, 163): shots and deaths where the commander sees them (with
+// craters and scorch marks), its own side's messages, the Warpacks' storm and broken packs, the Stewards' rifts and lost
+// pods, and alerts for the minimap and Space.
+
+const ALERTS_KEPT = 5;
+/** Seconds between two of the Stompers' footfalls, all of them together (doc 171). */
+export const STOMP_EVERY = 0.4;
+
+/** Whether a footfall is due: a Stomper the commander sees is walking, and the last one was STOMP_EVERY ago. */
+export const stompDue = (m: Match, last: number): boolean =>
+  m.time - last >= STOMP_EVERY && m.units.some((u) => UNITS[u.kind].stride && u.moving && u.hp > 0 && seesThing(m, 0, u));
+
+/** Whether the commander sees where an event happened. */
+function shown(m: Match, e: MatchEvent): boolean {
+  if (e.type === 'shot') return e.side === 0 || sees(m, 0, e.x0, e.y0) || sees(m, 0, e.x1, e.y1);
+  if (e.type === 'attacked') return true;
+  if ('x' in e) return e.side === 0 || sees(m, 0, e.x, e.y);
+  return true;
+}
+
+function message(s: Session, e: MatchEvent): string | null {
+  switch (e.type) {
+    case 'refused':
+      return refusalText(e.reason);
+    case 'supply':
+      return t('rts.m.noSupply');
+    case 'lowPower':
+      return t('rts.m.noPower');
+    case 'attacked':
+      s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }];
+      return t('rts.m.underAttack');
+    case 'built':
+      return t('rts.m.built', { name: t(nameKey(e.kind)) });
+    case 'researched':
+      return t('rts.m.researched', { name: t(researchKey(e.kind)), level: e.level });
+    case 'storm':
+      return t('rts.cry.storm');
+    case 'broke':
+      return t('rts.cry.broke');
+    case 'rift':
+      return t('rts.m.rift');
+    case 'podsLost':
+      return t('rts.m.podsLost');
+    case 'shot':
+    case 'death':
+    case 'trained':
+    case 'shield':
+    case 'riftClosed':
+    case 'stepped':
+    case 'renewed':
+    case 'healed':
+    case 'flare':
+      return null;
+    default:
+      throw new Error(`unhandled: ${e satisfies never}`);
+  }
+}
+
+/** Tells the player once when the Warpacks' war cry rises past 80, again after it has sunk below 50 (doc 156). */
+export function watchCry(s: Session): void {
+  const level = s.m.cry.level;
+  if (!cries(s.m) || s.m.cry.storm > 0) return;
+  if (level >= 80 && !s.cryWarned) {
+    s.cryWarned = true;
+    say(s, t('rts.cry.rising'));
+  } else if (level < 50) s.cryWarned = false;
+}
+
+/** The sound of an event (docs 159, 166): the storm's roar wherever it is; where the commander sees them a
+ * ringleader's fall, a barrel blast, the Stewards' beams, rifts, renewals, broken shields and lost pods. */
+export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
+  if (e.type === 'storm') return 'roar';
+  if (!seen) return null;
+  switch (e.type) {
+    case 'broke':
+      return 'shout';
+    case 'shot':
+      return e.look === 'blast' ? 'barrel' : e.look === 'beam' ? 'beam' : null;
+    case 'rift':
+    case 'renewed':
+    case 'podsLost':
+    case 'flare':
+    case 'healed':
+      return e.type;
+    case 'shield':
+      return e.broke ? 'shieldBreak' : null;
+    default:
+      return null;
+  }
+}
+
+/** Shows, marks and tells an event; returns the sound to play, if any. */
+export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
+  const seen = shown(s.m, e);
+  if (seen) s.fx.add(e);
+  if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
+  if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
+  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
+  if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
+  const line = message(s, e);
+  if (line) say(s, line);
+  return soundOf(e, seen);
+}

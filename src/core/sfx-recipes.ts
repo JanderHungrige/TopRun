@@ -8,7 +8,8 @@ type LayerSfx =
   | 'hit' | 'playerHit' | 'pickup' | 'cash' | 'powerup' | 'flare' | 'catapult' | 'warning'
   | 'uiMove' | 'uiSelect' | 'uiBack' | 'buy' | 'denied' | 'enemyShot' | 'enemyMissile' | 'special' | 'splash'
   | 'radioClick' | 'cannon' | 'stealth' | 'nukeLaunch' | 'nuke' | 'chalk' | 'wipe' | 'clap' | 'bofors' | 'sonar'
-  | 'zap' | 'sonic' | 'drones';
+  | 'zap' | 'sonic' | 'drones' | 'roar' | 'shout' | 'barrel' | 'beam' | 'rift' | 'renewed' | 'shieldBreak' | 'podsLost'
+  | 'healed' | 'stomp';
 /** Procedural babble syllables (see sfx-voice.ts). */
 type VoiceSfx = 'voice' | 'radioVoice';
 export type SfxName = LayerSfx | VoiceSfx;
@@ -117,6 +118,35 @@ const SFX: Record<LayerSfx, Layer[]> = {
     tone('sawtooth', 210, 260, 0.35, 0.07, { a: 0.02, h: 0.2 }), tone('sawtooth', 214, 270, 0.35, 0.05, { a: 0.02, h: 0.2 }),
     hiss('bandpass', 700, 1500, 0.3, 0.18, { q: 2, a: 0.01 }), thump(160, 60, 0.04, 0.1, 0.18),
   ],
+  // The Warpacks (doc 159): the storm's roar of a whole pack — detuned growling saws swelling and falling over throat
+  // noise —, a ringleader's falling bellow as it dies, and a barrel charge's blast with the clang of torn scrap.
+  roar: [
+    tone('sawtooth', 92, 128, 0.5, 0.2, { a: 0.25, h: 0.7, sw: 0.6 }), tone('sawtooth', 97, 120, 0.5, 0.16, { a: 0.3, h: 0.65 }),
+    tone('square', 58, 66, 0.5, 0.1, { a: 0.3, h: 0.6 }), hiss('bandpass', 600, 1100, 0.6, 0.35, { q: 2.5, a: 0.25, h: 0.6 }),
+    thump(120, 48, 0.1, 0.5, 0.3, { at: 0.2 }),
+  ],
+  shout: [
+    tone('sawtooth', 240, 95, 0.5, 0.18, { a: 0.03, h: 0.25 }), tone('square', 120, 48, 0.5, 0.09, { a: 0.03, h: 0.2 }),
+    hiss('bandpass', 1000, 320, 0.5, 0.26, { q: 3, a: 0.03, h: 0.2 }),
+  ],
+  barrel: [
+    thump(130, 44, 0.08, 0.5, 0.55), hiss('lowpass', 4200, 240, 0.55, 0.65, { a: 0.004 }),
+    tone('triangle', 640, 560, 0.55, 0.1, { at: 0.02 }), tone('triangle', 910, 830, 0.4, 0.06, { at: 0.03 }),
+  ],
+  // The Stewards (doc 166): a beam's thin bright zing, a rift's hollow rising swell, the soft chime of a renewed unit,
+  // a shield shattering like glass, and the falling whine of a gate's lost pods.
+  beam: [tone('sine', 2200, 1400, 0.12, 0.07, { a: 0.003 }), tone('triangle', 1100, 880, 0.1, 0.05), hiss('bandpass', 5000, 3000, 0.08, 0.08, { q: 4 })],
+  rift: [
+    tone('sine', 110, 330, 0.6, 0.18, { a: 0.3, h: 0.4, sw: 0.9 }), tone('sine', 166, 495, 0.6, 0.1, { a: 0.3, h: 0.4, sw: 0.9 }),
+    hiss('bandpass', 400, 2400, 0.7, 0.22, { q: 3, a: 0.3, h: 0.3 }),
+  ],
+  renewed: arp('sine', [660, 880, 1320], 0.08, 0.1, 0.12),
+  shieldBreak: [hiss('highpass', 7000, 3000, 0.25, 0.3, { a: 0.002 }), tone('triangle', 1900, 600, 0.3, 0.1), tone('sine', 2600, 900, 0.25, 0.05, { at: 0.02 })],
+  podsLost: [tone('sine', 900, 180, 0.7, 0.13, { a: 0.02, h: 0.3 }), hiss('bandpass', 1500, 300, 0.6, 0.18, { q: 2, a: 0.02 })],
+  // The commander's new roles (doc 171): a soft two-note chime when a fallen figure is back, a Stomper's heavy
+  // footfall — a dull thud with a clank of plate. Its flare uses the shooter's `flare`, a pop and a hiss.
+  healed: arp('sine', [784, 1175], 0.09, 0.08, 0.1),
+  stomp: [thump(90, 38, 0.06, 0.28, 0.4), hiss('lowpass', 900, 200, 0.18, 0.22, { a: 0.004 }), tone('triangle', 420, 380, 0.12, 0.05, { at: 0.02 })],
   splash: [
     hiss('lowpass', 5000, 200, 0.6, 0.7, { a: 0.005, h: 0.05 }), thump(220, 60, 0.06, 0.25, 0.4),
     hiss('bandpass', 2500, 900, 0.45, 0.2, { q: 1.2, at: 0.08 }),
@@ -165,12 +195,14 @@ export const GAP: Partial<Record<SfxName, number>> = {
   missile: 0.06, explosionLarge: 0.06, explosionHuge: 0.15, pickup: 0.04, cash: 0.04, uiMove: 0.03,
   flare: 0.08, splash: 0.08, bombDrop: 0.08, warning: 1.4, playerHit: 0.08,
   voice: 0.055, radioVoice: 0.055, radioClick: 0.05, chalk: 0.06, wipe: 0.1, clap: 0.05,
+  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2,
 };
 
 /** Impacts and launches: played into the low-shelf impact bus (doc 01 Audio). UI sounds never are. */
 export const HEAVY: ReadonlySet<SfxName> = new Set<SfxName>([
   'gun', 'missile', 'rocket', 'bombDrop', 'explosionSmall', 'explosionLarge', 'explosionHuge',
-  'hit', 'playerHit', 'catapult', 'special', 'splash', 'enemyMissile', 'cannon', 'nukeLaunch', 'nuke',
+  'hit', 'playerHit', 'catapult', 'special', 'splash', 'enemyMissile', 'cannon', 'nukeLaunch', 'nuke', 'roar', 'barrel',
+  'stomp',
 ]);
 
 const layersOf = (name: SfxName): readonly Layer[] => (name === 'voice' || name === 'radioVoice' ? [] : SFX[name]);

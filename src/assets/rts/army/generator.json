@@ -1,0 +1,28 @@
+{
+ "image": "generator.webp",
+ "width": 754,
+ "height": 248,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 377,
+   "h": 248,
+   "ax": 180.1,
+   "ay": 132.6,
+   "name": "done"
+  },
+  {
+   "x": 377,
+   "y": 0,
+   "w": 377,
+   "h": 248,
+   "ax": 180.1,
+   "ay": 132.6,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "generator.shadow.webp"
+}

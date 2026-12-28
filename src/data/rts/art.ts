@@ -1,0 +1,151 @@
+import { familyOfKind, type Family } from './families';
+import type { BuildingKind, UnitKind } from './match-kinds';
+import type { Wear } from './camo';
+
+// Which Blender sheets draw what (doc 145). A sheet id is `<set>/<name>`: the files src/assets/rts/<set>/<name>.json
+// and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
+// match first asks for it; the images are URLs.
+
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert';
+
+export interface UnitArt {
+  /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
+  body: string;
+  /** A vehicle's turret or gun, turning on its own. */
+  turret?: string;
+  /** A flier's shadow on the ground (same frames as the body). */
+  shadow?: string;
+  /** Body and turret come in five wear levels (`_w0` … `_w4`). */
+  wear: boolean;
+  /** The sheets carry camo masks: drawn from a tinted copy. */
+  tint: boolean;
+  /** A gunship's rotor is drawn in code over the body. */
+  rotor?: boolean;
+  /** A squad's leader, drawn in slot 0 (doc 152). */
+  leader?: string;
+}
+
+export type LineLook = 'pieces' | 'cells' | 'gate';
+
+export interface BuildingArt {
+  /** Frames `done` and `damaged` (a line's pieces for a line). */
+  sheet: string;
+  /** A turreted defence's gun, turning to `aim`. */
+  gun?: string;
+  /** Fence, wall and sandbags draw post-and-arm pieces; the trench whole cells; the gate its own frames. */
+  line?: LineLook;
+}
+
+const figure = (name: string): UnitArt => ({ body: `army/${name}`, wear: false, tint: true });
+const creature = (name: string): UnitArt => ({ body: `hive/${name}`, wear: false, tint: false });
+const brute = (name: string): UnitArt => ({ body: `warpack/${name}`, wear: false, tint: false });
+const being = (name: string): UnitArt => ({ body: `steward/${name}`, wear: false, tint: false });
+
+export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
+  engineer: figure('engineer'),
+  rifleman: { ...figure('rifleman'), leader: 'army/squad_leader' },
+  rocket: { ...figure('rocket'), leader: 'army/squad_leader' },
+  medic: figure('medic'),
+  sniper: figure('sniper'),
+  // The new vehicles are rendered once, with no wear levels: the download budget (doc 171).
+  crawler: { body: 'army/crawler', wear: false, tint: true },
+  buggy: { body: 'army/buggy_hull', turret: 'army/buggy_gun', wear: false, tint: true },
+  ambulance: { body: 'army/ambulance', wear: false, tint: true },
+  stomper: { body: 'army/stomper', wear: false, tint: true },
+  tank: { body: 'army/tank_hull', turret: 'army/tank_turret', wear: true, tint: true },
+  artillery: { body: 'army/artillery_hull', turret: 'army/artillery_gun', wear: true, tint: true },
+  gunship: { body: 'army/gunship', shadow: 'army/gunship_shadow', wear: true, tint: true, rotor: true },
+  drone: creature('drone'),
+  warrior: creature('warrior'),
+  spitter: creature('spitter'),
+  brute: creature('brute'),
+  bombard: creature('bombard'),
+  glider: { ...creature('glider'), shadow: 'hive/glider_shadow' },
+  scav: brute('scav'), brawler: brute('brawler'), lobber: brute('lobber'), sapper: brute('sapper'),
+  ringleader: brute('ringleader'), walker: brute('walker'),
+  kite: { ...brute('kite'), shadow: 'warpack/kite_shadow' },
+  gleaner: being('gleaner'), lancer: being('lancer'), seer: being('seer'), caller: being('caller'),
+  bulwark: being('bulwark'), skimmer: { ...being('skimmer'), shadow: 'steward/skimmer_shadow' },
+};
+
+const army = (name: string, more: Partial<BuildingArt> = {}): BuildingArt => ({ sheet: `army/${name}`, ...more });
+const hive = (name: string): BuildingArt => ({ sheet: `hive/${name}` });
+const camp = (name: string): BuildingArt => ({ sheet: `warpack/${name}` });
+const hall = (name: string): BuildingArt => ({ sheet: `steward/${name}` });
+
+export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
+  hq: army('hq'), generator: army('generator'), quarters: army('quarters'), pump: army('pump'),
+  barracks: army('barracks'), depot: army('depot'), armoury: army('armoury'), lab: army('lab'),
+  airfield: army('airfield'),
+  fence: army('fence', { line: 'pieces' }), wall: army('wall', { line: 'pieces' }),
+  sandbags: army('sandbags', { line: 'pieces' }), trench: army('trench', { line: 'cells' }),
+  gate: army('gate', { line: 'gate' }),
+  mg: army('mg', { gun: 'army/mg_gun' }), tower: army('tower', { gun: 'army/tower_gun' }),
+  flak: army('flak', { gun: 'army/flak_gun' }), bunker: army('bunker'),
+  hive: hive('hive'), nest: hive('nest'), tap: hive('tap'),
+  camp: camp('camp'), pit: camp('pit'), yard: camp('yard'),
+  beacon: hall('beacon'), chamber: hall('chamber'), spire: hall('spire'), cradle: hall('cradle'),
+  renewal: hall('renewal'), rift: hall('rift'),
+};
+
+/** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */
+export interface WorldLook {
+  shadow: readonly [number, number, number];
+  shadowAlpha: number;
+  /** Trodden ground under a building: darker, a little redder than the sand. */
+  foot: readonly [number, number, number];
+  /** The pale dust rim round a footprint. */
+  rim: readonly [number, number, number];
+}
+
+export const WORLD_LOOK: Readonly<Record<'desert', WorldLook>> = {
+  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128] },
+};
+
+/** Sheets that are not a unit's or a building's. */
+export const MAP_ART = {
+  ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
+} as const;
+
+/** The portrait sheets: the commander's, and each enemy family's (docs 150, 159, 166). */
+export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {
+  army: 'army/army_portraits', swarm: 'hive/hive_portraits', warpack: 'warpack/warpack_portraits',
+  steward: 'steward/steward_portraits',
+};
+
+/** The portrait sheet that shows a unit kind. */
+export const portraitSheet = (kind: UnitKind): string => PORTRAITS[familyOfKind(kind) ?? 'army'];
+
+/** A wear-level sheet's id. */
+export const worn = (id: string, wear: Wear): string => `${id}_w${wear}`;
+
+/** Every sheet id a unit kind can draw from. */
+export function unitSheets(kind: UnitKind): string[] {
+  const a = UNIT_ART[kind];
+  const parts = [a.body, ...(a.turret ? [a.turret] : []), ...(a.leader ? [a.leader] : [])];
+  const levels: Wear[] = [0, 1, 2, 3, 4];
+  const out = a.wear ? parts.flatMap((p) => levels.map((w) => worn(p, w))) : parts;
+  return a.shadow ? [...out, a.shadow] : out;
+}
+
+export const buildingSheets = (kind: BuildingKind): string[] => {
+  const a = BUILDING_ART[kind];
+  return a.gun ? [a.sheet, a.gun] : [a.sheet];
+};
+
+const MANIFESTS = import.meta.glob<unknown>('../../assets/rts/*/*.json', { import: 'default' });
+const IMAGES = import.meta.glob<string>('../../assets/rts/*/*.webp', { eager: true, query: '?url', import: 'default' });
+
+/** Whether a sheet exists in the sets. */
+export const hasSheet = (id: string): boolean => `../../assets/rts/${id}.json` in MANIFESTS;
+
+/** Loads a sheet's manifest (raw JSON, checked by parseSheet), or null for a sheet that does not exist. */
+export function loadManifest(id: string): Promise<unknown> | null {
+  const load = MANIFESTS[`../../assets/rts/${id}.json`];
+  return load ? load() : null;
+}
+
+/** An image file of a set (a manifest names it), or null. */
+export function imageUrl(set: string, file: string): string | null {
+  return IMAGES[`../../assets/rts/${set}/${file}`] ?? null;
+}

@@ -33,6 +33,10 @@ files from an nginx container behind the owner's reverse proxy.
   pixel art too (`src/assets/items/`, doc 02).
 - Apart from those portraits, the item pictures and the ladder's flag sheet (`src/assets/flags/`, real flags
   pixelated from the MIT flag-icons set, doc 28), art is drawn in code and audio is synthesized with WebAudio.
+- Exception: the strategy campaign's art (Ground Command, `src/assets/rts/`) is rendered from 3D models that Python
+  scripts build in Blender (`tools/blender/rts/`, doc 121) — rebuild with
+  `blender --background --factory-startup --python tools/blender/rts/render.py -- <asset|all>`, never edit the WebP by
+  hand, never download models or textures.
 
 ## Testing in the browser
 - `npm run dev` exposes `window.__toprun` (dev only, stripped from builds): `step(frames)`, `go(route)`,

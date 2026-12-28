@@ -1,0 +1,101 @@
+import { STEWARDS, type StewardParams } from '../../data/rts/difficulty-stewards';
+import type { UnitKind } from '../../data/rts/match-kinds';
+import type { Brain, Building, Match } from './match';
+import { priceOf, type Price } from './match-cost';
+import { issue } from './match-orders';
+import { supply } from './match-power';
+import {
+  armyOf, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, putIdleToWork, staging,
+} from './brain-kit';
+import { expand, expandSaving } from './hive-expand';
+import { estimate, newIntel, scout } from './hive-intel';
+import { newRaid, raid } from './hive-raids';
+import { tierReserve, tierUp } from './hive-tiers';
+import { newWaves, war } from './hive-war';
+import { pullBack, riftAtFront, spreadGlow } from './steward-ground';
+import { chamberKind, cradleKind, wantsCradle } from './steward-mix';
+
+// The Stewards' brain (doc 164): gleaners mine, spires spread the glow until its light is enough, chambers, ascension,
+// the cradle and the renewal gate; it trains few, dear units, walks hurt ones back onto its glow, attacks in the
+// hive's waves (doc 141) and opens a rift at the front while a wave attacks. It plays by the rules like the others.
+
+const THINK_EVERY = 20;
+const SIDE = 1;
+const PER_BEACON = 6; // more gleaners for each beacon after the first
+
+function economy(m: Match, p: StewardParams): void {
+  putIdleToWork(m, SIDE);
+  const beacons = buildingsOf(m, SIDE, 'beacon');
+  const want = p.gleaners + PER_BEACON * Math.max(0, beacons.length - 1);
+  let gleaners = countWithQueued(m, SIDE, 'gleaner');
+  for (const b of beacons) {
+    if (!b.done || gleaners >= want || b.queue.length >= 2) continue;
+    if (issue(m, SIDE, { type: 'train', id: b.id, kind: 'gleaner' }) === null) gleaners += 1;
+  }
+  tierUp(m, p.ascendAt);
+}
+
+function buildings(m: Match, p: StewardParams): void {
+  const chambers = countWithPlanned(m, SIDE, 'chamber');
+  const { used, cap } = supply(m, SIDE);
+  const want =
+    (chambers === 0 && countWithQueued(m, SIDE, 'gleaner') >= p.firstChamberGleaners) ||
+    (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'chamber')) ||
+    (m.time >= p.secondChamberAt && chambers < 2);
+  if (want) buildNear(m, SIDE, 'chamber', staging(m, SIDE, 4));
+  const lv = m.levels[SIDE].ascension;
+  if (lv >= 1 && wantsCradle(p) && countWithPlanned(m, SIDE, 'cradle') === 0) buildNear(m, SIDE, 'cradle', staging(m, SIDE, -2));
+  if (lv >= 1 && p.renewal && countWithPlanned(m, SIDE, 'renewal') === 0) buildNear(m, SIDE, 'renewal', staging(m, SIDE, -3));
+}
+
+/** Whether it can pay a price and keep `keep` back; light it keeps back does not stop what needs no light. */
+const spare = (m: Match, price: Price, keep: Price): boolean =>
+  m.minerals[SIDE] >= price.cost + keep.cost && (price.fuel === 0 || m.fuel[SIDE] >= price.fuel + keep.fuel);
+
+/** Trains `want` at `b` if it can pay and keep `keep` back; light-hungry kinds give way to lancers when light is short. */
+function trainAt(m: Match, b: Building, want: UnitKind, keep: Price, fallback: UnitKind | null): void {
+  const kind = spare(m, { ...priceOf(want), cost: 0 }, { cost: 0, fuel: keep.fuel }) ? want : fallback;
+  if (kind && spare(m, priceOf(kind), keep)) issue(m, SIDE, { type: 'train', id: b.id, kind });
+}
+
+function troops(m: Match, p: StewardParams): void {
+  const short = countWithQueued(m, SIDE, 'gleaner') < p.gleaners;
+  const saved = tierReserve(m, p.ascendAt);
+  const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
+  const front = staging(m, SIDE, 6);
+  for (const b of buildingsOf(m, SIDE)) {
+    if (!b.done || (b.kind !== 'chamber' && b.kind !== 'cradle')) continue;
+    if (!b.rally) issue(m, SIDE, { type: 'rally', id: b.id, x: front.x, y: front.y, patch: 0 });
+    if (b.queue.length >= 2) continue;
+    if (b.kind === 'chamber') trainAt(m, b, chamberKind(m, p), keep, 'lancer');
+    else {
+      const kind = cradleKind(m, p);
+      if (kind) trainAt(m, b, kind, keep, null);
+    }
+  }
+}
+
+/** The Stewards' brain for one match; `params` may be a function, so a difficulty change takes effect at once. */
+export function stewardBrain(params: StewardParams | (() => StewardParams) = STEWARDS.normal): Brain {
+  const get = typeof params === 'function' ? params : (): StewardParams => params;
+  const first = get();
+  const [waves, intel, raids] = [newWaves(first), newIntel(first), newRaid()];
+  const resting = new Set<number>();
+  return (m) => {
+    if (m.tick % THINK_EVERY !== 7 || m.result) return;
+    const p = get();
+    m.income[SIDE] = p.income;
+    economy(m, p);
+    spreadGlow(m, p);
+    buildings(m, p);
+    expand(m, p, tierReserve(m, p.ascendAt));
+    troops(m, p);
+    scout(m, p, intel);
+    raid(m, p, raids, waves.phase === 'home');
+    const busy = new Set([intel.scout, ...raids.ids]);
+    pullBack(m, p, resting, armyOf(m, SIDE).filter((u) => !busy.has(u.id)));
+    const army = armyOf(m, SIDE).filter((u) => !busy.has(u.id) && !resting.has(u.id));
+    war(m, p, waves, army, estimate(m, p, intel));
+    if (waves.phase === 'attack') riftAtFront(m, p, army);
+  };
+}

@@ -1,0 +1,28 @@
+{
+ "image": "chamber.webp",
+ "width": 651,
+ "height": 233,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 338,
+   "h": 228,
+   "ax": 130.6,
+   "ay": 141.9,
+   "name": "done"
+  },
+  {
+   "x": 338,
+   "y": 0,
+   "w": 313,
+   "h": 233,
+   "ax": 130.6,
+   "ay": 146.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "chamber.shadow.webp"
+}

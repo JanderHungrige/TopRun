@@ -1,0 +1,28 @@
+{
+ "image": "lab.webp",
+ "width": 811,
+ "height": 295,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 400,
+   "h": 295,
+   "ax": 180.1,
+   "ay": 179.3,
+   "name": "done"
+  },
+  {
+   "x": 400,
+   "y": 0,
+   "w": 411,
+   "h": 276,
+   "ax": 180.1,
+   "ay": 160.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "lab.shadow.webp"
+}

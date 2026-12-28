@@ -1,0 +1,28 @@
+{
+ "image": "rift.webp",
+ "width": 763,
+ "height": 236,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 378,
+   "h": 221,
+   "ax": 109.1,
+   "ay": 156.3,
+   "name": "done"
+  },
+  {
+   "x": 378,
+   "y": 0,
+   "w": 385,
+   "h": 236,
+   "ax": 116.1,
+   "ay": 156.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "rift.shadow.webp"
+}

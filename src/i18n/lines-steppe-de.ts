@@ -1,7 +1,9 @@
+import { COMMAND_LINES_DE } from './lines-command-de';
 import type { STEPPE_LINES_EN } from './lines-steppe-en';
 
 // The alien steppe's lines in German (docs 102, 103); same {placeholders} as English.
 export const STEPPE_LINES_DE: Readonly<Record<keyof typeof STEPPE_LINES_EN, readonly string[]>> = {
+  ...COMMAND_LINES_DE,
   'adm.steppe': [
     'Noch eine Welt, {callsign}: Kharsa, ein Steppenplanet, und eine Alien-Armee marschiert darüber. Wir gehen mit Panzern und Buggys rein. Schau auf den Globus.',
   ],

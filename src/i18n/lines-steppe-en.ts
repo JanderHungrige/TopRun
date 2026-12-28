@@ -1,6 +1,9 @@
+import { COMMAND_LINES_EN } from './lines-command-en';
+
 // The alien steppe's lines (docs 102, 103): the admiral opening and closing map 7, the wingman at an outpost, the chief
 // in the motor pool. Same {placeholders} in every variant; German in lines-steppe-de.ts. Nested in lines-jungle-en.ts.
 export const STEPPE_LINES_EN = {
+  ...COMMAND_LINES_EN,
   'adm.steppe': [
     "One more world, {callsign}: Kharsa, a steppe planet, and an alien army is marching across it. We go in with tanks and buggies. Check the globe.",
   ],

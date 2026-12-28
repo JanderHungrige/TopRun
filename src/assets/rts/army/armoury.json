@@ -1,0 +1,28 @@
+{
+ "image": "armoury.webp",
+ "width": 750,
+ "height": 292,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 292,
+   "ax": 179.1,
+   "ay": 176.3,
+   "name": "done"
+  },
+  {
+   "x": 375,
+   "y": 0,
+   "w": 375,
+   "h": 292,
+   "ax": 179.1,
+   "ay": 176.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "armoury.shadow.webp"
+}

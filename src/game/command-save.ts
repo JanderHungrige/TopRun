@@ -1,0 +1,109 @@
+import { CAMO_SCHEMES } from '../data/rts/camo';
+import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
+import type { MissionId } from '../data/rts/mission-types';
+import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
+import type { Command } from './rts/match-orders';
+import type { SaveData } from './save';
+
+// The pilot's COMMAND campaign (doc 175): the difficulty picked at the world's start, the camo scheme, the best stars
+// per mission, the opening seen, and a mission left half-way (a seed and a command log, replayed to continue). Pure.
+
+/** A player command or a difficulty change, with the tick it came at. */
+export type PlayEntry = { t: number; c: Command } | { t: number; d: Difficulty };
+
+export interface MissionPlay {
+  mission: MissionId;
+  seed: number;
+  difficulty: Difficulty;
+  log: PlayEntry[];
+  /** How far it was played, and a checksum of the match there (`matchCheck`). */
+  tick: number;
+  check: number;
+}
+
+export interface CommandSave {
+  difficulty: Difficulty | null;
+  camo: string;
+  stars: Partial<Record<MissionId, number>>;
+  opened: boolean;
+  play: MissionPlay | null;
+}
+
+export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null });
+
+/** The star total that opens each camo scheme (owner: three open, four by stars). */
+export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, olive: 0, steppe: 3, jungle: 6, urban: 10, winter: 14 };
+
+export const commandStars = (c: CommandSave): number => MISSION_IDS.reduce((n, id) => n + (c.stars[id] ?? 0), 0);
+
+export const camoOpen = (c: CommandSave, id: string): boolean => commandStars(c) >= (CAMO_AT[id] ?? Infinity);
+
+/** The camo schemes the stars between two saves opened (the debrief names them, doc 176). */
+export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
+  CAMO_SCHEMES.map((s) => s.id).filter((id) => camoOpen(after, id) && !camoOpen(before, id));
+
+/** The scheme picked, when it is open; otherwise nothing changes. */
+export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id } : c);
+
+/** Mission 1 is always open; each later one once the one before it has a star. */
+export function missionOpen(c: CommandSave, id: MissionId): boolean {
+  const m = missionOf(id);
+  const before = MISSIONS.find((x) => x.world === m.world && x.number === m.number - 1);
+  return !before || (c.stars[before.id] ?? 0) >= 1;
+}
+
+/** The first open mission without stars, else the last open one. */
+export function nextMission(c: CommandSave): MissionId {
+  const open = MISSION_IDS.filter((id) => missionOpen(c, id));
+  return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? 'c1m1';
+}
+
+/** A finished mission: the best stars are kept, the play is over. */
+export function recordResult(c: CommandSave, id: MissionId, stars: number): CommandSave {
+  const best = Math.max(c.stars[id] ?? 0, Math.min(3, Math.max(0, Math.round(stars))));
+  return { ...c, stars: best > 0 ? { ...c.stars, [id]: best } : c.stars, play: null };
+}
+
+/** The cloud copy leaves a mission in progress out: its log may outgrow the cloud's 40 KB (doc 34). */
+export const cloudCopy = (save: SaveData): SaveData => (save.command.play ? { ...save, command: { ...save.command, play: null } } : save);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isTick = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const difficultyOf = (v: unknown): Difficulty | null => DIFFICULTIES.find((d) => d === v) ?? null;
+const missionIdOf = (v: unknown): MissionId | null => MISSION_IDS.find((id) => id === v) ?? null;
+
+function parseEntry(v: unknown): PlayEntry | null {
+  if (!isRecord(v) || !isTick(v.t)) return null;
+  const d = difficultyOf(v.d);
+  if (d) return { t: v.t, d };
+  return isRecord(v.c) && typeof v.c.type === 'string' ? { t: v.t, c: v.c as unknown as Command } : null;
+}
+
+/** A saved play; any bad part drops it (the mission then starts again). */
+export function parsePlay(v: unknown): MissionPlay | null {
+  if (!isRecord(v) || !Array.isArray(v.log)) return null;
+  const mission = missionIdOf(v.mission);
+  const difficulty = difficultyOf(v.difficulty);
+  if (!mission || !difficulty || !isTick(v.seed) || !isTick(v.tick) || typeof v.check !== 'number') return null;
+  const log = v.log.map(parseEntry);
+  if (log.some((e) => e === null)) return null;
+  return { mission, seed: v.seed, difficulty, log: log as PlayEntry[], tick: v.tick, check: v.check };
+}
+
+function parseStars(v: unknown): Partial<Record<MissionId, number>> {
+  const out: Partial<Record<MissionId, number>> = {};
+  if (!isRecord(v)) return out;
+  for (const id of MISSION_IDS) {
+    const n = v[id];
+    if (typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 3) out[id] = n;
+  }
+  return out;
+}
+
+export function parseCommand(v: unknown): CommandSave {
+  if (!isRecord(v)) return freshCommand();
+  const stars = parseStars(v.stars);
+  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play) };
+  const camo = typeof v.camo === 'string' && CAMO_SCHEMES.some((s) => s.id === v.camo) ? v.camo : 'desert';
+  return pickCamo(base, camo);
+}

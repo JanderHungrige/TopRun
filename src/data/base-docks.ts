@@ -7,6 +7,16 @@ import { PILOT_FLOOR_Y, type AreaRect, type AreaTable, type BaseAreaDef, type Ba
 // the flight deck, the helicopter base's, the jungle camp's and the steppe tent's map tables, the sea lounge's globe and the space lounge's
 // holo table.
 
+/** Where the command post stands (doc 177): its centre x and floor line (logical px) and its size against the pilot. */
+export interface PostSpot {
+  x: number;
+  foot: number;
+  scale: number;
+}
+
+/** The code-drawn hangar's command post (doc 30's hangar, while a picture loads). */
+export const HANGAR_POST: PostSpot = { x: 82, foot: 700, scale: 1.1 };
+
 const area = (id: BaseAreaId, row: BaseAreaDef['row'], hot: AreaRect, plate: { x: number; y: number }, standX: number, deep?: { y: number; via?: number }): BaseAreaDef =>
   ({ id, row, hot, plate, standX, ...(deep ? { standY: deep.y, via: deep.via ?? standX } : {}) });
 
@@ -36,6 +46,8 @@ export interface DockLayout {
   globe: AreaRect | null;
   /** The pilot's scale on this dock's floor, so a grown-up is as tall as its lockers and doors say (doc 76). */
   pilot: number;
+  /** The command post, the way into COMMAND (doc 177), on a free piece of floor. */
+  post: PostSpot;
   /** Whether the picture has a walk-behind mask (`<look>-front.png`): what stands in front of the pilot (doc 92). */
   front?: boolean;
   /** A look with depth (doc 92): the horizon's y; the pilot's scale is `pilot` on the front line and shrinks towards it. */
@@ -58,6 +70,7 @@ export const CARRIER_AREAS: AreaTable = Object.freeze({
   jet: area('jet', 'floor', { x: 726, y: 226, w: 158, h: 266 }, { x: 805, y: 214 }, 790, { y: 495 }), // the door's left side: the jet stays in view
   ladder: area('ladder', 'wall', { x: 378, y: 166, w: 244, h: 92 }, { x: 500, y: 154 }, 500),
   chalk: area('chalk', 'mid', { x: 378, y: 264, w: 356, h: 136 }, { x: 556, y: 252 }, 556),
+  command: area('command', 'floor', { x: 36, y: 536, w: 130, h: 144 }, { x: 101, y: 524 }, 200), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 1044, y: 150, w: 196, h: 380 }, { x: 1142, y: 138 }, 1142, { y: 580 }),
 });
 
@@ -69,6 +82,7 @@ export const CARRIER_LAYOUT: DockLayout = {
   neon: { x: 106, y: 108, w: 140, h: 42 },
   globe: null,
   pilot: 1,
+  post: { x: 100, foot: 674, scale: 1.2 },
   horizon: 270,
 };
 
@@ -85,6 +99,7 @@ export const HELI_AREAS: AreaTable = Object.freeze({
   jet: area('jet', 'floor', { x: 822, y: 176, w: 356, h: 316 }, { x: 1000, y: 164 }, 900, { y: 512, via: 750 }),
   ladder: area('ladder', 'wall', { x: 296, y: 184, w: 236, h: 124 }, { x: 414, y: 172 }, 414),
   chalk: area('chalk', 'mid', { x: 298, y: 308, w: 304, h: 134 }, { x: 450, y: 296 }, 450),
+  command: area('command', 'floor', { x: 24, y: 604, w: 152, h: 112 }, { x: 100, y: 592 }, 200), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 790, y: 496, w: 470, h: 224 }, { x: 1025, y: 484 }, 1030),
 });
 
@@ -98,6 +113,7 @@ export const HELI_LAYOUT: DockLayout = {
   neon: { x: 104, y: 296, w: 104, h: 40 },
   globe: null,
   pilot: 0.91,
+  post: { x: 98, foot: 708, scale: 1.1 },
   front: true,
   horizon: 417,
 };
@@ -114,6 +130,7 @@ export const SPACE_AREAS: AreaTable = Object.freeze({
   jet: area('jet', 'wall', { x: 900, y: 64, w: 336, h: 352 }, { x: 1068, y: 52 }, 1000, { y: 495 }),
   ladder: area('ladder', 'wall', { x: 388, y: 102, w: 296, h: 106 }, { x: 536, y: 90 }, 500),
   chalk: area('chalk', 'mid', { x: 380, y: 214, w: 334, h: 194 }, { x: 547, y: 202 }, 560),
+  command: area('command', 'floor', { x: 64, y: 556, w: 150, h: 146 }, { x: 139, y: 544 }, 250), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 834, y: 456, w: 440, h: 244 }, { x: 1054, y: 444 }, 1050),
 });
 
@@ -126,6 +143,7 @@ export const SPACE_LAYOUT: DockLayout = {
   neon: { x: 96, y: 186, w: 100, h: 34 },
   globe: null,
   pilot: 1.05,
+  post: { x: 138, foot: 694, scale: 1.2 },
   front: true,
   horizon: 190,
 };
@@ -143,6 +161,7 @@ export const SEA_AREAS: AreaTable = Object.freeze({
   jet: area('jet', 'wall', { x: 44, y: 24, w: 360, h: 344 }, { x: 224, y: 12 }, 400, { y: 585 }),
   ladder: area('ladder', 'wall', { x: 520, y: 150, w: 318, h: 94 }, { x: 679, y: 138 }, 700),
   chalk: area('chalk', 'mid', { x: 520, y: 248, w: 318, h: 144 }, { x: 679, y: 236 }, 600),
+  command: area('command', 'floor', { x: 982, y: 552, w: 100, h: 150 }, { x: 1032, y: 540 }, 940), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 80, y: 376, w: 216, h: 324 }, { x: 188, y: 364 }, 360),
 });
 
@@ -155,6 +174,7 @@ export const SEA_LAYOUT: DockLayout = {
   neon: { x: 946, y: 166, w: 122, h: 40 },
   globe: null,
   pilot: 1.05,
+  post: { x: 1032, foot: 692, scale: 1.1 },
   horizon: 240,
 };
 
@@ -173,6 +193,7 @@ export const JUNGLE_AREAS: AreaTable = Object.freeze({
   lab: area('lab', 'floor', { x: 444, y: 316, w: 106, h: 196 }, { x: 497, y: 304 }, 495, { y: 520, via: 520 }),
   ladder: area('ladder', 'wall', { x: 142, y: 210, w: 172, h: 84 }, { x: 228, y: 198 }, 180, { y: 520, via: 520 }),
   chalk: area('chalk', 'mid', { x: 116, y: 296, w: 224, h: 162 }, { x: 228, y: 284 }, 240, { y: 520, via: 520 }),
+  command: area('command', 'floor', { x: 558, y: 468, w: 104, h: 142 }, { x: 610, y: 456 }, 700), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 758, y: 500, w: 350, h: 220 }, { x: 933, y: 488 }, 900),
 });
 
@@ -186,6 +207,7 @@ export const JUNGLE_LAYOUT: DockLayout = {
   neon: { x: 8, y: 228, w: 104, h: 34 },
   globe: null,
   pilot: 0.95,
+  post: { x: 610, foot: 604, scale: 1 },
   front: true,
   horizon: 370,
 };
@@ -204,6 +226,7 @@ export const STEPPE_AREAS: AreaTable = Object.freeze({
   lab: area('lab', 'mid', { x: 540, y: 242, w: 190, h: 222 }, { x: 635, y: 230 }, 640, { y: 474, via: 935 }),
   ladder: area('ladder', 'wall', { x: 254, y: 190, w: 230, h: 62 }, { x: 369, y: 178 }, 296, { y: 560, via: 292 }),
   chalk: area('chalk', 'mid', { x: 248, y: 254, w: 238, h: 144 }, { x: 367, y: 242 }, 298, { y: 560, via: 292 }),
+  command: area('command', 'floor', { x: 884, y: 470, w: 140, h: 180 }, { x: 954, y: 458 }, 870), // the command post (doc 177)
   exit: area('exit', 'floor', { x: 320, y: 450, w: 548, h: 262 }, { x: 594, y: 438 }, 600),
 });
 
@@ -216,6 +239,7 @@ export const STEPPE_LAYOUT: DockLayout = {
   neon: { x: 74, y: 288, w: 102, h: 30 },
   globe: null,
   pilot: 0.92,
+  post: { x: 954, foot: 642, scale: 1.1 },
   front: true,
   horizon: 300,
 };

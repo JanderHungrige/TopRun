@@ -1,0 +1,28 @@
+{
+ "image": "flak.webp",
+ "width": 549,
+ "height": 195,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 260,
+   "h": 190,
+   "ax": 106.6,
+   "ay": 107.3,
+   "name": "done"
+  },
+  {
+   "x": 260,
+   "y": 0,
+   "w": 289,
+   "h": 195,
+   "ax": 128.6,
+   "ay": 112.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "flak.shadow.webp"
+}

@@ -1,5 +1,8 @@
-// Alien Steppe UI strings (docs 102–104): map 7, the MOTOR POOL. Nested in ui-en-jungle.ts.
+import { UI_EN_RTS } from './ui-en-rts';
+
+// Alien Steppe UI strings (docs 102–104): map 7, the MOTOR POOL. Nested in ui-en-jungle.ts; carries Ground Command's.
 export const UI_EN_STEPPE = {
+  ...UI_EN_RTS,
   'map.title7': 'ALIEN STEPPE',
   'map.campaign7Complete': '🎖 ALIEN STEPPE WON',
   'map.globeLocked7': 'Opens after mission 180',

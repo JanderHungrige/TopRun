@@ -1,0 +1,144 @@
+---
+id: ground-command
+title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
+status: active
+version: 11
+hash: b4772402
+created: 2026-12-27
+---
+
+# Ground Command
+
+## Overview
+Owner (2026-12-27): *"So als neues level gehen wir ein neues Konzept an. Echtzeitstrategie. Klassisch: Rohstoffe
+abbauen (Mineralien), Basis aufbauen, Einheiten erstellen, gegnerische Lager angreifen. Hier kann man verschiedene
+Schwierigkeitsstufen bei Beginn der Welt wählen und im Menü einstellen. Ich will dazu noch ein bisschen Element Tower
+Defence. Aber eher Echtzeitstrategie, bei dem man sein Lager verteidigen muss (Türme, Zäune, Mauern,
+Sandsackverschläge, Schützengräben, Flugabwehr, MG-Stellungen, Bunker …). Optik soll military space sein. Worn-down
+Star Wars. Detaillierte Modelle, Landschaft und Gebäude mega Optik. […] Hier 5 Welten (Wüste, Dschungel, Steppe,
+Winter, Stadt). Gut ausbalanciert. Lange Spielzeit (orientiere dich gerne an StarCraft). Mit einfacherem Start zum
+Reinkommen. Alien-Gegner. Techtree mit Forschung, Energie, … immer mal wieder neue Einheiten."*
+
+A real-time strategy campaign of its own, beside the flying campaign: the pilot becomes a field commander of the
+Fleet's ground army. Mine minerals, build a base, power it, research, produce infantry, vehicles and aircraft, fortify
+the base against alien raids (the tower-defence side: fences, walls, sandbags, trenches, MG nests, bunkers, flak,
+towers) and destroy the alien nests. Five worlds — **desert, jungle, steppe, winter, city** — each with its own ground,
+missions, units and alien kinds; a gentle start that teaches one thing at a time; a long campaign in StarCraft's
+spirit (structure, pacing, depth of the tech tree) with **original** units, names, aliens and look.
+
+## Decisions (question round, 2026-12-27)
+- **Look: pre-rendered 3D, angled view.** Owner: "Blender, Schrägansicht". Units, buildings, props and ground are
+  modelled and rendered in Blender (headless Python scripts kept in the repo, `tools/blender/rts/`) under one fixed
+  sun and an orthographic camera looking north and down at 40° (settled in the look test); units in **16 directions** (vehicles: hull and turret
+  apart), buildings with build-up and damage states. The game draws the renders with Canvas 2D like every other scene,
+  so it runs on the iPad. Style: worn-down military space ("used future"): olive and sand paint, rust, dust,
+  scratched numbers, patched armour, cables, antennae — original designs, no copies of any film or game.
+  This is a new exception to the rule "art is drawn in code" (CLAUDE.md gets it in wave 1).
+- **Own campaign, open from the start.** Owner: "Eigene Kampagne". A door in the home base opens the COMMAND campaign
+  map with the five worlds; no flying map needs to be finished first. Progress is per pilot in the save.
+- **Plan + look test first.** Owner: "Plan + Look-Test". Wave 1 builds the art pipeline and a look-test scene; the
+  owner sees it on the iPad and approves the look before any later wave starts.
+- **Touch first, mouse and keys too.** Tap selects, tap the ground moves, long press + drag draws a selection box,
+  two fingers pan, pinch zooms, a minimap, big command buttons; on a computer: drag box, right click, hotkeys,
+  control groups.
+- **Difficulty** chosen when a world starts and changeable in the menu: Easy, Normal, Hard, Brutal (what each changes
+  is settled in wave 5).
+- **StarCraft as the model for structure only:** an economy of minerals and a second resource, supply, production
+  buildings, a tech tree with research, new units every few missions, missions of 15–40 minutes, about 30 missions.
+  Nothing is copied: names, units, aliens and art are this game's own.
+- **Code layout:** the simulation is pure and runs at a fixed 20 ticks a second in `src/game/rts/` (economy, damage,
+  pathing, research, AI — Vitest-tested, seeded random), scenes in `src/scenes/rts/`, drawing in `src/render/rts/`,
+  tables in `src/data/rts/`, texts in `src/i18n/ui-en-rts.ts` / `ui-de-rts.ts`. Each world's sprites are a separate
+  chunk loaded when the world opens.
+- **Budget for the iPad:** at most about 300 units on a map, sprites from atlases, only what is on screen drawn,
+  flow fields for group pathing; target 60 fps, 45 at worst on a 2019 iPad.
+- **Live:** the campaign stays off the live site until world 1 is playable from start to finish (wave 11); after that
+  each world goes live when it is done. Testing before then runs on the dev server, which the iPad opens over Wi-Fi.
+
+- **Look test, round 2** (owner, 2026-12-27): 60 fps on the Mac; units a little smaller; units must not shove each
+  other; **camouflage schemes** the player picks in the game; **five wear levels** — new, seasoned, experienced,
+  veteran, run-down — by time in the field and battles; **tread tracks** in the ground; later **explosion craters**.
+  Camo and wear are rendered once per unit (wear) and tinted in the game (camo), doc 121; tracks and craters share one
+  ground-marks layer, doc 122.
+- **A playable match first** (owner, 2026-12-27: *"Spielbare Partie zuerst"*): the waves were reordered so wave 2
+  is a whole, simple match (economy, building, units, combat, an alien opponent), then defence, research, the AI's
+  difficulty levels and balance, then the art pass, then the campaign.
+- **Mechanics before looks** (owner, 2026-12-27, during round 2): *"Das Wichtigste ist ja erstmal das Grundspiel,
+  die Mechanik, Balance … Optik machen wir denke ich später."* Wave 1 closes with round 2 as the art baseline (one
+  tank in five wear levels and seven camo schemes, the HQ, props, desert, tracks). Until a later art pass, new units
+  and buildings may use simple stand-in art so the game's rules, AI and balance come first.
+
+- **Rework after the art pass** (owner, 2026-12-27, after wave 6): *"Die Objekte verschmelzen nicht mit dem
+  Untergrund. Das muss sich besser einfügen. Kreiere nicht einzelne Soldaten sondern Trupps. Bitte noch weitere
+  Einheitentypen. Abbau-Einheiten, Medic-Einheiten, Artillerie, Aufklärung, Mech Warriors. Die Gegner bitte auch mehr
+  an Orcs und High-Tech-Aliens orientieren als an Ameisen. Aber wichtig vor allem: bitte recherchier ausgiebig zu
+  Echtzeit-Strategiespielen."* The research is the report *Echtzeitstrategie Design und Balance* (kept outside the
+  repo, in the main checkout's `reports/`); its findings drive the rework:
+  - **Grounding first:** one light rig, shadows apart from the sprites and drawn as one tinted layer, contact shadows,
+    building footprints and sand drift, a seamless ground ("unten erden, oben trennen").
+  - **Squads** (owner: *"3–5 Figuren, gemeinsame LP"*): riflemen and rocket troopers fight as squads of 5 and 3 with
+    one pool of health; figures fall at fixed thresholds; reinforce and retreat with one tap; veterancy.
+  - **A balance kit before new content:** a fight lab on the real rules, a counter matrix with soft counters under 2:1,
+    the Lanchester check.
+  - **Two enemy families** (owner: *"Das sind zwei Gegnerfamilien. Auf einer Karte jeweils nur eine"*): an orc-like
+    family (big scarred brutes in packs with a leader, scrap armour, loot wrecks, build scrap walkers; working name
+    *Rotten*) and a high-tech alien family (few tall beings with regenerating shields, floating parts, rifts and a
+    glowing ground they live on; working name *Aufseher* — its English name must not be "Overseer", a unit name in
+    another game). Each map has one family; the insect Swarm of waves 2–6 is retired by them.
+  - **New roles:** a mining crawler (the engineer becomes a pioneer team that builds and repairs), a medic, a recon
+    unit, a mech walker (not called "MechWarrior", a trademark); artillery keeps its minimum range and needs another
+    unit's sight.
+  - Order (owner: *"Wie vorgeschlagen"*): grounding and squads, then the balance kit, the enemy families, the new roles,
+    the touch scheme and the campaign.
+- **The orc-like family** (owner, 2026-12-28, before wave 8): named *"Rotten / Warpacks"*; skin *"aschgrau-braun"*
+  (no green, no tusks); a flier, *"ja, ein Schrottgleiter"*; the Swarm is *"als dritte Familie behalten"* — kept for
+  later maps or a skirmish instead of being retired.
+- **The high-tech family** (owner, 2026-12-28, before wave 9): named *"Aufseher / Stewards"*; a violet-black hull with
+  *"Magenta"* as its one glow colour (the enemy's alone, never in the player's interface); the glowing ground they live
+  on is burnt out by *"Explosionen und Feuer"* — shells, rockets and craters, and it withers when its tower falls — so the
+  commander needs no new unit for it.
+- **The new roles** (owner, 2026-12-28, before wave 10): the mech is a *"Schwerer Allrounder"* named *"Stampfer /
+  Stomper"*; recon is *"1 und drei"* — the scout buggy with its flare and the sniper-spotter team; medics are *"1 und
+  2"* — the medic team on foot and the ambulance.
+- **The campaign, world 1** (owner, 2026-12-28, before wave 11): the desert's enemies *"Rotten 1–4, Aufseher 5–6"*
+  (the Swarm waits for the jungle); the officers *"Brennan und Ortega"* — Major "Dozer" Brennan of the ground base
+  briefs, Captain "Bastion" Ortega talks in a defence, the admiral opens the campaign; saving in a mission *"Ja,
+  automatisch"* (leaving saves, CONTINUE replays); camo *"Mit Sternen freischalten"* (three schemes open, four by
+  stars, picked per pilot on the campaign map). COMMAND stars stay apart from the flying campaign's.
+
+## Open Product Questions
+- [x] Rendering — Blender, angled view, Canvas 2D (owner)
+- [x] Where in the game — an own campaign from the home base (owner)
+- [x] Start — plan, then the look test (owner)
+
+## Later decisions (taken in their wave, not blocking wave 1)
+- The look itself: approved or changed at the end of wave 1.
+- Unit and building names and the alien faction's name: working names in wave 2; the aliens' look and concept
+  pictures in wave 6 (art pass).
+- Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
+- Saving in the middle of a long mission (tablet sessions are short) — wave 11: automatic, by replay (doc 175).
+- What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
+- Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
+- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
+  Ortega, whose portraits exist.
+- Medals, a ceremony, music; a skirmish mode against the AI — wave 16.
+
+## Waves
+| Wave | File | Demo-state | Status |
+|------|------|------------|--------|
+| Wave 1 | waves/ground-command-wave-1.md | On the iPad (dev server over Wi-Fi) a look-test scene shows a piece of desert rendered in Blender with a command HQ and a worn light tank in the angled view; pinch zooms, two fingers pan, tap the tank and tap the ground to drive it (hull turning through 16 directions, turret aiming); a button sends 300 tanks across the map and it stays smooth. Round 2: smaller tanks parking in formation, tread tracks, seven camo schemes, five wear levels. The owner approves the look. | complete |
+| Wave 2 | waves/ground-command-wave-2.md | **A playable match** on one desert map, stand-in art where Blender art is missing: engineers mine minerals and build an HQ, generators, a barracks and a vehicle depot; riflemen and light tanks are trained; tap and box select, move, attack-move, stop; units fight with weapons, armour and deaths; an alien hive grows drones and warriors and attacks in waves; destroying the hive wins, losing the HQ loses. The rules are a pure 20 Hz simulation, and a headless bot match plays a whole game in a unit test. | complete |
+| Wave 3 | waves/ground-command-wave-3.md | Hold the base: fences, walls and gates, sandbag emplacements, trenches, MG nests, bunkers to garrison, flak and cannon towers, repairs; power from generators (too little slows and switches off), a supply limit; alien attack waves grow; shells leave craters and scorch marks, units wear with battles. | complete |
+| Wave 4 | waves/ground-command-wave-4.md | Research and the tech tree: the lab and armoury upgrades, a second resource (fuel), new units unlocked over time (rockets, artillery, gunships); the aliens get tiers of their own. | complete |
+| Wave 5 | waves/ground-command-wave-5.md | The alien AI on Easy, Normal, Hard and Brutal (scouts, expands, times its attacks); fog of war and a minimap; control groups and hotkeys; gates through paths per side; balance by bot playtests (match length and win rate per difficulty). | complete |
+| Wave 6 | waves/ground-command-wave-6.md | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1 — animated infantry and aliens in 16 directions, buildings with blueprint, damaged and burning states, joining wall pieces, turning guns, portraits; art loaded by set. | complete |
+| Wave 7 | waves/ground-command-wave-7.md | Units and buildings sit in the ground: shadows rendered apart and drawn as one warm, tinted layer under everything, contact shadows under every unit, footprints and sand drift round every building, warm bounce light on the lower parts, a ground without seams; riflemen and rocket troopers fight as squads of five and three with one pool of health, figures fall at thresholds, reinforce and retreat with one tap, three veterancy ranks; a fight lab and counter matrix check every pairing on the real rules. | complete |
+| Wave 8 | waves/ground-command-wave-8.md | The Warpacks (*Rotten*), the orc-like family, hold the desert: scavengers loot scrap from heaps and battle wrecks, brawler packs and lobbers, ringleaders, barrel runners, scrap gliders and scrap walkers; a war-cry meter that ends in a storm, packs that break when their ringleader falls; the pack brain on four difficulties, balanced like the Swarm; Blender art; the Swarm is kept as a family of its own. | complete |
+| Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | complete |
+| Wave 10 | waves/ground-command-wave-10.md | New roles for the commander: mining crawler, pioneer team, medic team and ambulance, scout buggy with flare and sniper team, the Stomper walker; artillery needs sight; art and balance in the matrix. | complete |
+| Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | complete |
+| Wave 12 | — | World 2, the jungle: ground, props, new units, six missions. | planned |
+| Wave 13 | — | World 3, the steppe: the same. | planned |
+| Wave 14 | — | World 4, winter: the same. | planned |
+| Wave 15 | — | World 5, the city: the same, and the campaign's finale. | planned |
+| Wave 16 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish; a skirmish mode. | planned |

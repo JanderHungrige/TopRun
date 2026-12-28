@@ -1,0 +1,28 @@
+{
+ "image": "renewal.webp",
+ "width": 676,
+ "height": 226,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 338,
+   "h": 226,
+   "ax": 130.6,
+   "ay": 139.9,
+   "name": "done"
+  },
+  {
+   "x": 338,
+   "y": 0,
+   "w": 338,
+   "h": 226,
+   "ax": 130.6,
+   "ay": 139.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "renewal.shadow.webp"
+}

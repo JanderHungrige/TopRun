@@ -1,0 +1,128 @@
+import type { Scene } from '../../core/scene';
+import type { Difficulty } from '../../data/rts/difficulty';
+import type { MissionId } from '../../data/rts/mission-types';
+import { MISSION_IDS, missionOf } from '../../data/rts/missions';
+import { briefingActions, firstSelected, nodeState } from '../../game/command-map';
+import { pickCamo, type CommandSave } from '../../game/command-save';
+import type { LineRef } from '../../game/dialogue-scripts';
+import type { GameContext } from '../../game/state';
+import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
+import { hit } from '../../ui/widgets';
+import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker } from './command-map-panels';
+import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
+import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
+
+// The COMMAND campaign map (doc 177): world 1's six missions, the selected one's briefing, LAUNCH / CONTINUE, the
+// difficulty and the camo scheme; on the first visit the admiral and Major Brennan open the campaign and the difficulty
+// is picked.
+
+type Overlay = 'opening' | 'difficulty' | 'camo' | null;
+
+const OPENING: SpeechLayout = {
+  portrait: { x: 60, y: 300, w: 200, h: 240 },
+  bubble: { x: 280, y: 330, w: 920, h: 190 },
+  fontSize: 22, style: 'comic', persistent: false,
+};
+
+const OPENING_LINES: readonly LineRef[] = [
+  { speaker: 'admiral', key: 'cmd.open.adm', mood: 'stern', gesture: 'salute' },
+  { speaker: 'major', key: 'cmd.open.major', mood: 'happy', gesture: 'point' },
+];
+
+export class CommandMapScene implements Scene {
+  private selected: MissionId;
+  private overlay: Overlay;
+  private time = 0;
+  private readonly speech: SpeechBox;
+
+  constructor(private readonly game: GameContext, select: MissionId | null) {
+    const c = game.save.command;
+    this.selected = firstSelected(c, select);
+    this.speech = new SpeechBox(game.audio, OPENING, 'admiral', pilotContext(game));
+    this.overlay = c.opened ? null : 'opening';
+  }
+
+  private get command(): CommandSave {
+    return this.game.save.command;
+  }
+
+  private setCommand(c: CommandSave): void {
+    this.game.setSave({ ...this.game.save, command: c });
+  }
+
+  private get level(): Difficulty {
+    return this.command.difficulty ?? 'normal';
+  }
+
+  enter(): void {
+    this.game.music.play('menu');
+    if (this.overlay === 'opening') this.speech.say(OPENING_LINES);
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    const input = this.game.input;
+    if (this.overlay === 'opening') {
+      this.speech.update(dt, input);
+      if (!this.speech.busy) this.overlay = 'difficulty';
+      return;
+    }
+    if (this.overlay === 'difficulty') return void input.taps.forEach((p) => this.chooseTap(p));
+    if (this.overlay === 'camo') return void input.taps.forEach((p) => this.camoTap(p));
+    if (input.pressed('back')) return this.game.go({ to: 'base' });
+    if (input.pressed('left') || input.pressed('right')) this.step(input.pressed('left') ? -1 : 1);
+    if (input.pressed('confirm')) this.act(briefingActions(this.command, this.selected)[0] ?? null);
+    for (const p of input.taps) this.tap(p);
+  }
+
+  /** The next open mission left or right of the selected one. */
+  private step(dir: -1 | 1): void {
+    const open = MISSION_IDS.filter((id) => nodeState(this.command, id) !== 'locked');
+    const i = open.indexOf(this.selected);
+    this.selected = open[Math.max(0, Math.min(open.length - 1, i + dir))] ?? this.selected;
+  }
+
+  private tap(p: { x: number; y: number }): void {
+    if (hit(p, TOP_BUTTONS.back)) return this.game.go({ to: 'base' });
+    if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
+    if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
+    const node = nodeAt(p);
+    if (node) return void (this.selected = node);
+    const b = briefingButtons(this.command, missionOf(this.selected)).find((x) => hit(p, x));
+    if (b) this.act(b.id);
+  }
+
+  /** LAUNCH and CONTINUE open the mission (it finds its saved play); NEW START drops the play first. */
+  private act(id: string | null): void {
+    if (id === 'restart') this.setCommand({ ...this.command, play: null });
+    if (id === 'launch' || id === 'continue' || id === 'restart') this.game.go({ to: 'commandMission', mission: this.selected });
+  }
+
+  private chooseTap(p: { x: number; y: number }): void {
+    const b = overlayButtons('choose', this.level).find((x) => hit(p, x));
+    const d = b && difficultyOf(b.id);
+    if (!d) return;
+    this.setCommand({ ...this.command, difficulty: d, opened: true });
+    this.overlay = null;
+  }
+
+  private camoTap(p: { x: number; y: number }): void {
+    const b = camoButtons().find((x) => hit(p, x));
+    if (b?.id === 'done') this.overlay = null;
+    else if (b) this.setCommand(pickCamo(this.command, b.id.slice('camo:'.length)));
+  }
+
+  render(ctx: CanvasRenderingContext2D): void {
+    const c = this.command;
+    drawMap(ctx, c, this.selected, this.time);
+    drawTopBar(ctx, c, this.level, this.time);
+    drawBriefing(ctx, c, missionOf(this.selected), this.level, this.time);
+    if (this.overlay) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, 1280, 720);
+    }
+    if (this.overlay === 'opening') this.speech.render(ctx);
+    if (this.overlay === 'difficulty') drawOverlay(ctx, 'choose', this.level, 'warpack', this.time);
+    if (this.overlay === 'camo') drawCamoPicker(ctx, c, this.time);
+  }
+}

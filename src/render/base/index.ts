@@ -1,4 +1,5 @@
 import { areaDef, BASE_AREAS, type BaseAreaId } from '../../data/base-areas';
+import { HANGAR_POST } from '../../data/base-docks';
 import type { LiveryId } from '../../data/liveries';
 import type { PlaneId } from '../../data/types';
 import type { Walker } from '../../game/base-hangar';
@@ -13,6 +14,7 @@ import { Pix } from '../pixel/raster';
 import { drawAmbientBack, drawAmbientFront, drawBrackets } from './ambient';
 import { drawBoardTiles, paintBoardFrame } from './board';
 import { drawCast, drawCastShadows } from './cast';
+import { drawCommandPost } from './command-post';
 import { drawChalkMini, paintChalkFrame } from './chalk';
 import { paintDoors } from './doors';
 import { jetGearCol, jetSprite } from './jet';
@@ -96,6 +98,7 @@ function compose(g: CanvasRenderingContext2D, gr: Grid, v: HangarView, back: HTM
   const front = frontLayer(gr);
   if (front) g.drawImage(front, 0, 0);
   drawAmbientFront(g, gr.G, v.t);
+  drawCommandPost(g, gr.G, HANGAR_POST, v.t);
   drawBrackets(g, gr.G, areaDef(BASE_AREAS, v.focus).hot, v.t);
 }
 

@@ -1,0 +1,28 @@
+{
+ "image": "hq.webp",
+ "width": 1314,
+ "height": 478,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 657,
+   "h": 462,
+   "ax": 244.6,
+   "ay": 294.0,
+   "name": "done"
+  },
+  {
+   "x": 657,
+   "y": 0,
+   "w": 657,
+   "h": 478,
+   "ax": 244.6,
+   "ay": 310.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "hq.shadow.webp"
+}

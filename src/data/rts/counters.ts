@@ -1,0 +1,97 @@
+import type { UnitKind } from './match-kinds';
+
+// The designed counters (doc 153): which kind beats which at equal value, how hard, and why. A soft counter wins at
+// equal value but loses to twice the money (under 2:1 cost efficiency, the research report's rule); a hard counter
+// still wins against twice the money. The fight lab checks both (tests/unit/rts-counters.test.ts). Pairs where one
+// side cannot hit the other at all (a flier against ground-only guns) are hard by rule and need no entry.
+
+export type CounterKind = 'soft' | 'hard';
+
+export interface Counter {
+  winner: UnitKind;
+  loser: UnitKind;
+  kind: CounterKind;
+  reason: string;
+}
+
+const soft = (winner: UnitKind, loser: UnitKind, reason: string): Counter => ({ winner, loser, kind: 'soft', reason });
+const hard = (winner: UnitKind, loser: UnitKind, reason: string): Counter => ({ winner, loser, kind: 'hard', reason });
+
+export const COUNTERS: readonly Counter[] = [
+  soft('rocket', 'tank', "rockets' bonus against large bodies, and they outrange its gun"),
+  soft('rocket', 'brute', 'rockets against a large body that has to cross their range to strike'),
+  soft('tank', 'rifleman', 'its shell hurts several figures of a squad, and it outranges rifles'),
+  soft('tank', 'warrior', 'armour against claws, and splash into the crowd'),
+  soft('brute', 'rifleman', "armour 3 against rifles' small calibre"),
+  soft('artillery', 'rifleman', 'range and a blast that reaches four figures'),
+  soft('rifleman', 'rocket', "a cheap rate of fire against a slow reload"),
+  soft('rifleman', 'spitter', 'acid is made for armour; riflemen are not large'),
+  soft('spitter', 'tank', "acid's bonus against large bodies"),
+  soft('warrior', 'rocket', 'a fast swarm overwhelms a slow reload'),
+  hard('tank', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  soft('rifleman', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  hard('brute', 'artillery', 'a siege gun cannot fire at what stands inside its minimum range'),
+  hard('rifleman', 'glider', 'ground fire into a flier that has to come close to strike'),
+  soft('rocket', 'glider', 'ground fire into a flier that has to come close to strike'),
+  soft('rifleman', 'gunship', 'a squad of rifles against one big flier'),
+  hard('rocket', 'gunship', "rockets' bonus against a large flier"),
+  hard('spitter', 'gunship', "acid's bonus against a large flier"),
+  // The Warpacks (doc 158).
+  soft('tank', 'brawler', 'armour against fists, and splash into the pack'),
+  soft('brawler', 'rifleman', 'in the open a pack reaches the line (walls turn it, doc 129)'),
+  soft('brawler', 'rocket', 'a fast pack overwhelms a slow reload'),
+  soft('brawler', 'artillery', 'a pack runs inside a siege gun\'s minimum range'),
+  soft('rifleman', 'lobber', 'five rifles against three throwers'),
+  soft('lobber', 'tank', 'charges stuck on armour'),
+  soft('lobber', 'rocket', 'charges burst among a slow-loading team'),
+  hard('lobber', 'gunship', 'airburst charges and their bonus against a large, low flier'),
+  soft('rocket', 'ringleader', 'rockets into a large body'),
+  hard('ringleader', 'artillery', "a siege gun cannot fire at what stands inside its minimum range"),
+  soft('rocket', 'walker', 'rockets into a large body'),
+  soft('walker', 'rifleman', "armour 3 against rifles' small calibre"),
+  soft('walker', 'artillery', 'armour 3 shrugs off shells while it walks into its own range'),
+  hard('rifleman', 'kite', 'ground fire into a flier that has to come close to strike'),
+  soft('rocket', 'kite', 'ground fire into a flier that has to come close to strike'),
+  hard('kite', 'gunship', 'the gunship cannot shoot at fliers'),
+  // The Stewards (doc 164). The caller is left out of the bands: its worth is the rift, not its beam.
+  soft('tank', 'lancer', 'splash and a heavy shell burst through the shield; armour against a light beam'),
+  soft('lancer', 'rocket', "quick beams against a slow reload, and no large body for the rockets' bonus"),
+  soft('lancer', 'artillery', 'the shield soaks the first shells while it walks inside the minimum range'),
+  soft('lancer', 'gunship', 'beams reach fliers, and one big flier cannot dodge them'),
+  soft('seer', 'rocket', 'orbs burst among a slow-loading team from beyond its range'),
+  soft('rocket', 'bulwark', 'rockets into a large body'),
+  soft('bulwark', 'tank', 'a deep shield and a beam made for large bodies'),
+  soft('bulwark', 'artillery', 'the shield holds while it walks inside the minimum range'),
+  hard('rifleman', 'skimmer', 'ground fire into a light flier that has to come close to strike'),
+  hard('skimmer', 'gunship', 'the gunship cannot shoot at fliers'),
+  // The new roles (doc 172). The Stomper is held to the bands like every fighter; the sniper and the buggy are
+  // specialists, held only to the counters listed here.
+  soft('stomper', 'tank', 'an autocannon with a bonus against large bodies, and armour 4 against one shell at a time'),
+  soft('stomper', 'walker', "armour 4 and the autocannon's bonus against a large walker"),
+  soft('stomper', 'rifleman', "armour 4 against rifles' small calibre"),
+  soft('stomper', 'artillery', 'armour 4 shrugs off shells while it walks inside the minimum range'),
+  soft('stomper', 'seer', 'armour 4 against light orbs, and its splash bursts the shield'),
+  soft('stomper', 'gunship', 'rocket pods made for fliers, and a large flier cannot dodge them'),
+  soft('stomper', 'glider', 'rocket pods into a flier that has to come close to strike'),
+  soft('stomper', 'kite', 'rocket pods into a flier that has to come close to strike'),
+  soft('stomper', 'skimmer', 'rocket pods into a light flier that has to come close to strike'),
+  hard('stomper', 'bombard', 'a siege gun cannot fire at what stands inside its minimum range'),
+  soft('rocket', 'stomper', 'rockets into a large body'),
+  soft('spitter', 'stomper', "acid's bonus against large bodies"),
+  soft('lobber', 'stomper', 'charges burst on a large, slow walker'),
+  soft('sniper', 'rifleman', 'range 9 against 5, and a long rifle with a bonus against infantry'),
+  hard('sniper', 'rocket', 'a slow reload at short range against a long rifle made for infantry'),
+  soft('sniper', 'warrior', 'a long rifle with a bonus against infantry, from beyond its reach'),
+  soft('sniper', 'spitter', 'a long rifle against acid made for armour'),
+  soft('sniper', 'brawler', 'a long rifle with a bonus against infantry, from beyond its reach'),
+  soft('sniper', 'lobber', 'a long rifle outranges the throwers'),
+  soft('buggy', 'sniper', "fast and armoured: it closes in quickly, and the long rifle's bonus is for infantry"),
+];
+
+/** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the
+ * money a soft counter's loser needs to turn the fight. */
+export const BANDS = { even: [0.5, 2], counter: 1.2, mirror: [0.7, 1.4], money: 2 } as const;
+
+/** The designed counter between two kinds, either way round, or null. */
+export const counterOf = (a: UnitKind, b: UnitKind): Counter | null =>
+  COUNTERS.find((c) => (c.winner === a && c.loser === b) || (c.winner === b && c.loser === a)) ?? null;

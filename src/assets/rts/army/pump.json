@@ -1,0 +1,28 @@
+{
+ "image": "pump.webp",
+ "width": 766,
+ "height": 251,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 383,
+   "h": 251,
+   "ax": 179.6,
+   "ay": 136.0,
+   "name": "done"
+  },
+  {
+   "x": 383,
+   "y": 0,
+   "w": 383,
+   "h": 251,
+   "ax": 179.6,
+   "ay": 136.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "pump.shadow.webp"
+}

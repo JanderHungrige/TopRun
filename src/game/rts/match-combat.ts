@@ -7,8 +7,9 @@ import { edgeDist, gap, rectDist, type Body } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 import { dealtScale, figures, splashShare, takenScale } from './squads';
+import { cryDamage } from './cry-state';
 
-// Fighting in a match (docs 124, 129, 130, 139, 152): looking for targets (only those the side sees), chasing, firing,
+// Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
 // A squad fires a volley (every figure alive), area fire hurts several of a squad's figures, ranks and retreats scale
 // the damage, and a retreating unit holds its fire.
@@ -28,8 +29,9 @@ export function armed(m: Match, b: Building): boolean {
 }
 
 /** Fighters (and armed buildings) come first, then workers, then buildings, then walls; nearest within each. A gun
- * made for buildings (a glider's) takes buildings first. */
+ * made for buildings (a glider's) takes buildings first; a barrel charge (doc 155) walls, bunkers and armed buildings. */
 function tier(m: Match, t: Target, w: Weapon): number {
+  if (w.once) return isUnit(t) ? 2 : BUILDINGS[t.kind].line || BUILDINGS[t.kind].holds || armed(m, t) ? 0 : 1;
   if (isUnit(t)) return (UNITS[t.kind].worker ? 1 : 0) + (w.vsBuilding ? 1 : 0);
   if (BUILDINGS[t.kind].line) return 3;
   return armed(m, t) || w.vsBuilding ? 0 : 2;
@@ -77,7 +79,8 @@ function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   }
   const hitter = u.hitBy ? targetOf(m, u.hitBy) : null;
   u.hitBy = 0;
-  if (hitter && hitter.side !== u.side && u.order.type === 'idle' && canHit(w, isAir(hitter)) && seesThing(m, u.side, hitter)) {
+  const answers = hitter && !w.once && hitter.side !== u.side && u.order.type === 'idle'; // a barrel runner keeps its aim
+  if (hitter && answers && canHit(w, isAir(hitter)) && seesThing(m, u.side, hitter)) {
     return void ([u.target, u.chosen] = [hitter.id, false]);
   }
   u.scan -= dt;
@@ -129,7 +132,7 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
 
 /** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
-  const scale = isUnit(by) ? dealtScale(by) : 1;
+  const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) : 1;
   let done = hurt(t, hitFor(m, w, t, coverOf(m, w, t)) * scale * (isUnit(t) ? splashShare(w, t) : 1));
   if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
   if (isUnit(by)) by.dealt += done;
@@ -143,6 +146,7 @@ function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
   shoot(m, u, w, t, buckets);
   u.cooldown = w.cooldown;
   u.exp += 1;
+  if (w.once) u.hp = 0; // a barrel runner dies in its own blast (doc 155)
 }
 
 export function letGo(u: Unit): void {

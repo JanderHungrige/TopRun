@@ -45,10 +45,10 @@ export function splashFigures(w: Pick<Weapon, 'splash'>, t: Body): number {
 /** What a blast's hit on a squad is multiplied by: the hit figure in full, the others it reaches at EXTRA_FIGURES. */
 export const splashShare = (w: Pick<Weapon, 'splash'>, t: Body): number => 1 + (splashFigures(w, t) - 1) * EXTRA_FIGURES;
 
-/** A squad's rank (0–3) from the damage it has dealt; single bodies stay at 0. */
+/** A squad's rank (0–3) from the damage it has dealt (Warpack squads rank sooner, doc 155); single bodies stay at 0. */
 export function rank(u: Pick<Unit, 'kind' | 'dealt'>): number {
   if (!isSquad(u.kind)) return 0;
-  const full = UNITS[u.kind].hp;
+  const full = UNITS[u.kind].hp * (UNITS[u.kind].vetPace ?? 1);
   return VET_STEPS.filter((s) => u.dealt >= s * full).length;
 }
 

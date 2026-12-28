@@ -20,6 +20,7 @@ import { drawMachine } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import type { Box } from './touch-camera';
+import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
 
 // Drawing the match world (docs 127, 132, 138, 139, 145, 151): desert, footprints, marks, every shadow in one layer,
 // selection rings, then rocks, patches, vents, buildings and units sorted by ground row (trenches first, fliers last),
@@ -66,7 +67,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.lineWidth = 2;
   for (const id of v.selected) {
     const t = v.m.byId.get(id);
-    if (!t || t.cat === 'patch' || t.cat === 'vent' || !shown(v.m, t)) continue;
+    if (!t || t.cat === 'patch' || t.cat === 'vent' || t.cat === 'wreck' || !shown(v.m, t)) continue;
     ctx.strokeStyle = t.side === 0 ? 'rgba(110,255,140,0.9)' : 'rgba(255,90,90,0.9)';
     if (t.cat === 'building') {
       const a = worldToScreen(v.cam, t.cx - 0.1, t.cy - 0.1);
@@ -126,7 +127,11 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
   for (const u of drawnUnits(v)) {
     const p = at(u, v.alpha);
     const shadow = (g: CanvasRenderingContext2D): void => drawUnitShadow(g, a, u, p.x, p.y);
-    out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw: () => drawUnit(ctx, v, a, u), shadow });
+    const draw = (): void => {
+      drawStormGlow(ctx, v.cam, v.m, u, p.x, p.y);
+      drawUnit(ctx, v, a, u);
+    };
+    out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw, shadow });
   }
   return out.sort((a, b) => a.y - b.y);
 }
@@ -172,6 +177,7 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
     bar(ctx, g.x, top, s * 0.6, u.hp / max, u.side);
     const r = rank(u);
     if (r > 0) chevrons(ctx, g.x, top - 7, r);
+    drawFear(ctx, u, g.x, top - (r > 0 ? 12 : 4), v.m.time);
   }
   for (const b of v.m.buildings) {
     const max = BUILDINGS[b.kind].hp;

@@ -1,6 +1,7 @@
-import { BUILDINGS, BUILDS, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { buildsOf } from '../../data/rts/families';
+import { BUILDINGS, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
-import { isBuilding, isPatch, isVent, targetOf, type Match, type Refusal, type Unit } from './match';
+import { isBuilding, isPatch, isVent, isWreck, targetOf, type Match, type Refusal, type Unit } from './match';
 import { spotted } from './fog';
 import { isAir } from './match-combat';
 import { lack, pay, priceOf, refund } from './match-cost';
@@ -12,6 +13,8 @@ import { canPlace } from './match-sites';
 import { missing, weaponOf } from './match-tech';
 import { buildLine, enter, repair, research, stopResearch } from './match-works-orders';
 import { reinforce, retreat } from './squad-orders';
+import { salvages } from './wrecks';
+import { callStorm } from './war-cry';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -34,12 +37,14 @@ export type Command =
   | { type: 'research'; id: number; kind: ResearchKind }
   | { type: 'cancelResearch'; id: number }
   | { type: 'reinforce'; ids: readonly number[] }
-  | { type: 'retreat'; ids: readonly number[] };
+  | { type: 'retreat'; ids: readonly number[] }
+  | { type: 'storm' };
 
-/** Workers mine a patch or pump a vent (one with an extractor of their side on it, doc 133). */
+/** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
   const p = m.byId.get(patch);
-  if (!isPatch(p) && !(isVent(p) && extractorOn(m, p)?.side === side)) return 'kind';
+  const loot = isWreck(p) && salvages(m, side);
+  if (!isPatch(p) && !loot && !(isVent(p) && extractorOn(m, p)?.side === side)) return 'kind';
   const others = units.filter((u) => !UNITS[u.kind].worker);
   for (const u of units) {
     if (!UNITS[u.kind].worker) continue;
@@ -52,7 +57,7 @@ function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | n
 
 function build(m: Match, side: Side, c: Extract<Command, { type: 'build' }>): Refusal | null {
   const [u] = own(m, side, [c.id]);
-  if (!u || !UNITS[u.kind].worker || !BUILDS[side].includes(c.kind)) return 'kind';
+  if (!u || !UNITS[u.kind].worker || !buildsOf(m, side).includes(c.kind)) return 'kind';
   if (missing(m, side, c.kind)) return 'locked';
   if (!canPlace(m, side, c.kind, c.cx, c.cy)) return 'place';
   const price = priceOf(c.kind);
@@ -122,6 +127,21 @@ function moveUnits(m: Match, units: Unit[], x: number, y: number, attackMove: bo
   return null;
 }
 
+function stop(m: Match, units: readonly Unit[]): null {
+  for (const u of units) {
+    reset(m, u);
+    u.order = { type: 'stop' };
+  }
+  return null;
+}
+
+function unloadAt(m: Match, side: Side, id: number): Refusal | null {
+  const b = ownBuilding(m, side, id);
+  if (!b) return 'kind';
+  unload(m, b);
+  return null;
+}
+
 /** Applies one order for a side; null when it was carried out, else why not. */
 export function issue(m: Match, side: Side, c: Command): Refusal | null {
   switch (c.type) {
@@ -132,11 +152,7 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
     case 'attack':
       return attack(m, side, own(m, side, c.ids), c.target);
     case 'stop':
-      for (const u of own(m, side, c.ids)) {
-        reset(m, u);
-        u.order = { type: 'stop' };
-      }
-      return null;
+      return stop(m, own(m, side, c.ids));
     case 'gather':
       return gather(m, side, own(m, side, c.ids), c.patch);
     case 'build':
@@ -153,12 +169,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return buildLine(m, side, c.ids, c.kind, c.cells);
     case 'enter':
       return enter(m, own(m, side, c.ids), c.bunker);
-    case 'unload': {
-      const b = ownBuilding(m, side, c.id);
-      if (!b) return 'kind';
-      unload(m, b);
-      return null;
-    }
+    case 'unload':
+      return unloadAt(m, side, c.id);
     case 'repair':
       return repair(m, own(m, side, c.ids), c.target);
     case 'research':
@@ -169,6 +181,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return reinforce(m, side, c.ids);
     case 'retreat':
       return retreat(m, side, c.ids);
+    case 'storm':
+      return callStorm(m, side);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

@@ -5,6 +5,7 @@ import { assignSlots, formationSlots } from './formation';
 import type { Match, Unit } from './match';
 import { pathGrid } from './paths';
 import type { Buckets } from './spatial';
+import { stormPace } from './cry-state';
 
 // How units get about in a match (docs 123, 130, 140): group moves to formation slots as in the look test (doc 122),
 // single trips along cached flow fields, pushing apart, sliding along blocked cells, and leaving cells a building took.
@@ -56,15 +57,16 @@ function slide(m: Match, u: Unit, dx: number, dy: number): void {
 export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, scale = 1): void {
   const s = UNITS[u.kind];
   const want = angleOf(dx, dy);
+  const speed = s.speed * stormPace(m, u);
   u.moving = true;
   if (!s.vehicle) {
     u.hull = turnToward(u.hull, want, BODY_TURN * dt);
-    slide(m, u, dx * s.speed * scale * dt, dy * s.speed * scale * dt);
+    slide(m, u, dx * speed * scale * dt, dy * speed * scale * dt);
     return;
   }
   u.hull = turnToward(u.hull, want, HULL_TURN * dt);
   const slow = Math.max(0.15, 1 - Math.abs(angleDiff(u.hull, want)) / (Math.PI / 2));
-  const step = s.speed * slow * scale * dt;
+  const step = speed * slow * scale * dt;
   slide(m, u, Math.sin(u.hull) * step, -Math.cos(u.hull) * step);
 }
 

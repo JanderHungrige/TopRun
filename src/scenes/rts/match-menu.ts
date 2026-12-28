@@ -1,4 +1,5 @@
 import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
+import type { Family } from '../../data/rts/families';
 import type { UiKey } from '../../i18n/ui-en';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
@@ -10,8 +11,10 @@ import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 export type Overlay = 'choose' | 'menu' | null;
 
 const NAME: Readonly<Record<Difficulty, UiKey>> = { easy: 'rts.d.easy', normal: 'rts.d.normal', hard: 'rts.d.hard', brutal: 'rts.d.brutal' };
-const LINE: Readonly<Record<Difficulty, UiKey>> = {
-  easy: 'rts.d.easyLine', normal: 'rts.d.normalLine', hard: 'rts.d.hardLine', brutal: 'rts.d.brutalLine',
+/** What each difficulty means, told for the family the player faces (docs 141, 158). */
+const LINE: Readonly<Record<Family, Readonly<Record<Difficulty, UiKey>>>> = {
+  swarm: { easy: 'rts.d.easyLine', normal: 'rts.d.normalLine', hard: 'rts.d.hardLine', brutal: 'rts.d.brutalLine' },
+  warpack: { easy: 'rts.d.easyPack', normal: 'rts.d.normalPack', hard: 'rts.d.hardPack', brutal: 'rts.d.brutalPack' },
 };
 
 export const difficultyName = (d: Difficulty): string => t(NAME[d]);
@@ -36,7 +39,7 @@ export function overlayButtons(o: Overlay, current: Difficulty): Button[] {
   ];
 }
 
-export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: Difficulty, time: number): void {
+export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: Difficulty, family: Family, time: number): void {
   if (!o) return;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
@@ -47,9 +50,9 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: 
   const buttons = overlayButtons(o, current);
   for (const b of buttons) drawButton(ctx, b, b.primary === true, time);
   if (o === 'choose') {
-    DIFFICULTIES.forEach((d, i) => text(ctx, t(LINE[d]), 512, 254 + i * 74, { size: 16, color: COLORS.ink, maxWidth: 484 }));
+    DIFFICULTIES.forEach((d, i) => text(ctx, t(LINE[family][d]), 512, 254 + i * 74, { size: 16, color: COLORS.ink, maxWidth: 484 }));
     return;
   }
   text(ctx, t('rts.m.difficulty'), 640, 288, { size: 14, align: 'center', color: COLORS.dim });
-  text(ctx, t(LINE[current]), 640, 385, { size: 15, align: 'center', color: COLORS.ink, maxWidth: 560 });
+  text(ctx, t(LINE[family][current]), 640, 385, { size: 15, align: 'center', color: COLORS.ink, maxWidth: 560 });
 }

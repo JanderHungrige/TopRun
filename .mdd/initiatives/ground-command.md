@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 7
-hash: c99689b5
+version: 8
+hash: 5db3277b
 created: 2026-12-27
 ---
 
@@ -90,6 +90,9 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
     unit's sight.
   - Order (owner: *"Wie vorgeschlagen"*): grounding and squads, then the balance kit, the enemy families, the new roles,
     the touch scheme and the campaign.
+- **The orc-like family** (owner, 2026-12-28, before wave 8): named *"Rotten / Warpacks"*; skin *"aschgrau-braun"*
+  (no green, no tusks); a flier, *"ja, ein Schrottgleiter"*; the Swarm is *"als dritte Familie behalten"* — kept for
+  later maps or a skirmish instead of being retired.
 
 ## Open Product Questions
 - [x] Rendering — Blender, angled view, Canvas 2D (owner)
@@ -117,7 +120,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 5 | waves/ground-command-wave-5.md | The alien AI on Easy, Normal, Hard and Brutal (scouts, expands, times its attacks); fog of war and a minimap; control groups and hotkeys; gates through paths per side; balance by bot playtests (match length and win rate per difficulty). | complete |
 | Wave 6 | waves/ground-command-wave-6.md | Art pass for world 1: Blender renders for every unit, building and alien that waves 2–5 drew as stand-ins, in the look of wave 1 — animated infantry and aliens in 16 directions, buildings with blueprint, damaged and burning states, joining wall pieces, turning guns, portraits; art loaded by set. | complete |
 | Wave 7 | waves/ground-command-wave-7.md | Units and buildings sit in the ground: shadows rendered apart and drawn as one warm, tinted layer under everything, contact shadows under every unit, footprints and sand drift round every building, warm bounce light on the lower parts, a ground without seams; riflemen and rocket troopers fight as squads of five and three with one pool of health, figures fall at thresholds, reinforce and retreat with one tap, three veterancy ranks; a fight lab and counter matrix check every pairing on the real rules. | complete |
-| Wave 8 | — | The orc-like enemy family on the desert map: packs with leaders, a war-cry meter, looting wrecks and scrap walkers; its own buildings, AI on four difficulties and Blender art; replaces the Swarm. | planned |
+| Wave 8 | waves/ground-command-wave-8.md | The Warpacks (*Rotten*), the orc-like family, hold the desert: scavengers loot scrap from heaps and battle wrecks, brawler packs and lobbers, ringleaders, barrel runners, scrap gliders and scrap walkers; a war-cry meter that ends in a storm, packs that break when their ringleader falls; the pack brain on four difficulties, balanced like the Swarm; Blender art; the Swarm is kept as a family of its own. | in_progress |
 | Wave 9 | — | The high-tech enemy family: shields, rifts, the glowing ground and its economy, the regeneration gate; AI and art; a test map. | planned |
 | Wave 10 | — | New roles for the commander: mining crawler, pioneer team, medic, recon, mech walker; artillery needs sight; art and balance in the matrix. | planned |
 | Wave 11 | — | The COMMAND campaign from the home base, world 1 (desert): the touch scheme (big targets for children, type select, hold for a radial menu with slowed time), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, stars, difficulty at the start and in the pause menu, progress per pilot, the player's camo scheme. Goes live. | planned |

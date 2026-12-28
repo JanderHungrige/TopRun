@@ -1,4 +1,5 @@
-import { BUILDINGS, BUILDS, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
+import { buildsOf } from '../../data/rts/families';
+import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
 import { addBuilding, isBuilding, type Building, type Match, type Refusal, type Unit } from './match';
 import { lack, pay, priceOf } from './match-cost';
@@ -14,7 +15,7 @@ import { cancelResearch, missing, startResearch } from './match-tech';
 export function buildLine(m: Match, side: Side, ids: readonly number[], kind: BuildingKind, cells: readonly (readonly [number, number])[]): Refusal | null {
   const workers = own(m, side, ids).filter((u) => UNITS[u.kind].worker);
   const s = BUILDINGS[kind];
-  if (workers.length === 0 || !s.line || !BUILDS[side].includes(kind)) return 'kind';
+  if (workers.length === 0 || !s.line || !buildsOf(m, side).includes(kind)) return 'kind';
   if (missing(m, side, kind)) return 'locked';
   const price = priceOf(kind);
   const short = lack(m, side, price);

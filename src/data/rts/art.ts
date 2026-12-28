@@ -5,7 +5,7 @@ import type { Wear } from './camo';
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
 // match first asks for it; the images are URLs.
 
-export type ArtSet = 'army' | 'hive' | 'desert';
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'desert';
 
 export interface UnitArt {
   /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
@@ -37,6 +37,7 @@ export interface BuildingArt {
 
 const figure = (name: string): UnitArt => ({ body: `army/${name}`, wear: false, tint: true });
 const creature = (name: string): UnitArt => ({ body: `hive/${name}`, wear: false, tint: false });
+const brute = (name: string): UnitArt => ({ body: `warpack/${name}`, wear: false, tint: false });
 
 export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   engineer: figure('engineer'),
@@ -51,10 +52,14 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   brute: creature('brute'),
   bombard: creature('bombard'),
   glider: { ...creature('glider'), shadow: 'hive/glider_shadow' },
+  scav: brute('scav'), brawler: brute('brawler'), lobber: brute('lobber'), sapper: brute('sapper'),
+  ringleader: brute('ringleader'), walker: brute('walker'),
+  kite: { ...brute('kite'), shadow: 'warpack/kite_shadow' },
 };
 
 const army = (name: string, more: Partial<BuildingArt> = {}): BuildingArt => ({ sheet: `army/${name}`, ...more });
 const hive = (name: string): BuildingArt => ({ sheet: `hive/${name}` });
+const camp = (name: string): BuildingArt => ({ sheet: `warpack/${name}` });
 
 export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   hq: army('hq'), generator: army('generator'), quarters: army('quarters'), pump: army('pump'),
@@ -66,6 +71,7 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   mg: army('mg', { gun: 'army/mg_gun' }), tower: army('tower', { gun: 'army/tower_gun' }),
   flak: army('flak', { gun: 'army/flak_gun' }), bunker: army('bunker'),
   hive: hive('hive'), nest: hive('nest'), tap: hive('tap'),
+  camp: camp('camp'), pit: camp('pit'), yard: camp('yard'),
 };
 
 /** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */

@@ -3,7 +3,7 @@ import type { Side } from './match-kinds';
 // The wave-2 skirmish map (doc 123): 64 × 64 cells of desert, the commander south-west, the hive north-east, the same
 // for both sides turned about the middle. A ridge across the middle leaves three gaps and the two edges open; each
 // side has eight patches at home and a smaller field half-way up its edge; wave 4 adds three fuel vents a side (doc 133),
-// two at home and one by the field.
+// two at home and one by the field; wave 8 adds five scrap heaps (doc 157).
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
@@ -20,6 +20,8 @@ export interface MatchMap {
   patches: readonly PatchSpot[];
   /** Fuel vents (top-left cell; 2 × 2). */
   vents: readonly { cx: number; cy: number }[];
+  /** Scrap heaps (doc 157): old wrecks at the start, by their middle. */
+  heaps?: readonly { x: number; y: number; amount: number }[];
   /** Each side's main building (top-left cell). */
   starts: Readonly<Record<Side, { cx: number; cy: number }>>;
   workers: number;
@@ -48,6 +50,8 @@ export const SKIRMISH_MAP: MatchMap = {
   patches: [...patches(HOME, 1500), ...patches(FIELD, 1000)],
   // a vent's top-left turned is the bottom-right of its turned square
   vents: VENTS.flatMap(([x, y]) => [{ cx: x, cy: y }, { cx: N - 2 - x, cy: N - 2 - y }]),
+  // two heaps by the north-east start, three on the way between the bases (doc 157)
+  heaps: [[47.5, 9.5], [51.5, 20.5], [45.5, 26.5], [27.5, 27.5], [36.5, 36.5]].map(([x = 0, y = 0]) => ({ x, y, amount: 400 })),
   starts: { 0: { cx: 8, cy: 51 }, 1: { cx: 53, cy: 10 } },
   workers: 5,
   minerals: 200,

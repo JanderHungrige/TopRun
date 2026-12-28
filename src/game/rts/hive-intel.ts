@@ -1,10 +1,12 @@
-import type { HiveParams } from '../../data/rts/difficulty';
+import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
+import { FAMILY } from '../../data/rts/families';
+import { UNITS } from '../../data/rts/match-kinds';
 import { seesThing } from './fog';
 import { isUnit, type Match, type Unit } from './match';
 import { issue } from './match-orders';
 import { armyOf, attackMove, mainOf, staging, strengthOf, unitsOf } from './brain-kit';
 
-// What the hive knows of the commander's army (doc 141): the strongest army it has seen lately, from its scouts and
+// What an enemy family knows of the commander's army (docs 141, 158): the strongest army it has seen lately, from its scouts and
 // every other sighting; before it has seen any, a guess of one supply a minute. The Brutal hive simply knows.
 
 const SIDE = 1;
@@ -37,12 +39,13 @@ export function estimate(m: Match, p: HiveParams, intel: Intel): number {
 }
 
 function pickScout(m: Match, p: HiveParams): Unit | null {
-  const glider = p.glideScout ? unitsOf(m, SIDE, 'glider').find((u) => u.order.type === 'idle') : undefined;
-  return glider ?? unitsOf(m, SIDE, 'drone').find((u) => u.order.type === 'gather' && u.carry === 0) ?? null;
+  const f = FAMILY[m.family];
+  const flier = p.glideScout ? unitsOf(m, SIDE, f.flier).find((u) => u.order.type === 'idle') : undefined;
+  return flier ?? unitsOf(m, SIDE, f.worker).find((u) => u.order.type === 'gather' && u.carry === 0) ?? null;
 }
 
 function comeBack(m: Match, u: Unit): void {
-  if (u.kind === 'drone') return void issue(m, SIDE, { type: 'stop', ids: [u.id] }); // back to work at the next think
+  if (UNITS[u.kind].worker) return void issue(m, SIDE, { type: 'stop', ids: [u.id] }); // back to work at the next think
   const home = staging(m, SIDE, 7);
   attackMove(m, SIDE, [u], home.x, home.y);
 }

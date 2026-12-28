@@ -1,10 +1,11 @@
-import { BUILDINGS, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, UNITS, type Side } from '../../data/rts/match-kinds';
 import type { Building, Patch } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
 import { DEFENCE_HEIGHT, drawDefence, isDefenceLook } from './standins-defence';
 import { isTechLook, TECH_HEIGHT, techDetails } from './standins-tech';
 import { bodyRadius } from '../../game/rts/squads';
+import { BODY, BUILDING_LOOK, type FigureKind } from './standins-bodies';
 
 // Stand-in art for the playable match (docs 127, 132): everything without Blender art yet, drawn in code in the angled
 // view (the defences in standins-defence.ts). Clear shapes in each side's colours; the art pass (initiative ground-command, wave 6) replaces them.
@@ -15,7 +16,8 @@ const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: str
   1: { top: '#86506f', front: '#53304a', edge: '#2a1626' },
 };
 const HEIGHT: Readonly<Record<Building['kind'], number>> = {
-  hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
+  hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, camp: 1.5, pit: 0.8, yard: 1.2,
+  ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
 };
 
 const px = (cam: Camera): number => CELL_PX * cam.zoom;
@@ -26,7 +28,7 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, cam: Camera, b: Buil
   const p1 = worldToScreen(cam, b.cx + b.size, b.cy + b.size);
   const grow = b.done ? 1 : 0.35 + 0.65 * b.progress;
   const h = HEIGHT[b.kind] * px(cam) * UP * grow;
-  const c = SIDE_COLORS[b.side];
+  const c = BUILDING_LOOK[b.kind] ?? SIDE_COLORS[b.side];
   ctx.save();
   if (isDefenceLook(b.kind)) {
     drawDefence(ctx, b.kind, b.aim, { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y, h, s: px(cam) });
@@ -36,7 +38,7 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, cam: Camera, b: Buil
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   if (b.side === 0) ctx.fillRect(p0.x + 4, p0.y + 4, p1.x - p0.x, p1.y - p0.y);
   else ellipse(ctx, (p0.x + p1.x) / 2 + 4, (p0.y + p1.y) / 2 + 4, (p1.x - p0.x) / 2, (p1.y - p0.y) / 2);
-  if (b.side === 1) dome(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
+  if (b.side === 1 && !BUILDING_LOOK[b.kind]) dome(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
   else box(ctx, p0.x, p0.y, p1.x, p1.y, h, c);
   if (isTechLook(b.kind)) techDetails(ctx, b.kind, p0.x, p1.x, p1.y, h, px(cam), b.done);
   else details(ctx, b, p0.x, p1.x, p1.y, h, px(cam));
@@ -84,6 +86,13 @@ function dome(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number,
   ctx.stroke();
 }
 
+function glow(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, r: number): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /** A sign of what the building is: a power core, doors, a vent. */
 function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: number, y1: number, h: number, s: number): void {
   const mid = (x0 + x1) / 2;
@@ -102,13 +111,13 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
       ctx.fillRect(mid - w / 2, y1 - h * 0.75, w, h * 0.75);
       return;
     }
+    case 'camp':
+    case 'pit':
+    case 'yard':
+      return glow(ctx, 'rgba(255,150,60,0.7)', mid, y1 - h * 0.6, s * 0.14); // a fire pit
     case 'hive':
     case 'nest':
-      ctx.fillStyle = 'rgba(150,255,120,0.55)';
-      ctx.beginPath();
-      ctx.arc(mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18), 0, Math.PI * 2);
-      ctx.fill();
-      return;
+      return glow(ctx, 'rgba(150,255,120,0.55)', mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18));
     case 'quarters':
     case 'fence':
     case 'wall':
@@ -174,19 +183,7 @@ export function drawPatch(ctx: CanvasRenderingContext2D, cam: Camera, p: Patch):
   }
 }
 
-export type FigureKind = Exclude<UnitKind, 'tank' | 'artillery' | 'gunship'>;
-
-const BODY: Readonly<Record<FigureKind, { body: string; head: string; size: number }>> = {
-  engineer: { body: '#6f7259', head: '#f2c230', size: 1 },
-  rifleman: { body: '#5c6a42', head: '#39442a', size: 1 },
-  rocket: { body: '#5a6440', head: '#3a4230', size: 1.05 },
-  brute: { body: '#5a2430', head: '#8c3a40', size: 1.1 },
-  bombard: { body: '#4a3448', head: '#c9a24a', size: 1.05 },
-  drone: { body: '#5a3b2a', head: '#8a5a3c', size: 0.85 },
-  warrior: { body: '#6a2a2a', head: '#9c3a32', size: 1.15 },
-  spitter: { body: '#4b3a5c', head: '#7ed957', size: 1.1 },
-  glider: { body: '#3e4f2a', head: '#a5d65a', size: 1.2 },
-};
+export type { FigureKind } from './standins-bodies';
 
 /** A unit without a sprite: a figure (the commander's infantry) or a beetle (the hive), facing `hull`. */
 export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: FigureKind, x: number,
@@ -206,7 +203,7 @@ export function drawFigure(ctx: CanvasRenderingContext2D, cam: Camera, kind: Fig
     wings(ctx, up.x, up.y - r * 0.5, r, fx, fy);
     return beetle(ctx, up.x, up.y, r, fx, fy, look, false);
   }
-  if (UNITS[kind].side === 0) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'engineer' ? 0 : kind === 'rocket' ? 2 : 1);
+  if (UNITS[kind].side === 0 || look.upright) figure(ctx, g.x, g.y, r, fx, fy, look, kind === 'engineer' ? 0 : kind === 'rocket' ? 2 : 1);
   else beetle(ctx, g.x, g.y, r, fx, fy, look, kind === 'spitter' || kind === 'bombard');
   if (kind === 'brute') plates(ctx, g.x, g.y, r, fx, fy);
 }

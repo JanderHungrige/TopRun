@@ -4,16 +4,17 @@ import type { UnitKind } from '../../src/data/rts/match-kinds';
 import { bandBreaks, pairExchange, turnedByMoney } from '../../src/game/rts/counter-check';
 import { matrix } from '../../src/game/rts/fight-lab';
 
-// The designed counters hold in the fight lab (doc 153): at equal value a counter wins with an exchange of at least
+// The designed counters hold in the fight lab (docs 153, 158): at equal value a counter wins with an exchange of at least
 // 1.2 and every other pair where both can hit each other stays between 0.5 and 2; with twice the money, a soft
 // counter's loser turns the fight and a hard counter's does not.
 
 const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship'];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
+const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker'];
 
 
 describe('RTS counters (doc 153)', () => {
-  const kinds = [...OURS, ...THEIRS];
+  const kinds = [...OURS, ...THEIRS, ...PACKS];
   const results = matrix(kinds, kinds);
 
   it('lists every counter once, with a reason', () => {
@@ -23,8 +24,8 @@ describe('RTS counters (doc 153)', () => {
     }
   });
 
-  it('holds the bands for the commander against the Swarm and against itself', () => {
-    expect(bandBreaks(results, OURS, [...THEIRS, ...OURS])).toEqual([]);
+  it('holds the bands for the commander against the Swarm, the Warpacks and itself', () => {
+    expect(bandBreaks(results, OURS, [...THEIRS, ...PACKS, ...OURS])).toEqual([]);
   });
 
   it('lets twice the money beat a soft counter, but not a hard one', () => {

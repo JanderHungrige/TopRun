@@ -219,8 +219,10 @@ function boot(): void {
     void import('./scenes/rts/look-test').then((m) => scenes.go(new m.LookTestScene(game), true));
   }
   if (lab === 'rts-match') {
-    // The Ground Command skirmish (doc 127): dev only until the campaign goes live (initiative wave 7).
-    void import('./scenes/rts/match-scene').then((m) => scenes.go(new m.MatchScene(game), true));
+    // The Ground Command skirmish (docs 127, 154): dev only until the campaign goes live; `&family=swarm` plays the
+    // Swarm, else the Warpacks.
+    const family = new URLSearchParams(location.search).get('family') === 'swarm' ? 'swarm' : 'warpack';
+    void import('./scenes/rts/match-scene').then((m) => scenes.go(new m.MatchScene(game, family), true));
   }
   const update = (dt: number): void => {
     input.tick();

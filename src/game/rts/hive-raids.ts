@@ -1,8 +1,9 @@
-import type { HiveParams } from '../../data/rts/difficulty';
+import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
+import { FAMILY } from '../../data/rts/families';
 import { isUnit, type Match, type Unit } from './match';
 import { attackMove, mainOf, staging, unitsOf } from './brain-kit';
 
-// Glider raids on the commander's miners (doc 141, Hard and Brutal): a few gliders fly at the mineral line by the
+// Flier raids on the commander's miners (docs 141, 158, Hard and Brutal): a few gliders or kites fly at the mineral line by the
 // commander's HQ every so often, and turn home when half are lost or their time is up.
 
 const SIDE = 1;
@@ -46,7 +47,7 @@ function goOn(m: Match, p: HiveParams, r: Raid): void {
 export function raid(m: Match, p: HiveParams, r: Raid, home: boolean): void {
   if (r.ids.length > 0) return goOn(m, p, r);
   if (p.raid === 0 || !home || m.time < r.next) return;
-  const gliders = unitsOf(m, SIDE, 'glider');
+  const gliders = unitsOf(m, SIDE, FAMILY[m.family].flier);
   const at = mineralLine(m);
   if (gliders.length < p.raid || !at) return;
   const sent = gliders.slice(0, p.raid);

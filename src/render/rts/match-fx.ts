@@ -1,9 +1,11 @@
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 
-// Shots and deaths in the match (docs 127, 129, 138, 152): short-lived effects made from the match's events, in world positions.
+// Shots and deaths in the match (docs 127, 129, 138, 152, 155): short-lived effects made from the match's events, in
+// world positions.
 
-type FxKind = 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'puff' | 'blast' | 'ping' | 'pingAttack';
+type FxKind =
+  | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack';
 
 interface Fx {
   kind: FxKind;
@@ -16,8 +18,8 @@ interface Fx {
 }
 
 const LIFE: Readonly<Record<FxKind, number>> = {
-  rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, puff: 0.6, blast: 1.1, ping: 0.5,
-  pingAttack: 0.5,
+  rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
+  ping: 0.5, pingAttack: 0.5,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -81,6 +83,9 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
       return blob(ctx, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * s * 0.6, s * 0.1, 'rgba(140,255,90,0.95)');
     case 'melee':
       return blob(ctx, b.x, b.y, s * 0.12 * (1 + k), `rgba(255,255,220,${1 - k})`);
+    case 'charge': // a Warpack charge: slow, high, glowing orange, then a burst (doc 155)
+      if (k > 0.8) return blob(ctx, b.x, b.y, s * (0.2 + (k - 0.8) * 2), `rgba(255,140,40,${(1 - k) * 4})`);
+      return blob(ctx, a.x + (b.x - a.x) * (k / 0.8), a.y + (b.y - a.y) * (k / 0.8) - Math.sin((k / 0.8) * Math.PI) * s, s * 0.11, 'rgba(255,150,50,0.95)');
     case 'rocket': {
       const [x, y] = [a.x + (b.x - a.x) * Math.min(1, k * 1.5), a.y + (b.y - a.y) * Math.min(1, k * 1.5)];
       line(ctx, a.x + (x - a.x) * 0.3, a.y + (y - a.y) * 0.3, x, y, `rgba(190,180,170,${0.6 * (1 - k)})`, 2.5);

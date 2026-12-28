@@ -36,6 +36,23 @@ export const COUNTERS: readonly Counter[] = [
   soft('rifleman', 'gunship', 'a squad of rifles against one big flier'),
   hard('rocket', 'gunship', "rockets' bonus against a large flier"),
   hard('spitter', 'gunship', "acid's bonus against a large flier"),
+  // The Warpacks (doc 158).
+  soft('tank', 'brawler', 'armour against fists, and splash into the pack'),
+  soft('brawler', 'rifleman', 'in the open a pack reaches the line (walls turn it, doc 129)'),
+  soft('brawler', 'rocket', 'a fast pack overwhelms a slow reload'),
+  soft('brawler', 'artillery', 'a pack runs inside a siege gun\'s minimum range'),
+  soft('rifleman', 'lobber', 'five rifles against three throwers'),
+  soft('lobber', 'tank', 'charges stuck on armour'),
+  soft('lobber', 'rocket', 'charges burst among a slow-loading team'),
+  hard('lobber', 'gunship', 'airburst charges and their bonus against a large, low flier'),
+  soft('rocket', 'ringleader', 'rockets into a large body'),
+  hard('ringleader', 'artillery', "a siege gun cannot fire at what stands inside its minimum range"),
+  soft('rocket', 'walker', 'rockets into a large body'),
+  soft('walker', 'rifleman', "armour 3 against rifles' small calibre"),
+  soft('walker', 'artillery', 'armour 3 shrugs off shells while it walks into its own range'),
+  hard('rifleman', 'kite', 'ground fire into a flier that has to come close to strike'),
+  soft('rocket', 'kite', 'ground fire into a flier that has to come close to strike'),
+  hard('kite', 'gunship', 'the gunship cannot shoot at fliers'),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

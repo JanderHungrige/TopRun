@@ -1,4 +1,5 @@
-import { BUILDINGS, MAIN, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
+import { mainKind } from '../../data/rts/families';
+import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Patch, type Unit } from './match';
 import { seesThing } from './fog';
 import { canPay, priceOf } from './match-cost';
@@ -18,7 +19,7 @@ export const buildingsOf = (m: Match, side: Side, kind?: BuildingKind): Building
 
 export const armyOf = (m: Match, side: Side): Unit[] => unitsOf(m, side).filter((u) => !UNITS[u.kind].worker);
 
-export const mainOf = (m: Match, side: Side): Building | null => buildingsOf(m, side, MAIN[side])[0] ?? null;
+export const mainOf = (m: Match, side: Side): Building | null => buildingsOf(m, side, mainKind(m, side))[0] ?? null;
 
 /** Units of a kind alive plus those queued in buildings. */
 export function countWithQueued(m: Match, side: Side, kind: UnitKind): number {

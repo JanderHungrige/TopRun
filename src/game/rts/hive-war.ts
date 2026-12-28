@@ -1,8 +1,9 @@
-import type { HiveParams } from '../../data/rts/difficulty';
+import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
+import { FAMILY } from '../../data/rts/families';
 import { other, type Match, type Unit } from './match';
 import { attackMove, mainOf, staging, strengthOf, threat } from './brain-kit';
 
-// The hive's waves (docs 125, 141): it grows at home, musters half-way, attacks the commander's HQ, falls back when the
+// An enemy family's waves (docs 125, 141, 158): it grows at home, musters half-way, attacks the commander's HQ, falls back when the
 // wave breaks, and defends its buildings. When it goes depends on the difficulty: by the clock, straight after an
 // evolution, or (Hard, Brutal) as soon as it is big and strong enough against the commander's army as it knows it.
 
@@ -48,9 +49,9 @@ function pushWave(m: Match, p: HiveParams, s: WaveState, army: Unit[]): void {
   }
 }
 
-/** A new evolution brings the next wave forward (Normal and up). */
+/** A new tier (evolution, renown) brings the next wave forward (Normal and up). */
 function evolved(m: Match, p: HiveParams, s: WaveState): void {
-  const level = m.levels[SIDE].evolution;
+  const level = m.levels[SIDE][FAMILY[m.family].tier];
   if (level <= s.level) return;
   s.level = level;
   if (p.afterEvolve && s.phase === 'home') s.next = Math.min(s.next, m.time);

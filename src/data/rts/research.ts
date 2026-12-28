@@ -1,10 +1,11 @@
 import type { BuildingKind, Side, UnitKind } from './match-kinds';
 
-// The tech tree of a Ground Command match (docs 134, 136): what each building, unit and research level needs, and what
-// research costs. The effects are applied in src/game/rts/match-tech.ts.
+// The tech tree of a Ground Command match (docs 134, 136, 155): what each building, unit and research level needs, and
+// what research costs (the Warpacks pay `fuel` in scrap). The effects are applied in src/game/rts/match-tech.ts.
 
 export type ResearchKind =
-  | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution';
+  | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution'
+  | 'renown';
 
 export type Need = { building: BuildingKind } | { research: ResearchKind; level: number };
 
@@ -44,6 +45,9 @@ export const RESEARCH: Readonly<Record<ResearchKind, ResearchStats>> = {
   evolution: {
     side: 1, at: 'hive', levels: [{ cost: 150, fuel: 100, time: 60 }, { cost: 200, fuel: 150, time: 90 }],
   },
+  renown: {
+    side: 1, at: 'camp', levels: [{ cost: 150, fuel: 75, time: 60 }, { cost: 200, fuel: 125, time: 90 }],
+  },
 };
 
 export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
@@ -52,6 +56,7 @@ export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
 export type Levels = Record<ResearchKind, number>;
 export const noLevels = (): Levels => ({
   infantryWeapons: 0, infantryArmour: 0, vehicleWeapons: 0, vehicleArmour: 0, ballistics: 0, fusion: 0, evolution: 0,
+  renown: 0,
 });
 
 /** What a building or unit needs before it can be built or trained (doc 134); missing means nothing. */
@@ -69,6 +74,10 @@ export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
   glider: { research: 'evolution', level: 1 },
   brute: { research: 'evolution', level: 1 },
   bombard: { research: 'evolution', level: 2 },
+  yard: { research: 'renown', level: 1 },
+  ringleader: { research: 'renown', level: 1 },
+  sapper: { research: 'renown', level: 1 },
+  walker: { research: 'renown', level: 2 },
 };
 
 /** Extra power a generator makes with fusion cells (doc 134). */

@@ -1,18 +1,23 @@
-// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140). Working
-// names; the faction's real names and looks come with the art pass (initiative ground-command, wave 6). Distances in
-// cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost` minerals and
-// `fuel` fuel.
+import { lineOf, melee, ours, theirs, unit } from './kind-helpers';
+import { WARPACK_BUILDINGS, WARPACK_UNITS, type WarpackBuilding, type WarpackUnit } from './warpack-kinds';
 
-export type Side = 0 | 1; // 0 = the commander (the player), 1 = the hive
+// What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140,
+// 155). Side 1 is one enemy family a match (doc 154): the Swarm's rows are here, the Warpacks' in warpack-kinds.ts.
+// Distances in cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost`
+// minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157).
+
+export type Side = 0 | 1; // 0 = the commander (the player), 1 = the enemy family
 export const SIDES: readonly Side[] = [0, 1];
 
 export type UnitKind =
   | 'engineer' | 'rifleman' | 'rocket' | 'tank' | 'artillery' | 'gunship'
-  | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard';
+  | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
+  | WarpackUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
   | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
-  | 'hive' | 'nest' | 'tap';
+  | 'hive' | 'nest' | 'tap'
+  | WarpackBuilding;
 
 export interface Weapon {
   damage: number;
@@ -29,8 +34,10 @@ export interface Weapon {
   perLevel?: number;
   /** What it can shoot at (doc 130); ground when not given. */
   hits?: 'ground' | 'air' | 'both';
+  /** It fires once and its bearer dies in the blast (a barrel runner, doc 155). */
+  once?: boolean;
   /** For the scene's shot effects. */
-  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket';
+  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast';
 }
 
 export interface UnitStats {
@@ -56,6 +63,10 @@ export interface UnitStats {
   madeBy: BuildingKind;
   /** A squad's figures (doc 152): `hp` is the whole squad's, the weapon one figure's. */
   squad?: number;
+  /** A squad's rank steps are doc 152's times this (the Warpacks' 0.6, doc 155). */
+  vetPace?: number;
+  /** Not a vehicle but metal: it leaves a wreck (doc 157). */
+  metal?: boolean;
 }
 
 export interface BuildingStats {
@@ -93,13 +104,9 @@ export interface BuildingStats {
   sight: number;
   /** Open for its own side's units, a wall to the enemy (doc 140). */
   gate?: boolean;
+  /** Scrap (fuel) it makes a second while finished: the scrapyard's own salvage (doc 157). */
+  presses?: number;
 }
-
-const melee = (damage: number, cooldown: number): Weapon => ({ damage, range: 0.3, cooldown, look: 'melee' });
-
-type UnitBase = Omit<UnitStats, 'fuel' | 'worker' | 'vehicle' | 'air' | 'large'> &
-  Partial<Pick<UnitStats, 'fuel' | 'worker' | 'vehicle' | 'air' | 'large'>>;
-const unit = (u: UnitBase): UnitStats => ({ fuel: 0, worker: false, vehicle: false, air: false, large: false, ...u });
 
 export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
   engineer: unit({
@@ -151,18 +158,8 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
     side: 1, cost: 175, fuel: 125, time: 35, supply: 4, hp: 160, armour: 1, speed: 1.6, radius: 0.5, sight: 9, madeBy: 'nest',
     weapon: { damage: 30, range: 10, minRange: 3, cooldown: 4, splash: 1, vsBuilding: 30, look: 'acid' }, large: true,
   }),
+  ...WARPACK_UNITS,
 };
-
-type Defaulted = 'side' | 'solid' | 'targetable' | 'trains' | 'dropOff' | 'supply' | 'power' | 'fuel' | 'sight';
-type Plain = Omit<BuildingStats, Defaulted> & Partial<Pick<BuildingStats, Exclude<Defaulted, 'side'>>>;
-
-const ours = (b: Plain): BuildingStats => ({
-  side: 0, solid: true, targetable: true, trains: [], dropOff: false, supply: 0, power: 0, fuel: 0, sight: 6, ...b,
-});
-const theirs = (b: Plain): BuildingStats => ({ ...ours(b), side: 1 });
-const lineOf = (cost: number, time: number, hp: number, armour: number): Plain => ({
-  cost, time, hp, armour, size: 1, line: true, sight: 3,
-});
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   hq: ours({ cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['engineer'], dropOff: true, sight: 10 }),
@@ -197,16 +194,14 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
     trains: ['warrior', 'spitter', 'glider', 'brute', 'bombard'],
   }),
   tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
+  ...WARPACK_BUILDINGS,
 };
 
-/** What a side's workers can build: the base, and (the commander) the defences of doc 129. */
-export const BUILDS: Readonly<Record<Side, readonly BuildingKind[]>> = {
-  0: [
-    'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
-    'fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
-  ],
-  1: ['nest', 'tap', 'hive'],
-};
+/** What the commander's engineers can build: the base and the defences of doc 129 (an enemy family's: families.ts). */
+export const COMMANDER_BUILDS: readonly BuildingKind[] = [
+  'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
+  'fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
+];
 export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
 export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'];
 
@@ -215,8 +210,6 @@ export function canHit(w: Weapon, air: boolean): boolean {
   const h = w.hits ?? 'ground';
   return h === 'both' || (h === 'air') === air;
 }
-
-export const MAIN: Readonly<Record<Side, BuildingKind>> = { 0: 'hq', 1: 'hive' };
 
 export const SUPPLY_MAX = 100;
 export const MINE_TIME = 2.5;

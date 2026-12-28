@@ -34,11 +34,14 @@ export interface Session {
   alerts: Alert[];
   lastPick: { id: number; time: number };
   lastGroup: { n: number; time: number };
+  /** The player was told the war cry is rising (doc 156), until it sinks again. */
+  cryWarned: boolean;
 }
 
 export const newSession = (m: Match, time: number): Session => ({
   m, cam: { x: 11, y: 50, zoom: 1 }, selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
   marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
+  cryWarned: false,
 });
 
 export function say(s: Session, text: string): void {

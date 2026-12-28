@@ -1,4 +1,5 @@
-import { BUILDINGS, MAIN, type Side } from '../../data/rts/match-kinds';
+import { mainKind } from '../../data/rts/families';
+import { BUILDINGS, type Side } from '../../data/rts/match-kinds';
 import { updateVision, VISION_EVERY } from './fog';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
 import { stepCombat } from './match-combat';
@@ -9,10 +10,12 @@ import { watchPower } from './match-power';
 import { stepRepair } from './match-works';
 import { stepRefill, stepRetreat } from './squad-orders';
 import { Buckets } from './spatial';
+import { wreckOfBuilding, wreckOfUnit } from './wrecks';
+import { cryOnDeath, stepCry, stepFear } from './war-cry';
 
-// One tick of a match (docs 123, 128, 129, 139, 152): what each side sees is worked out, power is counted, buildings train,
-// grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out), and
-// the match is judged.
+// One tick of a match (docs 123, 128, 129, 139, 152, 157): what each side sees is worked out, power is counted, buildings
+// train, grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out,
+// metal leaves wrecks), and the match is judged.
 
 const buckets = new WeakMap<Match, Buckets>();
 
@@ -24,6 +27,7 @@ function bucketsOf(m: Match): Buckets {
 
 function stepUnit(m: Match, u: Unit, b: Buckets): void {
   stepRefill(m, u, DT);
+  if (u.fear > 0) return stepFear(m, u, DT);
   if (u.inside !== 0) return stepInside(m, u, DT, b);
   if (stepCombat(m, u, DT, b)) return;
   restTurret(u, DT);
@@ -61,6 +65,8 @@ function bury(m: Match): void {
     for (const u of m.units) {
       if (u.hp > 0) continue;
       releasePatch(m, u);
+      wreckOfUnit(m, u);
+      cryOnDeath(m, u);
       m.byId.delete(u.id);
       m.stats.lost[u.side] += 1;
       m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0 });
@@ -75,6 +81,8 @@ function bury(m: Match): void {
     if (s.holds) unload(m, b);
     if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its extractor
     cover ||= s.cover !== undefined;
+    wreckOfBuilding(m, b);
+    cryOnDeath(m, b);
     m.byId.delete(b.id);
     m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size });
   }
@@ -82,7 +90,7 @@ function bury(m: Match): void {
   if (cover) refreshCover(m);
 }
 
-const stands = (m: Match, side: Side): boolean => m.buildings.some((b) => b.side === side && b.kind === MAIN[side]);
+const stands = (m: Match, side: Side): boolean => m.buildings.some((b) => b.side === side && b.kind === mainKind(m, side));
 
 function judge(m: Match): void {
   if (!stands(m, 0)) m.result = 'lost';
@@ -109,6 +117,7 @@ export function stepMatch(m: Match): void {
   watchPower(m);
   const b = bucketsOf(m);
   b.fill(m.units);
+  stepCry(m, b);
   for (const bd of m.buildings) {
     stepBuilding(m, bd, DT);
     stepArmed(m, bd, DT, b);

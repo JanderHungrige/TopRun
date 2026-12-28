@@ -1,6 +1,6 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
-import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit } from './match';
-import { seesThing } from './fog';
+import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit, type Wreck } from './match';
+import { explored, seesThing } from './fog';
 import { canEnter } from './match-defence';
 import type { Command } from './match-orders';
 import { lack, priceOf } from './match-cost';
@@ -25,7 +25,10 @@ export type Intent =
 const pickable = (m: Match, t: Unit | Building): boolean =>
   t.side === 0 || seesThing(m, 0, t) || (t.cat === 'building' && m.memory[0].has(t.id));
 
-/** What lies under a world point for the commander: the nearest unit, else a building, else a patch or a vent. */
+/** A wreck the commander has found (doc 157). */
+const seenWreck = (m: Match, w: Wreck): boolean => !m.fog || explored(m, 0, w.x, w.y);
+
+/** What lies under a world point for the commander: the nearest unit, else a building, else a patch, vent or wreck. */
 export function thingAt(m: Match, x: number, y: number): Thing | null {
   let best: Unit | null = null;
   let bestD = Infinity;
@@ -38,7 +41,8 @@ export function thingAt(m: Match, x: number, y: number): Thing | null {
     pickable(m, o));
   if (b) return b;
   const p = m.patches.find((q) => Math.hypot(q.x - x, q.y - 0.2 - y) < 0.75);
-  return p ?? m.vents.find((v) => x >= v.cx && x <= v.cx + v.size && y >= v.cy - 0.3 && y <= v.cy + v.size) ?? null;
+  const vent = m.vents.find((v) => x >= v.cx && x <= v.cx + v.size && y >= v.cy - 0.3 && y <= v.cy + v.size);
+  return p ?? vent ?? m.wrecks.find((w) => Math.hypot(w.x - x, w.y - 0.2 - y) < 0.8 && seenWreck(m, w)) ?? null;
 }
 
 /** Own units whose ground point lies in the box; own buildings in it when it holds no units. */
@@ -116,7 +120,8 @@ function unitOrder(m: Match, side: Side, units: Unit[], hit: Thing | null, x: nu
     return { type: 'order', command: { type: 'attack', ids, target: hit.id } };
   }
   const pumpable = hit?.cat === 'vent' && extractorOn(m, hit)?.side === side;
-  if (hit?.cat === 'patch' || pumpable) return { type: 'order', command: { type: 'gather', ids, patch: hit.id } };
+  const loot = hit?.cat === 'wreck' && units.some((u) => UNITS[u.kind].worker);
+  if (hit?.cat === 'patch' || pumpable || loot) return { type: 'order', command: { type: 'gather', ids, patch: hit.id } };
   return { type: 'order', command: { type: attack ? 'attackMove' : 'move', ids, x, y } };
 }
 

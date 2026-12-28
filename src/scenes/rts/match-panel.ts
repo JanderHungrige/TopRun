@@ -1,6 +1,6 @@
 import { BASE_KINDS, BUILDINGS, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { hotkeyLabel } from '../../game/rts/control-groups';
-import { isBuilding, isPatch, isUnit, isVent, type Building, type Match, type Thing } from '../../game/rts/match';
+import { isBuilding, isPatch, isUnit, isVent, isWreck, type Building, type Match, type Thing } from '../../game/rts/match';
 import { aboard } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
 import { researchDone } from '../../game/rts/match-tech';
@@ -101,6 +101,7 @@ function summary(m: Match, things: Thing[]): string[] {
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
   if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one)];
+  if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
   if (one.side !== 0) return [head]; // what the enemy trains stays hidden
   const state = buildingState(m, one);

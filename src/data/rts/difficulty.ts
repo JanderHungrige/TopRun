@@ -46,6 +46,11 @@ export interface HiveParams {
   sees: boolean;
 }
 
+/** What every enemy family's brain shares (doc 158): waves, scouting, raids, expanding, the open cheats. */
+export type WaveParams = Pick<HiveParams,
+  | 'firstWave' | 'waveEvery' | 'minWave' | 'waveGrow' | 'jitter' | 'dare' | 'defend' | 'expandAt' | 'scoutAt'
+  | 'scoutEvery' | 'glideScout' | 'eager' | 'afterEvolve' | 'raid' | 'raidEvery' | 'income' | 'sees'>;
+
 const NORMAL: HiveParams = {
   drones: 14, firstNestDrones: 8, secondNestAt: 360, firstWave: 300, waveEvery: 150, minWave: 10, waveGrow: 3,
   jitter: 20, dare: 0.9, defend: 14, tapsAt: [0, 300], evolveAt: [300, 660], glidersPer: 4, brutesPer: 8, bombardsPer: 5,

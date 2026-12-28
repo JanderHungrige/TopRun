@@ -1,11 +1,12 @@
 import type { Scene } from '../../core/scene';
 import { WORLD_LOOK } from '../../data/rts/art';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
-import { HIVES, type Difficulty } from '../../data/rts/difficulty';
+import type { Difficulty } from '../../data/rts/difficulty';
+import type { Family } from '../../data/rts/families';
 import { SKIRMISH_MAP } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
 import type { KeyAction } from '../../game/rts/control-groups';
-import { hiveBrain } from '../../game/rts/hive-ai';
+import { enemyBrain } from '../../game/rts/enemy-brain';
 import { DT, makeMatch, type Brain, type Match } from '../../game/rts/match';
 import { tickMatch } from '../../game/rts/match-step';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
@@ -20,9 +21,10 @@ import { SheetStore } from '../../render/rts/sheet-store';
 import { Minimap } from '../../render/rts/minimap';
 import { hit } from '../../ui/widgets';
 import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
-import { onMatchEvent } from './match-events';
+import { onMatchEvent, watchCry } from './match-events';
 import { drawGroups, groupKey, groupTap } from './match-groups';
 import { drawEnd, drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
+import { drawCryMeter, drawStormBanner } from '../../render/rts/war-cry-look';
 import { MatchKeys } from './match-keys';
 import { difficultyName, difficultyOf, drawOverlay, overlayButtons, type Overlay } from './match-menu';
 import { drawMatchPanel, panelButtons, PANEL_TOP } from './match-panel';
@@ -51,8 +53,8 @@ interface Round {
 }
 
 /** A new skirmish; the player's engineers start mining, so the first minute is not spent on chores. */
-function startMatch(seed: number): Match {
-  const m = makeMatch(SKIRMISH_MAP, seed);
+function startMatch(seed: number, family: Family): Match {
+  const m = makeMatch(SKIRMISH_MAP, seed, { family });
   putIdleToWork(m, 0);
   return m;
 }
@@ -65,13 +67,15 @@ export class MatchScene implements Scene {
   private overlay: Overlay = 'choose';
   private seed = 1;
   private time = 0;
-  private r: Round = this.newRound(this.seed);
+  private r: Round;
   private readonly touch: TouchCamera | null;
   private readonly keys = new MatchKeys();
   private acc = 0;
   private fps = 60;
 
-  constructor(game: GameContext) {
+  /** `family`: the enemy family of this skirmish (doc 154). */
+  constructor(game: GameContext, private readonly family: Family = 'warpack') {
+    this.r = this.newRound(this.seed); // here, not as a field: a field's initializer runs before `family` is set
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);
     this.touch = canvas ? new TouchCamera(canvas, game.dom.viewport, (fn) => moveCam(this.r.s, fn), true, grab) : null;
@@ -94,9 +98,9 @@ export class MatchScene implements Scene {
   }
 
   private newRound(seed: number): Round {
-    const m = startMatch(seed);
+    const m = startMatch(seed, this.family);
     this.store.want(sheetsOnMap(m));
-    const brains = [hiveBrain(() => HIVES[this.difficulty])];
+    const brains = [enemyBrain(this.family, () => this.difficulty)];
     return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(SKIRMISH_MAP) };
   }
 
@@ -133,6 +137,7 @@ export class MatchScene implements Scene {
       this.acc -= DT;
       tickMatch(s.m, brains);
       for (const e of s.m.events) onMatchEvent(s, e);
+      watchCry(s);
       s.marks.addPrints(duePrints(s.m.units.filter((u) => u.kind === 'tank'), prints));
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
@@ -218,9 +223,11 @@ export class MatchScene implements Scene {
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.difficulty));
     drawGroups(ctx, s);
     minimap.draw(ctx, m, cam, s.alerts, m.time);
+    drawCryMeter(ctx, m, this.time);
+    drawStormBanner(ctx, m);
     drawMessages(ctx, s.messages, this.time);
     drawMatchPanel(ctx, m, s.selected, s.mode, this.time, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
     drawEnd(ctx, m, this.time);
-    drawOverlay(ctx, this.overlay, this.difficulty, this.time);
+    drawOverlay(ctx, this.overlay, this.difficulty, this.family, this.time);
   }
 }

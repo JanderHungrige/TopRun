@@ -1,3 +1,4 @@
+import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, CARRY, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
 import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
 import { priceOf, refund } from './match-cost';
@@ -8,8 +9,9 @@ import { supply } from './match-power';
 import { canPlace, rectDist, spawnSpot } from './match-sites';
 import { stepResearch } from './match-tech';
 import { nextSite } from './match-works';
+import { stepLoot } from './wrecks';
 
-// The economy of a match (docs 123, 128, 133, 134): mining and pumping, building sites, training, research. Called from
+// The economy of a match (docs 123, 128, 133, 134, 157): mining, pumping and looting, building sites, training, research. Called from
 // stepMatch once a tick.
 
 const REACH = 0.3; // edge distance at which a worker mines, drops off or builds
@@ -17,6 +19,9 @@ const SWITCH = 6; // cells: a busy patch sends a worker to a free one this near
 const PATCH_CLEAR = 0.8;
 
 type GatherOrder = Extract<Order, { type: 'gather' }>;
+
+/** A side whose sites grow by themselves (the Swarm's, doc 154); others are built by a worker standing at them. */
+const grows = (m: Match, side: number): boolean => side === 1 && FAMILY[m.family].selfGrow;
 type BuildOrder = Extract<Order, { type: 'build' }>;
 
 function nearestPatch(m: Match, x: number, y: number, within: number, free: (p: Patch) => boolean): Patch | null {
@@ -74,7 +79,7 @@ function removePatch(m: Match, p: Patch): void {
 }
 
 export function stepGather(m: Match, u: Unit, o: GatherOrder, dt: number): void {
-  if (stepPump(m, u, o, dt)) return;
+  if (stepPump(m, u, o, dt) || stepLoot(m, u, o, dt)) return;
   if (o.phase === 'go') return goMine(m, u, o, dt);
   if (o.phase === 'mine') return mine(m, u, o, dt);
   const b = dropOff(m, u);
@@ -99,7 +104,7 @@ function startSite(m: Match, u: Unit, o: BuildOrder): void {
   }
   const site = addBuilding(m, u.side, o.kind, o.cx, o.cy, false);
   o.paid = false;
-  if (u.side === 1) {
+  if (grows(m, u.side)) {
     u.hp = 0; // a drone becomes the building
     m.units = m.units.filter((v) => v !== u);
     m.byId.delete(u.id);
@@ -148,14 +153,15 @@ function spawn(m: Match, b: Building): void {
   else if (r) orderGroup(m, [u], r.x, r.y, false);
 }
 
-/** A building's own tick: a hive's site grows by itself; a finished building trains its queue, slower when power is
- * short (doc 128). */
+/** A building's own tick: a Swarm site grows by itself; a finished building researches, presses scrap (the yard,
+ * doc 157) and trains its queue, slower when power is short (doc 128). */
 export function stepBuilding(m: Match, b: Building, dt: number): void {
   if (!b.done) {
-    if (b.side === 1) grow(m, b, dt);
+    if (grows(m, b.side)) grow(m, b, dt);
     return;
   }
   stepResearch(m, b, dt);
+  m.fuel[b.side] += (BUILDINGS[b.kind].presses ?? 0) * dt;
   const kind = b.queue[0];
   if (!kind) return;
   if (!b.training) {

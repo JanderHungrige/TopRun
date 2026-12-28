@@ -1,4 +1,4 @@
-import { BUILDINGS, type BuildingKind } from '../../data/rts/match-kinds';
+import { BUILDINGS, UNITS, type BuildingKind } from '../../data/rts/match-kinds';
 import { other, type Match } from './match';
 import { issue } from './match-orders';
 import { lineCells } from './match-sites';
@@ -22,7 +22,7 @@ interface Want {
 }
 
 const has = (m: Match, kind: BuildingKind): boolean => buildingsOf(m, SIDE, kind).some((b) => b.done);
-const gliders = (m: Match): boolean => unitsOf(m, other(SIDE), 'glider').length > 0;
+const gliders = (m: Match): boolean => unitsOf(m, other(SIDE)).some((u) => UNITS[u.kind].air); // any enemy flier
 
 const one = (): number => 1;
 /** A turtle adds a tower and an MG nest every 2.5 minutes, up to five more of each (doc 137). */

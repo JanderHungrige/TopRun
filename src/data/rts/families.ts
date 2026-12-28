@@ -1,0 +1,52 @@
+import { COMMANDER_BUILDS, type BuildingKind, type Side, type UnitKind } from './match-kinds';
+import type { ResearchKind } from './research';
+
+// The enemy families (doc 154): side 1 of a match is one of them, chosen per map. The Swarm of waves 2–6 and the
+// Warpacks of wave 8 (DE "Rotten"); each names its main building, worker, what its workers build, its tier research,
+// and whether its building sites grow by themselves (the drone becomes the building) or need a worker hammering.
+
+export type Family = 'swarm' | 'warpack';
+export const FAMILIES: readonly Family[] = ['swarm', 'warpack'];
+
+export interface FamilyKinds {
+  main: BuildingKind;
+  worker: UnitKind;
+  builds: readonly BuildingKind[];
+  /** Every unit kind the family fields. */
+  units: readonly UnitKind[];
+  tier: ResearchKind;
+  /** Its sites grow by themselves from the worker that started them. */
+  selfGrow: boolean;
+  /** Its workers loot wrecks for its second resource (doc 157). */
+  scavenges: boolean;
+  /** It has a war cry (doc 156). */
+  cries: boolean;
+  /** Its flier: scouts on Hard and Brutal, raids the commander's miners (doc 141). */
+  flier: UnitKind;
+}
+
+export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
+  swarm: {
+    main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive'], tier: 'evolution', selfGrow: true, scavenges: false, cries: false, flier: 'glider',
+    units: ['drone', 'warrior', 'spitter', 'glider', 'brute', 'bombard'],
+  },
+  warpack: {
+    main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, flier: 'kite',
+    units: ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker'],
+  },
+};
+
+type HasFamily = { readonly family: Family };
+
+/** A side's main building: losing every one loses the match (doc 123). */
+export const mainKind = (m: HasFamily, side: Side): BuildingKind => (side === 0 ? 'hq' : FAMILY[m.family].main);
+
+/** What a side's workers may build. */
+export const buildsOf = (m: HasFamily, side: Side): readonly BuildingKind[] =>
+  side === 0 ? COMMANDER_BUILDS : FAMILY[m.family].builds;
+
+/** A side's worker kind. */
+export const workerOf = (m: HasFamily, side: Side): UnitKind => (side === 0 ? 'engineer' : FAMILY[m.family].worker);
+
+/** The family whose units include this kind (the commander's kinds have none). */
+export const familyOfKind = (kind: UnitKind): Family | null => FAMILIES.find((f) => FAMILY[f].units.includes(kind)) ?? null;

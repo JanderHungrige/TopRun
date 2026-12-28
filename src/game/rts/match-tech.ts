@@ -38,10 +38,10 @@ export function gunOf(m: Match, side: Side, kind: BuildingKind): Weapon | undefi
   return { ...w, range: w.range + m.levels[side].ballistics * BALLISTICS_RANGE };
 }
 
-/** A unit's armour with its side's research (the commander's armour levels, the hive's evolution). */
+/** A unit's armour with its side's research (the commander's armour levels, an enemy family's tier, docs 136, 155). */
 export function armourOf(m: Match, side: Side, kind: UnitKind): number {
   const lv = m.levels[side];
-  const extra = side === 1 ? lv.evolution : infantry(kind) ? lv.infantryArmour : vehicle(kind) ? lv.vehicleArmour : 0;
+  const extra = side === 1 ? lv.evolution + lv.renown : infantry(kind) ? lv.infantryArmour : vehicle(kind) ? lv.vehicleArmour : 0;
   return UNITS[kind].armour + extra;
 }
 

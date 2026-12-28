@@ -7,16 +7,17 @@ import { nameKey } from './match-panel';
 import { researchKey } from './match-panel-tech';
 import { refusalText, say, type Session } from './match-session';
 
-// What the player hears of a tick (docs 127, 139, 142, 156): shots and deaths where the commander sees them (with
-// craters and scorch marks), its own side's messages, the Warpacks' storm and broken packs, and alerts for the minimap
-// and Space.
+// What the player hears of a tick (docs 127, 139, 142, 156, 163): shots and deaths where the commander sees them (with
+// craters and scorch marks), its own side's messages, the Warpacks' storm and broken packs, the Stewards' rifts and lost
+// pods, and alerts for the minimap and Space.
 
 const ALERTS_KEPT = 5;
 
 /** Whether the commander sees where an event happened. */
 function shown(m: Match, e: MatchEvent): boolean {
   if (e.type === 'shot') return e.side === 0 || sees(m, 0, e.x0, e.y0) || sees(m, 0, e.x1, e.y1);
-  if (e.type === 'death' || e.type === 'broke') return e.side === 0 || sees(m, 0, e.x, e.y);
+  if (e.type === 'attacked') return true;
+  if ('x' in e) return e.side === 0 || sees(m, 0, e.x, e.y);
   return true;
 }
 
@@ -39,9 +40,17 @@ function message(s: Session, e: MatchEvent): string | null {
       return t('rts.cry.storm');
     case 'broke':
       return t('rts.cry.broke');
+    case 'rift':
+      return t('rts.m.rift');
+    case 'podsLost':
+      return t('rts.m.podsLost');
     case 'shot':
     case 'death':
     case 'trained':
+    case 'shield':
+    case 'riftClosed':
+    case 'stepped':
+    case 'renewed':
       return null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
@@ -73,7 +82,8 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen) s.fx.add(e);
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
-  if (e.side !== 0 && e.type !== 'storm' && !(e.type === 'broke' && seen)) return soundOf(e, seen); // the war cry is told (doc 156)
+  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
+  if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
   const line = message(s, e);
   if (line) say(s, line);
   return soundOf(e, seen);

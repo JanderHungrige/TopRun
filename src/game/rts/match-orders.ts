@@ -1,7 +1,7 @@
 import { buildsOf } from '../../data/rts/families';
 import { BUILDINGS, QUEUE_MAX, UNITS, canHit, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
-import { isBuilding, isPatch, isVent, isWreck, targetOf, type Match, type Refusal, type Unit } from './match';
+import { isBuilding, isPatch, isUnit, isVent, isWreck, targetOf, type Match, type Refusal, type Unit } from './match';
 import { spotted } from './fog';
 import { isAir } from './match-combat';
 import { lack, pay, priceOf, refund } from './match-cost';
@@ -15,6 +15,7 @@ import { buildLine, enter, repair, research, stopResearch } from './match-works-
 import { reinforce, retreat } from './squad-orders';
 import { salvages } from './wrecks';
 import { callStorm } from './war-cry';
+import { openRift } from './rifts';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -38,7 +39,8 @@ export type Command =
   | { type: 'cancelResearch'; id: number }
   | { type: 'reinforce'; ids: readonly number[] }
   | { type: 'retreat'; ids: readonly number[] }
-  | { type: 'storm' };
+  | { type: 'storm' }
+  | { type: 'rift'; id: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -142,6 +144,12 @@ function unloadAt(m: Match, side: Side, id: number): Refusal | null {
   return null;
 }
 
+/** A caller opens a rift (doc 163). */
+function riftAt(m: Match, side: Side, id: number): Refusal | null {
+  const u = m.byId.get(id);
+  return isUnit(u) && u.hp > 0 ? openRift(m, side, u) : 'kind';
+}
+
 /** Applies one order for a side; null when it was carried out, else why not. */
 export function issue(m: Match, side: Side, c: Command): Refusal | null {
   switch (c.type) {
@@ -183,6 +191,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return retreat(m, side, c.ids);
     case 'storm':
       return callStorm(m, side);
+    case 'rift':
+      return riftAt(m, side, c.id);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

@@ -3,6 +3,7 @@ import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { sees } from '../../game/rts/fog';
 import { isSquad, rank, squadSize } from '../../game/rts/squads';
+import { shieldMax } from '../../game/rts/shields';
 import type { Building, Match, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
@@ -152,6 +153,21 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, rat
   ctx.fillRect(x - w / 2, y, w * Math.max(0, ratio), 3);
 }
 
+/** A thing's health bar, with a thin violet shield bar on top when it has a shield (doc 161). */
+function bars(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, t: Unit | Building, max: number): void {
+  bar(ctx, x, y, w, t.hp / max, t.side);
+  const sm = shieldMax(t);
+  if (sm <= 0) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillRect(x - w / 2 - 1, y - 4, w + 2, 3);
+  ctx.fillStyle = '#c9a2ff';
+  ctx.fillRect(x - w / 2, y - 3.5, w * Math.max(0, t.shield / sm), 2);
+}
+
+/** Whether a thing's bars show: hurt, shield down or selected. */
+const barred = (v: MatchView, t: Unit | Building, max: number): boolean =>
+  t.hp < max || t.shield < shieldMax(t) || v.selected.has(t.id);
+
 /** A squad's rank (doc 152): gold chevrons over its bar. */
 function chevrons(ctx: CanvasRenderingContext2D, x: number, y: number, n: number): void {
   ctx.strokeStyle = '#ffd25a';
@@ -170,20 +186,20 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const s = CELL_PX * v.cam.zoom;
   for (const u of v.m.units) {
     const max = UNITS[u.kind].hp;
-    if (u.inside !== 0 || (u.hp >= max && !v.selected.has(u.id)) || !shown(v.m, u)) continue;
+    if (u.inside !== 0 || !barred(v, u, max) || !shown(v.m, u)) continue;
     const p = at(u, v.alpha);
     const g = worldToScreen(v.cam, p.x, p.y - (UNITS[u.kind].air ? AIR_RISE : 0));
     const top = g.y - s * (u.kind === 'tank' ? 0.95 : isSquad(u.kind) ? 0.75 + spreadOf(squadSize(u.kind)) : 0.75);
-    bar(ctx, g.x, top, s * 0.6, u.hp / max, u.side);
+    bars(ctx, g.x, top, s * 0.6, u, max);
     const r = rank(u);
     if (r > 0) chevrons(ctx, g.x, top - 7, r);
     drawFear(ctx, u, g.x, top - (r > 0 ? 12 : 4), v.m.time);
   }
   for (const b of v.m.buildings) {
     const max = BUILDINGS[b.kind].hp;
-    if (!b.done || (b.hp >= max && !v.selected.has(b.id)) || !shown(v.m, b)) continue;
+    if (!b.done || !barred(v, b, max) || !shown(v.m, b)) continue;
     const g = worldToScreen(v.cam, b.x, b.cy);
-    bar(ctx, g.x, g.y - buildingHeight(b, v.cam) - 8, s * b.size * 0.8, b.hp / max, b.side);
+    bars(ctx, g.x, g.y - buildingHeight(b, v.cam) - 8, s * b.size * 0.8, b, max);
   }
 }
 
@@ -203,7 +219,7 @@ function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const buildings = drawnBuildings(v.m, v.cam);
   drawGround(ctx, v);
-  drawFootprints(ctx, v.cam, buildings, v.look);
+  drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);
   const a = artOf(v);
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };

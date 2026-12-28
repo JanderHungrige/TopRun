@@ -1,4 +1,4 @@
-import { mainKind } from '../../data/rts/families';
+import { FAMILY, mainKind } from '../../data/rts/families';
 import { BUILDINGS, type Side } from '../../data/rts/match-kinds';
 import { updateVision, VISION_EVERY } from './fog';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
@@ -12,10 +12,18 @@ import { stepRefill, stepRetreat } from './squad-orders';
 import { Buckets } from './spatial';
 import { wreckOfBuilding, wreckOfUnit } from './wrecks';
 import { cryOnDeath, stepCry, stepFear } from './war-cry';
+import { stepShields } from './shields';
+import { stepGlow } from './glow';
+import { stepRifts } from './rifts';
+import { gateFell, intoGate, stepRenewal } from './renewal';
 
-// One tick of a match (docs 123, 128, 129, 139, 152, 157): what each side sees is worked out, power is counted, buildings
-// train, grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out,
-// metal leaves wrecks), and the match is judged.
+/** Ticks between the glow's and the shields' steps (doc 162): once a second. */
+export const GLOW_EVERY = 20;
+
+// One tick of a match (docs 123, 128, 129, 139, 152, 157, 161, 162): what each side sees is worked out, power is counted,
+// the Stewards' glow and shields step once a second, buildings train, grow and shoot, units fight or follow their orders, push apart, the dead are buried (a bunker lets its men out,
+// metal leaves wrecks, a fallen Steward waits in a renewal gate), and the match is judged; the Stewards' rifts open and
+// close and their gates renew (doc 163).
 
 const buckets = new WeakMap<Match, Buckets>();
 
@@ -67,6 +75,7 @@ function bury(m: Match): void {
       releasePatch(m, u);
       wreckOfUnit(m, u);
       cryOnDeath(m, u);
+      intoGate(m, u);
       m.byId.delete(u.id);
       m.stats.lost[u.side] += 1;
       m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0 });
@@ -83,6 +92,7 @@ function bury(m: Match): void {
     cover ||= s.cover !== undefined;
     wreckOfBuilding(m, b);
     cryOnDeath(m, b);
+    gateFell(m, b);
     m.byId.delete(b.id);
     m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size });
   }
@@ -115,9 +125,17 @@ export function stepMatch(m: Match): void {
   }
   if ((m.tick - 1) % VISION_EVERY === 0) updateVision(m);
   watchPower(m);
+  if (FAMILY[m.family].glows && m.tick % GLOW_EVERY === 0) {
+    stepGlow(m);
+    stepShields(m);
+  }
   const b = bucketsOf(m);
   b.fill(m.units);
   stepCry(m, b);
+  if (FAMILY[m.family].glows) {
+    stepRifts(m, DT);
+    stepRenewal(m, DT);
+  }
   for (const bd of m.buildings) {
     stepBuilding(m, bd, DT);
     stepArmed(m, bd, DT, b);

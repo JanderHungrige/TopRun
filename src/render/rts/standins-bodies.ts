@@ -1,7 +1,8 @@
 import type { BuildingKind, UnitKind } from '../../data/rts/match-kinds';
 
 // The stand-ins' colours (doc 127): each figure's body and head, and the buildings drawn in their own colours. The
-// Warpacks (doc 155) stand upright, ash-brown with bone-white heads; the Swarm are beetles.
+// Warpacks (doc 155) stand upright, ash-brown with bone-white heads; the Swarm are beetles; the Stewards (doc 160) tall,
+// violet-black with magenta.
 
 export type FigureKind = Exclude<UnitKind, 'tank' | 'artillery' | 'gunship'>;
 
@@ -30,12 +31,21 @@ export const BODY: Readonly<Record<FigureKind, Look>> = {
   ringleader: { body: '#3a332e', head: '#efe8d8', size: 1.35, upright: true },
   kite: { body: '#4a4038', head: '#e08a3a', size: 1.2 },
   walker: { body: '#3f3a35', head: '#b0643a', size: 1.2, upright: true },
+  gleaner: { body: '#2a1f33', head: '#ff3fbf', size: 0.8 },
+  lancer: { body: '#2b1d36', head: '#ff3fbf', size: 1.2, upright: true },
+  seer: { body: '#2e2038', head: '#ff6fd0', size: 1.15, upright: true },
+  caller: { body: '#24182e', head: '#ff3fbf', size: 1.4, upright: true },
+  skimmer: { body: '#2b1f36', head: '#ff3fbf', size: 1.2 },
+  bulwark: { body: '#22172b', head: '#ff3fbf', size: 1.5, upright: true },
 };
 
 type Faces = { top: string; front: string; edge: string };
 const scrap: Faces = { top: '#6b6157', front: '#463f38', edge: '#221e1a' };
+const hull: Faces = { top: '#3d2c4a', front: '#241a2e', edge: '#ff3fbf' };
 
-/** Buildings with colours of their own: the Warpacks' scrap. */
-export const BUILDING_LOOK: Readonly<Partial<Record<BuildingKind, Faces>>> = { camp: scrap, pit: scrap, yard: scrap };
+/** Buildings with colours of their own: the Warpacks' scrap, the Stewards' violet hull with a magenta rim. */
+export const BUILDING_LOOK: Readonly<Partial<Record<BuildingKind, Faces>>> = {
+  camp: scrap, pit: scrap, yard: scrap, beacon: hull, chamber: hull, spire: hull, cradle: hull, renewal: hull, rift: hull,
+};
 
 

@@ -1,6 +1,7 @@
 import { BUILDINGS, SUPPLY_MAX, UNITS, type Side } from '../../data/rts/match-kinds';
 import type { Match } from './match';
 import { powerOf } from './match-tech';
+import { podSupply } from './renewal';
 
 // Supply and power (doc 128): units draw supply, which the main building and quarters (nests for the hive) give;
 // finished buildings make or draw power. Short power slows training and switches the powered defences off.
@@ -10,6 +11,7 @@ export function supply(m: Match, side: Side): { used: number; cap: number } {
   let used = 0;
   let cap = 0;
   for (const u of m.units) if (u.side === side && u.hp > 0) used += UNITS[u.kind].supply;
+  used += podSupply(m, side); // the fallen waiting to be renewed (doc 163)
   for (const b of m.buildings) {
     if (b.side !== side || b.hp <= 0) continue;
     if (b.done) cap += BUILDINGS[b.kind].supply;

@@ -1,6 +1,7 @@
 import { MAP_ART, type WorldLook } from '../../data/rts/art';
 import { BUILDINGS } from '../../data/rts/match-kinds';
-import { SKIRMISH_MAP } from '../../data/rts/match-map';
+import { MAPS } from '../../data/rts/maps';
+import type { MapId } from '../../data/rts/match-map';
 import { explored, seesThing } from '../../game/rts/fog';
 import type { Building, Match, Target } from '../../game/rts/match';
 import { extractorOn } from '../../game/rts/match-sites';
@@ -35,13 +36,15 @@ const ROCK_FRAMES = ['rock_a', 'rock_b', 'rock_c'];
 const ROCK_SCALE = 0.8;
 /** A rock area's footprint is fainter than a building's. */
 const ROCK_FOOT = 0.7;
-let rocks: Rock[] | null = null;
+const rockCache = new Map<MapId, Rock[]>();
 
-/** Rock sprites over the map's blocked rectangles, placed once. */
-function rockSprites(): Rock[] {
-  if (rocks) return rocks;
-  rocks = [];
-  for (const [x0, y0, x1, y1] of SKIRMISH_MAP.rocks) {
+/** Rock sprites over a map's blocked rectangles, placed once a map (doc 165). */
+function rockSprites(map: MapId): Rock[] {
+  const have = rockCache.get(map);
+  if (have) return have;
+  const rocks: Rock[] = [];
+  rockCache.set(map, rocks);
+  for (const [x0, y0, x1, y1] of MAPS[map].rocks) {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const h = (x * 73 + y * 151) % 7;
@@ -70,7 +73,7 @@ export function drawnBuildings(m: Match, cam: Camera): Building[] {
 export function scenery(ctx: CanvasRenderingContext2D, m: Match, a: ArtView, out: Item[]): void {
   const cam = a.cam;
   const props = a.store.ready(MAP_ART.props);
-  for (const r of props ? rockSprites() : []) {
+  for (const r of props ? rockSprites(m.map) : []) {
     if (!onScreen(cam, r.x, r.y)) continue;
     const draw = (): void => {
       const g = worldToScreen(cam, r.x, r.y);
@@ -97,11 +100,11 @@ export function scenery(ctx: CanvasRenderingContext2D, m: Match, a: ArtView, out
 }
 
 /** Trodden ground under the buildings drawn and the rock areas (doc 151), over the ground and under its marks. */
-export function drawFootprints(ctx: CanvasRenderingContext2D, cam: Camera, buildings: readonly Building[], look: WorldLook): void {
+export function drawFootprints(ctx: CanvasRenderingContext2D, cam: Camera, m: Match, buildings: readonly Building[], look: WorldLook): void {
   for (const b of buildings) {
     if (!isLine(b.kind) && BUILDINGS[b.kind].solid) drawFoot(ctx, cam, b.cx, b.cy, b.size, b.size, FOOT_REACH, look);
   }
-  for (const [x0, y0, x1, y1] of SKIRMISH_MAP.rocks) {
+  for (const [x0, y0, x1, y1] of MAPS[m.map].rocks) {
     if (onScreen(cam, (x0 + x1) / 2, (y0 + y1) / 2)) drawFoot(ctx, cam, x0, y0, x1 - x0 + 1, y1 - y0 + 1, ROCK_REACH, look, ROCK_FOOT);
   }
 }

@@ -6,7 +6,7 @@ import type { Wear } from './camo';
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
 // match first asks for it; the images are URLs.
 
-export type ArtSet = 'army' | 'hive' | 'warpack' | 'desert';
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert';
 
 export interface UnitArt {
   /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
@@ -39,6 +39,7 @@ export interface BuildingArt {
 const figure = (name: string): UnitArt => ({ body: `army/${name}`, wear: false, tint: true });
 const creature = (name: string): UnitArt => ({ body: `hive/${name}`, wear: false, tint: false });
 const brute = (name: string): UnitArt => ({ body: `warpack/${name}`, wear: false, tint: false });
+const being = (name: string): UnitArt => ({ body: `steward/${name}`, wear: false, tint: false });
 
 export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   engineer: figure('engineer'),
@@ -56,11 +57,14 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   scav: brute('scav'), brawler: brute('brawler'), lobber: brute('lobber'), sapper: brute('sapper'),
   ringleader: brute('ringleader'), walker: brute('walker'),
   kite: { ...brute('kite'), shadow: 'warpack/kite_shadow' },
+  gleaner: being('gleaner'), lancer: being('lancer'), seer: being('seer'), caller: being('caller'),
+  bulwark: being('bulwark'), skimmer: { ...being('skimmer'), shadow: 'steward/skimmer_shadow' },
 };
 
 const army = (name: string, more: Partial<BuildingArt> = {}): BuildingArt => ({ sheet: `army/${name}`, ...more });
 const hive = (name: string): BuildingArt => ({ sheet: `hive/${name}` });
 const camp = (name: string): BuildingArt => ({ sheet: `warpack/${name}` });
+const hall = (name: string): BuildingArt => ({ sheet: `steward/${name}` });
 
 export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   hq: army('hq'), generator: army('generator'), quarters: army('quarters'), pump: army('pump'),
@@ -73,6 +77,8 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   flak: army('flak', { gun: 'army/flak_gun' }), bunker: army('bunker'),
   hive: hive('hive'), nest: hive('nest'), tap: hive('tap'),
   camp: camp('camp'), pit: camp('pit'), yard: camp('yard'),
+  beacon: hall('beacon'), chamber: hall('chamber'), spire: hall('spire'), cradle: hall('cradle'),
+  renewal: hall('renewal'), rift: hall('rift'),
 };
 
 /** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */
@@ -94,9 +100,10 @@ export const MAP_ART = {
   ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
 } as const;
 
-/** The portrait sheets: the commander's, and each enemy family's (docs 150, 159). */
+/** The portrait sheets: the commander's, and each enemy family's (docs 150, 159, 166). */
 export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {
   army: 'army/army_portraits', swarm: 'hive/hive_portraits', warpack: 'warpack/warpack_portraits',
+  steward: 'steward/steward_portraits',
 };
 
 /** The portrait sheet that shows a unit kind. */

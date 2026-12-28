@@ -4,6 +4,7 @@ import { BUILDINGS, SITE_HP, UNITS, VENT_FUEL, VENT_SIZE, type BuildingKind, typ
 import type { MatchMap } from '../../data/rts/match-map';
 import { noLevels } from '../../data/rts/research';
 import { makeGrid } from './flow';
+import { seedGlow } from './glow';
 
 // One Ground Command match (docs 123, 154): the state and the helpers every part of the simulation shares. stepMatch
 // (match-step.ts) advances it by one 20 Hz tick; issue (match-orders.ts) applies the orders of a player or a brain.
@@ -43,7 +44,8 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
-    dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0,
+    dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
+    charge: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);
@@ -56,7 +58,7 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
     cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
     hp: done ? s.hp : s.hp * SITE_HP, done, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
     trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI, research: null,
-    researchLeft: 0,
+    researchLeft: 0, shield: done ? s.shield ?? 0 : 0, calm: 0, life: 0, link: 0, pulled: 0, pods: [],
   };
   m.buildings.push(b);
   m.byId.set(b.id, b);
@@ -97,7 +99,8 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
     share: [1, 1], lowPower: [false, false], fog: opts.fog ?? true, seen: cellsOf(map.cells),
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [null, null],
-    family: opts.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
+    family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
+    glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
   };
   for (const [x0, y0, x1, y1] of map.rocks) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;
@@ -112,6 +115,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     const toward = side === 0 ? -1 : 1; // workers stand on the side of the patches
     for (let i = 0; i < map.workers; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
   }
+  seedGlow(m);
   m.fields.clear();
   return m;
 }

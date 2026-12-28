@@ -53,6 +53,17 @@ export const COUNTERS: readonly Counter[] = [
   hard('rifleman', 'kite', 'ground fire into a flier that has to come close to strike'),
   soft('rocket', 'kite', 'ground fire into a flier that has to come close to strike'),
   hard('kite', 'gunship', 'the gunship cannot shoot at fliers'),
+  // The Stewards (doc 164). The caller is left out of the bands: its worth is the rift, not its beam.
+  soft('tank', 'lancer', 'splash and a heavy shell burst through the shield; armour against a light beam'),
+  soft('lancer', 'rocket', "quick beams against a slow reload, and no large body for the rockets' bonus"),
+  soft('lancer', 'artillery', 'the shield soaks the first shells while it walks inside the minimum range'),
+  soft('lancer', 'gunship', 'beams reach fliers, and one big flier cannot dodge them'),
+  soft('seer', 'rocket', 'orbs burst among a slow-loading team from beyond its range'),
+  soft('rocket', 'bulwark', 'rockets into a large body'),
+  soft('bulwark', 'tank', 'a deep shield and a beam made for large bodies'),
+  soft('bulwark', 'artillery', 'the shield holds while it walks inside the minimum range'),
+  hard('rifleman', 'skimmer', 'ground fire into a light flier that has to come close to strike'),
+  hard('skimmer', 'gunship', 'the gunship cannot shoot at fliers'),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

@@ -1,4 +1,6 @@
+import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
+import { footprintLit } from './glow';
 import { isOpen } from './flow';
 import { isUnit, type Building, type Match, type Target, type Unit, type Vent } from './match';
 
@@ -68,15 +70,23 @@ export function extractorOn(m: Match, v: Vent): Building | null {
 /** The vent whose top-left cell this is. */
 export const ventAt = (m: Match, cx: number, cy: number): Vent | null => m.vents.find((v) => v.cx === cx && v.cy === cy) ?? null;
 
-/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it; an
- * extractor exactly on a vent with none on it yet. */
+/** Whether a building must stand on lit glow (doc 162): every Steward building but the beacon and the rift. */
+export const needsGlow = (m: Match, side: Side, kind: BuildingKind): boolean =>
+  side === 1 && FAMILY[m.family].glows && kind !== FAMILY[m.family].main && kind !== 'rift';
+
+/** Not on glow it needs. */
+const offGlow = (m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean =>
+  needsGlow(m, side, kind) && !footprintLit(m, cx, cy, BUILDINGS[kind].size);
+
+/** A building of this kind may start here: inside the map, on open cells, no trench under it, no enemy on it, on lit
+ * glow for the Stewards; an extractor exactly on a vent with none on it yet. */
 export function canPlace(m: Match, side: Side, kind: BuildingKind, cx: number, cy: number): boolean {
   if (BUILDINGS[kind].onVent) {
     const v = ventAt(m, cx, cy);
     return v !== null && v.amount > 0 && extractorOn(m, v) === null;
   }
   const size = BUILDINGS[kind].size;
-  return cellsOpen(m, cx, cy, size, 0) && !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size);
+  return cellsOpen(m, cx, cy, size, 0) && !underfoot(m, cx, cy, size) && !enemyOn(m, side, cx, cy, size) && !offGlow(m, side, kind, cx, cy);
 }
 
 export const LINE_MAX = 24;
@@ -116,7 +126,7 @@ export function findSite(m: Match, side: Side, kind: BuildingKind, x: number, y:
   for (let r = 0; r <= 16; r++) {
     for (const [cx, cy] of ring(ox, oy, r)) {
       const free = cellsOpen(m, cx, cy, size, 1) && !nearPatch(m, cx, cy, size) && !underfoot(m, cx, cy, size);
-      if (free && !enemyOn(m, side, cx, cy, size)) return { cx, cy };
+      if (free && !enemyOn(m, side, cx, cy, size) && !offGlow(m, side, kind, cx, cy)) return { cx, cy };
     }
   }
   return null;

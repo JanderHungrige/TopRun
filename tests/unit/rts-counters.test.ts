@@ -11,11 +11,14 @@ import { matrix } from '../../src/game/rts/fight-lab';
 const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship'];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
 const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker'];
+// the caller is left out: its worth is the rift (doc 164)
+const STEWARDS: readonly UnitKind[] = ['lancer', 'seer', 'skimmer', 'bulwark'];
 
 
 describe('RTS counters (doc 153)', () => {
-  const kinds = [...OURS, ...THEIRS, ...PACKS];
-  const results = matrix(kinds, kinds);
+  const kinds = [...OURS, ...THEIRS, ...PACKS, ...STEWARDS];
+  // every designed counter has one of the commander's kinds in it; the families never meet each other
+  const results = [...matrix(OURS, kinds), ...matrix(kinds.filter((k) => !OURS.includes(k)), OURS)];
 
   it('lists every counter once, with a reason', () => {
     for (const c of COUNTERS) {
@@ -24,8 +27,8 @@ describe('RTS counters (doc 153)', () => {
     }
   });
 
-  it('holds the bands for the commander against the Swarm, the Warpacks and itself', () => {
-    expect(bandBreaks(results, OURS, [...THEIRS, ...PACKS, ...OURS])).toEqual([]);
+  it('holds the bands for the commander against the Swarm, the Warpacks, the Stewards and itself', () => {
+    expect(bandBreaks(results, OURS, [...THEIRS, ...PACKS, ...STEWARDS, ...OURS])).toEqual([]);
   });
 
   it('lets twice the money beat a soft counter, but not a hard one', () => {

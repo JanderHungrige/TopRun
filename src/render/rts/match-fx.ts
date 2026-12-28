@@ -5,7 +5,8 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 // world positions.
 
 type FxKind =
-  | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack';
+  | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
+  | 'beam' | 'orb';
 
 interface Fx {
   kind: FxKind;
@@ -19,7 +20,7 @@ interface Fx {
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
-  ping: 0.5, pingAttack: 0.5,
+  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -83,6 +84,12 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
       return blob(ctx, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * s * 0.6, s * 0.1, 'rgba(140,255,90,0.95)');
     case 'melee':
       return blob(ctx, b.x, b.y, s * 0.12 * (1 + k), `rgba(255,255,220,${1 - k})`);
+    case 'beam': // a Steward beam: thin magenta with a white core (doc 166)
+      line(ctx, a.x, a.y, b.x, b.y, `rgba(255,63,191,${0.9 * (1 - k)})`, 3);
+      return line(ctx, a.x, a.y, b.x, b.y, `rgba(255,235,250,${1 - k})`, 1);
+    case 'orb': // a seer's light orb: slow and high, then a burst (doc 160)
+      if (k > 0.85) return blob(ctx, b.x, b.y, s * (0.25 + (k - 0.85) * 3), `rgba(255,90,210,${(1 - k) * 6})`);
+      return blob(ctx, a.x + (b.x - a.x) * (k / 0.85), a.y + (b.y - a.y) * (k / 0.85) - Math.sin((k / 0.85) * Math.PI) * s * 1.6, s * 0.13, 'rgba(255,120,220,0.95)');
     case 'charge': // a Warpack charge: slow, high, glowing orange, then a burst (doc 155)
       if (k > 0.8) return blob(ctx, b.x, b.y, s * (0.2 + (k - 0.8) * 2), `rgba(255,140,40,${(1 - k) * 4})`);
       return blob(ctx, a.x + (b.x - a.x) * (k / 0.8), a.y + (b.y - a.y) * (k / 0.8) - Math.sin((k / 0.8) * Math.PI) * s, s * 0.11, 'rgba(255,150,50,0.95)');

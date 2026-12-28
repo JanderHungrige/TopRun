@@ -219,10 +219,9 @@ function boot(): void {
     void import('./scenes/rts/look-test').then((m) => scenes.go(new m.LookTestScene(game), true));
   }
   if (lab === 'rts-match') {
-    // The Ground Command skirmish (docs 127, 154): dev only until the campaign goes live; `&family=swarm` plays the
-    // Swarm, else the Warpacks.
-    const family = new URLSearchParams(location.search).get('family') === 'swarm' ? 'swarm' : 'warpack';
-    void import('./scenes/rts/match-scene').then((m) => scenes.go(new m.MatchScene(game, family), true));
+    // The Ground Command skirmish (docs 127, 154, 165): dev only until the campaign goes live; `&map=saltpan` plays the
+    // Stewards' salt pan, else the dunes and its Warpacks; `&family=swarm|warpack|steward` sets the enemy family.
+    void import('./scenes/rts/match-scene').then((m) => scenes.go(m.matchFromQuery(game, location.search), true));
   }
   const update = (dt: number): void => {
     input.tick();

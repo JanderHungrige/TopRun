@@ -8,6 +8,8 @@ import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 import { dealtScale, figures, splashShare, takenScale } from './squads';
 import { cryDamage } from './cry-state';
+import { rawFor, soak } from './shields';
+import { burnHit, burnNearby } from './glow-burn';
 
 // Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
@@ -111,9 +113,13 @@ export function coverOf(m: Match, w: Weapon, t: Target): number {
   return m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
 }
 
-/** Takes `amount` (before a unit's rank and retreat) off a target; what it took. */
-function hurt(t: Target, amount: number): number {
-  const d = isUnit(t) ? amount * takenScale(t) : amount;
+/** A hit of `w` at `share` (cover, splash) times `scale` (the shooter's rank and storm, the splash share) on a target,
+ * after its own rank and retreat: on its shield first, unarmoured (doc 161), else armoured; what it took. */
+function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number): number {
+  const k = scale * (isUnit(t) ? takenScale(t) : 1);
+  t.calm = 0;
+  if (t.shield > 0) return soak(m, t, rawFor(w, t, share) * k);
+  const d = hitFor(m, w, t, share) * k;
   t.hp -= d;
   return d;
 }
@@ -125,7 +131,7 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
   buckets.near(t.x, t.y, r + 1, (o) => {
     if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
     if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius > r) return;
-    done += hurt(o, hitFor(m, w, o, 0.5 * coverOf(m, w, o)) * scale * splashShare(w, o));
+    done += hurt(m, o, w, 0.5 * coverOf(m, w, o), scale * splashShare(w, o));
   });
   return done;
 }
@@ -133,8 +139,9 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
 /** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
   const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) : 1;
-  let done = hurt(t, hitFor(m, w, t, coverOf(m, w, t)) * scale * (isUnit(t) ? splashShare(w, t) : 1));
+  let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1));
   if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
+  burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   if (isUnit(by)) by.dealt += done;
   if (isUnit(t)) t.hitBy = by.id;
   const n = isUnit(by) ? figures(by) : 1;
@@ -209,7 +216,7 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
   else if (u.target && (!t || t.side === u.side)) letGo(u);
   if (!u.target) pickTarget(m, u, buckets, dt);
   t = u.target ? targetOf(m, u.target) : null;
-  if (!t) return false;
+  if (!t) return lookReach(m, u) > 0 && burnNearby(m, u, weaponOf(m, u.side, u.kind)); // doc 162
   const d = edgeDist(u, t);
   const aim = angleOf(t.x - u.x, t.y - u.y);
   const w = weaponOf(m, u.side, u.kind);

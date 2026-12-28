@@ -1,10 +1,11 @@
 import type { BuildingKind, Side, UnitKind, Weapon } from '../../data/rts/match-kinds';
 import type { Family } from '../../data/rts/families';
+import type { MapId } from '../../data/rts/match-map';
 import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 
-// The state of a Ground Command match (docs 123, 154): its things, orders, events and the match itself. The helpers
+// The state of a Ground Command match (docs 123, 154, 161–163, 165): its things, orders, events and the match itself. The helpers
 // that change it live in match.ts, which exports these types too.
 
 export type GatherPhase = 'go' | 'mine' | 'back';
@@ -19,6 +20,12 @@ export type Order =
   | { type: 'enter'; bunker: number }
   | { type: 'repair'; target: number }
   | { type: 'retreat'; group: number; to: number };
+
+/** A fallen Steward waiting in a renewal gate (doc 163): its kind and the seconds until it steps out. */
+export interface Pod {
+  kind: UnitKind;
+  left: number;
+}
 
 export interface Unit {
   cat: 'unit';
@@ -68,6 +75,11 @@ export interface Unit {
   fear: number;
   fearX: number;
   fearY: number;
+  /** What is left of its shield, and the seconds since it was last hit (doc 161). */
+  shield: number;
+  calm: number;
+  /** A caller's seconds until it can open the next rift (doc 163). */
+  charge: number;
 }
 
 export interface Building {
@@ -99,6 +111,16 @@ export interface Building {
   /** The research it runs (doc 134) and the time left. */
   research: ResearchKind | null;
   researchLeft: number;
+  /** What is left of its shield, and the seconds since it was last hit (doc 161). */
+  shield: number;
+  calm: number;
+  /** A rift's seconds left open (0 = it does not close by itself), the caller that opened it and the units it has
+   * pulled through (doc 163). */
+  life: number;
+  link: number;
+  pulled: number;
+  /** A renewal gate's fallen, waiting (doc 163). */
+  pods: Pod[];
 }
 
 export interface Patch {
@@ -162,7 +184,13 @@ export type MatchEvent =
   | { type: 'refused'; side: Side; reason: Refusal }
   | { type: 'attacked'; side: Side; x: number; y: number }
   | { type: 'storm'; side: Side }
-  | { type: 'broke'; side: Side; x: number; y: number; n: number };
+  | { type: 'broke'; side: Side; x: number; y: number; n: number }
+  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
+  | { type: 'rift'; side: Side; x: number; y: number }
+  | { type: 'riftClosed'; side: Side; x: number; y: number }
+  | { type: 'stepped'; side: Side; x: number; y: number }
+  | { type: 'renewed'; side: Side; kind: UnitKind; x: number; y: number }
+  | { type: 'podsLost'; side: Side; x: number; y: number; n: number };
 
 export interface Group {
   x: number;
@@ -218,6 +246,13 @@ export interface Match {
   family: Family;
   /** The Warpacks' war cry (doc 156): the meter, the storm's seconds left, where the ringleaders stand this tick. */
   cry: { level: number; storm: number; leaders: { x: number; y: number }[] };
+  /** The Stewards' glowing ground (doc 162): each cell's glow (lit at 128), the seconds a burnt cell stays dark, and
+   * the lit cells at the last glow step. */
+  glow: Uint8Array;
+  scorch: Uint8Array;
+  lit: number;
+  /** The map it is played on (doc 165). */
+  map: MapId;
 }
 
 export interface MatchOptions {

@@ -5,7 +5,7 @@ import type { BuildingKind, Side, UnitKind } from './match-kinds';
 
 export type ResearchKind =
   | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution'
-  | 'renown';
+  | 'renown' | 'ascension';
 
 export type Need = { building: BuildingKind } | { research: ResearchKind; level: number };
 
@@ -48,6 +48,9 @@ export const RESEARCH: Readonly<Record<ResearchKind, ResearchStats>> = {
   renown: {
     side: 1, at: 'camp', levels: [{ cost: 150, fuel: 75, time: 60 }, { cost: 200, fuel: 125, time: 90 }],
   },
+  ascension: {
+    side: 1, at: 'beacon', levels: [{ cost: 150, fuel: 75, time: 60 }, { cost: 200, fuel: 125, time: 90 }],
+  },
 };
 
 export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
@@ -56,7 +59,7 @@ export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
 export type Levels = Record<ResearchKind, number>;
 export const noLevels = (): Levels => ({
   infantryWeapons: 0, infantryArmour: 0, vehicleWeapons: 0, vehicleArmour: 0, ballistics: 0, fusion: 0, evolution: 0,
-  renown: 0,
+  renown: 0, ascension: 0,
 });
 
 /** What a building or unit needs before it can be built or trained (doc 134); missing means nothing. */
@@ -78,6 +81,11 @@ export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
   ringleader: { research: 'renown', level: 1 },
   sapper: { research: 'renown', level: 1 },
   walker: { research: 'renown', level: 2 },
+  seer: { research: 'ascension', level: 1 },
+  caller: { research: 'ascension', level: 1 },
+  cradle: { research: 'ascension', level: 1 },
+  renewal: { research: 'ascension', level: 1 },
+  bulwark: { research: 'ascension', level: 2 },
 };
 
 /** Extra power a generator makes with fusion cells (doc 134). */

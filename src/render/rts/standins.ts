@@ -17,6 +17,7 @@ const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: str
 };
 const HEIGHT: Readonly<Record<Building['kind'], number>> = {
   hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, camp: 1.5, pit: 0.8, yard: 1.2,
+  beacon: 2.2, chamber: 1.2, spire: 1.8, cradle: 1.1, renewal: 1.4, rift: 0.2,
   ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
 };
 
@@ -115,6 +116,13 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     case 'pit':
     case 'yard':
       return glow(ctx, 'rgba(255,150,60,0.7)', mid, y1 - h * 0.6, s * 0.14); // a fire pit
+    case 'beacon':
+    case 'chamber':
+    case 'spire':
+    case 'cradle':
+    case 'renewal':
+    case 'rift':
+      return glow(ctx, 'rgba(255,63,191,0.75)', mid, y1 - h * 0.95, s * (b.kind === 'beacon' ? 0.3 : 0.16)); // a magenta core
     case 'hive':
     case 'nest':
       return glow(ctx, 'rgba(150,255,120,0.55)', mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18));

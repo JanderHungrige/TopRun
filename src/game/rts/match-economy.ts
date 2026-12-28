@@ -10,6 +10,7 @@ import { canPlace, rectDist, spawnSpot } from './match-sites';
 import { stepResearch } from './match-tech';
 import { nextSite } from './match-works';
 import { stepLoot } from './wrecks';
+import { arrivalFor } from './rifts';
 
 // The economy of a match (docs 123, 128, 133, 134, 157): mining, pumping and looting, building sites, training, research. Called from
 // stepMatch once a tick.
@@ -134,6 +135,7 @@ function grow(m: Match, b: Building, dt: number): void {
   b.hp = Math.min(s.hp, b.hp + (s.hp * (1 - SITE_HP) * dt) / s.time);
   if (b.progress < 1) return;
   b.done = true;
+  b.shield = s.shield ?? 0; // a site has no shield; a finished building has it whole (doc 161)
   m.events.push({ type: 'built', side: b.side, kind: b.kind, id: b.id });
   if (s.cover) refreshCover(m);
 }
@@ -144,13 +146,14 @@ function spawn(m: Match, b: Building): void {
   b.waiting = false;
   if (!kind) return;
   const r = b.rally;
-  const at = spawnSpot(m, b, r ?? { x: b.x, y: b.y + b.size });
+  const rift = arrivalFor(m, b.side, UNITS[kind].worker); // out of an open rift (doc 163)
+  const at = rift ?? spawnSpot(m, b, r ?? { x: b.x, y: b.y + b.size });
   const u = addUnit(m, b.side, kind, at.x, at.y);
   m.stats.trained[b.side] += 1;
   m.events.push({ type: 'trained', side: b.side, kind, id: u.id });
   const p = r ? m.byId.get(r.patch) : undefined;
   if (UNITS[kind].worker && (isPatch(p) || isVent(p))) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
-  else if (r) orderGroup(m, [u], r.x, r.y, false);
+  else if (r && !rift) orderGroup(m, [u], r.x, r.y, false);
 }
 
 /** A building's own tick: a Swarm site grows by itself; a finished building researches, presses scrap (the yard,

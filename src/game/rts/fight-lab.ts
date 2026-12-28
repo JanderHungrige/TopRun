@@ -34,7 +34,7 @@ const JITTER = 0.6;
 
 /** An open field with the two main buildings far behind the fight (a match is lost without its main building). */
 const FIELD: MatchMap = {
-  cells: ARENA, rocks: [], patches: [], vents: [], workers: 0, minerals: 0,
+  id: 'dunes', cells: ARENA, rocks: [], patches: [], vents: [], workers: 0, minerals: 0,
   starts: { 0: { cx: 1, cy: ARENA - 4 }, 1: { cx: ARENA - 4, cy: ARENA - 4 } },
 };
 

@@ -1,9 +1,13 @@
+import type { Family } from './families';
 import type { Side } from './match-kinds';
 
 // The wave-2 skirmish map (doc 123): 64 × 64 cells of desert, the commander south-west, the hive north-east, the same
 // for both sides turned about the middle. A ridge across the middle leaves three gaps and the two edges open; each
 // side has eight patches at home and a smaller field half-way up its edge; wave 4 adds three fuel vents a side (doc 133),
 // two at home and one by the field; wave 8 adds five scrap heaps (doc 157).
+
+/** The maps (doc 165): the wave-2 desert map and the salt pan. */
+export type MapId = 'dunes' | 'saltpan';
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
@@ -15,6 +19,9 @@ export interface PatchSpot {
 }
 
 export interface MatchMap {
+  id: MapId;
+  /** The family that holds it (doc 165); a match made without one has the Swarm. */
+  family?: Family;
   cells: number;
   rocks: readonly CellRect[];
   patches: readonly PatchSpot[];
@@ -45,6 +52,7 @@ const patches = (spots: readonly (readonly [number, number])[], amount: number):
   });
 
 export const SKIRMISH_MAP: MatchMap = {
+  id: 'dunes',
   cells: N,
   rocks: [...RIDGE, ...ROCKS].flatMap((r) => [r, turnRect(r)]),
   patches: [...patches(HOME, 1500), ...patches(FIELD, 1000)],

@@ -1,10 +1,12 @@
 import { lineOf, melee, ours, theirs, unit } from './kind-helpers';
+import { STEWARD_BUILDINGS, STEWARD_UNITS, type StewardBuilding, type StewardUnit } from './steward-kinds';
 import { WARPACK_BUILDINGS, WARPACK_UNITS, type WarpackBuilding, type WarpackUnit } from './warpack-kinds';
 
 // What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140,
-// 155). Side 1 is one enemy family a match (doc 154): the Swarm's rows are here, the Warpacks' in warpack-kinds.ts.
+// 155, 160). Side 1 is one enemy family a match (doc 154): the Swarm's rows are here, the Warpacks' in warpack-kinds.ts,
+// the Stewards' in steward-kinds.ts.
 // Distances in cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost`
-// minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157).
+// minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157, the Stewards in light, doc 162).
 
 export type Side = 0 | 1; // 0 = the commander (the player), 1 = the enemy family
 export const SIDES: readonly Side[] = [0, 1];
@@ -12,12 +14,14 @@ export const SIDES: readonly Side[] = [0, 1];
 export type UnitKind =
   | 'engineer' | 'rifleman' | 'rocket' | 'tank' | 'artillery' | 'gunship'
   | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
-  | WarpackUnit;
+  | WarpackUnit
+  | StewardUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
   | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
   | 'hive' | 'nest' | 'tap'
-  | WarpackBuilding;
+  | WarpackBuilding
+  | StewardBuilding;
 
 export interface Weapon {
   damage: number;
@@ -37,7 +41,7 @@ export interface Weapon {
   /** It fires once and its bearer dies in the blast (a barrel runner, doc 155). */
   once?: boolean;
   /** For the scene's shot effects. */
-  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast';
+  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb';
 }
 
 export interface UnitStats {
@@ -67,6 +71,8 @@ export interface UnitStats {
   vetPace?: number;
   /** Not a vehicle but metal: it leaves a wreck (doc 157). */
   metal?: boolean;
+  /** Its shield pool on top of `hp` (doc 161). */
+  shield?: number;
 }
 
 export interface BuildingStats {
@@ -106,6 +112,14 @@ export interface BuildingStats {
   gate?: boolean;
   /** Scrap (fuel) it makes a second while finished: the scrapyard's own salvage (doc 157). */
   presses?: number;
+  /** Its shield pool on top of `hp` (doc 161). */
+  shield?: number;
+  /** Cells round its middle it spreads its side's glow over when finished (doc 162). */
+  glow?: number;
+  /** Cells round it in which its side's shields come back under fire (doc 161). */
+  field?: number;
+  /** Fallen units it holds for renewal (doc 163). */
+  pods?: number;
 }
 
 export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
@@ -159,6 +173,7 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
     weapon: { damage: 30, range: 10, minRange: 3, cooldown: 4, splash: 1, vsBuilding: 30, look: 'acid' }, large: true,
   }),
   ...WARPACK_UNITS,
+  ...STEWARD_UNITS,
 };
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
@@ -195,6 +210,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   }),
   tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
   ...WARPACK_BUILDINGS,
+  ...STEWARD_BUILDINGS,
 };
 
 /** What the commander's engineers can build: the base and the defences of doc 129 (an enemy family's: families.ts). */

@@ -2,11 +2,12 @@ import { COMMANDER_BUILDS, type BuildingKind, type Side, type UnitKind } from '.
 import type { ResearchKind } from './research';
 
 // The enemy families (doc 154): side 1 of a match is one of them, chosen per map. The Swarm of waves 2–6 and the
-// Warpacks of wave 8 (DE "Rotten"); each names its main building, worker, what its workers build, its tier research,
-// and whether its building sites grow by themselves (the drone becomes the building) or need a worker hammering.
+// Warpacks of wave 8 (DE "Rotten"), the Stewards of wave 9 (DE "Aufseher", doc 160); each names its main building,
+// worker, what its workers build, its tier research, and whether its building sites grow by themselves (the drone becomes
+// the building) or need a worker hammering.
 
-export type Family = 'swarm' | 'warpack';
-export const FAMILIES: readonly Family[] = ['swarm', 'warpack'];
+export type Family = 'swarm' | 'warpack' | 'steward';
+export const FAMILIES: readonly Family[] = ['swarm', 'warpack', 'steward'];
 
 export interface FamilyKinds {
   main: BuildingKind;
@@ -21,18 +22,27 @@ export interface FamilyKinds {
   scavenges: boolean;
   /** It has a war cry (doc 156). */
   cries: boolean;
+  /** It lives on a glowing ground: builds on it, is paid light by it (doc 162). */
+  glows: boolean;
   /** Its flier: scouts on Hard and Brutal, raids the commander's miners (doc 141). */
   flier: UnitKind;
 }
 
 export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
   swarm: {
-    main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive'], tier: 'evolution', selfGrow: true, scavenges: false, cries: false, flier: 'glider',
+    main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive'], tier: 'evolution', selfGrow: true, scavenges: false, cries: false, glows: false,
+    flier: 'glider',
     units: ['drone', 'warrior', 'spitter', 'glider', 'brute', 'bombard'],
   },
   warpack: {
-    main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, flier: 'kite',
+    main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, glows: false,
+    flier: 'kite',
     units: ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker'],
+  },
+  steward: {
+    main: 'beacon', worker: 'gleaner', builds: ['chamber', 'spire', 'cradle', 'renewal', 'beacon'], tier: 'ascension',
+    selfGrow: false, scavenges: false, cries: false, glows: true, flier: 'skimmer',
+    units: ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark'],
   },
 };
 

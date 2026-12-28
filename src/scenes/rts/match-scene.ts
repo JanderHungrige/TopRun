@@ -2,8 +2,9 @@ import type { Scene } from '../../core/scene';
 import { WORLD_LOOK } from '../../data/rts/art';
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
-import type { Family } from '../../data/rts/families';
-import { SKIRMISH_MAP } from '../../data/rts/match-map';
+import { FAMILIES, type Family } from '../../data/rts/families';
+import { mapFrom, MAPS } from '../../data/rts/maps';
+import type { MapId } from '../../data/rts/match-map';
 import { putIdleToWork } from '../../game/rts/brain-kit';
 import type { KeyAction } from '../../game/rts/control-groups';
 import { enemyBrain } from '../../game/rts/enemy-brain';
@@ -53,8 +54,8 @@ interface Round {
 }
 
 /** A new skirmish; the player's engineers start mining, so the first minute is not spent on chores. */
-function startMatch(seed: number, family: Family): Match {
-  const m = makeMatch(SKIRMISH_MAP, seed, { family });
+function startMatch(seed: number, family: Family, map: MapId): Match {
+  const m = makeMatch(MAPS[map], seed, { family });
   putIdleToWork(m, 0);
   return m;
 }
@@ -73,8 +74,11 @@ export class MatchScene implements Scene {
   private acc = 0;
   private fps = 60;
 
-  /** `family`: the enemy family of this skirmish (doc 154). */
-  constructor(private readonly game: GameContext, private readonly family: Family = 'warpack') {
+  /** `map`: the map of this skirmish (doc 165); `family`: its enemy family (doc 154), the map's own when not given. */
+  private readonly family: Family;
+
+  constructor(private readonly game: GameContext, family: Family | null = null, private readonly map: MapId = 'dunes') {
+    this.family = family ?? MAPS[map].family ?? 'warpack';
     this.r = this.newRound(this.seed); // here, not as a field: a field's initializer runs before `family` is set
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);
@@ -98,10 +102,10 @@ export class MatchScene implements Scene {
   }
 
   private newRound(seed: number): Round {
-    const m = startMatch(seed, this.family);
+    const m = startMatch(seed, this.family, this.map);
     this.store.want(sheetsOnMap(m));
     const brains = [enemyBrain(this.family, () => this.difficulty)];
-    return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(SKIRMISH_MAP) };
+    return { s: newSession(m, this.time), brains, prints: new Map(), fog: new FogLayer(m.cells), minimap: new Minimap(MAPS[this.map]) };
   }
 
   /** A new match, after the difficulty is picked again. */
@@ -233,4 +237,10 @@ export class MatchScene implements Scene {
     drawEnd(ctx, m, this.time);
     drawOverlay(ctx, this.overlay, this.difficulty, this.family, this.time);
   }
+}
+
+/** The dev skirmish a URL asks for (doc 165): `map=saltpan|dunes`, `family=swarm|warpack|steward`. */
+export function matchFromQuery(game: GameContext, search: string): MatchScene {
+  const q = new URLSearchParams(search);
+  return new MatchScene(game, FAMILIES.find((f) => f === q.get('family')) ?? null, mapFrom(q.get('map')));
 }

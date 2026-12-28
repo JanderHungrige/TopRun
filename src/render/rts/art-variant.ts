@@ -1,4 +1,5 @@
 import type { BuildingKind } from '../../data/rts/match-kinds';
+import { cellHash } from '../../game/rts/cell-hash';
 
 // Which of a piece's look variants a cell shows (docs 180–183), pure: a fixed hash of the cell, so a piece never
 // flickers and needs no save, and pieces beside each other mostly differ. A frame a sheet lacks falls back to the
@@ -9,14 +10,8 @@ export const VARIANTS: Readonly<Partial<Record<BuildingKind, number>>> = { sandb
 
 export const variantsOf = (kind: BuildingKind): number => VARIANTS[kind] ?? 1;
 
-/** A fixed hash of a cell into 0 … n − 1. */
-export function variantOf(cx: number, cy: number, n: number): number {
-  if (n <= 1) return 0;
-  let h = Math.imul(cx | 0, 73856093) ^ Math.imul(cy | 0, 19349663);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) % n;
-}
+/** A fixed hash of a cell into 0 … n − 1 (the camo net's shape is the same number, `camo-net.ts`). */
+export const variantOf = cellHash;
 
 /** `base` for variant 0, else `base_v<v>`; a `_dmg` ending stays last. */
 export function variantName(base: string, v: number): string {

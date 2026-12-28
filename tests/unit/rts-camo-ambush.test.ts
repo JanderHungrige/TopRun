@@ -10,26 +10,28 @@ import { AMBUSH, AMBUSH_FOR, ambushScale } from '../../src/game/rts/recon';
 // The ambush under camo nets (doc 183, the fight lab of doc 153): six rifle squads and two tanks waiting under four
 // nets against a Warpack pack of nearly the same value walking past four cells off. In the open the pack wins; from
 // under the nets the first volleys — each unit's ambush, AMBUSH times the damage for AMBUSH_FOR seconds — win it.
+// The nets stand in row 20, where all four have a shape covering their two north rows, the units' line.
 
 const FIELD: MatchMap = {
   id: 'dunes', cells: 48, rocks: [], patches: [], vents: [], workers: 0, minerals: 0,
   starts: { 0: { cx: 1, cy: 44 }, 1: { cx: 44, cy: 44 } },
 };
 const PACK: UnitKind[] = ['brawler', 'brawler', 'lobber', 'scav', 'brawler', 'brawler', 'lobber', 'scav', 'brawler', 'brawler'];
-const SPOTS = [[19, 11], [20.5, 11.8], [22, 11], [23.5, 11.8], [25, 11], [26.5, 11.8], [28.5, 11.5], [29.5, 11]] as const;
+const ROW = 20;
+const SPOTS = [[19, 1], [20.5, 1.8], [22, 1], [23.5, 1.8], [25, 1], [26.5, 1.8], [28.5, 1.5], [29.5, 1]] as const;
 const alive = (l: readonly Unit[]): number => l.filter((u) => u.hp > 0).length;
 const lost = (l: readonly Unit[]): number =>
   l.reduce((v, u) => v + valueOf(u.kind) * Math.min(1, Math.max(0, 1 - u.hp / UNITS[u.kind].hp)), 0);
 
 function waylay(nets: boolean, seed: number): { won: boolean; hidden: number; exchange: number } {
   const m = makeMatch(FIELD, seed, { fog: false });
-  if (nets) for (const x of [18, 21, 24, 27]) addBuilding(m, 0, 'net', x, 10, true);
-  const us = SPOTS.map(([x, y], i) => addUnit(m, 0, i < 6 ? 'rifleman' : 'tank', x + m.rng.range(-0.2, 0.2), y));
+  if (nets) for (const x of [18, 21, 24, 27]) addBuilding(m, 0, 'net', x, ROW, true);
+  const us = SPOTS.map(([x, y], i) => addUnit(m, 0, i < 6 ? 'rifleman' : 'tank', x + m.rng.range(-0.2, 0.2), ROW + y));
   for (const u of us) u.order = { type: 'stop' };
   for (let i = 0; i < 80; i++) stepMatch(m);
   const hidden = us.filter((u) => u.hidden).length;
-  const them = PACK.map((k, i) => addUnit(m, 1, k, 2 + (i % 4) * 1.2 + m.rng.range(-0.3, 0.3), 15 + Math.floor(i / 4) * 1.2));
-  issue(m, 1, { type: 'attackMove', ids: them.map((u) => u.id), x: 46, y: 16 });
+  const them = PACK.map((k, i) => addUnit(m, 1, k, 2 + (i % 4) * 1.2 + m.rng.range(-0.3, 0.3), ROW + 5 + Math.floor(i / 4) * 1.2));
+  issue(m, 1, { type: 'attackMove', ids: them.map((u) => u.id), x: 46, y: ROW + 6 });
   while (m.time < 150 && alive(us) > 0 && alive(them) > 0) {
     m.events.length = 0;
     stepMatch(m);

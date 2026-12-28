@@ -7,7 +7,7 @@ status: complete
 depends_on: ground-command-wave-11
 demo_state: "In a match, sandbag lines are built from real-looking sacks — varied colours, sagging, tied ends, worn and dusty — in four variants, so a long line never repeats, with square bonded piers at ends and corners instead of rings; trenches are dug deep, with plank, corrugated-iron and sandbag revetments, duckboards on rails, posts, a sandbag parapet and dug earth along the rim, in three variants; the bunker comes in four types (dome, casemate, timber-and-earth dugout, steel pillbox), each with a camo net half draped over it and hanging off one side, picked per bunker so neighbours differ; the camo net is a building of its own (3 × 3, from mission 5 on) in desert camo colours under which the commander's units, once they stand still and hold their fire for three seconds, cannot be seen by the enemy until it comes within three cells, and their first shot from hiding opens an ambush (double damage for three seconds); the campaign still balances; all of it is live."
 created: 2026-12-28
-hash: dfd87ce9
+hash: e4078946
 ---
 
 # Wave 12: Field works that look right
@@ -26,7 +26,8 @@ On the live site (and the dev server before the merge):
 - **Bunkers:** four types — the dome, a casemate, a timber-and-earth dugout and a steel pillbox — each with its own
   camo net half draped over it, hanging off one side with strips of cloth; a bunker's type follows from where it
   stands, so neighbours differ. Same rules for all four.
-- **The camo net:** a building of its own (3 × 3, cheap, no power) that units walk under; in desert camo colours
+- **The camo net:** a building of its own (3 × 3, cheap, no power) that units walk under, covering half to three
+  quarters of its square in four shapes (owner after the first pictures; only the covered part hides); in desert camo colours
   (the pilot's scheme on nets is left for later, doc 183).
   The commander's units under it vanish from the enemy once they have stood still and held their fire for three
   seconds, until an enemy unit or building comes within three cells, they move, or they fire — the sniper team's rule

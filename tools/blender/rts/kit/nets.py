@@ -56,15 +56,28 @@ def _wrinkle(x, y, z, seed):
     return 0.014 * mn.noise(v) + 0.006 * mn.noise(v * 3.1)
 
 
-def _kept(x, y, rect, seed, ragged=0.12):
+def _side(x, y, line):
+    """How far (x, y) lies left of the directed line ((ax, ay), (bx, by)): a slanted edge of the net (doc 182)."""
+    (ax, ay), (bx, by) = line
+    return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / math.hypot(bx - ax, by - ay)
+
+
+def _inside(x, y, rect, cuts):
+    """How deep (x, y) lies inside a convex piece: a rectangle less what lies right of its cut lines."""
     x0, y0, x1, y1 = rect
-    edge = min(x - x0, x1 - x, y - y0, y1 - y)
+    return min([x - x0, x1 - x, y - y0, y1 - y] + [_side(x, y, c) for c in cuts])
+
+
+def _kept(x, y, rect, seed, ragged=0.12, cuts=(), parts=()):
+    """Whether the net is there: inside its rectangle (or, given `parts` [(rect, cuts)], inside any of them — an L
+    or another shape made of convex pieces, doc 183), its edge ragged."""
+    edge = max(_inside(x, y, pr, pc) for pr, pc in parts) if parts else _inside(x, y, rect, cuts)
     return edge > ragged * (0.5 + 0.5 * mn.noise(Vector((x * 5.0, y * 5.0, seed + 7.0))))
 
 
-def cloth(name, r, rect, pins, palette, seed, iters=26, holes=(), sag=0.003):
-    """The net itself: a grid draped over the scene under `rect`, its edge ragged, `holes` [(x, y, radius)] torn out.
-    Returns (object, grid) where grid = (x0, y0, z, kept) for the garnish."""
+def cloth(name, r, rect, pins, palette, seed, iters=26, holes=(), sag=0.003, cuts=(), parts=()):
+    """The net itself: a grid draped over the scene under `rect`, its edge ragged, `holes` [(x, y, radius)] torn out,
+    the part right of each `cuts` line left off. Returns (object, grid) where grid = (x0, y0, z, kept) for the garnish."""
     x0, y0, x1, y1 = rect
     held = {}
     for x, y, h in pins:
@@ -79,7 +92,7 @@ def cloth(name, r, rect, pins, palette, seed, iters=26, holes=(), sag=0.003):
         for i in range(nx):
             x, y = x0 + i * STEP, y0 + j * STEP
             torn = any(math.hypot(x - hx, y - hy) < hr for hx, hy, hr in holes)
-            keep[j, i] = _kept(x, y, rect, seed) and not torn
+            keep[j, i] = _kept(x, y, rect, seed, cuts=cuts, parts=parts) and not torn
             z[j, i] += _wrinkle(x, y, z[j, i], seed)
             if keep[j, i]:
                 verts[i, j] = bm.verts.new((x, y, z[j, i]))
@@ -188,9 +201,9 @@ def rope(name, top, peg, r, mat):
     S.cyl(name + '_peg', 0.006, 0.04, (peg[0], peg[1], 0.01), mat, r, verts=6, bevel=0.0)
 
 
-def net(prefix, r, rect, rnd, pins=(), palette=DESERT, iters=26, holes=(), tufts=900, sag=0.003):
+def net(prefix, r, rect, rnd, pins=(), palette=DESERT, iters=26, holes=(), tufts=900, sag=0.003, cuts=(), parts=()):
     """A whole net: cloth and garnish."""
     seed = rnd.uniform(0, 100)
-    obj, grid = cloth(prefix, r, rect, pins, palette, seed, iters, holes, sag)
+    obj, grid = cloth(prefix, r, rect, pins, palette, seed, iters, holes, sag, cuts, parts)
     garnish(prefix + '_garnish', r, grid, palette, rnd, tufts, seed)
     return obj

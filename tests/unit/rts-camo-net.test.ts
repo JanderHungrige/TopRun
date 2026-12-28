@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS, DEFENCE_KINDS } from '../../src/data/rts/match-kinds';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { MISSIONS } from '../../src/data/rts/missions';
-import { netsOf, underNet } from '../../src/game/rts/camo-net';
+import { NET_SHAPES, netCovers, netShape, netsOf, underNet } from '../../src/game/rts/camo-net';
 import { seesThing } from '../../src/game/rts/fog';
 import { addBuilding, addUnit, makeMatch, type Match } from '../../src/game/rts/match';
 import { issue } from '../../src/game/rts/match-orders';
 import { canPlace } from '../../src/game/rts/match-sites';
 import { stepMatch } from '../../src/game/rts/match-step';
 import { CAMO_AFTER } from '../../src/game/rts/recon';
+import { variantOf, variantsOf } from '../../src/render/rts/art-variant';
 
 // The camouflage net (doc 183): a cheap 3 × 3 defence that hides its side's ground units standing still under it.
 
@@ -37,10 +38,11 @@ describe('Camo net (doc 183)', () => {
     const rifles = addUnit(m, 0, 'rifleman', 29.5, 45.5);
     const ship = addUnit(m, 0, 'gunship', 31.5, 46);
     const out = addUnit(m, 0, 'rifleman', 34, 46.5);
+    const bare = addUnit(m, 0, 'rifleman', 29.5, 47.5); // in the net's cells, where its shape leaves the ground open
     const w = addUnit(m, 1, 'warrior', 30, 36);
-    for (const u of [tank, rifles, ship, out, w]) u.order = { type: 'stop' };
+    for (const u of [tank, rifles, ship, out, bare, w]) u.order = { type: 'stop' };
     run(m, CAMO_AFTER + 0.5);
-    expect([tank.hidden, rifles.hidden, ship.hidden, out.hidden]).toEqual([true, true, false, false]);
+    expect([tank.hidden, rifles.hidden, ship.hidden, out.hidden, bare.hidden]).toEqual([true, true, false, false, false]);
     expect(seesThing(m, 1, tank)).toBe(false);
     expect(seesThing(m, 0, tank)).toBe(true);
     expect(issue(m, 1, { type: 'attack', ids: [w.id], target: tank.id })).toBe('kind');
@@ -71,6 +73,22 @@ describe('Camo net (doc 183)', () => {
     run(m, CAMO_AFTER + 0.5);
     expect(site.done).toBe(false);
     expect([other.hidden, theirs.hidden]).toEqual([false, false]);
+  });
+
+  it('covers half to three quarters of its 3 × 3 in four shapes, the shape the art draws (owner, 2026-12-28)', () => {
+    expect(NET_SHAPES).toHaveLength(variantsOf('net'));
+    for (const shape of NET_SHAPES) {
+      let n = 0;
+      for (let y = 0.05; y < 3; y += 0.1) for (let x = 0.05; x < 3; x += 0.1) if (shape(x, y)) n++;
+      expect(n / 900).toBeGreaterThanOrEqual(0.5);
+      expect(n / 900).toBeLessThanOrEqual(0.8);
+    }
+    const m = arena();
+    for (let cx = 20; cx < 32; cx += 3) {
+      const b = addBuilding(m, 0, 'net', cx, 30, true);
+      expect(netShape(b)).toBe(variantOf(cx, 30, variantsOf('net')));
+      expect([netCovers(b, cx - 0.1, 30.5), netCovers(b, cx + 3.1, 30.5)]).toEqual([false, false]);
+    }
   });
 
   it('takes no building on top of it and stands on no trench', () => {

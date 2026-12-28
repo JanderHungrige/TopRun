@@ -3,7 +3,7 @@ id: 175-rts-command-save
 title: RTS Command Save - The Pilot's COMMAND Progress, Camo Unlocks by Stars, and a Mission in Progress Kept as a Seed and a Command Log
 edition: TopRun
 depends_on: [173-rts-missions, 34-cloud-pilots]
-relates: [176-rts-mission-scene, 177-rts-command-map]
+relates: [176-rts-mission-scene, 177-rts-command-map, 47-admin-pilot]
 source_files:
   - src/game/command-save.ts
   - src/game/rts/replay.ts
@@ -14,6 +14,7 @@ models: []
 test_files:
   - tests/unit/rts-command-save.test.ts
   - tests/unit/rts-replay.test.ts
+  - tests/unit/admin.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-28
 status: complete
@@ -49,16 +50,18 @@ bad parts, never a dropped save):
 | `stars` | best stars per mission id (1–3 for a won mission) |
 | `opened` | the opening was seen |
 | `play` | a mission in progress, or `null` |
+| `admin` | runtime only, the admin pilot's view (doc 47): never parsed, never stored |
 
 COMMAND stars stay apart from the flying campaign's `progress` (which feeds the rating, the ladder and medals); they
 open missions and camo schemes only.
 
 **Rules (pure):**
-- `missionOpen`: mission 1 always; mission n once mission n − 1 has a star.
+- `missionOpen`: mission 1 always; mission n once mission n − 1 has a star; every mission for the admin pilot.
 - `nextMission`: the first open mission without stars, else the last one.
 - `commandStars`: the stars summed (18 at most in world 1).
 - Camo (owner: *"Mit Sternen freischalten"*): `desert`, `sand` and `olive` are open from the start; `steppe` at 3
   stars, `jungle` at 6, `urban` at 10, `winter` at 14. `pickCamo` refuses a scheme that is not open.
+  The admin pilot has every scheme open (`camoOpen`).
 - `recordResult(c, mission, stars)` keeps the best stars and clears the play.
 
 ## A mission in progress
@@ -87,6 +90,8 @@ mission in progress continues on the device it was left on.
 - `rts-command-save.test.ts`: a fresh pilot; parsing junk, missing and partial fields; mission opening; next mission;
   stars kept at best; camo opening at 3/6/10/14 stars and `pickCamo`; the play parsed (bad entries drop it); the cloud
   copy without the play; `parseSave` round-trips the field.
+- `admin.test.ts`: the admin's view opens all six missions and all seven camo schemes and starts at the first mission
+  without stars; the stored save carries no flag; a stored `admin: true` is not parsed.
 - `rts-replay.test.ts`: mission 1 played by a script for three minutes (a generator, a barracks, a crawler, rifle
   squads, a march, a difficulty change to Hard on the way) replays in slices to the same checksum, objectives, trained
   counts and hardest difficulty; the checksum tells two matches apart; an order given after the last tick is applied

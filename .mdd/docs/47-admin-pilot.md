@@ -3,12 +3,13 @@ id: 47-admin-pilot
 title: Admin Pilot - Preset Pilot 4 Called ADMIN Opens Every Mission and Has Unlimited Money, Off the Ladder
 edition: TopRun
 depends_on: [08-pilot-profiles, 03-campaign-map, 02-hangar-economy, 27-online-ladder]
-relates: [08-pilot-profiles, 28-ladder-screen, 34-cloud-pilots, 35-second-map, 10-minigames-core]
+relates: [08-pilot-profiles, 28-ladder-screen, 34-cloud-pilots, 35-second-map, 10-minigames-core, 175-rts-command-save]
 source_files:
   - src/game/admin.ts
   - src/game/save.ts
   - src/game/progress.ts
   - src/game/minigames/core.ts
+  - src/game/command-save.ts
   - src/core/math.ts
   - src/main.ts
   - src/scenes/new-pilot.ts
@@ -24,10 +25,11 @@ source_files:
 routes: []
 models:
   - "SaveData.admin: boolean (runtime only: parseSave always reads false, GameContext.save sets it for the admin pilot)"
+  - "CommandSave.admin?: boolean (runtime only: parseCommand never sets it, adminView sets it, adminStored clears it)"
 test_files:
   - tests/unit/admin.test.ts
 data_flow: writes-existing
-last_synced: 2026-11-06
+last_synced: 2026-12-28
 status: complete
 phase: all
 mdd_version: 11
@@ -72,6 +74,10 @@ time from the profile.
 - **Unlimited money** — the view always holds `ADMIN_MONEY` = $999,999,999, refilled on every read, so a purchase
   never runs out. Money of that size is shown as **$∞** wherever money is shown (map, hangar, pilot list, debrief).
 - **Every rec-room game open** — the rec room offers all playable minigames, not only those unlocked by missions.
+- **The whole COMMAND campaign open** (owner, 2026-12-28: *"Ja soll alles freischalten"*) — all six missions of
+  world 1 can be launched, and all seven camo schemes can be picked, without stars (`CommandSave.admin`, doc 175).
+  The campaign map selects the first mission without stars. What a mission itself allows (its units, buildings and
+  research, doc 173) stays as designed: that is the mission, not a gate. Worlds 2–5 stay "later" until they exist.
 - **Where the campaign map opens:** with everything unlocked, "the highest unlocked mission" would always be m60, so
   the admin's default selection is the first mission not yet cleared (on the map shown, when switching maps).
 - Unchanged: stars, medals, photos, ranks and paint jobs are still earned by flying (they are records, not gates),
@@ -106,7 +112,8 @@ its save is **never uploaded to the cloud** (doc 34):
 ## Business Rules
 
 - Pure logic in `src/game/admin.ts`: `isAdminPilot`, `adminView`, `ADMIN_MONEY`; gates read `save.admin` in
-  `src/game/progress.ts` (missions, map 2) and `src/game/minigames/core.ts` (`openMinigames`).
+  `src/game/progress.ts` (missions, map 2) and `src/game/minigames/core.ts` (`openMinigames`); the COMMAND gates read
+  `command.admin` in `src/game/command-save.ts` (`missionOpen`, `camoOpen`).
 - `formatMoney(v)` prints $∞ for `v ≥ UNLIMITED_MONEY` (`src/core/math.ts`; `ADMIN_MONEY` is the same number — no
   ordinary pilot gets anywhere near a billion).
 
@@ -124,3 +131,7 @@ plate and $∞; NEW PILOT shows the gold hint; the rec room has every built game
 
 `SaveData.admin: boolean` — runtime only. `defaultSave()` and `parseSave()` set false; it is written to storage
 only as a side effect of saving the view and ignored when read. No migration.
+
+`CommandSave.admin?: boolean` — runtime only, the same way: `adminView` sets it on `save.command`, `adminStored`
+clears it (so it is never written), and `parseCommand` never reads it, so a forged save can't open the COMMAND
+campaign. Stars the admin wins are still kept as records.

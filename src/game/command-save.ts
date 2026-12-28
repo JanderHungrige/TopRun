@@ -27,6 +27,8 @@ export interface CommandSave {
   stars: Partial<Record<MissionId, number>>;
   opened: boolean;
   play: MissionPlay | null;
+  /** The admin pilot's view (doc 47): every mission and camo open. Runtime only — never parsed, never stored. */
+  admin?: boolean;
 }
 
 export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null });
@@ -36,7 +38,8 @@ export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, o
 
 export const commandStars = (c: CommandSave): number => MISSION_IDS.reduce((n, id) => n + (c.stars[id] ?? 0), 0);
 
-export const camoOpen = (c: CommandSave, id: string): boolean => commandStars(c) >= (CAMO_AT[id] ?? Infinity);
+export const camoOpen = (c: CommandSave, id: string): boolean =>
+  Object.hasOwn(CAMO_AT, id) && (c.admin === true || commandStars(c) >= (CAMO_AT[id] ?? Infinity));
 
 /** The camo schemes the stars between two saves opened (the debrief names them, doc 176). */
 export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
@@ -45,8 +48,9 @@ export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
 /** The scheme picked, when it is open; otherwise nothing changes. */
 export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id } : c);
 
-/** Mission 1 is always open; each later one once the one before it has a star. */
+/** Mission 1 is always open; each later one once the one before it has a star; every one for the admin. */
 export function missionOpen(c: CommandSave, id: MissionId): boolean {
+  if (c.admin) return true;
   const m = missionOf(id);
   const before = MISSIONS.find((x) => x.world === m.world && x.number === m.number - 1);
   return !before || (c.stars[before.id] ?? 0) >= 1;

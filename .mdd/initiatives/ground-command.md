@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 10
-hash: 9fce5d9b
+version: 11
+hash: b9488669
 created: 2026-12-27
 ---
 
@@ -100,6 +100,11 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - **The new roles** (owner, 2026-12-28, before wave 10): the mech is a *"Schwerer Allrounder"* named *"Stampfer /
   Stomper"*; recon is *"1 und drei"* — the scout buggy with its flare and the sniper-spotter team; medics are *"1 und
   2"* — the medic team on foot and the ambulance.
+- **The campaign, world 1** (owner, 2026-12-28, before wave 11): the desert's enemies *"Rotten 1–4, Aufseher 5–6"*
+  (the Swarm waits for the jungle); the officers *"Brennan und Ortega"* — Major "Dozer" Brennan of the ground base
+  briefs, Captain "Bastion" Ortega talks in a defence, the admiral opens the campaign; saving in a mission *"Ja,
+  automatisch"* (leaving saves, CONTINUE replays); camo *"Mit Sternen freischalten"* (three schemes open, four by
+  stars, picked per pilot on the campaign map). COMMAND stars stay apart from the flying campaign's.
 
 ## Open Product Questions
 - [x] Rendering — Blender, angled view, Canvas 2D (owner)
@@ -111,10 +116,11 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Unit and building names and the alien faction's name: working names in wave 2; the aliens' look and concept
   pictures in wave 6 (art pass).
 - Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
-- Saving in the middle of a long mission (tablet sessions are short) — wave 11.
+- Saving in the middle of a long mission (tablet sessions are short) — wave 11: automatic, by replay (doc 175).
 - What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
-- Which camo schemes a player can pick and where (per pilot, per world) — wave 11.
-- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11.
+- Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
+- Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
+  Ortega, whose portraits exist.
 - Medals, a ceremony, music; a skirmish mode against the AI — wave 16.
 
 ## Waves
@@ -130,7 +136,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 8 | waves/ground-command-wave-8.md | The Warpacks (*Rotten*), the orc-like family, hold the desert: scavengers loot scrap from heaps and battle wrecks, brawler packs and lobbers, ringleaders, barrel runners, scrap gliders and scrap walkers; a war-cry meter that ends in a storm, packs that break when their ringleader falls; the pack brain on four difficulties, balanced like the Swarm; Blender art; the Swarm is kept as a family of its own. | complete |
 | Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | complete |
 | Wave 10 | waves/ground-command-wave-10.md | New roles for the commander: mining crawler, pioneer team, medic team and ambulance, scout buggy with flare and sniper team, the Stomper walker; artillery needs sight; art and balance in the matrix. | complete |
-| Wave 11 | — | The COMMAND campaign from the home base, world 1 (desert): the touch scheme (big targets for children, type select, hold for a radial menu with slowed time), six missions from a gentle tutorial to a finale, briefings, objectives, dialogue, stars, difficulty at the start and in the pause menu, progress per pilot, the player's camo scheme. Goes live. | planned |
+| Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | in_progress |
 | Wave 12 | — | World 2, the jungle: ground, props, new units, six missions. | planned |
 | Wave 13 | — | World 3, the steppe: the same. | planned |
 | Wave 14 | — | World 4, winter: the same. | planned |

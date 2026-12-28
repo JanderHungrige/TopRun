@@ -1,5 +1,8 @@
+import { UI_EN_COMMAND } from './ui-en-command';
+
 // Ground Command UI strings (initiative ground-command, docs 121+). Nested in ui-en-steppe.ts.
 export const UI_EN_RTS = {
+  ...UI_EN_COMMAND,
   'rts.lab.title': 'GROUND COMMAND — LOOK TEST',
   'rts.lab.help': 'Tap a tank, then tap the ground · drag to pan · pinch or wheel to zoom',
   'rts.lab.all': 'ALL TANKS',
@@ -57,6 +60,14 @@ export const UI_EN_RTS = {
   'rts.m.defend': 'DEFEND',
   'rts.m.leave': 'LEAVE',
   'rts.m.back': 'BACK',
+  'rts.m.new': 'NEW',
+  // The touch radial (doc 178).
+  'rts.r.attack': 'ATTACK',
+  'rts.r.move': 'MOVE',
+  'rts.r.retreat': 'RETREAT',
+  'rts.r.stop': 'STOP',
+  'rts.r.army': 'WHOLE ARMY',
+  'rts.r.slow': 'SLOW MOTION',
   'rts.m.cancel': 'CANCEL',
   'rts.m.count': '{n} × {name}',
   'rts.m.left': '{n} minerals left',

@@ -1,6 +1,6 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import { BALLISTICS_RANGE, FUSION_POWER, NEEDS, RESEARCH, type Need, type ResearchKind } from '../../data/rts/research';
-import type { Building, Match, Refusal } from './match';
+import type { Building, Makeable, Match, Refusal } from './match';
 import { canPay, lack, pay, refund, researchPrice } from './match-cost';
 
 // The tech tree at work (docs 134, 136): what is locked, research run in a building, and the effects of the levels on
@@ -11,6 +11,12 @@ export function meets(m: Match, side: Side, need: Need): boolean {
   if ('building' in need) return m.buildings.some((b) => b.side === side && b.kind === need.building && b.done && b.hp > 0);
   return m.levels[side][need.research] >= need.level;
 }
+
+/** Whether the campaign has not unlocked a kind for side 0 yet (doc 173); the enemy is never banned. */
+export const banned = (m: Match, side: Side, kind: Makeable): boolean => side === 0 && m.allowed !== null && !m.allowed.has(kind);
+
+/** Whether a building or unit cannot be made yet: banned, or a prerequisite missing. */
+export const locked = (m: Match, side: Side, kind: BuildingKind | UnitKind): boolean => banned(m, side, kind) || missing(m, side, kind) !== null;
 
 /** What a building or unit still needs before it can be made (null = nothing). */
 export function missing(m: Match, side: Side, kind: BuildingKind | UnitKind): Need | null {
@@ -68,6 +74,7 @@ export function researchRefusal(m: Match, b: Building, kind: ResearchKind): Refu
   const level = m.levels[b.side][kind];
   const step = r.levels[level];
   if (r.at !== b.kind || r.side !== b.side || !b.done || !step) return 'kind';
+  if (banned(m, b.side, kind)) return 'locked';
   if (b.research !== null || runningElsewhere(m, b, kind)) return 'queue';
   if (step.needs && !meets(m, b.side, step.needs)) return 'locked';
   const price = researchPrice(kind, level);

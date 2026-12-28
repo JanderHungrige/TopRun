@@ -33,6 +33,8 @@ export const UI_EN_JUNGLE = {
   'mechbay.straight': 'straight through everything',
   'hbase.base': 'GROUND BASE',
   'hbase.lab': 'LAB',
+  'hbase.command': 'COMMAND',
+  'hbase.hint.command': 'The ground war: build a base, lead squads and tanks, drive the aliens back.',
   'hbase.hint.base': 'The base outside: build the generator, refinery, factory, lab and mech bay.',
   'hbase.hint.lab': 'Dr. Moreau\'s lab: invent new weapons and marks.',
   'hbase.hint.mech': 'Your mech: build mechs, guns and upgrades with alloy.',

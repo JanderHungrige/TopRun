@@ -107,7 +107,7 @@ const stands = (m: Match, side: Side): boolean => m.buildings.some((b) => b.side
 
 function judge(m: Match): void {
   if (!stands(m, 0)) m.result = 'lost';
-  else if (!stands(m, 1)) m.result = 'won';
+  else if (!m.byGoals && !stands(m, 1)) m.result = 'won';
 }
 
 /** Forgets group moves no unit follows any more. */

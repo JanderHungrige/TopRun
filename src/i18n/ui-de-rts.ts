@@ -1,7 +1,9 @@
+import { UI_DE_COMMAND } from './ui-de-command';
 import type { UI_EN_RTS } from './ui-en-rts';
 
 // Ground Command UI strings in German (docs 121+); same {placeholders} as English. Nested in ui-de-steppe.ts.
 export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
+  ...UI_DE_COMMAND,
   'rts.lab.title': 'GROUND COMMAND — LOOK-TEST',
   'rts.lab.help': 'Panzer antippen, dann den Boden · ziehen zum Schieben · Pinch oder Mausrad zum Zoomen',
   'rts.lab.all': 'ALLE PANZER',
@@ -59,6 +61,14 @@ export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   'rts.m.defend': 'VERTEIDIGEN',
   'rts.m.leave': 'RAUS',
   'rts.m.back': 'ZURÜCK',
+  'rts.m.new': 'NEU',
+  // The touch radial (doc 178).
+  'rts.r.attack': 'ANGRIFF',
+  'rts.r.move': 'BEWEGEN',
+  'rts.r.retreat': 'RÜCKZUG',
+  'rts.r.stop': 'HALT',
+  'rts.r.army': 'GANZE ARMEE',
+  'rts.r.slow': 'ZEITLUPE',
   'rts.m.cancel': 'ABBRECHEN',
   'rts.m.count': '{n} × {name}',
   'rts.m.left': 'noch {n} Mineralien',

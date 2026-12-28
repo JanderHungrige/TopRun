@@ -33,6 +33,8 @@ export const UI_DE_JUNGLE = {
   'mechbay.straight': 'geradeaus durch alles hindurch',
   'hbase.base': 'BODENBASIS',
   'hbase.lab': 'LABOR',
+  'hbase.command': 'COMMAND',
+  'hbase.hint.command': 'Der Bodenkrieg: Basis bauen, Trupps und Panzer führen, die Aliens zurückschlagen.',
   'hbase.hint.base': 'Die Basis draußen: Generator, Raffinerie, Fabrik, Labor und Mech-Hangar ausbauen.',
   'hbase.hint.lab': 'Dr. Moreaus Labor: neue Waffen und Baustufen erfinden.',
   'hbase.hint.mech': 'Dein Mech: Mechs, Kanonen und Ausbauten aus Legierung bauen.',

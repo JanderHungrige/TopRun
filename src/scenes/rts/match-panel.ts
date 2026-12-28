@@ -7,7 +7,7 @@ import { researchDone } from '../../game/rts/match-tech';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
-import { makeSpec, nameKey, researchLine, researchSpecs, type Spec } from './match-panel-tech';
+import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
 import { flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
@@ -24,7 +24,7 @@ const GAP = 10;
 const PER_ROW = 5;
 
 /** A laid-out panel button; `why` is said when a disabled one is pressed. */
-export type PanelButton = Button & { why?: string };
+export type PanelButton = Button & { why?: string; fresh?: boolean };
 
 function row(specs: readonly Spec[]): PanelButton[] {
   const two = specs.length > PER_ROW;
@@ -39,12 +39,12 @@ const selectedThings = (m: Match, ids: readonly number[]): Thing[] =>
   ids.map((id) => m.byId.get(id)).filter((x): x is Thing => x !== undefined);
 
 function menuButtons(m: Match, kinds: readonly BuildingKind[]): Spec[] {
-  return [...kinds.map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') }];
+  return [...open(m, kinds).map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') }];
 }
 
 function buildingButtons(m: Match, b: Building): PanelButton[] {
   if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }]);
-  const trains = BUILDINGS[b.kind].trains.map((k) => makeSpec(m, `t:${k}`, k));
+  const trains = open(m, BUILDINGS[b.kind].trains).map((k) => makeSpec(m, `t:${k}`, k));
   if (trains.length > 0) return row([...trains, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 }]);
   const research = researchSpecs(m, b);
   if (b.research !== null) return row([...research, { id: 'stopResearch', label: t('rts.m.cancel') }]);
@@ -162,6 +162,7 @@ export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: rea
     drawButton(ctx, b, false, time);
     const key = hotkeyLabel(i);
     if (key) text(ctx, key, b.x + 7, b.y + 13, { size: 10, color: COLORS.dim });
+    if (b.fresh) text(ctx, t('rts.m.new'), b.x + b.w - 6, b.y + 13, { size: 10, align: 'right', color: COLORS.gold, display: true });
   });
 }
 

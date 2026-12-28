@@ -2,7 +2,7 @@ import { BUILDINGS, UNITS, type BuildingKind } from '../../data/rts/match-kinds'
 import { other, type Match } from './match';
 import { issue } from './match-orders';
 import { lineCells } from './match-sites';
-import { missing } from './match-tech';
+import { banned, missing } from './match-tech';
 import {
   buildingsOf, buildNear, countWithPlanned, freeBuilder, mainOf, powerFor, staging, threat, unitsOf,
 } from './brain-kit';
@@ -86,6 +86,7 @@ export function fortify(m: Match, level: number, s: FortState): void {
   for (const w of wants(level)) {
     if (!w.when(m) || countWithPlanned(m, SIDE, w.kind) >= w.count(m)) continue;
     const kind = firstMissing(m, w.kind);
+    if (banned(m, SIDE, kind)) continue; // not open in this mission (doc 173)
     const ahead = kind === w.kind ? w.ahead : -3;
     if (kind === w.kind || countWithPlanned(m, SIDE, kind) === 0) {
       if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));

@@ -36,6 +36,8 @@ export interface Session {
   lastGroup: { n: number; time: number };
   /** The player was told the war cry is rising (doc 156), until it sinks again. */
   cryWarned: boolean;
+  /** A campaign mission logs each order and plays it as logged (doc 176). */
+  log?: (c: Command) => Command;
 }
 
 export const newSession = (m: Match, time: number): Session => ({
@@ -52,7 +54,7 @@ export const refusalText = (r: Refusal): string => t(REFUSAL_KEY[r]);
 
 /** Issues a command for the player and says why when it is refused. */
 export function order(s: Session, c: Command): void {
-  const refused = issue(s.m, 0, c);
+  const refused = issue(s.m, 0, s.log ? s.log(c) : c);
   if (refused) say(s, refusalText(refused));
 }
 

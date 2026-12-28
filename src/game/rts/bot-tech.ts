@@ -3,7 +3,7 @@ import { RESEARCH, type ResearchKind } from '../../data/rts/research';
 import type { Building, Match } from './match';
 import { lack, priceOf, researchPrice } from './match-cost';
 import { issue } from './match-orders';
-import { researchRefusal } from './match-tech';
+import { banned, researchRefusal } from './match-tech';
 import { buildingsOf, buildNear, countWithPlanned, countWithQueued, powerFor, staging } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
 import { roleUnit } from './bot-roles';
@@ -73,7 +73,7 @@ export function tech(m: Match): void {
 export function nextUnit(m: Match, b: Building, withTech: boolean): UnitKind {
   const n = (k: UnitKind): number => countWithQueued(m, SIDE, k);
   const role = roleUnit(m, b, withTech); // medics, ambulance, buggy, snipers, Stomper (doc 172), when it can pay
-  if (role && !lack(m, SIDE, priceOf(role))) return role;
+  if (role && !banned(m, SIDE, role) && !lack(m, SIDE, priceOf(role))) return role; // a mission's bans (doc 179)
   switch (b.kind) {
     case 'barracks':
       return withTech && has(m, 'armoury') && n('rocket') * 2 < n('rifleman') ? 'rocket' : 'rifleman';

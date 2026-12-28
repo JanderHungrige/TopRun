@@ -6,8 +6,9 @@ import type { Side } from './match-kinds';
 // side has eight patches at home and a smaller field half-way up its edge; wave 4 adds three fuel vents a side (doc 133),
 // two at home and one by the field; wave 8 adds five scrap heaps (doc 157).
 
-/** The maps (doc 165): the wave-2 desert map and the salt pan. */
-export type MapId = 'dunes' | 'saltpan';
+/** The maps (docs 165, 174): the wave-2 desert map, the salt pan, and the campaign's landing zone, pass, vents and glass
+ * desert. */
+export type MapId = 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats';
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];

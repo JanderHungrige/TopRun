@@ -10,6 +10,9 @@ import type { FlowField, Grid } from './flow';
 
 export type GatherPhase = 'go' | 'mine' | 'back';
 
+/** What a side can make: a building, a unit or a research (the campaign's unlocks, doc 173). */
+export type Makeable = BuildingKind | UnitKind | ResearchKind;
+
 export type Order =
   | { type: 'idle' }
   | { type: 'stop' }
@@ -273,6 +276,12 @@ export interface Match {
   map: MapId;
   /** Flares burning (doc 169). */
   flares: Flare[];
+  /** What side 0 may make in a campaign mission (doc 173); null in the skirmish. */
+  allowed: ReadonlySet<Makeable> | null;
+  /** What a mission brings in, tagged NEW in the panel (doc 176); empty in the skirmish. */
+  fresh: ReadonlySet<Makeable>;
+  /** A campaign mission is won by its goals (doc 173), not by the enemy main falling; losing the HQ still loses. */
+  byGoals: boolean;
 }
 
 export interface MatchOptions {
@@ -280,6 +289,10 @@ export interface MatchOptions {
   fog?: boolean;
   /** Side 1's enemy family (default the Swarm, doc 154). */
   family?: Family;
+  /** What side 0 may make (a campaign mission, doc 173). */
+  allowed?: ReadonlySet<Makeable>;
+  fresh?: ReadonlySet<Makeable>;
+  byGoals?: boolean;
 }
 
 /** A brain gives orders before each tick (doc 125, doc 126). */

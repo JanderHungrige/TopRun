@@ -36,6 +36,7 @@ import { LabScene } from './lab';
 import { OutpostScene } from './outpost';
 import { PaintShopScene } from './paint-shop';
 import { SteppeLabScene } from './steppe-lab';
+import { CommandLoadScene } from './command-load';
 
 // Which scene each route opens (docs 01, 53, 55, 56, 59, 63, 64, 71).
 
@@ -82,6 +83,9 @@ export function createScene(game: GameContext, route: Route): Scene {
     case 'takeoff': return takeoffScene(game, route.mission);
     case 'mission': return new MissionScene(game, route.mission, route.takeoff);
     case 'debrief': return new DebriefScene(game, route.mission, route.result);
+    // COMMAND loads on first use (doc 177).
+    case 'command':
+    case 'commandMission': return new CommandLoadScene(game, route);
     default: throw new Error(`unhandled: ${route satisfies never}`);
   }
 }

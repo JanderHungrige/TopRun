@@ -3,7 +3,7 @@ id: 143-rts-control
 title: RTS Control - Control Groups, Hotkeys on Every Panel Button, Arrow Keys, the MENU and the Difficulty Chooser
 edition: TopRun
 depends_on: [127-rts-match-scene, 141-rts-difficulty, 142-rts-minimap]
-relates: [142-rts-minimap, 141-rts-difficulty]
+relates: [142-rts-minimap, 141-rts-difficulty, 178-rts-touch-radial]
 source_files:
   - src/game/rts/control-groups.ts
   - src/scenes/rts/match-keys.ts
@@ -22,7 +22,7 @@ models: []
 test_files:
   - tests/unit/rts-control-groups.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-27
+last_synced: 2026-12-28
 status: complete
 phase: 1
 mdd_version: 11
@@ -53,6 +53,11 @@ known_issues: []
 - **Arrow keys** pan, **−** and **=** zoom, **Space** jumps to the last alert, **Escape** steps back (placing → menu →
   selection), and with nothing to step back from opens the MENU; **P** opens and closes it.
 - WASD no longer pans in the match (A, S and D are hotkeys there).
+
+## Touch radial
+A long press on the open field (released without moving) opens a ring of five big orders — attack, move, retreat,
+stop, the whole army — while time runs at a quarter; Escape closes it first (doc 178). A long press that moves on still
+draws a selection box.
 
 ## The MENU and the difficulty
 - The top bar's RESTART becomes **MENU**. It pauses the match and offers the four difficulties (the current one

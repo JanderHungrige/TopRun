@@ -6,7 +6,7 @@ import { canPay, priceOf } from './match-cost';
 import { issue } from './match-orders';
 import { power } from './match-power';
 import { findSite } from './match-sites';
-import { missing } from './match-tech';
+import { locked } from './match-tech';
 
 // Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
 // workers mining, put up a building near a point). Brains only act through issue(), like a player.
@@ -87,7 +87,7 @@ export function freeBuilder(m: Match, side: Side, at: { x: number; y: number }):
 
 /** Starts a building near a point with a free builder. True if the order went through. */
 export function buildNear(m: Match, side: Side, kind: BuildingKind, at: { x: number; y: number }): boolean {
-  if (!canPay(m, side, priceOf(kind)) || missing(m, side, kind)) return false;
+  if (!canPay(m, side, priceOf(kind)) || locked(m, side, kind)) return false;
   const site = findSite(m, side, kind, at.x, at.y);
   const worker = site ? freeBuilder(m, side, { x: site.cx, y: site.cy }) : null;
   if (!site || !worker) return false;

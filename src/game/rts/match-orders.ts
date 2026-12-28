@@ -10,7 +10,7 @@ import { extractorOn } from './match-fuel';
 import { orderGroup } from './match-move';
 import { own, ownBuilding, reset } from './match-orders-kit';
 import { canPlace } from './match-sites';
-import { missing, weaponOf } from './match-tech';
+import { locked, weaponOf } from './match-tech';
 import { buildLine, enter, repair, research, stopResearch } from './match-works-orders';
 import { reinforce, retreat } from './squad-orders';
 import { salvages } from './wrecks';
@@ -62,7 +62,7 @@ function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | n
 function build(m: Match, side: Side, c: Extract<Command, { type: 'build' }>): Refusal | null {
   const [u] = own(m, side, [c.id]);
   if (!u || !builds(u.kind) || !buildsOf(m, side).includes(c.kind)) return 'kind';
-  if (missing(m, side, c.kind)) return 'locked';
+  if (locked(m, side, c.kind)) return 'locked';
   if (!canPlace(m, side, c.kind, c.cx, c.cy)) return 'place';
   const price = priceOf(c.kind);
   const short = lack(m, side, price);
@@ -88,7 +88,7 @@ function train(m: Match, side: Side, id: number, kind: UnitKind): Refusal | null
   const b = ownBuilding(m, side, id);
   if (!b || !b.done || !BUILDINGS[b.kind].trains.includes(kind)) return 'kind';
   if (b.queue.length >= QUEUE_MAX) return 'queue';
-  if (missing(m, side, kind)) return 'locked';
+  if (locked(m, side, kind)) return 'locked';
   const short = lack(m, side, priceOf(kind));
   if (short) return short;
   pay(m, side, priceOf(kind));

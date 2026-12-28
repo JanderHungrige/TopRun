@@ -19,6 +19,7 @@ import { adminStored, adminView, isAdminPilot } from './game/admin';
 import { fromKitView, kitView, routeKit, type Kit } from './game/kit';
 import { randomLight, type BaseLight } from './game/base-light';
 import { cloudProfile } from './game/cloud-pilot';
+import { cloudCopy } from './game/command-save';
 import type { Submission } from './game/ladder';
 import type { PilotMatch } from './game/ladder-cloud';
 import { deviceCountry, withLadderCountry } from './game/ladder-country';
@@ -126,7 +127,7 @@ class Game implements GameContext {
   private cloudUpload(): CloudUpload | null {
     const p = activeProfile(this.store);
     const link = p?.save.ladder;
-    return p && link?.share && !isAdminPilot(p) ? { id: link.id, secret: link.secret, save: p.save } : null;
+    return p && link?.share && !isAdminPilot(p) ? { id: link.id, secret: link.secret, save: cloudCopy(p.save) } : null;
   }
 
   /** What the active pilot reports to the online ladder; null while not shared (doc 28). */
@@ -222,6 +223,11 @@ function boot(): void {
     // The Ground Command skirmish (docs 127, 154, 165): dev only until the campaign goes live; `&map=saltpan` plays the
     // Stewards' salt pan, else the dunes and its Warpacks; `&family=swarm|warpack|steward` sets the enemy family.
     void import('./scenes/rts/match-scene').then((m) => scenes.go(m.matchFromQuery(game, location.search), true));
+  }
+  if (lab === 'rts-mission') {
+    // A COMMAND mission straight away (doc 176): `&mission=c1m3`, mission 1 when none or unknown.
+    const id = new URLSearchParams(location.search).get('mission');
+    void import('./data/rts/missions').then((m) => game.go({ to: 'commandMission', mission: m.MISSION_IDS.find((x) => x === id) ?? 'c1m1' }));
   }
   const update = (dt: number): void => {
     input.tick();

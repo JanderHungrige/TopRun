@@ -9,7 +9,7 @@ import { tapeShelf } from '../../src/game/tapes';
 
 describe('Hangar TV (doc 63)', () => {
   it('stands between FUN MISSIONS and the LOCKER and opens the tape shelf', () => {
-    expect(BASE_AREA_IDS.slice(0, 3)).toEqual(['fun', 'tv', 'locker']);
+    expect(BASE_AREA_IDS.slice(1, 4)).toEqual(['fun', 'tv', 'locker']); // after the command post (doc 177)
     expect(areaDef(BASE_AREAS, 'tv').row).toBe('floor');
     expect(areaRoute('tv')).toEqual({ to: 'tapes' });
   });

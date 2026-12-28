@@ -14,7 +14,7 @@ export const DT = 0.05;
 
 export type {
   GatherPhase, Order, Unit, Building, Patch, Vent, Thing, Target, Refusal, MatchEvent, Group, Match, MatchOptions, Brain,
-  Wreck, WreckLook, Flare,
+  Wreck, WreckLook, Flare, Makeable,
 } from './match-types';
 import type { Building, Match, MatchOptions, Patch, Target, Thing, Unit, Vent, Wreck } from './match-types';
 
@@ -104,6 +104,9 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
+    allowed: opts.allowed ?? null,
+    fresh: opts.fresh ?? new Set(),
+    byGoals: opts.byGoals ?? false,
   };
   for (const [x0, y0, x1, y1] of map.rocks) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;

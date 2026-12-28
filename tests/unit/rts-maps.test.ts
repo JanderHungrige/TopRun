@@ -27,8 +27,9 @@ function turnedAboutMiddle(map: MatchMap, heaps: boolean): void {
 }
 
 describe('maps (doc 165)', () => {
-  it('holds the dunes and the salt pan, read from a URL parameter', () => {
-    expect(MAP_IDS).toEqual(['dunes', 'saltpan']);
+  it('holds the dunes, the salt pan and the campaign maps (doc 174), read from a URL parameter', () => {
+    expect(MAP_IDS).toEqual(['dunes', 'saltpan', 'landing', 'pass', 'vents', 'flats']);
+    expect(mapFrom('pass')).toBe('pass');
     expect(MAPS.saltpan.family).toBe('steward');
     expect(MAPS.dunes.family).toBeUndefined();
     expect(mapFrom('saltpan')).toBe('saltpan');

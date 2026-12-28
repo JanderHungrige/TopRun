@@ -5,7 +5,7 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 // map's middle like everything else on it, drawn once into a map-sized picture and laid stretched over the map.
 
 const PX = 8; // picture pixels a cell
-const SALTY: ReadonlySet<MapId> = new Set<MapId>(['saltpan']);
+const SALTY: ReadonlySet<MapId> = new Set<MapId>(['saltpan', 'flats']);
 const COUNT = 26;
 
 export interface SaltPatch {

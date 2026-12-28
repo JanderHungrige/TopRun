@@ -1,0 +1,120 @@
+import type { Difficulty } from './difficulty';
+import type { PackParams } from './difficulty-packs';
+import type { StewardParams } from './difficulty-stewards';
+import type { Mission, MissionId, Unlock } from './mission-types';
+
+// World 1 of the COMMAND campaign (doc 173): six missions in the desert, the Warpacks in 1–4 and the Stewards in 5–6
+// (owner). Each tunes the family's difficulty table to its lesson, so the difficulty picked still counts.
+
+/** A wave or a step that never comes. */
+const NEVER = 1e9;
+
+/** Mission 1: a few scavengers on half pay that never attack, scout, expand, rise in renown or fly. */
+const sleepy = (p: PackParams): PackParams => ({
+  ...p, scavs: 4, firstPitScavs: 4, secondPitAt: NEVER, lootCrew: [0, 0, 0], income: p.income * 0.5, firstWave: NEVER, raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0, expandAt: null, renownAt: [], kitesPer: 99,
+  walkersPer: 99, cryWave: false, fieldLoot: false, eager: false, afterEvolve: false,
+});
+
+/** Mission 2: early waves at half the usual gap; renown 1 after six minutes; no expanding, no kites, no walkers. */
+const waves = (p: PackParams): PackParams => ({
+  ...p, firstWave: 75, waveEvery: Math.round(p.waveEvery / 2), dare: 0, eager: false, expandAt: null, renownAt: [360],
+  kitesPer: 99, walkersPer: 99, raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0,
+});
+
+/** Easy and Normal, where the lower difficulties are eased (doc 179). */
+const low = (d: Difficulty): boolean => d === 'easy' || d === 'normal';
+
+/** Mission 3: the usual waves a minute later, renown 1 at most (no walkers), no kites; on Easy and Normal the camp
+ * mines 15 % less, since the player has no armoury, rockets or artillery yet (doc 179). */
+const camp = (p: PackParams, d: Difficulty): PackParams => ({
+  ...p, firstWave: p.firstWave + 60, renownAt: p.renownAt.slice(0, 1), kitesPer: 99, walkersPer: 99,
+  income: low(d) ? p.income * 0.85 : p.income,
+});
+
+/** Mission 5: ascension 1 at most, no bulwarks, no renewal gate, no rifts; the first wave 90 s later, time to meet
+ * the new enemy with the buggy first (doc 179). */
+const firstContact = (p: StewardParams): StewardParams => ({
+  ...p, ascendAt: p.ascendAt.slice(0, 1), bulwarksPer: 99, renewal: false, rifts: false, firstWave: p.firstWave + 90,
+});
+
+const same = <T>(p: T): T => p;
+
+export const MISSIONS: readonly Mission[] = [
+  {
+    id: 'c1m1', world: 1, number: 1, map: 'landing', enemy: { family: 'warpack', tune: sleepy }, start: {},
+    unlocks: ['hq', 'generator', 'quarters', 'barracks', 'sandbags', 'crawler', 'engineer', 'rifleman'],
+    goals: [
+      { type: 'build', kind: 'generator', count: 1, text: 'rts.c.c1m1.g1' },
+      { type: 'build', kind: 'barracks', count: 1, text: 'rts.c.c1m1.g2' },
+      { type: 'train', kind: 'rifleman', count: 3, text: 'rts.c.c1m1.g3' },
+      { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.c1m1.g4' },
+    ],
+    bonus: [{ type: 'noLoss', what: 'squads', text: 'rts.c.c1m1.b1' }, { type: 'within', text: 'rts.c.within' }],
+    par: 15 * 60, name: 'rts.c.c1m1.name', brief: 'rts.c.c1m1.brief',
+  },
+  {
+    id: 'c1m2', world: 1, number: 2, map: 'pass', enemy: { family: 'warpack', tune: waves },
+    start: {
+      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }],
+      units: [{ kind: 'rifleman', x: 33, y: 47.5 }, { kind: 'rifleman', x: 35.5, y: 47.5 }],
+    },
+    unlocks: ['fence', 'wall', 'gate', 'trench', 'mg', 'bunker', 'medic'],
+    goals: [{ type: 'hold', seconds: 10 * 60, text: 'rts.c.hold' }],
+    bonus: [{ type: 'noLoss', what: 'buildings', text: 'rts.c.c1m2.b1' }, { type: 'build', kind: 'bunker', count: 1, text: 'rts.c.c1m2.b2' }],
+    par: 10 * 60, name: 'rts.c.c1m2.name', brief: 'rts.c.c1m2.brief',
+  },
+  {
+    id: 'c1m3', world: 1, number: 3, map: 'vents', enemy: { family: 'warpack', tune: camp },
+    start: { buildings: [{ kind: 'barracks', cx: 10, cy: 28 }] },
+    unlocks: ['pump', 'depot', 'tank', 'ambulance'],
+    goals: [
+      { type: 'build', kind: 'pump', count: 2, text: 'rts.c.c1m3.g1' },
+      { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' },
+    ],
+    bonus: [{ type: 'noLoss', what: 'vehicles', text: 'rts.c.c1m3.b1' }, { type: 'within', text: 'rts.c.within' }],
+    par: 22 * 60, name: 'rts.c.c1m3.name', brief: 'rts.c.c1m3.brief',
+  },
+  {
+    id: 'c1m4', world: 1, number: 4, map: 'dunes', enemy: { family: 'warpack', tune: same }, start: {},
+    unlocks: [
+      'armoury', 'lab', 'tower', 'flak', 'rocket', 'artillery', 'infantryWeapons', 'infantryArmour', 'vehicleWeapons',
+      'vehicleArmour', 'ballistics',
+    ],
+    goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' }],
+    bonus: [{ type: 'kill', kind: 'ringleader', count: 2, text: 'rts.c.c1m4.b1' }, { type: 'within', text: 'rts.c.within' }],
+    par: 25 * 60, name: 'rts.c.c1m4.name', brief: 'rts.c.c1m4.brief',
+  },
+  {
+    id: 'c1m5', world: 1, number: 5, map: 'flats', enemy: { family: 'steward', tune: firstContact }, start: {},
+    unlocks: ['buggy', 'sniper'],
+    goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
+    bonus: [{ type: 'destroy', kind: 'spire', count: 3, text: 'rts.c.c1m5.b1' }, { type: 'within', text: 'rts.c.within' }],
+    par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',
+  },
+  {
+    id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: same }, start: {},
+    unlocks: ['airfield', 'stomper', 'gunship', 'fusion'],
+    goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
+    bonus: [{ type: 'destroy', kind: 'renewal', count: 1, text: 'rts.c.c1m6.b1' }, { type: 'within', text: 'rts.c.within' }],
+    par: 30 * 60, name: 'rts.c.c1m6.name', brief: 'rts.c.c1m6.brief',
+  },
+];
+
+export const MISSION_IDS: readonly MissionId[] = MISSIONS.map((m) => m.id);
+
+export function missionOf(id: MissionId): Mission {
+  const m = MISSIONS.find((x) => x.id === id);
+  if (!m) throw new Error(`no mission ${id}`);
+  return m;
+}
+
+/** What side 0 may make in a mission: its unlocks and those of every mission before it in its world. */
+export function allowedIn(id: MissionId): ReadonlySet<Unlock> {
+  const mission = missionOf(id);
+  const out = new Set<Unlock>(['hq']);
+  for (const m of MISSIONS) if (m.world === mission.world && m.number <= mission.number) for (const k of m.unlocks) out.add(k);
+  return out;
+}
+
+/** The kinds a mission adds (shown NEW). */
+export const newIn = (id: MissionId): ReadonlySet<Unlock> => new Set(missionOf(id).unlocks);

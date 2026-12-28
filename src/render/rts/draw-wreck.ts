@@ -1,8 +1,39 @@
+import { MAP_ART } from '../../data/rts/art';
+import { dirIndex } from '../../game/rts/facing';
 import type { Wreck } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import type { ArtView } from './draw-unit';
+import { frameIndex } from './sheet';
 
-// Wrecks and scrap heaps (doc 157) until their Blender art comes (doc 159): a low pile of dark scrap plates with rust
-// edges, bigger for rubble and heavy wrecks, fading as it is looted. Shapes come from the wreck's id, so they stay put.
+// Wrecks and scrap heaps (docs 157, 159), from the desert's wreck sheet: one of four heaps or two rubbles by the
+// wreck's id, a burnt-out vehicle in 8 directions by its facing, darkening as it is looted. Until the sheet loads, a
+// low pile of dark scrap plates drawn in code (shapes from the wreck's id, so they stay put).
+
+/** The wreck sheet's frame for a wreck. */
+export function wreckFrame(w: Wreck): string {
+  const k = Math.abs(w.id);
+  if (w.look === 'heap') return `heap${k % 4}`;
+  if (w.look === 'rubble') return `rubble${k % 2}`;
+  return `${w.look}_${dirIndex(w.facing, 8)}`;
+}
+
+/** A wreck from its sheet; false while the sheet loads (or has no frame for it). */
+export function drawWreckArt(ctx: CanvasRenderingContext2D, v: ArtView, w: Wreck): boolean {
+  const sheet = v.store.ready(MAP_ART.wrecks);
+  const i = sheet ? frameIndex(sheet.manifest, wreckFrame(w)) : -1;
+  if (!sheet || i < 0) return false;
+  const g = worldToScreen(v.cam, w.x, w.y);
+  sheet.draw(ctx, i, g.x, g.y, v.cam.zoom);
+  const looted = 1 - w.amount / w.start;
+  if (looted > 0.05) { // drawn again over itself, multiplied: the colours darken as the scrap goes
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = looted * 0.7;
+    sheet.draw(ctx, i, g.x, g.y, v.cam.zoom);
+    ctx.restore();
+  }
+  return true;
+}
 
 const SIZE: Readonly<Record<string, number>> = { heap: 0.7, rubble: 0.95, walker: 0.75, artillery: 0.65, gunship: 0.7 };
 const PLATES = 7;

@@ -166,7 +166,7 @@ def _setup_sheet(scene, mod, model, sheet, opts):
     if 'part' in sheet and not opts.whole:
         show_only(model, sheet['part'])
     ortho = sheet.get('ortho', 2.0)
-    scale = sheet.get('px', SC.PX_PER_CELL)
+    scale = sheet.get('px', SC.PX_PER_CELL) * (getattr(opts, 'zoom', 1.0) if opts.preview else 1.0)
     res = round(ortho * scale)
     SC.setup_render(scene, res, round(res * sheet.get('aspect', 1.0)), _samples(sheet, opts))
     scene.render.film_transparent = not getattr(mod, 'GROUND', False)
@@ -193,7 +193,8 @@ def _meta(scene, sheet, n_dirs, scale):
 def _preview(scene, mod, model, sheet, opts, out_name):
     if 'poses' in sheet:
         mod.pose(model, opts.pose or sheet['poses'][0])
-    model['root'].rotation_euler.z = math.radians(sheet.get('yaw', 0.0) - sheet.get('preview_angle', 0.0))
+    angle = opts.angle if getattr(opts, 'angle', None) is not None else sheet.get('preview_angle', 0.0)
+    model['root'].rotation_euler.z = math.radians(sheet.get('yaw', 0.0) - angle)
     if opts.mask:
         _mask_to(scene, opts.preview, _samples(sheet, opts))
     elif getattr(opts, 'shadow', False):

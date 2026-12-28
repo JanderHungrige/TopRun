@@ -18,17 +18,27 @@ source_files:
   - tools/blender/rts/assets/pit.py
   - tools/blender/rts/assets/yard.py
   - tools/blender/rts/assets/wrecks.py
+  - tools/blender/rts/assets/portraits_warpack.py
+  - tools/blender/rts/kit/scrap.py
+  - tools/blender/rts/kit/sheets.py
   - src/data/rts/art.ts
-  - src/render/rts/standins.ts
+  - src/render/rts/match-art.ts
+  - src/render/rts/draw-wreck.ts
   - src/render/rts/war-cry-look.ts
-  - src/scenes/rts/match-sounds.ts
+  - src/scenes/rts/match-scenery.ts
+  - src/scenes/rts/match-events.ts
+  - src/scenes/rts/match-scene.ts
+  - src/core/sfx-recipes.ts
+  - src/assets/rts/warpack/
+  - src/assets/rts/desert/wrecks.json
 routes: []
 models: []
 test_files:
   - tests/unit/rts-art-sets.test.ts
+  - tests/unit/rts-warpack-sounds.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-28
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, art, blender, warpacks, wrecks, sound, ground-command]
@@ -67,16 +77,42 @@ against the Warpacks.
   damaged and burning states like the army's buildings, footprints and sand drift (doc 151).
 - **Wrecks:** a wreck sheet with four heaps and rubble, plus burnt-out wrecks of the tank, artillery and gunship in 8
   directions (the walker uses its down pose).
-- 16 directions for units; the set's size stays inside the budget (the sets together at most 12 MB).
+- 16 directions for units. The budget is what one match loads (the sets load lazily, the enemy family's only when
+  it is the one faced): the army, the desert and one enemy family together at most 12 MB.
+
+## As built (2026-12-28)
+- `kit/brute_figure.py`: the soldier's joint names and leg lengths, so `figure.apply` and `figure.down` pose it; the
+  hunch is a base pose (`HUNCH`: chest 16° forward, head up again); `walk` swings the arms wide of the body. Scale
+  0.34 (the soldier 0.3); the scav 0.82 of that, the lobber 0.94, the barrel runner 0.86, the ringleader 1.2. Skin is
+  an ash-brown mottle with thin pale scars; the family's mark — three bone-white slashes — is painted on every chest.
+- One look per squad (the plan's two mixed looks are left out: the sheets would double).
+- The kite's rider sits astride the tube engine behind a low patched wing (a rider lying along the tube hid the
+  glider); the walker's rider sits in the open turret ring. Muzzle flashes show only in `act1`.
+- Buildings come from `kit/scrap.py`: an earth pad (no concrete) with drifted sand, plates, banner staffs with the
+  sigil on both sides, fire pits, heaps; damaged as the army's (`build.damage`). Crane and banner staffs are not
+  named as fragile, so they stand in the damaged frame instead of floating apart.
+- The wreck sheet `desert/wrecks` (map art, both families' matches): `heap0–3`, `rubble0–1`, and `tank_d`,
+  `artillery_d`, `gunship_d`, `walker_d` for d = 0–7, built from the units' own models in scorched metal (stencils
+  burnt off, the walker folded over its legs). A heap or rubble is picked by the wreck's id, a battle wreck by its
+  facing; its shadow goes into the shadow layer; as it is looted it is drawn a second time over itself, multiplied,
+  up to 70 % — it darkens. Until the sheet loads, the code-drawn pile stays.
+- Portraits: `warpack/warpack_portraits`; `portraitSheet(kind)` picks the commander's or the kind's family's sheet,
+  and a match fetches the army's and its own family's.
+- Dev options for `render.py` previews: `--angle DEG` (the turn) and `--zoom N` (render larger).
 
 ## In the match
 - Stand-ins (simple shapes in the family's colours) draw anything whose sheet is missing, as before.
 - The war-cry meter (doc 156) in the HUD: a bar with the sigil, pulsing from 80, a storm banner, the storm's orange
   glow round each Warpack unit, the *"!"* over breaking squads.
-- **Sound** (synthesised, WebAudio, through the game's sfx voices): the storm's roar, a ringleader's fall shout, the
-  barrel blast. The first sounds of the RTS; volume follows the settings.
+- **Sound** (synthesised, WebAudio, through the game's sfx voices): the storm's roar (`roar`, heard wherever the
+  storm is), a ringleader's fall shout (`shout`) and the barrel blast (`barrel`), both only where the commander sees
+  them (`soundOf` in `match-events.ts`). The first sounds of the RTS; volume follows the settings. Roar and blast
+  carry a bass thump on the impact bus like the other heavy sounds.
 
 ## Test plan
 - The art-set manifest lists every Warpack sheet with its shadow file (except buildings' line pieces).
 - Every Warpack unit and building maps to a sheet of the `warpack` set; wrecks map to the wreck sheet.
-- The sets stay under 12 MB.
+- What one match loads stays under 12 MB: army + desert + hive, army + desert + warpack.
+- The wreck sheet has four heaps, two rubbles and the tank, artillery, gunship and walker in 8 directions, with its
+  shadow apart; Warpack sheets keep their shadows apart (not the kite's, which has a shadow sheet, nor portraits).
+- The storm roars wherever it is; the fall shout and the barrel blast sound only where seen.

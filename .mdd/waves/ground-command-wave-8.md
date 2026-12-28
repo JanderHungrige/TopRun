@@ -3,11 +3,11 @@ id: ground-command-wave-8
 title: "Wave 8: The Warpacks, the orc-like enemy family"
 initiative: ground-command
 initiative_version: 8
-status: in_progress
+status: complete
 depends_on: ground-command-wave-7
 demo_state: "In the dev match (?lab=rts-match) the desert is held by the Warpacks (Rotten): ash-grey-brown scrap-armoured brutes rendered in Blender. Scavengers mine and loot scrap from heaps and battle wrecks; brawler packs and lobbers come in waves, from renown 1 with ringleaders, barrel runners that blast walls and scrap gliders, from renown 2 with scrap walkers. The war-cry meter in the HUD fills at the front and with kills; full, the packs storm (faster, harder hitting) with a roar; a fallen ringleader makes its packs break and flee. Wrecks lie where vehicles and buildings died and both sides gather from them. The pack brain plays on Easy, Normal, Hard and Brutal to the same targets as the Swarm, and the counter matrix shows the new pairs inside their bands. &family=swarm still plays the Swarm."
 created: 2026-12-28
-hash: 60dff3ea
+hash: ca8823a6
 ---
 
 # Wave 8: The Warpacks, the orc-like enemy family
@@ -38,7 +38,7 @@ Schrottgleiter"* as its flier, and the Swarm is *"als dritte Familie behalten"*.
 | 3 | rts-wrecks (battle wrecks and scrap heaps; scavs loot scrap, engineers salvage minerals) | 157-rts-wrecks | complete | rts-warpacks |
 | 4 | rts-war-cry (meter, storm, ringleader aura and break, HUD telegraph) | 156-rts-war-cry | complete | rts-warpacks |
 | 5 | rts-warpack-ai (pack brain, four difficulties, fight-lab counters, bot balance) | 158-rts-warpack-ai | complete | rts-wrecks, rts-war-cry |
-| 6 | rts-warpack-art (Blender set, wrecks, meter look, roar and blast sounds) | 159-rts-warpack-art | in_progress | rts-warpacks |
+| 6 | rts-warpack-art (Blender set, wrecks, meter look, roar and blast sounds) | 159-rts-warpack-art | complete | rts-warpacks |
 
 ## Open Research
 - Whether brawlers beat riflemen in the open by a soft counter or stay even: settled in the fight lab.

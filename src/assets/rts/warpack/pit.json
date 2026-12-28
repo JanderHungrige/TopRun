@@ -1,0 +1,28 @@
+{
+ "image": "pit.webp",
+ "width": 878,
+ "height": 303,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 439,
+   "h": 303,
+   "ax": 179.6,
+   "ay": 188.0,
+   "name": "done"
+  },
+  {
+   "x": 439,
+   "y": 0,
+   "w": 439,
+   "h": 303,
+   "ax": 179.6,
+   "ay": 188.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "pit.shadow.webp"
+}

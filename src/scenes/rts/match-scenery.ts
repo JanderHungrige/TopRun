@@ -13,7 +13,7 @@ import { isLine } from '../../render/rts/line-pieces';
 import { frameIndex } from '../../render/rts/sheet';
 import { drawPatch } from '../../render/rts/standins';
 import { drawVent } from '../../render/rts/standins-tech';
-import { drawWreck } from '../../render/rts/draw-wreck';
+import { drawWreck, drawWreckArt, wreckFrame } from '../../render/rts/draw-wreck';
 
 // The match's scenery and what grounds it (docs 127, 151, 157): rocks over the map's blocked areas, mineral patches,
 // fuel vents and wrecks as y-sorted items with their shadows, and the footprints of trodden ground under buildings and rocks.
@@ -90,7 +90,9 @@ export function scenery(ctx: CanvasRenderingContext2D, m: Match, a: ArtView, out
     out.push({ y: vt.cy, draw: () => void (drawVentArt(ctx, a, vt, pumped) || drawVent(ctx, cam, vt, m.time)), shadow });
   }
   for (const w of m.wrecks) {
-    if (onScreen(cam, w.x, w.y) && (!m.fog || explored(m, 0, w.x, w.y))) out.push({ y: w.y - 0.2, draw: () => drawWreck(ctx, cam, w) });
+    if (!onScreen(cam, w.x, w.y) || (m.fog && !explored(m, 0, w.x, w.y))) continue;
+    const shadow = (g: CanvasRenderingContext2D): void => drawPropShadow(g, a, MAP_ART.wrecks, wreckFrame(w), w.x, w.y);
+    out.push({ y: w.y - 0.2, draw: () => void (drawWreckArt(ctx, a, w) || drawWreck(ctx, cam, w)), shadow });
   }
 }
 

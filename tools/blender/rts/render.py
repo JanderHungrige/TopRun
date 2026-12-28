@@ -7,7 +7,7 @@ other, each timed. Options: --out DIR (instead of the set's folder), --samples N
 PNG (only the first frame of the first sheet, written to PNG, no atlas; an items sheet writes one PNG per item),
 --dirs N (fewer directions for a quick look), --level N (a unit's wear level only; a preview shows level 2 unless
 told), --pose NAME (the pose a preview shows), --sheet NAME (only that sheet), --mask (a preview of the camo mask
-pass), --whole (hull and turret together).
+pass), --whole (hull and turret together), --angle DEG and --zoom N (a preview's turn and size).
 
 A unit asset (LEVELS in its module) renders every sheet once per wear level as <sheet>_w<level> unless the sheet says
 'once': True; a sheet with 'mask': True also renders the camo mask of every frame into <sheet>.mask.webp (doc 121).
@@ -30,7 +30,9 @@ SETS = {
              'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker',
              'tower', 'flak', 'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'hive', 'nest', 'tap', 'portraits_hive'],
-    'desert': ['props', 'ground_desert', 'resources'],
+    'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'camp', 'pit', 'yard',
+                'portraits_warpack'],
+    'desert': ['props', 'ground_desert', 'resources', 'wrecks'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
@@ -49,6 +51,8 @@ def _args():
     p.add_argument('--sheet', default=None)
     p.add_argument('--mask', action='store_true', help='preview: the camo mask pass')
     p.add_argument('--shadow', action='store_true', help='preview: the shadow pass (doc 151)')
+    p.add_argument('--angle', type=float, default=None, help='preview: the turn in degrees (0 faces north)')
+    p.add_argument('--zoom', type=float, default=1.0, help='preview: render this many times larger')
     return p.parse_args(argv)
 
 

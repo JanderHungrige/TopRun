@@ -1,8 +1,9 @@
+import { livingBuilding } from '../../data/rts/families';
 import type { Building } from '../../game/rts/match';
 
-// How a building's render is shown (doc 145), pure: the commander's site as a blueprint filling up from the ground,
-// the Swarm's growth swelling from 35 %, the damaged frame below half health, fire (or the Swarm's ooze) below a
-// quarter; and a mineral patch by what is left.
+// How a building's render is shown (doc 145), pure: a site hammered up (the commander's and the Warpacks', doc 159) as
+// a blueprint filling up from the ground, the Swarm's growth swelling from 35 %, the damaged frame below half health,
+// fire (or the Swarm's ooze) below a quarter; and a mineral patch by what is left.
 
 export const DAMAGED_BELOW = 0.5;
 export const BURNING_BELOW = 0.25;
@@ -24,13 +25,14 @@ export function patchFrame(amount: number, start: number): 'minerals_full' | 'mi
   return left > 2 / 3 ? 'minerals_full' : left > 1 / 3 ? 'minerals_half' : 'minerals_low';
 }
 
-export function buildingLook(b: Pick<Building, 'side' | 'done' | 'progress' | 'hp'>, maxHp: number): BuildingLook {
+export function buildingLook(b: Pick<Building, 'kind' | 'done' | 'progress' | 'hp'>, maxHp: number): BuildingLook {
   const p = Math.max(0, Math.min(1, b.progress));
+  const living = livingBuilding(b.kind);
   if (!b.done) {
-    if (b.side === 0) return { frame: 'done', site: p, grow: 1, fade: 1, burning: null };
+    if (!living) return { frame: 'done', site: p, grow: 1, fade: 1, burning: null };
     return { frame: 'done', site: null, grow: GROW_FROM + (1 - GROW_FROM) * p, fade: 0.5 + 0.5 * p, burning: null };
   }
   const health = b.hp / maxHp;
-  const burning = health < BURNING_BELOW ? (b.side === 0 ? 'fire' : 'ooze') : null;
+  const burning = health < BURNING_BELOW ? (living ? 'ooze' : 'fire') : null;
   return { frame: health < DAMAGED_BELOW ? 'damaged' : 'done', site: null, grow: 1, fade: 1, burning };
 }

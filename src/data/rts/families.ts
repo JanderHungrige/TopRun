@@ -48,5 +48,9 @@ export const buildsOf = (m: HasFamily, side: Side): readonly BuildingKind[] =>
 /** A side's worker kind. */
 export const workerOf = (m: HasFamily, side: Side): UnitKind => (side === 0 ? 'engineer' : FAMILY[m.family].worker);
 
+/** Whether a building is the Swarm's living growth (it swells as it grows, breathes and oozes, doc 150); the
+ * Warpacks' buildings are hammered up and burn like the commander's (doc 159). */
+export const livingBuilding = (kind: BuildingKind): boolean => FAMILIES.some((f) => FAMILY[f].selfGrow && FAMILY[f].builds.includes(kind));
+
 /** The family whose units include this kind (the commander's kinds have none). */
 export const familyOfKind = (kind: UnitKind): Family | null => FAMILIES.find((f) => FAMILY[f].units.includes(kind)) ?? null;

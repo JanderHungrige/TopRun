@@ -4,7 +4,7 @@ import { fireSpots, puffAge, pulseOf } from '../../src/render/rts/burning';
 
 // How a building's render is shown (docs 145, 148): site, growth, damage, fire; and a mineral patch by what is left.
 
-const b = (side: 0 | 1, done: boolean, progress: number, hp: number) => ({ side, done, progress, hp });
+const b = (side: 0 | 1, done: boolean, progress: number, hp: number) => ({ kind: side === 0 ? 'barracks' as const : 'nest' as const, done, progress, hp });
 
 describe('RTS building looks (doc 145)', () => {
   it('shows the commander’s site as a blueprint filling up', () => {
@@ -22,6 +22,12 @@ describe('RTS building looks (doc 145)', () => {
     expect(buildingLook(b(0, true, 1, 40), 100)).toMatchObject({ frame: 'damaged', burning: null });
     expect(buildingLook(b(0, true, 1, 20), 100)).toMatchObject({ frame: 'damaged', burning: 'fire' });
     expect(buildingLook(b(1, true, 1, 20), 100).burning).toBe('ooze');
+  });
+
+  it('hammers the Warpacks’ buildings up as sites and burns them with fire, like the commander’s (doc 159)', () => {
+    const pit = { kind: 'pit' as const, done: false, progress: 0.3, hp: 50 };
+    expect(buildingLook(pit, 100)).toMatchObject({ site: 0.3, grow: 1, fade: 1 });
+    expect(buildingLook({ ...pit, done: true, progress: 1, hp: 20 }, 100).burning).toBe('fire');
   });
 
   it('places the same three fire spots on the same building, puffs cycling through their life', () => {

@@ -74,7 +74,7 @@ export class MatchScene implements Scene {
   private fps = 60;
 
   /** `family`: the enemy family of this skirmish (doc 154). */
-  constructor(game: GameContext, private readonly family: Family = 'warpack') {
+  constructor(private readonly game: GameContext, private readonly family: Family = 'warpack') {
     this.r = this.newRound(this.seed); // here, not as a field: a field's initializer runs before `family` is set
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);
@@ -136,7 +136,10 @@ export class MatchScene implements Scene {
     while (this.acc >= DT) {
       this.acc -= DT;
       tickMatch(s.m, brains);
-      for (const e of s.m.events) onMatchEvent(s, e);
+      for (const e of s.m.events) {
+        const sound = onMatchEvent(s, e);
+        if (sound) this.game.audio.play(sound, { volume: 0.8 });
+      }
       watchCry(s);
       s.marks.addPrints(duePrints(s.m.units.filter((u) => u.kind === 'tank'), prints));
     }

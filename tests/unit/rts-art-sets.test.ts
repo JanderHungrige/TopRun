@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_ART, buildingSheets, hasSheet, MAP_ART, PORTRAITS, UNIT_ART, unitSheets } from '../../src/data/rts/art';
+import { BUILDING_ART, buildingSheets, hasSheet, MAP_ART, PORTRAITS, portraitSheet, UNIT_ART, unitSheets } from '../../src/data/rts/art';
+import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
 import { isSquad } from '../../src/game/rts/squads';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
@@ -11,7 +12,7 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 // download budget.
 
 const ROOT = 'src/assets/rts';
-const SETS = ['army', 'hive', 'desert'];
+const ENEMY_SETS = ['hive', 'warpack'];
 const POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1'];
 
 function manifest(id: string): SheetManifest {
@@ -87,17 +88,28 @@ describe('RTS art sets (doc 145)', () => {
     for (const n of ['minerals_full', 'minerals_half', 'minerals_low', 'vent']) expect(frameIndex(res, n), n).toBeGreaterThanOrEqual(0);
     expect(manifest(MAP_ART.ground).cells).toBe(32);
     manifest(MAP_ART.props);
-    for (const side of [0, 1] as const) {
-      const m = manifest(PORTRAITS[side]);
-      for (const k of units.filter((u) => UNITS[u].side === side)) expect(frameIndex(m, k), k).toBeGreaterThanOrEqual(0);
+    const army = manifest(PORTRAITS.army);
+    for (const k of units.filter((u) => UNITS[u].side === 0)) expect(frameIndex(army, k), k).toBeGreaterThanOrEqual(0);
+    for (const f of FAMILIES) {
+      const m = manifest(PORTRAITS[f]);
+      for (const k of FAMILY[f].units) expect([frameIndex(m, k) >= 0, portraitSheet(k)], k).toEqual([true, PORTRAITS[f]]);
     }
   });
 
-  it('keeps the shadows of every army and desert sheet apart from the picture (doc 151)', () => {
+  it('has a heap, rubble and every battle wreck in 8 directions on the wreck sheet (docs 157, 159)', () => {
+    const m = manifest(MAP_ART.wrecks);
+    const names = ['heap0', 'heap1', 'heap2', 'heap3', 'rubble0', 'rubble1'];
+    for (const look of ['tank', 'artillery', 'gunship', 'walker']) for (let d = 0; d < 8; d++) names.push(`${look}_${d}`);
+    for (const n of names) expect(frameIndex(m, n), n).toBeGreaterThanOrEqual(0);
+    expect(m.shadow).toBe('wrecks.shadow.webp');
+  });
+
+  it('keeps the shadows of every army, Warpack and desert sheet apart from the picture (doc 151)', () => {
     // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's gun sits too high to
-    // throw one of its own, and the ground and the portraits have none. The hive keeps its baked shadows (wave 8).
-    const apart = (n: string): boolean => !/^(fence|wall|sandbags|trench|gate|gunship.*|tower_gun|army_portraits|ground_desert)$/.test(n);
-    for (const set of ['army', 'desert']) {
+    // throw one of its own, and the ground and the portraits have none. The hive keeps its baked shadows.
+    const apart = (n: string): boolean =>
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|tower_gun|.*_portraits|ground_desert)$/.test(n);
+    for (const set of ['army', 'warpack', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
     }
@@ -107,9 +119,8 @@ describe('RTS art sets (doc 145)', () => {
     expect(hasSheet('army/nope')).toBe(false);
   });
 
-  it('stays under 12 MB for the three sets', () => {
-    let bytes = 0;
-    for (const set of SETS) for (const f of readdirSync(join(ROOT, set))) bytes += statSync(join(ROOT, set, f)).size;
-    expect(bytes).toBeLessThan(12 * 1024 * 1024);
+  it('keeps what one match loads under 12 MB: the army, the desert and one enemy family (doc 159)', () => {
+    const size = (set: string): number => readdirSync(join(ROOT, set)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
+    for (const enemy of ENEMY_SETS) expect(size('army') + size('desert') + size(enemy), enemy).toBeLessThan(12 * 1024 * 1024);
   });
 });

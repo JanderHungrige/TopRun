@@ -1,3 +1,4 @@
+import { familyOfKind, type Family } from './families';
 import type { BuildingKind, UnitKind } from './match-kinds';
 import type { Wear } from './camo';
 
@@ -89,8 +90,17 @@ export const WORLD_LOOK: Readonly<Record<'desert', WorldLook>> = {
 };
 
 /** Sheets that are not a unit's or a building's. */
-export const MAP_ART = { ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources' } as const;
-export const PORTRAITS = { 0: 'army/army_portraits', 1: 'hive/hive_portraits' } as const;
+export const MAP_ART = {
+  ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
+} as const;
+
+/** The portrait sheets: the commander's, and each enemy family's (docs 150, 159). */
+export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {
+  army: 'army/army_portraits', swarm: 'hive/hive_portraits', warpack: 'warpack/warpack_portraits',
+};
+
+/** The portrait sheet that shows a unit kind. */
+export const portraitSheet = (kind: UnitKind): string => PORTRAITS[familyOfKind(kind) ?? 'army'];
 
 /** A wear-level sheet's id. */
 export const worn = (id: string, wear: Wear): string => `${id}_w${wear}`;

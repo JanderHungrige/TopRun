@@ -1,4 +1,5 @@
 import { BUILDING_ART, MAP_ART } from '../../data/rts/art';
+import { livingBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
 import type { Building, Patch, Vent } from '../../game/rts/match';
@@ -114,7 +115,7 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   ctx.restore();
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
   const width = b.size * CELL_PX * v.cam.zoom;
-  if (b.side === 1) drawPulse(ctx, b.id, g.x, g.y, width * look.grow, buildingHeight(b, v.cam) * look.grow, v.time);
+  if (livingBuilding(b.kind)) drawPulse(ctx, b.id, g.x, g.y, width * look.grow, buildingHeight(b, v.cam) * look.grow, v.time);
   if (look.burning) {
     drawBurning(ctx, look.burning, b.id, g.x, g.y, width * 0.8, buildingHeight(b, v.cam), v.time);
   }

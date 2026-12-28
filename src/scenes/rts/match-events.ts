@@ -1,3 +1,4 @@
+import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
 import { sees } from '../../game/rts/fog';
 import type { Match, MatchEvent } from '../../game/rts/match';
@@ -57,12 +58,23 @@ export function watchCry(s: Session): void {
   } else if (level < 50) s.cryWarned = false;
 }
 
-export function onMatchEvent(s: Session, e: MatchEvent): void {
+/** The sound of an event (doc 159: the first sounds of the RTS are the Warpacks'): the storm's roar wherever it is,
+ * a ringleader's fall and a barrel blast where the commander sees them. */
+export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
+  if (e.type === 'storm') return 'roar';
+  if (!seen) return null;
+  if (e.type === 'broke') return 'shout';
+  return e.type === 'shot' && e.look === 'blast' ? 'barrel' : null;
+}
+
+/** Shows, marks and tells an event; returns the sound to play, if any. */
+export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   const seen = shown(s.m, e);
   if (seen) s.fx.add(e);
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
-  if (e.side !== 0 && e.type !== 'storm' && !(e.type === 'broke' && seen)) return; // the war cry is told (doc 156)
+  if (e.side !== 0 && e.type !== 'storm' && !(e.type === 'broke' && seen)) return soundOf(e, seen); // the war cry is told (doc 156)
   const line = message(s, e);
   if (line) say(s, line);
+  return soundOf(e, seen);
 }

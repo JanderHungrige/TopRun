@@ -112,6 +112,7 @@ export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   'rts.u.gate': 'Tor',
   'rts.u.sandbags': 'Sandsäcke',
   'rts.u.trench': 'Schützengraben',
+  'rts.u.net': 'Tarnnetz',
   'rts.u.mg': 'MG-Stellung',
   'rts.u.bunker': 'Bunker',
   'rts.u.tower': 'Kanonenturm',

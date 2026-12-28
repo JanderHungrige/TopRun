@@ -11,6 +11,7 @@ import { dealtScale, figures, splashShare, takenScale } from './squads';
 import { cryDamage } from './cry-state';
 import { rawFor, soak } from './shields';
 import { burnHit, burnNearby } from './glow-burn';
+import { AMBUSH_FOR, ambushScale } from './recon';
 
 // Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
@@ -139,7 +140,7 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
 
 /** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
-  const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) : 1;
+  const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) * ambushScale(by) : 1;
   let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1));
   if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
@@ -151,6 +152,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
 }
 
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
+  if (u.hidden) u.ambush = AMBUSH_FOR; // the shot from hiding opens an ambush (doc 183)
   shoot(m, u, w, t, buckets);
   [u.cooldown, u.still, u.hidden] = [w.cooldown, 0, false]; // a shot gives a sniper away (doc 169)
   u.exp += 1;

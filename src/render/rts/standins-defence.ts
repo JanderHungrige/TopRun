@@ -23,7 +23,7 @@ const HUT = { top: '#7c8466', front: '#555b45', edge: '#30342a' };
 const STEEL = '#2a2d26';
 
 export const DEFENCE_HEIGHT = {
-  quarters: 0.8, fence: 0.55, wall: 0.95, gate: 0.95, sandbags: 0.35, trench: 0, mg: 0.45, bunker: 0.6, tower: 1.3, flak: 0.8,
+  quarters: 0.8, fence: 0.55, wall: 0.95, gate: 0.95, sandbags: 0.35, trench: 0, net: 0.5, mg: 0.45, bunker: 0.6, tower: 1.3, flak: 0.8,
 } as const satisfies Partial<Record<BuildingKind, number>>;
 
 export type DefenceKind = keyof typeof DEFENCE_HEIGHT;
@@ -111,6 +111,21 @@ function trench(ctx: CanvasRenderingContext2D, f: Footprint): void {
   ctx.fillRect(f.x0 + pad, f.y1 - pad * DEPTH - 2, f.x1 - f.x0 - pad * 2, 2);
 }
 
+/** A camo net: an olive sheet with a mesh over it, see-through (doc 183). */
+function net(ctx: CanvasRenderingContext2D, f: Footprint): void {
+  const [x0, y0, w, d] = [f.x0 + f.s * 0.05, f.y0 - f.h, f.x1 - f.x0 - f.s * 0.1, f.y1 - f.y0];
+  ctx.fillStyle = 'rgba(92,98,60,0.55)';
+  ctx.fillRect(x0, y0, w, d);
+  ctx.strokeStyle = 'rgba(48,52,30,0.6)';
+  ctx.lineWidth = 1;
+  for (let x = x0; x <= x0 + w; x += f.s * 0.12) {
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x, y0 + d);
+    ctx.stroke();
+  }
+}
+
 function hut(ctx: CanvasRenderingContext2D, f: Footprint): void {
   block(ctx, f, HUT, f.s * 0.1);
   ctx.strokeStyle = 'rgba(40,44,34,0.6)';
@@ -166,6 +181,8 @@ export function drawDefence(ctx: CanvasRenderingContext2D, kind: DefenceKind, ai
       return sandbags(ctx, f, false);
     case 'trench':
       return trench(ctx, f);
+    case 'net':
+      return net(ctx, f);
     case 'quarters':
       return hut(ctx, f);
     case 'mg':

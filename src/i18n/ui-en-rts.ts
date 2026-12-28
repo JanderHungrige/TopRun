@@ -111,6 +111,7 @@ export const UI_EN_RTS = {
   'rts.u.gate': 'Gate',
   'rts.u.sandbags': 'Sandbags',
   'rts.u.trench': 'Trench',
+  'rts.u.net': 'Camo net',
   'rts.u.mg': 'MG nest',
   'rts.u.bunker': 'Bunker',
   'rts.u.tower': 'Cannon tower',

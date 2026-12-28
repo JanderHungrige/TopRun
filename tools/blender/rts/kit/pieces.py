@@ -7,6 +7,7 @@ import random
 from kit import build as B
 from kit import materials as M
 from kit import paint as P
+from kit import sacks as K
 from kit import shapes as S
 
 R90 = math.radians(90)
@@ -22,6 +23,7 @@ def materials():
         'paint': P.worn_paint('l_olive', B.OLIVE, wear=0.6, rust=0.45, dust=0.75, panels=False),
         'stripes': B.stripes('l_hazard', 9.0), 'warm': M.light('l_warm', (1.0, 0.7, 0.35), 5.0),
         'rebar': M.plain('rebar', (0.25, 0.12, 0.06), rough=0.8, metal=0.6),
+        'burlap': K.burlap(), 'sand': K.sand_mat(),
     }
 
 
@@ -68,29 +70,53 @@ def wall_post(r, mat):
             S.box('lamp', (0.07, 0.02, 0.04), (0, -0.085, WALL_H + 0.18), mat['warm'], r, bevel=0.0)]
 
 
-# ---- sandbags ----
+# ---- sandbags (doc 180) ----
 
-def bag_arm(r, mat):
+OWNS = {'n': True, 'w': True, 'e': False, 's': False}  # the arm that owns the sack on its edge and in the middle
+
+
+HEADERS = (0.0625, 0.1875, 0.3125, 0.4375)
+
+
+def bag_arm(r, mat, which, rnd):
+    """Two courses of stretchers, two sacks thick and offset by half a sack, under a course of headers laid across
+    the line. The n and w arms also own the stretchers on the cell edge and the odd course's middle ones, so two
+    meeting arms never both lay one."""
+    own = OWNS[which]
     out = []
-    for c in range(3):
-        off = 0.0 if c % 2 == 0 else 0.085
-        for i in range(3):
-            y = 0.02 + off + i * 0.17
-            if y > HALF + 0.02:
-                continue
-            out.append(S.sandbag(f'bag{c}{i}', (0, y, 0.05 + c * 0.085), mat['canvas'], r, rot_z=R90, size=0.1))
-    return out
+    for c in range(2):
+        ys = ([0.1, 0.3] + ([0.5] if own else [])) if c == 0 else (([0.0] if own else []) + [0.2, 0.4])
+        for side in (-1, 1):
+            out += K.run(f'bag{side}_', ys, c, mat['burlap'], r, rnd, x=side * K.W * 0.52)
+    return out + K.run('cap', HEADERS, 2, mat['burlap'], r, rnd, along=False)
 
 
-def bag_post(r, mat):
-    out = []
-    for c in range(3):
-        n = 6
-        for i in range(n):
-            a = i * 2 * math.pi / n + (c % 2) * math.pi / n
-            out.append(S.sandbag(f'ring{c}{i}', (math.cos(a) * 0.13, math.sin(a) * 0.13, 0.05 + c * 0.085),
-                                 mat['canvas'], r, rot_z=a + R90, size=0.09))
-    return out
+def bag_post(r, mat, which, rnd):
+    return K.pier('pier', mat['burlap'], r, rnd)
+
+
+def _bag_damage(r, parts, mat, rnd):
+    """Sacks gone, slumped, torn open with sand spilt, a few scorched dark."""
+    for obj in list(parts):
+        roll = rnd.random()
+        if roll < 0.16:
+            obj.hide_render = True
+            for ch in obj.children:
+                ch.hide_render = True
+        elif roll < 0.45:
+            obj.location.z *= rnd.uniform(0.35, 0.7)
+            obj.scale.z = rnd.uniform(0.55, 0.8)
+            obj.rotation_euler.x += rnd.uniform(-0.45, 0.45)
+            obj.rotation_euler.y += rnd.uniform(-0.45, 0.45)
+            if rnd.random() < 0.5:
+                parts.append(K.spill(obj.name + '_spill', obj.location, r, rnd, mat['sand']))
+        else:
+            obj.rotation_euler.x += rnd.uniform(-0.12, 0.12)
+        if rnd.random() < 0.2:
+            obj['tone'] = 0.95  # scorched: the darkest cloth
+    for i in range(2):
+        parts.append(K.spill(f'heap{i}', (rnd.uniform(-0.12, 0.12), rnd.uniform(0.05, HALF), 0.0), r, rnd, mat['sand']))
+    return parts
 
 
 KINDS = {'fence': (fence_post, fence_arm), 'wall': (wall_post, wall_arm), 'sandbags': (bag_post, bag_arm)}
@@ -128,27 +154,38 @@ def damage(r, parts, mat, kind, seed):
     return parts
 
 
-def piece(kind, which, damaged):
-    """A setup for one frame: 'post' or an arm 'n'/'e'/'s'/'w', whole or damaged."""
+def piece(kind, which, damaged, variant=0):
+    """A setup for one frame: 'post' or an arm 'n'/'e'/'s'/'w', whole or damaged; sandbags in four variants (doc 180).
+    A variant's damaged twin breaks the same sacks it lays whole."""
     def run():
         r = S.root(f'{kind}_{which}')
         M.set_reference(r)
         mat = materials()
         post, arm = KINDS[kind]
-        if which == 'post':
-            parts = post(r, mat)
+        seed = sum(map(ord, kind + which)) + variant * 1009
+        if kind == 'sandbags':
+            rnd = random.Random(seed)
+            parts = (post if which == 'post' else arm)(r, mat, which, rnd)
         else:
-            parts = arm(r, mat)
+            parts = post(r, mat) if which == 'post' else arm(r, mat)
+        if which != 'post':
             r.rotation_euler.z = TURN[which]
-        if damaged:
+        if damaged and kind == 'sandbags':
+            _bag_damage(r, parts, mat, random.Random(seed + 7))
+        elif damaged:
             damage(r, parts, mat, kind, seed=sum(map(ord, kind + which)))
         return (0.0, 0.0, 0.3), 1.3
     return run
 
 
-def line_sheet(kind):
+def frame_name(which, variant, damaged):
+    return which + (f'_v{variant}' if variant else '') + ('_dmg' if damaged else '')
+
+
+def line_sheet(kind, variants=1):
     items = []
-    for damaged in (False, True):
-        for which in ('post', 'n', 'e', 's', 'w'):
-            items.append((which + ('_dmg' if damaged else ''), piece(kind, which, damaged)))
+    for variant in range(variants):
+        for damaged in (False, True):
+            for which in ('post', 'n', 'e', 's', 'w'):
+                items.append((frame_name(which, variant, damaged), piece(kind, which, damaged, variant)))
     return {'name': kind, 'items': items, 'catcher': False, 'dust': True, 'grow': 0.3, 'east': 0.0}

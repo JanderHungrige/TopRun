@@ -125,3 +125,16 @@ describe('Match intent: fuel (doc 138)', () => {
     expect(linePlan(m, 0, 'sandbags', { cx: 30, cy: 46 }, { cx: 36, cy: 46 })).toMatchObject({ count: 2, cost: 30 });
   });
 });
+
+describe('Match intent: flat own works under a tap (docs 149, 183)', () => {
+  it('sends the chosen units onto an own camo net or trench, and picks the net with nothing chosen', () => {
+    const { m, rifle, tank } = setup();
+    const net = addBuilding(m, 0, 'net', 30, 44, true);
+    addBuilding(m, 0, 'trench', 26, 44, true);
+    expect(intentAt(m, 0, [rifle.id, tank.id], 31.5, 45.5, plain)).toEqual({
+      type: 'order', command: { type: 'move', ids: [rifle.id, tank.id], x: 31.5, y: 45.5 },
+    });
+    expect(intentAt(m, 0, [rifle.id], 26.5, 44.5, plain)).toMatchObject({ type: 'order', command: { type: 'move' } });
+    expect(intentAt(m, 0, [], 31.5, 45.5, plain)).toEqual({ type: 'select', ids: [net.id] });
+  });
+});

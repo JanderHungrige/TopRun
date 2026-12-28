@@ -5,8 +5,7 @@ import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 
-// The state of a Ground Command match (docs 123, 154, 161–163, 165, 167–170): its things, orders, events and the match itself. The helpers
-// that change it live in match.ts, which exports these types too.
+// The state of a Ground Command match (docs 123, 154, 161–170, 183): its things, orders, events and the match. match.ts changes it.
 
 export type GatherPhase = 'go' | 'mine' | 'back';
 
@@ -85,9 +84,10 @@ export interface Unit {
   charge: number;
   /** What a healer heals now (0 = nothing, doc 168). */
   heals: number;
-  /** Seconds it has stood still and held its fire, and whether that hides it from the enemy (doc 169). */
+  /** Seconds it has stood still and held its fire, whether that hides it (doc 169), the ambush left (doc 183). */
   still: number;
   hidden: boolean;
+  ambush: number;
   /** A second gun's time to its next shot (the Stomper's rocket pods, doc 170). */
   cooldown2: number;
 }

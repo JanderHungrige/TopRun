@@ -14,7 +14,7 @@ type Pt = readonly [number, number];
 
 /** Height and half width of a piece, in cells; null for what casts none (a trench is below the ground). */
 const SHAPE: Readonly<Record<LineKind, readonly [number, number] | null>> = {
-  wall: [0.8, 0.17], gate: [0.8, 0.12], sandbags: [0.3, 0.13], fence: [0.65, 0.03], trench: null,
+  wall: [0.8, 0.17], gate: [0.8, 0.12], sandbags: [0.24, 0.12], fence: [0.65, 0.03], trench: null,
 };
 const SUN: Pt = [Math.sin((70 * Math.PI) / 180), -Math.cos((70 * Math.PI) / 180)];
 

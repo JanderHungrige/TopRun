@@ -3,7 +3,7 @@ id: 169-rts-recon
 title: RTS Recon - The Scout Buggy and Its Flare, the Sniper Team and Its Camouflage, Long Guns Need Their Side's Sight
 edition: TopRun
 depends_on: [139-rts-fog, 124-rts-combat, 135-rts-new-units, 152-rts-squads, 168-rts-medics]
-relates: [172-rts-roles-balance, 171-rts-roles-art, 143-rts-control]
+relates: [172-rts-roles-balance, 171-rts-roles-art, 143-rts-control, 183-rts-camo-net]
 source_files:
   - src/data/rts/commander-kinds.ts
   - src/data/rts/match-kinds.ts
@@ -62,6 +62,8 @@ here, which gives the spotters their job.
   cells. Hidden units are not seen by the enemy (`seesThing` is false, also without fog): no brain, gun or order can
   pick them. Worked out with vision every `VISION_EVERY` ticks (`hidden`). The commander's own hidden snipers are
   drawn faint, with a small "hidden" tag in the panel.
+  Since doc 183 the same hiding covers every ground unit standing under its side's camo net, and the shot that gives
+  a hidden unit away opens an ambush: double damage for 3 s (`AMBUSH`, `AMBUSH_FOR`) — the sniper's opening shot too.
 - **The panel.** A selection with a buggy shows *Flare* (hotkey slot like the others, its wait in seconds when not
   ready); pressing it waits for a tap on the map (mode `flare`, like attack).
 

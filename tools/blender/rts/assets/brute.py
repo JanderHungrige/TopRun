@@ -55,5 +55,6 @@ def pose(model, name):
     C.apply(model['joints'], p)
 
 
-SHEETS = [{'name': 'brute', 'dirs': 16, 'poses': POSES, 'ortho': 1.9, 'target': (0.35, 0.12, 0.25),
+# Lossy alpha: the baked shadow in it packs a third smaller, no visible change (doc 182, the wave 12 budget).
+SHEETS = [{'name': 'brute', 'alpha_q': 70, 'dirs': 16, 'poses': POSES, 'ortho': 1.9, 'target': (0.35, 0.12, 0.25),
            'samples': 48, 'preview_angle': 35.0}]

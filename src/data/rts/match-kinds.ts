@@ -19,7 +19,7 @@ export type UnitKind =
   | StewardUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
-  | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'mg' | 'bunker' | 'tower' | 'flak'
+  | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'net' | 'mg' | 'bunker' | 'tower' | 'flak'
   | 'hive' | 'nest' | 'tap'
   | WarpackBuilding
   | StewardBuilding;
@@ -188,6 +188,8 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   gate: ours({ ...lineOf(40, 10, 600, 4), gate: true }),
   sandbags: ours({ ...lineOf(15, 5, 250, 2), cover: { reach: 1.5, share: 0.5 }, low: true }),
   trench: ours({ ...lineOf(20, 8, 400, 0), solid: false, targetable: false, cover: { reach: 0.5, share: 0.5 } }),
+  /** A camouflage net on poles (doc 183): hides the commander's ground units standing still under it. */
+  net: ours({ cost: 40, time: 15, hp: 200, armour: 0, size: 3, solid: false, targetable: false, sight: 0 }),
   mg: ours({
     cost: 100, time: 25, hp: 500, armour: 2, size: 2, sight: 7, weapon: { damage: 4, range: 6, cooldown: 0.2, look: 'mg' },
   }),
@@ -213,10 +215,12 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
 /** What the commander's engineers can build: the base and the defences of doc 129 (an enemy family's: families.ts). */
 export const COMMANDER_BUILDS: readonly BuildingKind[] = [
   'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
-  'fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak',
+  'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
 ];
 export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
-export const DEFENCE_KINDS: readonly BuildingKind[] = ['fence', 'wall', 'gate', 'sandbags', 'trench', 'mg', 'bunker', 'tower', 'flak'];
+export const DEFENCE_KINDS: readonly BuildingKind[] = [
+  'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
+];
 
 /** Which weapons can hit which targets (doc 130). */
 export function canHit(w: Weapon, air: boolean): boolean {

@@ -86,7 +86,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'c1m5', world: 1, number: 5, map: 'flats', enemy: { family: 'steward', tune: firstContact }, start: {},
-    unlocks: ['buggy', 'sniper'],
+    unlocks: ['buggy', 'sniper', 'net'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'spire', count: 3, text: 'rts.c.c1m5.b1' }, { type: 'within', text: 'rts.c.within' }],
     par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',

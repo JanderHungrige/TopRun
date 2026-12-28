@@ -38,7 +38,7 @@ const PAR_FACTOR: Readonly<Record<Difficulty, number>> = { easy: 1, normal: 1, h
 export const parSeconds = (mission: Mission, d: Difficulty): number => Math.round((mission.par * PAR_FACTOR[d]) / 60) * 60;
 
 /** Defence pieces that do not count as a lost building. */
-const CHEAP: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['fence', 'wall', 'gate', 'sandbags', 'trench']);
+const CHEAP: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['fence', 'wall', 'gate', 'sandbags', 'trench', 'net']);
 
 function lossOf(e: Extract<MatchEvent, { type: 'death' }>): LossKind | null {
   if (e.building) return CHEAP.has(e.kind as BuildingKind) ? null : 'buildings';

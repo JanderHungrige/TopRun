@@ -4,6 +4,7 @@ import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
 import type { Building, Patch, Vent } from '../../game/rts/match';
 import { CELL_PX, worldToScreen } from '../../game/rts/view';
+import { plainName, variantName, variantOf, variantsOf } from './art-variant';
 import { buildingLook, patchFrame } from './building-look';
 import { drawBurning, drawPulse } from './burning';
 import type { ArtView } from './draw-unit';
@@ -16,7 +17,19 @@ import { drawLightWork, drawSparks } from './steward-look';
 // A building from its Blender sheet (doc 145): the commander's site as a blueprint filling up from the ground, the
 // Swarm's growth swelling, the Stewards' light work over theirs (doc 166), the damaged frame, fire, ooze or sparks, a
 // defence's gun turned to its aim, and line cells from their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in. Shadow passes go into
-// the match's shadow layer (doc 151); lines cast theirs in code (line-shadows.ts).
+// the match's shadow layer (doc 151); lines cast theirs in code (line-shadows.ts). Sandbags, trenches and bunkers show
+// the look variant of their cell (docs 180–182), falling back to the plain frame.
+
+/** A frame by name, else its plain twin (a sheet rendered before its variants), else -1. */
+function variantFrame(sheet: Sheet, name: string): number {
+  const i = frameIndex(sheet.manifest, name);
+  return i >= 0 ? i : frameIndex(sheet.manifest, plainName(name));
+}
+
+/** A building's frame index for its look, in the variant of its cell. */
+function lookFrame(sheet: Sheet, b: Building, frame: string): number {
+  return Math.max(0, variantFrame(sheet, variantName(frame, variantOf(b.cx, b.cy, variantsOf(b.kind)))));
+}
 
 /** The line cells of the map by cell, so a piece knows its neighbours. */
 export type LineGrid = ReadonlyMap<number, LineKind>;
@@ -53,9 +66,10 @@ function drawSite(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet, i: nu
   const [top, left, w, h] = [g.y - f.ay * s, g.x - f.ax * s, f.w * s, f.h * s];
   const cut = top + h * (1 - p);
   ctx.save();
-  ctx.globalAlpha = 0.55;
+  const base = ctx.globalAlpha; // a camo net is drawn see-through (doc 183)
+  ctx.globalAlpha = base * 0.55;
   if (print) sheet.drawVariant(ctx, print, i, g.x, g.y, v.cam.zoom);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
   ctx.beginPath();
   ctx.rect(left, cut, w, top + h - cut);
   ctx.clip();
@@ -80,8 +94,8 @@ function drawLine(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet, b: Bu
   const open = kind === 'gate' && gateOpen(b.x, b.y, walkers);
   ctx.save();
   if (!b.done) ctx.globalAlpha = 0.3 + 0.7 * b.progress;
-  for (const name of lineFrames(kind, nb, damaged, open)) {
-    const i = frameIndex(sheet.manifest, name);
+  for (const name of lineFrames(kind, nb, damaged, open, variantOf(b.cx, b.cy, variantsOf(kind)))) {
+    const i = variantFrame(sheet, name);
     if (i >= 0) sheet.draw(ctx, i, g.x, g.y, v.cam.zoom);
   }
   ctx.restore();
@@ -104,14 +118,14 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
     return true;
   }
   const look = buildingLook(b, BUILDINGS[b.kind].hp);
-  const i = Math.max(0, frameIndex(sheet.manifest, look.frame));
+  const i = lookFrame(sheet, b, look.frame);
   if (look.site !== null) {
     drawSite(ctx, v, sheet, i, b, look.site);
     return true;
   }
   const g = worldToScreen(v.cam, b.x, b.y);
   ctx.save();
-  ctx.globalAlpha = look.fade;
+  ctx.globalAlpha *= look.fade;
   sheet.draw(ctx, i, g.x, g.y, v.cam.zoom * look.grow);
   ctx.restore();
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
@@ -154,7 +168,7 @@ export function drawBuildingShadow(g: CanvasRenderingContext2D, v: ArtView, b: B
   const look = buildingLook(b, BUILDINGS[b.kind].hp);
   const p = worldToScreen(v.cam, b.x, b.y);
   g.globalAlpha = look.site ?? look.fade;
-  sheet.drawShadow(g, Math.max(0, frameIndex(sheet.manifest, look.frame)), p.x, p.y, v.cam.zoom * look.grow);
+  sheet.drawShadow(g, lookFrame(sheet, b, look.frame), p.x, p.y, v.cam.zoom * look.grow);
   g.globalAlpha = 1;
   const gun = art.gun && look.site === null ? v.store.ready(art.gun) : null;
   if (gun) gun.drawShadow(g, dirIndex(b.aim, gun.manifest.dirs), p.x, p.y, v.cam.zoom);

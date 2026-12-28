@@ -1,8 +1,10 @@
 import { UNITS, type Side } from '../../data/rts/match-kinds';
-import { isUnit, type Match, type Refusal, type Unit } from './match';
+import { netsOf, underNet } from './camo-net';
+import { isUnit, type Building, type Match, type Refusal, type Unit } from './match';
 
 // Recon (doc 169), pure: the scout buggy's flares that light the fog for a while, and the sniper team's camouflage —
-// hidden from the enemy once it has stood still and held its fire for a few seconds with no enemy close.
+// hidden from the enemy once it has stood still and held its fire for a few seconds with no enemy close. A camo net
+// (doc 183) gives the same to every ground unit standing under it.
 
 export const FLARE_REACH = 14;
 export const FLARE_RADIUS = 7;
@@ -10,6 +12,12 @@ export const FLARE_LIFE = 10;
 export const FLARE_EVERY = 30;
 export const CAMO_AFTER = 3;
 export const DETECT = 3;
+/** A unit that fires from hiding opens an ambush: AMBUSH times the damage for AMBUSH_FOR seconds (doc 183). */
+export const AMBUSH = 2;
+export const AMBUSH_FOR = 3;
+
+/** What a unit's shots are worth now: more in the ambush it opened. */
+export const ambushScale = (u: Pick<Unit, 'ambush'>): number => (u.ambush > 0 ? AMBUSH : 1);
 
 /** The side's buggies among `ids` that are alive and outside: the ones that can fire a flare. */
 const flarers = (m: Match, side: Side, ids: readonly number[]): Unit[] =>
@@ -43,24 +51,34 @@ function enemyNear(m: Match, u: Unit, r: number): boolean {
   return m.buildings.some((b) => b.side !== u.side && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) - b.size / 2 <= r);
 }
 
-/** Works out which camouflaged units are hidden now (with vision, every VISION_EVERY ticks). */
+/** Whether a unit can hide now: camouflaged itself, or on the ground under its side's net. */
+const cloaked = (nets: readonly Building[], u: Unit): boolean =>
+  UNITS[u.kind].camo === true || (nets.length > 0 && underNet(nets, u));
+
+/** Works out which units are hidden now (with vision, every VISION_EVERY ticks). */
 export function markHidden(m: Match): void {
+  const nets = netsOf(m);
   for (const u of m.units) {
-    if (!UNITS[u.kind].camo) continue;
+    if (!cloaked(nets, u)) {
+      u.hidden = false;
+      continue;
+    }
     u.hidden = u.hp > 0 && u.inside === 0 && u.still >= CAMO_AFTER && !enemyNear(m, u, DETECT);
   }
 }
 
-/** One tick of recon: flares burn down, buggies recharge, camouflaged units count the seconds they stand still. */
+/** One tick of recon: flares burn down, buggies recharge, units that can hide count the seconds they stand still. */
 export function stepRecon(m: Match, dt: number): void {
   if (m.flares.length > 0) {
     for (const f of m.flares) f.left -= dt;
     m.flares = m.flares.filter((f) => f.left > 0);
   }
+  const nets = netsOf(m);
   for (const u of m.units) {
     const s = UNITS[u.kind];
     if (s.flare && u.charge > 0) u.charge = Math.max(0, u.charge - dt);
-    if (!s.camo) continue;
+    if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
+    if (!cloaked(nets, u)) continue;
     u.still = u.moving ? 0 : u.still + dt;
     if (u.still === 0) u.hidden = false;
   }

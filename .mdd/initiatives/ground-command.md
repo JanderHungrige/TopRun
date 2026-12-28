@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 12
-hash: 66f98b5f
+hash: 0a34757a
 created: 2026-12-27
 ---
 
@@ -150,7 +150,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 9 | waves/ground-command-wave-9.md | The Stewards (*Aufseher*), the high-tech family, on a map of their own (the salt pan): few tall violet-black beings with magenta glow and a floating ring, regenerating shields, a glowing ground spread by their beacon and spires that pays their light and that shells and rockets burn out, callers who open rifts for reinforcements, the renewal gate that brings the fallen back until it falls; the steward brain on four difficulties, balanced like the others; Blender art. | complete |
 | Wave 10 | waves/ground-command-wave-10.md | New roles for the commander: mining crawler, pioneer team, medic team and ambulance, scout buggy with flare and sniper team, the Stomper walker; artillery needs sight; art and balance in the matrix. | complete |
 | Wave 11 | waves/ground-command-wave-11.md | The COMMAND campaign from the home base, world 1 (desert): a door on every base look, the campaign map, the opening, difficulty per pilot, six missions (the Warpacks in 1–4, the Stewards in 5–6) with briefings, objectives, radio lines, unlocks and stars, the camo picker, continue after leaving, a radial order menu for touch; balanced by the bot. Goes live. | complete |
-| Wave 12 | waves/ground-command-wave-12.md | Field works that look right: sandbag lines rebuilt from varied, worn, sagging bags with real ends and corners, in four variants so a long line never repeats; trenches dug deep with plank and corrugated revetments, duckboards, posts and a sandbag parapet, in variants; the bunker in four types, each with a camo net half draped over it; the camo net as a building that hides the commander's units standing still under it until an enemy comes close, a flare lights it or they fire. Goes live. | planned |
+| Wave 12 | waves/ground-command-wave-12.md | Field works that look right: sandbag lines rebuilt from varied, worn, sagging bags with real ends and corners, in four variants so a long line never repeats; trenches dug deep with plank and corrugated revetments, duckboards, posts and a sandbag parapet, in variants; the bunker in four types, each with a camo net half draped over it; the camo net as a building that hides the commander's units standing still under it until an enemy comes close or they move or fire; their first shot from hiding opens an ambush. Goes live. | complete |
 | Wave 13 | — | The detail pass, the commander: all twelve units rebuilt with love for detail — webbing, pouches, helmets with goggles, radios, rolled mats, stencils, chipped paint, dust, tools, jerrycans, spare wheels, antennas and stowage; a shared gear and wear kit every later unit uses. Goes live. | planned |
 | Wave 14 | — | The detail pass, the enemies: the Warpacks, the Stewards and the Swarm rebuilt to the same standard. Goes live. | planned |
 | Wave 15 | — | New commander units I and the free skirmish: the flamethrower and mortar teams, the infantry carrier (carries a squad) and the flak tank; a skirmish against any family on any map, from the campaign map. Goes live. | planned |

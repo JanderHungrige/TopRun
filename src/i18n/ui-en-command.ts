@@ -66,7 +66,7 @@ export const UI_EN_COMMAND = {
   'rts.c.c1m4.b1': 'Defeat 2 ringleaders',
 
   'rts.c.c1m5.name': 'The Glass Desert',
-  'rts.c.c1m5.brief': 'Something else lives out on the salt flats: tall beings with shields that heal themselves, on a glowing ground of their own. Scout with the buggy and its flares, keep your snipers hidden, and bring down their beacon.',
+  'rts.c.c1m5.brief': 'Something else lives out on the salt flats: tall beings with shields that heal themselves, on a glowing ground of their own. Scout with the buggy and its flares, keep your snipers hidden — and your tanks too, under the new camo nets — and bring down their beacon.',
   'rts.c.c1m5.b1': 'Destroy 3 shield spires',
 
   'rts.c.c1m6.name': 'The Gate',

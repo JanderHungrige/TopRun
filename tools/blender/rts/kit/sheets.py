@@ -114,7 +114,7 @@ def _items(scene, sheet, tmp, opts, preview=None):
         SC.clear_models()
         target, ortho = setup()
         ortho += grow
-        res = round(ortho * SC.PX_PER_CELL)
+        res = round(ortho * SC.PX_PER_CELL * (getattr(opts, 'zoom', 1.0) if preview else 1.0))
         SC.setup_render(scene, res, res, samples)
         SC.camera(scene, (target[0] + east, target[1], target[2]), ortho)
         ax, ay = SC.project(scene, (0.0, 0.0, 0.0))
@@ -137,7 +137,7 @@ def item_sheet(scene, sheet, opts):
     with tempfile.TemporaryDirectory() as tmp:
         entries = _items(scene, sheet, tmp, opts)
         A.pack(entries, os.path.join(opts.out_dir, sheet['name']), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': SC.PX_PER_CELL})
+               meta={'dirs': 1, 'pxPerCell': SC.PX_PER_CELL}, alpha_q=sheet.get('alpha_q', 100))
     print(f'rendered {sheet["name"]}: {len(entries)} frames in {time.time() - started:.0f} s', flush=True)
 
 
@@ -213,7 +213,8 @@ def turning_sheet(scene, mod, model, sheet, opts, out_name):
     else:
         with tempfile.TemporaryDirectory() as tmp:
             entries = _turns(scene, mod, model, sheet, tmp, n_dirs, _samples(sheet, opts))
-            A.pack(entries, os.path.join(opts.out_dir, out_name), uniform=True, meta=_meta(scene, sheet, n_dirs, scale))
+            A.pack(entries, os.path.join(opts.out_dir, out_name), uniform=True, meta=_meta(scene, sheet, n_dirs, scale),
+                   alpha_q=sheet.get('alpha_q', 100))
         print(f'rendered {out_name}: {len(entries)} frames in {time.time() - started:.0f} s', flush=True)
     shadow_only(model, False)
     set_catcher(True)

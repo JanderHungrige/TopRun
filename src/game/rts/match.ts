@@ -45,7 +45,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
     dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
-    charge: 0, heals: 0, still: 0, hidden: false, cooldown2: 0,
+    charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);

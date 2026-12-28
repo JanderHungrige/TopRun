@@ -67,7 +67,7 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.c1m4.b1': 'Besiege 2 Rädelsführer',
 
   'rts.c.c1m5.name': 'Die Glaswüste',
-  'rts.c.c1m5.brief': 'Draußen auf der Salzebene lebt noch etwas anderes: große Wesen mit Schilden, die sich selbst heilen, auf einem leuchtenden Boden. Kundschafte mit dem Buggy und seinen Leuchtraketen, halte deine Scharfschützen versteckt und bring ihren Leitturm zu Fall.',
+  'rts.c.c1m5.brief': 'Draußen auf der Salzebene lebt noch etwas anderes: große Wesen mit Schilden, die sich selbst heilen, auf einem leuchtenden Boden. Kundschafte mit dem Buggy und seinen Leuchtraketen, halte deine Scharfschützen versteckt – und unter den neuen Tarnnetzen auch deine Panzer – und bring ihren Leitturm zu Fall.',
   'rts.c.c1m5.b1': 'Zerstöre 3 Schildsäulen',
 
   'rts.c.c1m6.name': 'Das Tor',

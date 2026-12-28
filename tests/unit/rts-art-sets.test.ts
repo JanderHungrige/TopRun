@@ -60,26 +60,40 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('gives buildings a whole and a damaged frame, and turreted defences a gun in 16 directions', () => {
+  it('gives buildings a whole and a damaged frame (one that cannot be shot, a whole one), and turreted defences a gun in 16 directions', () => {
     for (const k of buildings) {
       const a = BUILDING_ART[k];
       if (a.line) continue;
       const m = manifest(a.sheet);
-      expect([frameIndex(m, 'done') >= 0, frameIndex(m, 'damaged') >= 0], k).toEqual([true, true]);
+      const hurt = BUILDINGS[k].targetable;
+      expect([frameIndex(m, 'done') >= 0, frameIndex(m, 'damaged') >= 0 || !hurt], k).toEqual([true, true]);
       if (a.gun) expect(manifest(a.gun).dirs, k).toBe(16);
       expect(buildingSheets(k), k).toEqual(a.gun ? [a.sheet, a.gun] : [a.sheet]);
     }
   });
 
-  it('has every line piece the joins can ask for', () => {
-    const arms = ['post', 'n', 'e', 's', 'w'];
-    for (const k of ['fence', 'wall', 'sandbags'] as const) {
+  it('gives the bunker four types and the camo net four shapes, each frame where art-variant names it (docs 182, 183)', () => {
+    for (const [k, frames] of [['bunker', ['done', 'damaged']], ['net', ['done']]] as const) {
       const m = manifest(BUILDING_ART[k].sheet);
-      for (const n of [...arms, ...arms.map((a) => `${a}_dmg`)]) expect(frameIndex(m, n), `${k} ${n}`).toBeGreaterThanOrEqual(0);
+      for (const f of frames) for (const v of ['', '_v1', '_v2', '_v3']) expect(frameIndex(m, f + v), `${k} ${f}${v}`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('has every line piece the joins can ask for, sandbags in four looks and trenches in three (docs 180, 181)', () => {
+    const arms = ['post', 'n', 'e', 's', 'w'];
+    const looks = (n: number): string[] => ['', ...Array.from({ length: n - 1 }, (_, i) => `_v${i + 1}`)];
+    for (const [k, n] of [['fence', 1], ['wall', 1], ['sandbags', 4]] as const) {
+      const m = manifest(BUILDING_ART[k].sheet);
+      for (const v of looks(n)) {
+        for (const a of arms) for (const d of ['', '_dmg']) expect(frameIndex(m, a + v + d), `${k} ${a}${v}${d}`).toBeGreaterThanOrEqual(0);
+      }
     }
     const trench = manifest(BUILDING_ART.trench.sheet);
     for (let mask = 0; mask < 16; mask++) {
-      expect([frameIndex(trench, `m${mask}`) >= 0, frameIndex(trench, `m${mask}_dmg`) >= 0], `m${mask}`).toEqual([true, true]);
+      for (const v of looks(3)) {
+        const f = `m${mask}${v}`;
+        expect([frameIndex(trench, f) >= 0, frameIndex(trench, `${f}_dmg`) >= 0], f).toEqual([true, true]);
+      }
     }
     const gate = manifest(BUILDING_ART.gate.sheet);
     for (const ax of ['ew', 'ns']) {

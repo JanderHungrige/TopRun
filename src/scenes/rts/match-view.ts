@@ -130,12 +130,24 @@ function watchFalls(v: MatchView): void {
   v.fallen.update(squads, (id) => !v.m.byId.has(id), v.m.time);
 }
 
+/** Camo nets lie over the ground units, see-through so the commander still sees their own under them (doc 183). */
+const NET_ALPHA = 0.7;
+
+/** Where a building sorts: a solid one by its foot, a trench under everything, a net over the ground units (fliers,
+ * at +1000, stay on top). */
+const buildingY = (b: Building): number => (b.kind === 'net' ? 900 + b.cy : BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1);
+
 function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: BuildingScene, buildings: readonly Building[]): Item[] {
   const out: Item[] = [];
   scenery(ctx, v.m, a, out);
   for (const b of buildings) {
-    const y = BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1;
-    out.push({ y, draw: () => void (drawBuildingArt(ctx, a, b, sc) || drawBuilding(ctx, v.cam, b)), shadow: (g) => drawBuildingShadow(g, a, b) });
+    const draw = (): void => {
+      ctx.save();
+      if (b.kind === 'net') ctx.globalAlpha = NET_ALPHA;
+      if (!drawBuildingArt(ctx, a, b, sc)) drawBuilding(ctx, v.cam, b);
+      ctx.restore();
+    };
+    out.push({ y: buildingY(b), draw, shadow: (g) => drawBuildingShadow(g, a, b) });
   }
   for (const f of v.fallen.list) {
     if (onScreen(v.cam, f.x, f.y)) out.push({ y: f.y - 0.3, draw: () => drawFallen(ctx, a, f, false), shadow: (g) => drawFallen(g, a, f, true) });

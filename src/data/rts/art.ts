@@ -81,7 +81,7 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   sandbags: army('sandbags', { line: 'pieces' }), trench: army('trench', { line: 'cells' }),
   gate: army('gate', { line: 'gate' }),
   mg: army('mg', { gun: 'army/mg_gun' }), tower: army('tower', { gun: 'army/tower_gun' }),
-  flak: army('flak', { gun: 'army/flak_gun' }), bunker: army('bunker'),
+  flak: army('flak', { gun: 'army/flak_gun' }), bunker: army('bunker'), net: army('net'),
   hive: hive('hive'), nest: hive('nest'), tap: hive('tap'),
   camp: camp('camp'), pit: camp('pit'), yard: camp('yard'),
   beacon: hall('beacon'), chamber: hall('chamber'), spire: hall('spire'), cradle: hall('cradle'),

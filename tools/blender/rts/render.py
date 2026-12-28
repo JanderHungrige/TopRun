@@ -28,7 +28,7 @@ from kit import sheets as SH  # noqa: E402
 SETS = {
     'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'squad_leader', 'artillery', 'gunship', 'crawler', 'medic',
              'sniper', 'buggy', 'ambulance', 'stomper', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
-             'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'tower', 'flak', 'portraits_army'],
+             'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'hive', 'nest', 'tap', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'camp', 'pit', 'yard',
                 'portraits_warpack'],
@@ -55,6 +55,7 @@ def _args():
     p.add_argument('--shadow', action='store_true', help='preview: the shadow pass (doc 151)')
     p.add_argument('--angle', type=float, default=None, help='preview: the turn in degrees (0 faces north)')
     p.add_argument('--zoom', type=float, default=1.0, help='preview: render this many times larger')
+    p.add_argument('--items', default=None, help='preview: only these items of an item sheet (comma-separated)')
     return p.parse_args(argv)
 
 
@@ -69,6 +70,8 @@ def _levels(mod, opts):
 
 def _render_sheet(scene, mod, model, sheet, level, opts, done):
     if 'items' in sheet:
+        if opts.preview and opts.items:
+            sheet = {**sheet, 'items': [i for i in sheet['items'] if i[0] in opts.items.split(',')]}
         if sheet['name'] not in done:
             SH.item_sheet(scene, sheet, opts)
             done.add(sheet['name'])

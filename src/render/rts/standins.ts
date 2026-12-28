@@ -135,6 +135,7 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     case 'gate':
     case 'sandbags':
     case 'trench':
+    case 'net':
     case 'mg':
     case 'bunker':
     case 'tower':

@@ -1,35 +1,37 @@
-"""The trench (doc 149): a channel cut into the ground with planked sides, a duckboard floor and sandbag lips. A hole
+"""The trench (docs 149, 181): a channel dug into the ground, its walls held by planks, corrugated iron or stacked
+sacks, duckboards and puddles on its floor, a sandbag parapet on its north rim and spoil on its south rim. A hole
 cannot be layered from pieces, so a trench cell is rendered whole for each of the 16 ways it joins its neighbours:
-frame m<mask> with n=1, e=2, s=4, w=8, and a damaged twin m<mask>_dmg with collapsed sides.
+frame m<mask> with n=1, e=2, s=4, w=8, in three looks (m<mask>, m<mask>_v1, m<mask>_v2), each with a damaged twin
+(_dmg) whose walls lean and cave in.
 
 The ground is a holdout plane with the hole cut out: it hides the trench's outside, casts the shadow into the pit and
 leaves the frame transparent around it. The channel runs on past the cell's edge under that plane, so a neighbour's
-frame continues it."""
-import math
+frame continues it; every look has the same channel, so any look joins any other."""
 import random
 
 import bmesh
 import bpy
 
+from kit import build as B
 from kit import materials as M
 from kit import shapes as S
+from kit import trench_parts as T
+from kit import trench_rim as RIM
+from kit.trench_rim import DEPTH, DIRS, HALF_W, REACH, inside, runs
 
 SET = 'army'
-STEP = 0.05
-HALF_W = 0.15
-DEPTH = 0.3
-DIRS = {1: (0, 1), 2: (1, 0), 4: (0, -1), 8: (-1, 0)}
+STEP = 0.04
+LOOKS = 3
 
 
-def _inside(mask, x, y, reach=0.9):
-    if abs(x) <= HALF_W and abs(y) <= HALF_W:
-        return True
-    for bit, (dx, dy) in DIRS.items():
-        if mask & bit:
-            along, across = x * dx + y * dy, abs(x * dy - y * dx)
-            if 0 <= along <= reach and across <= HALF_W:
-                return True
-    return False
+def _pieces(run):
+    """A run cut at the cell's edge and the centre square's, so each piece can have a revetment of its own."""
+    (ax, ay), (bx, by), n = run
+    along_y = ax == bx
+    lo, hi = (ay, by) if along_y else (ax, bx)
+    cuts = sorted({lo, hi} | {c for c in (-0.5, -HALF_W, HALF_W, 0.5) if lo < c < hi})
+    pt = (lambda t: (ax, t)) if along_y else (lambda t: (t, ay))
+    return [(pt(p), pt(q), n) for p, q in zip(cuts, cuts[1:])]
 
 
 def _holdout():
@@ -47,15 +49,13 @@ def _grid(n=0.95):
     return [((i + 0.5) * STEP, (j + 0.5) * STEP) for i in range(-k, k) for j in range(-k, k)]
 
 
-def _ground(mask, r, cut, name):
+def _ground(r, cut, name):
     """The ground with the trench's hole: `cut` says which grid squares are open."""
     bm = bmesh.new()
+    h = STEP / 2
     for cx, cy in _grid(1.3):
-        if cut(cx, cy):
-            continue
-        h = STEP / 2
-        vs = [bm.verts.new((cx + a, cy + b, 0.0)) for a, b in ((-h, -h), (h, -h), (h, h), (-h, h))]
-        bm.faces.new(vs)
+        if not cut(cx, cy):
+            bm.faces.new([bm.verts.new((cx + a, cy + b, 0.0)) for a, b in ((-h, -h), (h, -h), (h, h), (-h, h))])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     return S._mesh_object(name, bm, _holdout(), r)
 
@@ -63,102 +63,82 @@ def _ground(mask, r, cut, name):
 def _grounds(mask, r):
     """What the camera sees is cut to the cell; what casts the shadow is cut along the whole channel, so no shadow
     falls where the neighbour's trench goes on."""
-    seen = _ground(mask, r, lambda x, y: abs(x) < 0.5 and abs(y) < 0.5 and _inside(mask, x, y), 'ground')
+    seen = _ground(r, lambda x, y: abs(x) < 0.5 and abs(y) < 0.5 and inside(mask, x, y), 'ground')
     seen.visible_shadow = False
-    caster = _ground(mask, r, lambda x, y: _inside(mask, x, y, 1.3), 'ground_shadow')
+    caster = _ground(r, lambda x, y: inside(mask, x, y, 1.3), 'ground_shadow')
     caster.visible_camera = False
     caster.visible_glossy = False
 
 
-def _walls(mask, r, wood, rnd, damaged):
-    """A planked wall on every grid edge between the channel and solid earth; damaged walls lean in."""
-    bm = bmesh.new()
+def _earth(mask, r, mat):
+    """The dug earth behind the revetments, and the muddy floor, on the grid."""
+    walls, floor = bmesh.new(), bmesh.new()
     h = STEP / 2
     for cx, cy in _grid():
-        if not _inside(mask, cx, cy):
+        if not inside(mask, cx, cy):
             continue
+        floor.faces.new([floor.verts.new((cx + a, cy + b, -DEPTH)) for a, b in ((-h, -h), (h, -h), (h, h), (-h, h))])
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if _inside(mask, cx + dx * STEP, cy + dy * STEP):
+            if inside(mask, cx + dx * STEP, cy + dy * STEP):
                 continue
-            ex, ey = cx + dx * h, cy + dy * h
-            tx, ty = -dy * h, dx * h
-            lean = rnd.uniform(0.0, 0.08) if damaged else 0.0
-            top = (ex - dx * lean, ey - dy * lean)
-            vs = [bm.verts.new((ex - tx, ey - ty, -DEPTH)), bm.verts.new((ex + tx, ey + ty, -DEPTH)),
-                  bm.verts.new((top[0] + tx, top[1] + ty, 0.0)), bm.verts.new((top[0] - tx, top[1] - ty, 0.0))]
-            bm.faces.new(vs)
-    return S._mesh_object('walls', bm, wood, r)
+            ex, ey, tx, ty = cx + dx * h, cy + dy * h, -dy * h, dx * h
+            walls.faces.new([walls.verts.new(p) for p in ((ex - tx, ey - ty, -DEPTH), (ex + tx, ey + ty, -DEPTH),
+                                                          (ex + tx, ey + ty, 0.0), (ex - tx, ey - ty, 0.0))])
+    for bm in (walls, floor):
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    S._mesh_object('earth', walls, mat['earth'], r)
+    S._mesh_object('floor', floor, mat['mud'], r)
+
+
+def _walls(mask, r, mat, rnd, damaged):
+    """A revetment per piece of wall: the north walls (which the camera sees) any of the three, the others planks or
+    iron; a piece often keeps its neighbour's kind. The kinds come from `rnd` alone, so a damaged twin keeps them."""
+    kind = None
+    for i, run in enumerate(runs(mask)):
+        for k, piece in enumerate(_pieces(run)):
+            pool = ['planks', 'iron', 'bags'] if run[2] == (0, -1) else ['planks', 'planks', 'iron']
+            kind = kind if kind in pool and rnd.random() < 0.55 else rnd.choice(pool)
+            build = random.Random(rnd.random())
+            T.REVETMENTS[kind](f'rev{i}_{k}', piece, DEPTH, r, mat, build, damaged)
 
 
 def _floor(mask, r, mat, rnd, damaged):
-    bm = bmesh.new()
-    h = STEP / 2
-    for cx, cy in _grid():
-        if _inside(mask, cx, cy):
-            vs = [bm.verts.new((cx + a, cy + b, -DEPTH)) for a, b in ((-h, -h), (h, -h), (h, h), (-h, h))]
-            bm.faces.new(vs)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    parts = [S._mesh_object('floor', bm, mat['dirt'], r)]
+    """Duckboards along the channel (north–south through the middle when it runs that way), puddles beside them."""
+    ns = mask & 5
     for bit, (dx, dy) in DIRS.items():
-        if not mask & bit:
-            continue
-        for i in range(5):
-            t = 0.1 + i * 0.16
-            parts.append(S.box(f'slat{bit}_{i}', (0.22 if dy else 0.06, 0.06 if dy else 0.22, 0.02),
-                               (dx * t, dy * t, -DEPTH + 0.015), mat['wood'], r, bevel=0.0))
-    if damaged:
-        for i in range(6):
-            a, d = rnd.uniform(0, 6.3), rnd.uniform(0.0, 0.4)
-            parts.append(S.sphere(f'spill{i}', rnd.uniform(0.06, 0.12), (math.cos(a) * d, math.sin(a) * d, -DEPTH),
-                                  mat['dirt'], r, scale=(1.2, 1.0, 0.6)))
-    return parts
+        if mask & bit:
+            start = 0.11 if dx and ns else 0.0
+            T.duckboard(f'duck{bit}', (dx * start, dy * start), (dx * REACH, dy * REACH), DEPTH, r, mat, rnd, damaged)
+    if mask == 0:
+        T.duckboard('duck0', (-0.12, 0.0), (0.12, 0.0), DEPTH, r, mat, rnd, damaged)
+    for i in range(rnd.randint(1, 3)):
+        T.puddle(f'puddle{i}', rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), DEPTH, r, mat, rnd)
 
 
-def _lips(mask, r, mat, rnd, damaged):
-    """Sandbags along the channel's edges, inside the cell."""
-    parts = []
-    for bit, (dx, dy) in DIRS.items():
-        for side in (-1, 1):
-            tx, ty = -dy * side, dx * side
-            if mask & bit:
-                spots = [(dx * t + tx * (HALF_W + 0.07), dy * t + ty * (HALF_W + 0.07)) for t in (0.24, 0.42)]
-            elif side == 1:
-                spots = [(dx * (HALF_W + 0.07) + dy * o, dy * (HALF_W + 0.07) + dx * o) for o in (-0.12, 0.0, 0.12)]
-            else:
-                continue
-            for k, (x, y) in enumerate(spots):
-                if damaged and rnd.random() < 0.35:
-                    continue
-                rz = math.atan2(dy, dx) + (math.pi / 2 if mask & bit else 0.0)
-                parts.append(S.sandbag(f'lip{bit}{side}{k}', (x, y, 0.035), mat['canvas'], r, rot_z=rz, size=0.085))
-    return parts
-
-
-def _materials():
-    t = M.Tree('planks')
-    wave = t.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z')
-    wave.inputs['Scale'].default_value = 18.0
-    t.link(t.coords(), 'Object', wave, 'Vector')
-    c = t.ramp(wave, 'Fac', [(0.0, (0.12, 0.08, 0.05, 1)), (0.2, (0.3, 0.21, 0.12, 1)), (1.0, (0.36, 0.26, 0.15, 1))])
-    t.link(c, 'Color', t.bsdf, 'Base Color')
-    t.bsdf.inputs['Roughness'].default_value = 0.9
-    return {'wood': t.mat, 'canvas': M.canvas((0.5, 0.42, 0.26)), 'dirt': M.plain('trench_dirt', (0.32, 0.22, 0.13), rough=0.95,
-                                                                  noise=0.3)}
-
-
-def _cell(mask, damaged):
+def _cell(mask, look, damaged):
     def run():
         r = S.root(f'trench{mask}')
         M.set_reference(r)
-        mat = _materials()
-        rnd = random.Random(mask * 7 + damaged)
+        mat = T.materials()
+        seed = mask * 7 + look * 101
+        drnd = random.Random(seed + 5003)
         _grounds(mask, r)
-        _walls(mask, r, mat['wood'], rnd, damaged)
-        _floor(mask, r, mat, rnd, damaged)
-        _lips(mask, r, mat, rnd, damaged)
+        _earth(mask, r, mat)
+        _walls(mask, r, mat, random.Random(seed), damaged)
+        _floor(mask, r, mat, random.Random(seed + 11), damaged)
+        RIM.rim(mask, r, mat, random.Random(seed + 23), drnd, damaged)
+        RIM.props(mask, r, mat, random.Random(seed + 37), damaged)
+        if damaged:
+            RIM.cave_in(mask, r, mat, drnd)
+            B._soot_all([(0.0, 0.0, 0.0), (0.2, -0.25, 0.0)], 0.4)
         return (0.0, 0.0, 0.0), 1.2
     return run
 
 
-SHEETS = [{'name': 'trench', 'catcher': False, 'grow': 0.2, 'east': 0.0,
-           'items': [(f'm{m}' + ('_dmg' if d else ''), _cell(m, d)) for d in (False, True) for m in range(16)]}]
+def frame_name(mask, look, damaged):
+    return f'm{mask}' + (f'_v{look}' if look else '') + ('_dmg' if damaged else '')
+
+
+SHEETS = [{'name': 'trench', 'alpha_q': 60, 'catcher': False, 'grow': 0.2, 'east': 0.0,
+           'items': [(frame_name(m, v, d), _cell(m, v, d)) for v in range(LOOKS) for d in (False, True)
+                     for m in range(16)]}]

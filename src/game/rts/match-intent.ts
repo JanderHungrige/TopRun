@@ -144,8 +144,10 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   if (work) return work;
   const mend = hit?.cat === 'unit' && !o.attack ? vehicleMend(side, units, hit) : null;
   if (mend) return mend;
-  const own = (hit?.cat === 'unit' || hit?.cat === 'building') && hit.side === side;
-  if (own && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
+  // With units chosen, an own trench or camo net under the tap is ground to walk to (docs 149, 183), not a pick.
+  const flat = hit?.cat === 'building' && units.length > 0 && !BUILDINGS[hit.kind].solid;
+  const own = !flat && (hit?.cat === 'unit' || hit?.cat === 'building') && hit?.side === side;
+  if (own && hit && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
   if (units.length > 0) return unitOrder(m, side, units, own ? null : hit, x, y, o.attack);
   const b = ownBuilding(m, side, selected);
   if (b && BUILDINGS[b.kind].trains.length > 0) {

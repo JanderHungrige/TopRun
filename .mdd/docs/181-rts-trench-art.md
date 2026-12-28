@@ -7,17 +7,21 @@ relates: [180-rts-sandbag-art, 182-rts-bunker-types]
 source_files:
   - tools/blender/rts/assets/trench.py
   - tools/blender/rts/kit/trench_parts.py
+  - tools/blender/rts/kit/trench_rim.py
   - tools/blender/rts/kit/sacks.py
+  - tools/blender/rts/kit/atlas.py
+  - tools/blender/rts/kit/sheets.py
   - src/render/rts/line-pieces.ts
-  - src/assets/rts/army/trench.png
+  - src/assets/rts/army/trench.webp
   - src/assets/rts/army/trench.json
 routes: []
 models: []
 test_files:
   - tests/unit/rts-line-pieces.test.ts
+  - tests/unit/rts-art-sets.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-28
-status: draft
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, art, blender, trench, defences, variants, ground-command]
@@ -40,24 +44,28 @@ ground around is a holdout so the frame is transparent outside the trench, and t
 past the cell edge so a neighbour continues it.
 - **Deeper and a little wider:** 0.38 cells deep (was 0.3), 0.32 wide, so the camera's 40° look sees the far wall
   and part of the floor.
-- **Revetments** (`kit/trench_parts.py`): every wall segment, by a seeded choice per segment, is one of
-  - vertical planks behind round posts, the planks of uneven width and shade, some split, with nail heads;
-  - corrugated iron sheets held by angle-iron stakes, rusted at the foot, dented;
-  - stacked sandbags (the sacks of doc 180) laid in courses against the earth.
-  The north walls, which the camera sees, get the most; the south walls are seen from behind and keep it simple.
-- **The floor:** wet earth darker than the sand, with flat glossy puddles; duckboards — slats on two rails, the
-  rails visible, a slat now and then missing — along the channel, joined at the middle where arms meet.
-- **The rim:** a sandbag parapet on the north and the open ends (doc 180's sacks, two courses, gaps for firing), and
-  dug earth (spoil) heaped low along the rim in the ground's colour, feathered out with dust, so the trench sits in
-  the sand instead of being cut into a flat picture. The spoil stays inside the frame's footprint plus the grounding
-  pass's dust ring.
-- **Props, few:** per cell a seeded chance of an ammo crate, a shovel against the wall, a jerrycan, a stretched
-  tarp corner, a field telephone box; never on the duckboards' middle.
+- **Revetments** (`kit/trench_parts.py`): the walls are merged into runs (`trench_rim.runs`) and cut into pieces at
+  the cell edges and the channel's corners; each piece, by a seeded choice, is one of
+  - vertical planks 0.035–0.06 wide, each its own shade, behind posts every 0.26 cells;
+  - corrugated iron panels 0.17–0.23 wide with stakes at the joins (rusted, dented);
+  - stacked sandbags (the sacks of doc 180, smaller) laid in courses against the earth.
+  The north walls, which the camera sees, choose from planks, iron and sacks; the others from planks, planks and iron.
+  A piece keeps its neighbour's kind more often than not (0.55), so a wall reads as built in stretches. A piece that
+  runs on past the cell edge has no posts or stakes and stays below the ground, so nothing pokes out at a seam.
+- **The floor:** wet mud darker than the sand, with one to three flat glossy puddles; duckboards — slats on two
+  rails, a slat now and then missing — along each arm, the north–south boards running through the middle.
+- **The rim** (`kit/trench_rim.py`): a sandbag parapet on the north runs (two courses, the second offset, about one
+  gap in six for firing), one course on the side runs, sacks turned 45° in the inner corners; on the south runs dug
+  earth as loose clods in the ground's colour (flat heaps were tried and read as pancakes).
+- **Props, few:** 0–2 per cell of an ammo crate stack, ammo cans, a shovel, a field telephone, set beside the trench
+  at the cell's corners (±0.4) — never in the channel or on the parapet.
 - **Three variants** (`m<mask>`, `m<mask>_v1`, `m<mask>_v2`) per mask, each with a damaged twin: different seeds for
   revetment types, sack colours and props. The channel's centre line and width are the same in all, so any variant
   joins any other. 16 × 3 × 2 = 96 frames.
-- **Damaged:** walls lean in, a section caves in as a slope of earth into the channel, sandbags slump off the
-  parapet, a sheet of iron hangs loose, scorch on the rim.
+- **Damaged:** walls lean in, iron panels hang loose or are gone, a section caves in as a slope of earth into the
+  channel (`cave_in`), sandbags slump off the parapet, soot on everything.
+- **Size:** the 96 frames are 269 KB with the alpha stored lossy (`alpha_q: 60` on the sheet, `kit/atlas.py`), which
+  the eye does not see in a sand-coloured rim (lossless: 306 KB; the old trench 63 KB).
 
 ## Business Rules
 - Rules unchanged: not solid, not targetable, cover `{ reach: 0.5, share: 0.5 }` (doc 129).
@@ -66,5 +74,6 @@ past the cell edge so a neighbour continues it.
 
 ## Test plan
 - `rts-line-pieces.test.ts`: a trench cell's frame is `m<mask>` with the variant suffix and `_dmg` when damaged.
+- `rts-art-sets.test.ts`: all 16 masks in all three looks, whole and damaged, are in the sheet.
 - In the browser: straight runs, corners, a T and a cross, a dead end, next to sandbags and the bunker; at zoom 1 and
   2 no seam between variants, the spoil blends with the sand; a screenshot to the owner.

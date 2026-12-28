@@ -1,9 +1,11 @@
 import type { BuildingKind } from '../../data/rts/match-kinds';
+import { variantName } from './art-variant';
 
 // How a line of fences, walls, sandbags, trenches and gates joins up (doc 145), pure. A fence, wall or sandbag cell is
 // drawn from a post and an arm toward each joining neighbour; a straight run leaves the post out, so it reads as one
 // wall. A trench cell is one whole frame for the way it joins (a hole cannot be layered from pieces). A gate turns to
-// its neighbours and opens for the commander's units.
+// its neighbours and opens for the commander's units. Sandbag and trench cells show one of their look variants
+// (docs 180, 181); fences, walls and gates have none.
 
 export type LineKind = Extract<BuildingKind, 'fence' | 'wall' | 'sandbags' | 'trench' | 'gate'>;
 export type Dir = 'n' | 'e' | 's' | 'w';
@@ -61,21 +63,22 @@ export interface Walker {
 export const gateOpen = (x: number, y: number, units: readonly Walker[]): boolean =>
   units.some((u) => u.side === 0 && u.inside === 0 && Math.hypot(u.x - x, u.y - y) <= GATE_REACH);
 
-/** The frames of a line cell, in drawing order. */
-export function lineFrames(kind: LineKind, nb: Neighbours, damaged: boolean, open: boolean): string[] {
+/** The frames of a line cell, in drawing order; `variant` picks the sandbag or trench look (doc 180). */
+export function lineFrames(kind: LineKind, nb: Neighbours, damaged: boolean, open: boolean, variant = 0): string[] {
   const dmg = damaged ? '_dmg' : '';
   const arms = armsOf(kind, nb);
+  const v = (name: string): string => (kind === 'sandbags' || kind === 'trench' ? variantName(name, variant) : name);
   switch (kind) {
     case 'trench':
-      return [`m${maskOf(arms)}${dmg}`];
+      return [v(`m${maskOf(arms)}${dmg}`)];
     case 'gate':
       return [`${gateAxis(arms)}_${open ? 'open' : 'closed'}${dmg}`];
     case 'fence':
     case 'wall':
     case 'sandbags': {
-      const back = arms.filter((d) => d !== 's').map((d) => d + dmg);
-      const post = straight(arms) ? [] : [`post${dmg}`];
-      return [...back, ...post, ...(arms.includes('s') ? [`s${dmg}`] : [])];
+      const back = arms.filter((d) => d !== 's').map((d) => v(d + dmg));
+      const post = straight(arms) ? [] : [v(`post${dmg}`)];
+      return [...back, ...post, ...(arms.includes('s') ? [v(`s${dmg}`)] : [])];
     }
     default:
       throw new Error(`unhandled: ${kind satisfies never}`);

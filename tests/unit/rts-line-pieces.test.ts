@@ -52,4 +52,13 @@ describe('RTS line pieces (doc 145)', () => {
     expect(Math.min(...s.map((p) => p[1]))).toBeLessThan(-0.3);
     expect(hull([[0, 0], [1, 0], [0.5, 0.2], [1, 1], [0, 1]])).toHaveLength(4);
   });
+  it('puts the look variant of a cell on sandbag and trench frames only (docs 180, 181)', () => {
+    expect(lineFrames('sandbags', { n: 'sandbags' }, false, false, 2)).toEqual(['n_v2', 'post_v2']);
+    expect(lineFrames('sandbags', { w: 'sandbags', e: 'sandbags' }, true, false, 1)).toEqual(['w_v1_dmg', 'e_v1_dmg']);
+    expect(lineFrames('trench', { n: 'trench', s: 'trench' }, false, false, 2)).toEqual(['m5_v2']);
+    expect(lineFrames('trench', {}, true, false, 1)).toEqual(['m0_v1_dmg']);
+    expect(lineFrames('wall', { n: 'wall' }, false, false, 3)).toEqual(['n', 'post']);
+    expect(lineFrames('gate', { w: 'wall', e: 'wall' }, false, false, 2)).toEqual(['ew_closed']);
+    expect(lineFrames('sandbags', { n: 'sandbags' }, false, false, 0)).toEqual(['n', 'post']);
+  });
 });

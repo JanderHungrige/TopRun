@@ -59,5 +59,5 @@ describe('Bot match on Normal (doc 126)', () => {
     const outcomes = [2, 3, 4, 5, 6, 7, 8, 9].map((s) => match(s));
     expect(outcomes.every((o) => o.result !== null && !o.broke)).toBe(true);
     expect(outcomes.filter((o) => o.result === 'won').length).toBeGreaterThanOrEqual(5);
-  }, 60000);
+  }, 180_000); // eight whole matches: ~30 s here, ~70 s on the CI runner
 });

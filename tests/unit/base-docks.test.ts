@@ -47,7 +47,7 @@ describe('Home docks (doc 73)', () => {
       expect(post.foot).toBeLessThanOrEqual(hot.y + hot.h + 8);
       expect(areaAt({ x: post.x, y: post.foot - 40 }, areas)).toBe('command');
     }
-    expect(areaRoute('command')).toEqual({ to: 'command' });
+    expect(areaRoute('command')).toEqual({ to: 'commandBase' });
   });
 
   it('gives the steppe tent the lab but no ground base (doc 111)', () => {

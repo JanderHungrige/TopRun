@@ -23,7 +23,7 @@ export function areaRoute(id: BaseAreaId): Route {
     case 'lab': return { to: 'lab' };
     case 'ladder': return { to: 'ladder' };
     case 'chalk': return { to: 'chalkboard' };
-    case 'command': return { to: 'command' };
+    case 'command': return { to: 'commandBase' };
     case 'exit': return { to: 'map' };
     default: throw new Error(`unhandled: ${id satisfies never}`);
   }

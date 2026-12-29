@@ -15,14 +15,14 @@ const withStars = (stars: CommandSave['stars']): CommandSave => ({ ...freshComma
 
 describe('the COMMAND save (doc 175)', () => {
   it('a fresh pilot has no difficulty, the desert camo, no stars, no play', () => {
-    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null });
+    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [] });
   });
 
   it('parses junk, missing and partial fields to defaults, keeps what is good', () => {
     expect(parseCommand(undefined)).toEqual(freshCommand());
     expect(parseCommand('x')).toEqual(freshCommand());
     const c = parseCommand({ difficulty: 'hard', camo: 'nope', stars: { c1m1: 3, c1m2: 9, c1m3: 0, x: 2 }, opened: true, play: 4 });
-    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', stars: { c1m1: 3 }, opened: true, play: null });
+    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', stars: { c1m1: 3 }, opened: true, play: null, reels: [] });
     expect(parseCommand({ difficulty: 'mega' }).difficulty).toBeNull();
   });
 

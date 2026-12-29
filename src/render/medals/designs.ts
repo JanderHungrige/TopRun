@@ -102,4 +102,6 @@ export const DESIGNS: Readonly<Record<MedalId, Design>> = {
   sorties25: { emblem: 'chevronJet', enamel: '#3d4450', mark: 'metal', accent: '#d08a4e', badge: 'shield' },
   sorties100: { emblem: 'helmet', enamel: '#2a2e36', mark: '#dfe5ec', accent: '#1a1a1a', rivets: true },
   triple: { emblem: 'trio', enamel: '#262a31', mark: '#f2f2ee', accent: '#f0584a', badge: 'triangle' },
+  // The Ground Command's desert ribbon (doc 222): the two moons over the sand.
+  frontier1: { emblem: 'moon', enamel: '#d9b77a', mark: '#6a1a22', accent: '#7ab8e8' },
 };

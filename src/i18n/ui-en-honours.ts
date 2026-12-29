@@ -9,4 +9,5 @@ export const UI_EN_HONOURS = {
   'cer.group.combat': 'COMBAT',
   'cer.group.offduty': 'OFF DUTY',
   'cer.group.dedication': 'DEDICATION',
+  'cer.group.command': 'GROUND COMMAND',
 } as const;

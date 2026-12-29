@@ -16,7 +16,8 @@ const WORLD: readonly MedalId[] = [
   'landing', 'canopy', 'swamp', 'ruins', 'hive', 'victory6', 'allstars6',
   'grass', 'saltflats', 'badlands', 'barrows', 'impact', 'victory7', 'allstars7',
 ];
-const MAP1 = MEDAL_IDS.filter((id) => !WORLD.includes(id));
+// The Ground Command's ribbons (doc 222) are not map 1's.
+const MAP1 = MEDAL_IDS.filter((id) => !WORLD.includes(id) && MEDALS[id].group !== 'command');
 const rowsOf = (l: UniformLayout, kind: SlotKind): MedalId[][] => {
   const out: MedalId[][] = [];
   for (const s of l.slots) if (s.kind === kind) (out[s.row] ??= []).push(s.id);

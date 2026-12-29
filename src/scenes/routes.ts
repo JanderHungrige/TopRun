@@ -71,7 +71,7 @@ export function createScene(game: GameContext, route: Route): Scene {
     case 'photoWall': return new PhotoWallScene(game);
     case 'chalkboard': return new ChalkboardScene(game);
     case 'offer': return new MinigameOfferScene(game, route.id, route.isNew);
-    case 'ceremony': return new CeremonyScene(game, route.medals, route.then);
+    case 'ceremony': return new CeremonyScene(game, route.medals, route.then, route.stage);
     case 'celebration': return new CelebrationScene(game, route.world, route.then);
     case 'intro': return new IntroScene(game, route.world, route.then);
     case 'tapes': return new TapesScene(game);
@@ -86,7 +86,9 @@ export function createScene(game: GameContext, route: Route): Scene {
     // COMMAND loads on first use (doc 177).
     case 'command':
     case 'commandMission':
-    case 'commandSkirmish': return new CommandLoadScene(game, route);
+    case 'commandSkirmish':
+    case 'commandBase':
+    case 'newsreel': return new CommandLoadScene(game, route);
     default: throw new Error(`unhandled: ${route satisfies never}`);
   }
 }

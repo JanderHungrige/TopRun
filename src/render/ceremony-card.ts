@@ -29,6 +29,7 @@ const GOLD = '#ffd76a';
 const CREAM = '#f3ead2';
 const GROUP_KEY: Readonly<Record<MedalGroup, UiKey>> = {
   campaign: 'cer.group.campaign', combat: 'cer.group.combat', offduty: 'cer.group.offduty', dedication: 'cer.group.dedication',
+  command: 'cer.group.command',
 };
 
 export interface CardView {

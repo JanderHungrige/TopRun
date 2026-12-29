@@ -9,4 +9,5 @@ export const UI_DE_HONOURS = {
   'cer.group.combat': 'KAMPF',
   'cer.group.offduty': 'DIENSTFREI',
   'cer.group.dedication': 'TREUE',
+  'cer.group.command': 'BODENKOMMANDO',
 };

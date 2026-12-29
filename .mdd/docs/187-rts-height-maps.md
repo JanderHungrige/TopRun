@@ -23,6 +23,10 @@ source_files:
   - src/game/rts/match-sites.ts
   - src/game/rts/glow.ts
   - src/data/rts/difficulty-stewards.ts
+  - src/data/rts/difficulty-packs.ts
+  - src/game/rts/det-trig.ts
+  - src/game/rts/facing.ts
+  - src/game/rts/match-move.ts
 routes: []
 models: []
 test_files:
@@ -36,6 +40,7 @@ test_files:
   - tests/unit/rts-height-maps.test.ts
   - tests/unit/rts-hive-ai.test.ts
   - tests/unit/rts-tech-tree.test.ts
+  - tests/unit/rts-det-trig.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
 status: complete
@@ -49,7 +54,7 @@ security_read_sites: []
 known_issues:
   - Normal skirmishes end in 9-13 minutes, under the 12-20 asked (wave 19)
   - A full turtle holds 40 minutes against Warpacks and Stewards on Normal (waves 16-19)
-  - Brutal Stewards lose to the steady bot on the dunes (wave 19)
+  - Brutal is beaten by the steady bot on two maps - Warpacks on the pass, Stewards on the mesas (wave 19)
 ---
 
 # RTS Height Maps
@@ -115,33 +120,52 @@ StarCraft's lesson: hold the top of your ramp, never stand at a cliff's foot.
   plateau maps their light reached only 327–345 cells, short of the 350 their doc asks, and is 380 now. Brutal
   Steward income 1.25 → 1.4: their Brutal lost to the steady bot on the salt pan once the bot held its ramp.
 
+## The same bits on every machine (added 2026-12-29, after the first image build)
+The image build's tests (Linux, x86) and the Mac's (ARM) ended the same Brutal match differently: the Stewards took the
+bot's base at 22 minutes on the Mac, the bot won inside 20 on the server. Math.sin, Math.cos and Math.atan2 come from
+a C library whose last bit differs between processors (on this Mac 14 % of sines and 0.15 % of atan2 differ from
+fdlibm's), and a 20-minute match grows one bit into another winner. The simulation now uses its own trigonometry
+(`det-trig.ts`: fdlibm's kernels written in plain + − × ÷, which JavaScript rounds the same everywhere) for headings
+(`angleOf`) and a vehicle's step (`match-move.ts`); `Math.hypot`, `Math.sqrt` and `%` are exact or JavaScript-built and
+stay. A match now plays out bit for bit the same on the Mac, the server and the iPad. Drawing (tracks, the camera, the
+radial) keeps Math's.
+
+The new bits moved two Brutal matches across the line — the bot beat Brutal Warpacks on the dunes at 11.7 and Brutal
+Stewards on the salt pan at 20.0, which the tests forbid. Brutal for both now mines 1.6 times as much (the Swarm's
+Brutal figure; was 1.45 and 1.4) and their waves grow by three (docs 158, 164): the bot loses to Brutal on 6 of 7 maps
+for each family, and to the Swarm's on all 7. The terrain-export check (doc 186) reads `tools/`, which the image build
+leaves out: it runs where the art is made and skips in the image.
+
 ## Balance
 The campaign bot (doc 179) must still win every mission on Easy and Normal inside its time band and not c1m6 on
 Brutal; the skirmish bot tests (docs 126, 144, 158, 164) keep their bands. Measured before and after, recorded here.
 
-**Measured 2026-12-29** (steady bot, seeds 1–3, minutes; *before* = the live game without height):
+**Measured 2026-12-29** (steady bot, seeds 1–3, minutes; *before* = the live game without height, *after* = this
+wave with the same-bits trigonometry and the Brutal change above):
 
 | Map, Normal | Swarm before → after | Warpacks before → after | Stewards before → after |
 |-------------|----------------------|-------------------------|-------------------------|
-| Dunes | won 13.4–16.8 → won 9.2 | won 10.3–18.5 → won 9.7–10.6 | won 11.5–15.3 → won 9.3–12.1 |
-| Salt pan | won 13.9–16.3 → won 12.1 | won 11.8–12.0 → won 9.4–9.9 | won 12.4–16.2 → won 10.2 |
-| Landing zone | won 15.9–17.1 → won 12.8 | won 12.3–14.2 → won 10.2 | won 8.2–8.6 → won 12.2–13.6 |
-| Pass | won 10.3 → won 9.3 | won 9.1 → won 9.4–9.5 | won 8.7 → won 8.7 |
-| Vents | lost 7.2 → won 11.2–11.7 | won 11.5–16.8 → won 9.1–9.8 | won 12.1–12.2 → won 10.8 |
-| Glass desert | lost 10.3–10.5 → won 12.4–12.7 | lost 7.3 → won 10.8–11.1 | lost 8.9 → won 11.2–16.2 |
-| Mesas (new) | — → won 13.5–16.8 | — → won 11.4–11.7 | — → won 10.2–10.6 |
+| Dunes | won 13.4–16.8 → won 9.3 | won 10.3–18.5 → won 9.7–11.2 | won 11.5–15.3 → won 9.4–10.5 |
+| Salt pan | won 13.9–16.3 → won 13.7–14.8 | won 11.8–12.0 → won 9.4–9.9 | won 12.4–16.2 → won 10.1 |
+| Landing zone | won 15.9–17.1 → won 11.1 | won 12.3–14.2 → won 9.1 | won 8.2–8.6 → won 11.7–13.3 |
+| Pass | won 10.3 → won 9.3 | won 9.1 → won 9.4–9.6 | won 8.7 → won 8.9 |
+| Vents | lost 7.2 → won 10.8–11.1 | won 11.5–16.8 → won 9.1–9.8 | won 12.1–12.2 → won 10.7 |
+| Glass desert | lost 10.3–10.5 → won 12.5–12.6 | lost 7.3 → won 10.6 | lost 8.9 → won 11.7–12.2 |
+| Mesas (new) | — → won 13.6–17.4 | — → won 10.6–11.4 | — → won 10.5–11.2 |
 
-Dunes, seed 1: undefended base falls (Normal) 6.3 / 7.1 / 7.7 → 6.2 / 7.0 / 7.5; the turtle falls at 17.1 / 25.6 /
-17.7 → 19.1 / holds 40 / holds 40; Brutal beats the steady bot 9.3 / 11.5 / 10.9 → 6.5 / 17.1 / the bot wins at 16.7;
-Easy is won 9.3 / 9.1 / 9.6 → 9.6 / 9.2 / 10.2. Campaign (campaign bot, seed 1, Easy / Normal / Hard / Brutal): c1m1
-6.4 6.4 6.5 6.8, c1m2 10.0 throughout, c1m3 8.9 9.0 10.6 10.3, c1m4 9.1 9.5 10.0 15.2, c1m5 9.7 13.7 12.0 lost 8.1,
-c1m6 9.8 10.8 10.7 lost 6.9 — every band holds. The balance tests (campaign, bot match, hold the base, Swarm, Warpack
-and Steward bands) all pass.
+Dunes, seed 1 (Swarm / Warpacks / Stewards): undefended base falls (Normal) 6.3 / 7.1 / 7.7 → 6.2 / 7.0 / 7.5; the
+turtle falls at 17.1 / 25.6 / 17.7 → 19.9 / holds 40 / holds 40; Brutal beats the steady bot 9.3 / 11.5 / 10.9 →
+6.5 / 13.3 / 7.1; Easy is won 9.3 / 9.1 / 9.6 → 9.7 / 9.2 / 10.1. Brutal on all seven maps: see docs 158 and 164 (the
+bot loses to the Swarm on 7, to the Warpacks and the Stewards on 6). Campaign (campaign bot, seed 1, Easy / Normal /
+Hard / Brutal): c1m1 6.4 6.4 6.5 6.7, c1m2 10.0 throughout, c1m3 8.9 9.0 10.6 lost 7.8, c1m4 9.2 9.5 11.3 lost 13.3,
+c1m5 9.9 12.3 11.6 lost 7.1, c1m6 9.9 10.7 10.6 lost 6.5 — every band holds; with the stronger Brutal Warpacks the bot
+now loses c1m3 and c1m4 on Brutal too (it won them before), which is what Brutal is for. The balance tests (campaign,
+bot match, hold the base, Swarm, Warpack and Steward bands) all pass.
 
 **What it shows.** Height is the defender's: the bot that holds its ramp top and the middle mesa loses almost nothing
 to waves that come up a three-cell ramp or pass under the mesa (a hive wave of 13 died to an army of 11 that lost no
 one), and the maps where the bot lost before (the vents, the glass desert) it now wins; the mesas, the Swarm's own map, are
-the longest (13.5–16.8 against the Swarm). Matches on Normal got shorter
+the longest (13.6–17.4 against the Swarm). Matches on Normal got shorter
 (about 9–13 minutes against 12–15) — under the 12–20 minutes the owner asked for. The full balance pass is wave 19's,
 after the new units of waves 14–18 change every army; this wave keeps every measured band.
 
@@ -150,4 +174,5 @@ after the new units of waves 14–18 change every army; this wave keeps every me
   better (siege that outranges the ramp, waves that do not muster under a held mesa) — wave 19.
 - A full turtle holds 40 minutes against the Warpacks and the Stewards on Normal: their waves of 11–16 cannot break
   ten MG nests and towers at a ramp — wave 16–18's siege units and wave 19.
-- Brutal Stewards lose to the steady bot on the dunes (16.7 minutes; their own salt pan holds) — wave 19.
+- Brutal is beaten by the steady bot on two maps of seven: the Warpacks on the pass (15 minutes), the Stewards on the
+  mesas (11) — the brains do not yet go round a held choke or mesa — wave 19.

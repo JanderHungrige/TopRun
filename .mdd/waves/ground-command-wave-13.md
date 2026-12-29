@@ -7,7 +7,7 @@ status: complete
 depends_on: ground-command-wave-12
 demo_state: "Every map has height: the mains stand on plateaus whose cliffs only their ramps cross, canyons are crossed on bridges and rivers at slow fords; the low ground cannot see the high ground unless a unit of its own is on top, a flier is over it or a flare lights it, and firing down gives the shooter away for two seconds; the commander's pioneers blow a bridge (units on it fall) and rebuild it for 150 minerals; all six maps are rebuilt and a seventh, the mesas, is new; cliffs, ramps, canyons, rivers and fords are rendered in Blender per map and bridges stand and fall; the campaign still balances; all of it is live."
 created: 2026-12-29
-hash: 07214c6e
+hash: 3d9e20b9
 ---
 
 # Wave 13: Height — plateaus, canyons, rivers and bridges
@@ -44,7 +44,10 @@ background while the maps settle) → in-game check → live.
 ## Done (2026-12-29)
 All four docs complete. The brains learned the height (doc 187: the way on foot, the ramp top held, production
 behind it, the sandbag line's way out, waves that want more against high ground, fighters that keep their fights),
-the Stewards' light reaches over cliffs, every map is measured before and after, and the balance tests pass. Left for
-wave 19 (doc 187's known issues): Normal skirmishes of 9–13 minutes against the 12–20 asked, a full turtle that holds
-against the Warpacks and Stewards, Brutal Stewards beaten on the dunes.
+the Stewards' light reaches over cliffs, every map is measured before and after, and the balance tests pass. The
+first image build showed the simulation ending a Brutal match differently on the server than on the Mac: it now
+computes its headings and steps with its own trigonometry, the same bits on every machine, and Brutal Warpacks and
+Stewards mine 1.6 times as much with waves growing by three (doc 187). Left for wave 19 (doc 187's known issues):
+Normal skirmishes of 9–13 minutes against the 12–20 asked, a full turtle that holds against the Warpacks and Stewards,
+Brutal beaten on one map each (Warpacks on the pass, Stewards on the mesas).
 

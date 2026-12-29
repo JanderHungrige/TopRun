@@ -57,7 +57,8 @@ built in Blender at `(gx, −gy − z·cot 40°, z)`. Then:
 ## The renders
 - `tools/blender/rts/maps/<map>.json` — each map's per-cell kinds and levels (doc 184), written from the game's own
   `terrainOf` by `rts-terrain-export.test.ts` (`RTS_WRITE=1`); the test fails when a map changed and the export is
-  stale, so the art never drifts from the rules.
+  stale, so the art never drifts from the rules. The image build has no `tools/` (`.dockerignore`), so there the
+  check skips; it runs wherever the art is made.
 - `terrain_render.py` with `assets/terrain_mats.py` builds one map's heightfield (8 samples a cell, smoothed so stairs of cells read as natural
   edges) with layered sandstone on the steep parts (strata by height, cracks, a darker varnish at the top, boulders
   and scree at the foot), a dry rubble floor in canyons, water with a soft bank in rivers, gravel at fords. The flat

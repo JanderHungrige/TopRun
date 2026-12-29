@@ -38,16 +38,16 @@ describe('The tech tree (doc 134)', () => {
     expect(build('depot', 20, 40)).toBe('locked');
     addBuilding(m, 0, 'barracks', 30, 40, true);
     expect(build('depot', 20, 40)).toBeNull();
-    expect(build('lab', 25, 46)).toBe('locked');
+    expect(build('lab', 30, 46)).toBe('locked');
     addBuilding(m, 0, 'depot', 34, 46, true);
-    expect(build('lab', 25, 46)).toBeNull();
+    expect(build('lab', 30, 46)).toBeNull(); // clear of the rock by the plateau (doc 187)
     expect(build('airfield', 26, 36)).toBe('locked');
     expect(build('tower', 16, 36)).toBe('locked');
     const armoury = addBuilding(m, 0, 'armoury', 36, 52, true);
     expect(build('tower', 16, 36)).toBeNull();
     armoury.hp = 0;
     run(m, 0.1);
-    expect(build('tower', 10, 40)).toBe('locked');
+    expect(build('tower', 24, 38)).toBe('locked'); // off the pioneers' way down the ramp (doc 187)
   });
 
   it('researches infantry weapons 1 for 100 + 75 in 50 s; level 2 needs a lab; one at a time', () => {

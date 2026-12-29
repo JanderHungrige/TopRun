@@ -2,9 +2,10 @@ import { BUILDINGS, UNITS, type BuildingKind } from '../../data/rts/match-kinds'
 import { other, type Match } from './match';
 import { issue } from './match-orders';
 import { lineCells } from './match-sites';
+import { routeBetween } from './brain-route';
 import { banned, missing } from './match-tech';
 import {
-  buildingsOf, buildNear, countWithPlanned, freeBuilder, mainOf, powerFor, staging, threat, unitsOf,
+  buildingsOf, buildNear, countWithPlanned, freeBuilder, homeStaging, mainOf, powerFor, threat, unitsOf,
 } from './brain-kit';
 
 // How the bot commander holds its base (doc 131): MG nests, cannon towers and a sandbag line in front of it, flak once
@@ -42,15 +43,23 @@ function wants(level: number): Want[] {
   ];
 }
 
+/** Half the width of the gap left in the sandbag line for the way out. */
+const GAP = 1.6;
+
 /** A line of sandbags across the way the hive comes, in front of the defences (once). */
-function sandbags(m: Match, s: { bags: boolean }): void {
+function sandbags(m: Match, s: { bags: boolean }, shut: boolean): void {
   if (s.bags || !has(m, 'mg') || m.minerals[SIDE] < BUILDINGS.sandbags.cost * 7) return;
   const home = mainOf(m, SIDE);
-  const at = staging(m, SIDE, 9);
+  const at = homeStaging(m, SIDE, 9); // on a plateau: across the top of its ramp (doc 187)
   if (!home) return;
   const d = Math.hypot(at.x - home.x, at.y - home.y) || 1;
   const [px, py] = [-(at.y - home.y) / d, (at.x - home.x) / d];
-  const cells = lineCells(Math.round(at.x - px * 3), Math.round(at.y - py * 3), Math.round(at.x + px * 3), Math.round(at.y + py * 3));
+  const line = lineCells(Math.round(at.x - px * 3), Math.round(at.y - py * 3), Math.round(at.x + px * 3), Math.round(at.y + py * 3));
+  const foe = mainOf(m, other(SIDE));
+  const way = foe ? routeBetween(m, home, foe) : [];
+  // a gap where the way out runs through the line: across a ramp's top a closed line would shut the base in (doc 187)
+  // (a turtle that never goes out shuts it)
+  const cells = shut ? line : line.filter(([x, y]) => !way.some((c) => Math.hypot(c.x - (x + 0.5), c.y - (y + 0.5)) < GAP));
   const worker = freeBuilder(m, SIDE, at);
   if (worker && issue(m, SIDE, { type: 'buildLine', ids: [worker.id], kind: 'sandbags', cells }) === null) s.bags = true;
 }
@@ -89,10 +98,10 @@ export function fortify(m: Match, level: number, s: FortState): void {
     if (banned(m, SIDE, kind)) continue; // not open in this mission (doc 173)
     const ahead = kind === w.kind ? w.ahead : -3;
     if (kind === w.kind || countWithPlanned(m, SIDE, kind) === 0) {
-      if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));
+      if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, homeStaging(m, SIDE, ahead));
     }
     break;
   }
-  sandbags(m, s);
+  sandbags(m, s, level >= 2);
   mend(m);
 }

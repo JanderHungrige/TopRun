@@ -6,7 +6,8 @@ import { priceOf, type Price } from './match-cost';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import {
-  armyOf, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, mainOf, putIdleToWork, staging, unitsOf,
+  armyOf, BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, homeStaging, mainOf,
+  putIdleToWork, staging, unitsOf,
 } from './brain-kit';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
@@ -46,7 +47,7 @@ function buildings(m: Match, p: PackParams): void {
     (pits === 0 && unitsOf(m, SIDE, 'scav').length >= p.firstPitScavs) ||
     (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'pit')) ||
     (m.time >= p.secondPitAt && pits < 2);
-  if (want) buildNear(m, SIDE, 'pit', staging(m, SIDE, 5));
+  if (want) buildNear(m, SIDE, 'pit', homeStaging(m, SIDE, 5, BEHIND_FRONT));
   if (m.levels[SIDE].renown >= 1 && countWithPlanned(m, SIDE, 'yard') === 0) buildNear(m, SIDE, 'yard', staging(m, SIDE, -2));
 }
 
@@ -64,7 +65,7 @@ function troops(m: Match, p: PackParams): void {
   const short = countWithQueued(m, SIDE, 'scav') < p.scavs;
   const saved = tierReserve(m, p.renownAt);
   const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
-  const front = staging(m, SIDE, 7);
+  const front = homeStaging(m, SIDE, 7);
   const forYard = yardKind(m, p);
   const yard = buildingsOf(m, SIDE, 'yard').find((b) => b.done);
   // the pits leave the price of a walker the yard wants and has not started

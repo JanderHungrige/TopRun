@@ -3,8 +3,8 @@ import { issue } from './match-orders';
 import { supply } from './match-power';
 import { fortify, type FortState } from './bot-fortify';
 import {
-  armyOf, attackMove, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, mainOf, powerFor,
-  putIdleToWork, staging, strengthOf, threat, unitsOf,
+  armyOf, attackMove, BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, homeStaging,
+  levelAt, mainOf, powerFor, putIdleToWork, staging, strengthOf, threat, unitsOf,
 } from './brain-kit';
 import { crewOf, crewPumps, extractorsOf } from './brain-fuel';
 import { nextUnit, pumps, researchReserve, tech, wantsGunship } from './bot-tech';
@@ -71,7 +71,7 @@ function economy(m: Match, p: BotParams): void {
   }
   const { used, cap } = supply(m, SIDE);
   if (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'quarters') && powerFor(m, SIDE, 'quarters')) {
-    buildNear(m, SIDE, 'quarters', staging(m, SIDE, -1));
+    buildNear(m, SIDE, 'quarters', staging(m, SIDE, -4)); // behind the base: the ramp's top is for defences (doc 187)
   }
 }
 
@@ -79,13 +79,13 @@ function production(m: Match, p: BotParams): void {
   const barracks = countWithPlanned(m, SIDE, 'barracks');
   const crawlers = unitsOf(m, SIDE, 'crawler').length;
   const put = (kind: 'barracks' | 'depot', ahead: number): void => {
-    if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));
+    if (powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, homeStaging(m, SIDE, ahead, BEHIND_FRONT));
   };
   if (barracks === 0 && crawlers >= 6) put('barracks', 4);
   const standing = buildingsOf(m, SIDE, 'barracks').some((b) => b.done);
   if (standing && countWithPlanned(m, SIDE, 'depot') === 0) put('depot', 3);
   if (barracks === 1 && m.minerals[SIDE] >= 400) put('barracks', 5);
-  const front = staging(m, SIDE, 8);
+  const front = homeStaging(m, SIDE, 8);
   const keep = p.tech ? researchReserve(m) : 0;
   for (const b of buildingsOf(m, SIDE)) {
     if (!b.done || (b.kind !== 'barracks' && b.kind !== 'depot' && b.kind !== 'airfield')) continue;
@@ -106,13 +106,18 @@ interface WarState {
 function war(m: Match, p: BotParams, s: WarState): void {
   const army = armyOf(m, SIDE).filter((u) => !UNITS[u.kind].heal); // healers follow on their own (doc 172)
   const danger = threat(m, SIDE, p.defend);
-  if (danger) return attackMove(m, SIDE, army, danger.x, danger.y);
+  if (danger) {
+    // an enemy up on the home plateau is met where it is; one below it is held at the top of the ramp (doc 187)
+    const home = mainOf(m, SIDE);
+    const hold = home && levelAt(m, danger) !== levelAt(m, home) ? homeStaging(m, SIDE, 8) : danger;
+    return attackMove(m, SIDE, army, hold.x, hold.y);
+  }
   const strength = strengthOf(army);
   if (s.at === 0) s.at = p.attackAt + m.rng.int(-6, 6);
   if (strength >= s.at) s.attacking = true;
   if (s.attacking && strength < s.at / 2) {
-    s.attacking = false; // the attack broke: gather again in front of the base
-    const front = staging(m, SIDE, 8);
+    s.attacking = false; // the attack broke: gather again in front of the base, at the top of its ramp
+    const front = homeStaging(m, SIDE, 8);
     return attackMove(m, SIDE, army, front.x, front.y);
   }
   const target = mainOf(m, other(SIDE));

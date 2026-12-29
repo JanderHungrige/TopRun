@@ -4,7 +4,7 @@ import type { Building, Match } from './match';
 import { lack, priceOf, researchPrice } from './match-cost';
 import { issue } from './match-orders';
 import { banned, researchRefusal } from './match-tech';
-import { buildingsOf, buildNear, countWithPlanned, countWithQueued, powerFor, staging } from './brain-kit';
+import { BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, homeStaging, powerFor } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
 import { roleUnit } from './bot-roles';
 
@@ -26,7 +26,7 @@ export function pumps(m: Match): void {
 }
 
 function put(m: Match, kind: BuildingKind, ahead: number): void {
-  if (countWithPlanned(m, SIDE, kind) === 0 && powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, staging(m, SIDE, ahead));
+  if (countWithPlanned(m, SIDE, kind) === 0 && powerFor(m, SIDE, kind)) buildNear(m, SIDE, kind, homeStaging(m, SIDE, ahead, BEHIND_FRONT));
 }
 
 /** The armoury after the depot, the lab when it can spare it, the airfield when rich. */

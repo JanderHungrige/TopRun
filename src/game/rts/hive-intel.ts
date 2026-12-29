@@ -4,7 +4,7 @@ import { UNITS } from '../../data/rts/match-kinds';
 import { seesThing } from './fog';
 import { isUnit, type Match, type Unit } from './match';
 import { issue } from './match-orders';
-import { armyOf, attackMove, mainOf, staging, strengthOf, unitsOf } from './brain-kit';
+import { armyOf, attackMove, homeStaging, mainOf, strengthOf, unitsOf } from './brain-kit';
 
 // What an enemy family knows of the commander's army (docs 141, 158): the strongest army it has seen lately, from its scouts and
 // every other sighting; before it has seen any, a guess of one supply a minute. The Brutal hive simply knows.
@@ -46,7 +46,7 @@ function pickScout(m: Match, p: HiveParams): Unit | null {
 
 function comeBack(m: Match, u: Unit): void {
   if (UNITS[u.kind].worker) return void issue(m, SIDE, { type: 'stop', ids: [u.id] }); // back to work at the next think
-  const home = staging(m, SIDE, 7);
+  const home = homeStaging(m, SIDE, 7);
   attackMove(m, SIDE, [u], home.x, home.y);
 }
 

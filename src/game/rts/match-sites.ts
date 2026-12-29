@@ -3,7 +3,7 @@ import { BUILDINGS, UNITS, type BuildingKind, type Side } from '../../data/rts/m
 import { footprintLit } from './glow';
 import { isOpen } from './flow';
 import { isUnit, type Building, type Match, type Target, type Unit, type Vent } from './match';
-import { buildable } from './terrain';
+import { buildable, kindAt } from './terrain';
 
 // Where things may stand (doc 123): building sites, the spots brains pick for buildings, where a trained unit appears,
 // and distances from edge to edge.
@@ -120,19 +120,37 @@ function ring(x: number, y: number, r: number): [number, number][] {
   return out;
 }
 
+/** Whether a footprint, or the ring of cells round it, touches a ramp (the brains keep every ramp's mouth clear). */
+function byRamp(m: Match, cx: number, cy: number, size: number): boolean {
+  for (let y = cy - 1; y <= cy + size; y++) for (let x = cx - 1; x <= cx + size; x++) if (kindAt(m.ground, m.cells, x, y) === 'ramp') return true;
+  return false;
+}
+
+/** How many rings further a site on the asked-for point's level may lie than the nearest site on another level and
+ * still win: "near" a base on a plateau means up there, not at the cliff's foot (doc 187). */
+const SAME_LEVEL_REACH = 6;
+
 /** For brains: the nearest top-left cell to (x, y) where the building fits with a free cell all round and two
- * cells from any patch; null when there is none within 16 cells. */
+ * cells from any patch; on the point's own level unless that is much further; null when there is none within 16
+ * cells. */
 export function findSite(m: Match, side: Side, kind: BuildingKind, x: number, y: number): { cx: number; cy: number } | null {
   const size = BUILDINGS[kind].size;
   const ox = Math.floor(x - size / 2);
   const oy = Math.floor(y - size / 2);
+  // a defence is wanted near the point whatever the level: at a ramp's top or foot it guards the same way
+  const level = BUILDINGS[kind].weapon ? -1 : (m.ground.level[Math.floor(y) * m.cells + Math.floor(x)] ?? 0);
+  let other: { cx: number; cy: number; r: number } | null = null;
   for (let r = 0; r <= 16; r++) {
+    if (other && r > other.r + SAME_LEVEL_REACH) break;
     for (const [cx, cy] of ring(ox, oy, r)) {
       const free = cellsOpen(m, cx, cy, size, 1) && !nearPatch(m, cx, cy, size) && !underfoot(m, cx, cy, size);
-      if (free && !enemyOn(m, side, cx, cy, size) && !offGlow(m, side, kind, cx, cy)) return { cx, cy };
+      const ground = buildable(m.ground, m.cells, cx, cy, size) && !byRamp(m, cx, cy, size);
+      if (!free || !ground || enemyOn(m, side, cx, cy, size) || offGlow(m, side, kind, cx, cy)) continue;
+      if (level < 0 || m.ground.level[cy * m.cells + cx] === level) return { cx, cy };
+      other ??= { cx, cy, r };
     }
   }
-  return null;
+  return other ? { cx: other.cx, cy: other.cy } : null;
 }
 
 /** Where a unit made by a building appears: the open cell next to it nearest to `toward`. */

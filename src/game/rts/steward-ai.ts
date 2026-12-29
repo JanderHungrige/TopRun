@@ -5,7 +5,8 @@ import { priceOf, type Price } from './match-cost';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import {
-  armyOf, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, putIdleToWork, staging,
+  armyOf, BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, homeStaging, putIdleToWork,
+  staging,
 } from './brain-kit';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
@@ -42,7 +43,7 @@ function buildings(m: Match, p: StewardParams): void {
     (chambers === 0 && countWithQueued(m, SIDE, 'gleaner') >= p.firstChamberGleaners) ||
     (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'chamber')) ||
     (m.time >= p.secondChamberAt && chambers < 2);
-  if (want) buildNear(m, SIDE, 'chamber', staging(m, SIDE, 4));
+  if (want) buildNear(m, SIDE, 'chamber', homeStaging(m, SIDE, 4, BEHIND_FRONT));
   const lv = m.levels[SIDE].ascension;
   if (lv >= 1 && wantsCradle(p) && countWithPlanned(m, SIDE, 'cradle') === 0) buildNear(m, SIDE, 'cradle', staging(m, SIDE, -2));
   if (lv >= 1 && p.renewal && countWithPlanned(m, SIDE, 'renewal') === 0) buildNear(m, SIDE, 'renewal', staging(m, SIDE, -3));
@@ -62,7 +63,7 @@ function troops(m: Match, p: StewardParams): void {
   const short = countWithQueued(m, SIDE, 'gleaner') < p.gleaners;
   const saved = tierReserve(m, p.ascendAt);
   const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
-  const front = staging(m, SIDE, 6);
+  const front = homeStaging(m, SIDE, 6);
   for (const b of buildingsOf(m, SIDE)) {
     if (!b.done || (b.kind !== 'chamber' && b.kind !== 'cradle')) continue;
     if (!b.rally) issue(m, SIDE, { type: 'rally', id: b.id, x: front.x, y: front.y, patch: 0 });

@@ -4,7 +4,7 @@ import { crewLook } from '../../game/crew-looks';
 import { majorLine } from '../../game/dialogue-scripts';
 import { earnedMedals } from '../../game/medals';
 import { shelfReels } from '../../game/rts/newsreel';
-import type { FieldAreaId } from '../../data/rts/field-base';
+import type { FieldAreaId, FieldCamp } from '../../data/rts/field-base';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
 import { BACK_BTN, backButton, EYE_BTN, hintLine } from '../../render/rooms-chrome';
@@ -30,10 +30,12 @@ export class FieldBaseScene implements Scene {
   private keyed = false;
   private panel: Panel = null;
   private reelFocus = 0;
+  private readonly camp: FieldCamp;
   private readonly major: SpeechBox;
   private readonly picture: PictureView;
 
   constructor(private readonly game: GameContext) {
+    this.camp = campOf(game.save.command);
     this.picture = new PictureView(game.audio, EYE_BTN, 'pixel');
     this.major = new SpeechBox(game.audio, {
       portrait: { x: 20, y: 76, w: 100, h: 120 },
@@ -41,7 +43,7 @@ export class FieldBaseScene implements Scene {
       fontSize: 16, style: 'comic', persistent: true,
     }, 'major', pilotContext(game));
     this.major.look = crewLook(7);
-    preloadField(campOf(game.save.command), game.baseLight);
+    preloadField(this.camp, game.baseLight);
     for (const r of shelfReels(game.save.command)) preloadReel(r);
   }
 
@@ -59,10 +61,10 @@ export class FieldBaseScene implements Scene {
     if (this.panel) return this.panelInput();
     if (this.picture.update(dt, input)) return;
     if (input.pressed('back') || input.taps.some((p) => hit(p, BACK_BTN))) return this.game.go({ to: 'base' });
-    if (input.pressed('left') || input.pressed('right')) this.pick(stepArea(this.focus, input.pressed('left') ? -1 : 1));
+    if (input.pressed('left') || input.pressed('right')) this.pick(stepArea(this.camp, this.focus, input.pressed('left') ? -1 : 1));
     if (input.pressed('confirm')) return this.open(this.focus);
     for (const p of input.taps) {
-      const id = fieldAreaAt(p);
+      const id = fieldAreaAt(this.camp, p);
       if (id) return this.open(id);
     }
   }
@@ -100,10 +102,10 @@ export class FieldBaseScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    drawField(ctx, campOf(this.game.save.command), this.game.baseLight, this.time);
+    drawField(ctx, this.camp, this.game.baseLight, this.time);
     const touch = this.game.input.device === 'touch';
     if (this.picture.on) return this.picture.draw(ctx, touch);
-    drawAreas(ctx, this.keyed ? this.focus : null, this.time);
+    drawAreas(ctx, this.camp, this.keyed ? this.focus : null, this.time);
     const pointer = this.game.input.pointer;
     if (this.panel === 'reels') drawReelShelf(ctx, shelfReels(this.game.save.command), this.reelFocus, hit(pointer, CLOSE_BTN));
     if (this.panel === 'ribbons') drawRibbonBoard(ctx, COMMAND_RIBBONS, earnedMedals(this.game.save, 0), hit(pointer, CLOSE_BTN), this.time);

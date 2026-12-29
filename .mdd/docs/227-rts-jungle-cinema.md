@@ -75,8 +75,8 @@ historical terms, no children, original names only.
 - `FIELD_CAMPS` (`src/data/rts/field-base.ts`): per camp its plates' prefix (`''`, `'jungle-'`), Brennan's first and
   hello keys, its weather (`dust`, `rain`), its wisps (the village's chimney smoke, the jungle wall's steam) and its
   tent's night light (`tentGlow`: the desert tent's lit doorway a filled rectangle as before; Camp Patience's tent is
-  dark inside, so a lantern's soft glow fading to the edges, `soft`); the areas, the lamp and the radar are shared
-  (the plates keep Camp Promise's composition).
+  dark inside, so a lantern's soft glow fading to the edges, `soft`), its areas, its lamp and its beacon. Camp Promise
+  got a layout of its own on 2026-12-30 (doc 220); Camp Patience keeps the first one.
 - **Ambient:** rain streaks and drips instead of the desert's drift, steam rising from the jungle wall, the map lamp,
   the radar's lamp; no chimney smoke from the far village (it is empty).
 - **Lines:** `cmd.base.jfirst` (until a jungle mission is begun — a star or a play in it), `cmd.base.jhello` (three

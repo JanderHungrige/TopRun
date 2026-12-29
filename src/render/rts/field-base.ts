@@ -1,5 +1,5 @@
 import { medalCitation, medalName } from '../../i18n/content';
-import { FIELD_AMBIENT, FIELD_AREAS, type FieldAreaId, type FieldCamp } from '../../data/rts/field-base';
+import type { FieldAreaId, FieldCamp } from '../../data/rts/field-base';
 import type { MedalId } from '../../data/medals';
 import type { ReelId } from '../../data/rts/reels';
 import type { BaseLight } from '../../game/base-light';
@@ -11,8 +11,8 @@ import { drawPanel } from '../../ui/widgets';
 import { drawReelThumb } from './newsreel';
 
 // The field base's picture (docs 220, 227): the camp's plate in the base's light, its small life (Camp Promise's
-// chimney smoke and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the radar's blinking top light,
-// the lit tent at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
+// chimney smoke and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the blinking red light, the
+// lit doorway at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -98,7 +98,7 @@ function drawDust(ctx: Ctx, time: number, light: BaseLight): void {
 }
 
 function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
-  const { lamp, radar } = FIELD_AMBIENT;
+  const { lamp, beacon } = camp;
   const sway = Math.sin(time * 1.4) * 3;
   const glow = light === 'day' ? 0.12 : light === 'evening' ? 0.3 : 0.45;
   const g = ctx.createRadialGradient(lamp.x + sway, lamp.y + 70, 10, lamp.x + sway, lamp.y + 70, 200);
@@ -108,12 +108,12 @@ function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): 
   ctx.fillRect(lamp.x - 220, lamp.y - 130, 440, 400);
   if (Math.floor(time * 1.25) % 2 === 0) {
     ctx.fillStyle = 'rgba(255,70,50,0.95)';
-    ctx.fillRect(snap(radar.x), snap(radar.y), PX * 2, PX * 2);
+    ctx.fillRect(snap(beacon.x), snap(beacon.y), PX * 2, PX * 2);
   }
-  if (light === 'night') drawTentGlow(ctx, camp.tentGlow, 0.16 + 0.05 * Math.sin(time * 3));
+  if (light === 'night') drawDoorGlow(ctx, camp.doorGlow, 0.16 + 0.05 * Math.sin(time * 3));
 }
 
-function drawTentGlow(ctx: Ctx, t: FieldCamp['tentGlow'], alpha: number): void {
+function drawDoorGlow(ctx: Ctx, t: FieldCamp['doorGlow'], alpha: number): void {
   const colour = (a: number): string => `rgba(255,190,110,${a.toFixed(3)})`;
   if (!t.soft) {
     ctx.fillStyle = colour(alpha);
@@ -134,8 +134,8 @@ function drawTentGlow(ctx: Ctx, t: FieldCamp['tentGlow'], alpha: number): void {
 }
 
 /** The picked area's frame, once the player picks with the keys; the camp itself carries no labels (owner, 2026-12-29). */
-export function drawAreas(ctx: Ctx, focus: FieldAreaId | null, time: number): void {
-  const a = FIELD_AREAS.find((x) => x.id === focus);
+export function drawAreas(ctx: Ctx, camp: FieldCamp, focus: FieldAreaId | null, time: number): void {
+  const a = camp.areas.find((x) => x.id === focus);
   if (!a) return;
   ctx.strokeStyle = `rgba(255,215,106,${(0.6 + Math.sin(time * 5) * 0.3).toFixed(2)})`;
   ctx.lineWidth = 3;

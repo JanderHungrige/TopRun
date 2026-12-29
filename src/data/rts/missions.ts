@@ -66,7 +66,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'c1m3', world: 1, number: 3, map: 'vents', enemy: { family: 'warpack', tune: camp },
     start: { buildings: [{ kind: 'barracks', cx: 10, cy: 28 }] },
-    unlocks: ['pump', 'depot', 'tank', 'ambulance', 'carrier'],
+    unlocks: ['pump', 'depot', 'tank', 'ambulance', 'carrier', 'minelayer'],
     goals: [
       { type: 'build', kind: 'pump', count: 2, text: 'rts.c.c1m3.g1' },
       { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' },
@@ -86,14 +86,14 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'c1m5', world: 1, number: 5, map: 'flats', enemy: { family: 'steward', tune: firstContact }, start: {},
-    unlocks: ['buggy', 'sniper', 'net', 'flakTank'],
+    unlocks: ['buggy', 'sniper', 'net', 'flakTank', 'commando'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'spire', count: 3, text: 'rts.c.c1m5.b1' }, { type: 'within', text: 'rts.c.within' }],
     par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',
   },
   {
     id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: same }, start: {},
-    unlocks: ['airfield', 'stomper', 'gunship', 'fusion'],
+    unlocks: ['airfield', 'stomper', 'gunship', 'lifter', 'strafer', 'fusion'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'renewal', count: 1, text: 'rts.c.c1m6.b1' }, { type: 'within', text: 'rts.c.within' }],
     par: 30 * 60, name: 'rts.c.c1m6.name', brief: 'rts.c.c1m6.brief',

@@ -22,11 +22,13 @@ import { drawTerrain, drawTerrainShadow } from '../../render/rts/terrain-layer';
 import { buildingHeight, drawBuilding, drawFigure } from '../../render/rts/standins';
 import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
-import { drawMachine } from '../../render/rts/standins-tech';
+import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
+import { circleOffset } from '../../render/rts/flight-look';
+import { drawRaids } from '../../render/rts/mine-look';
 
 // Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166, 186): desert, salt, the height terrain, glowing ground, footprints,
 // marks, every shadow in one layer, selection rings, then rocks, patches, vents, buildings and units sorted by ground
@@ -54,7 +56,11 @@ export interface MatchView {
   fallen: FallenFigures;
 }
 
-const at = (u: Unit, alpha: number): { x: number; y: number } => ({ x: u.px + (u.x - u.px) * alpha, y: u.py + (u.y - u.py) * alpha });
+/** Where a unit is drawn: between its last two spots, a waiting plane on its circle (doc 194). */
+function at(u: Unit, v: Pick<MatchView, 'alpha' | 'm'>): { x: number; y: number } {
+  const c = circleOffset(u, v.m.time);
+  return { x: u.px + (u.x - u.px) * v.alpha + (c?.dx ?? 0), y: u.py + (u.y - u.py) * v.alpha + (c?.dy ?? 0) };
+}
 
 function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.fillStyle = '#6b4d2e';
@@ -84,7 +90,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
       continue;
     }
     if (t.inside !== 0) continue;
-    const p = at(t, v.alpha);
+    const p = at(t, v);
     const g = worldToScreen(v.cam, p.x, p.y);
     const r = (UNITS[t.kind].radius + 0.12) * CELL_PX * v.cam.zoom;
     ctx.beginPath();
@@ -106,10 +112,12 @@ function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Un
   ctx.restore();
 }
 
-function drawUnitBody(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
-  const p = at(u, v.alpha);
+function drawUnitBody(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, unit: Unit): void {
+  const p = at(unit, v);
+  const c = circleOffset(unit, v.m.time);
+  const u = c ? { ...unit, hull: c.hull, turret: c.hull } : unit; // nose along its circle
   if (drawUnitArt(ctx, a, u, p.x, p.y, wearOf(wearLevel(v.m, u)))) return;
-  if (u.kind === 'artillery' || u.kind === 'gunship') return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
+  if (isTechMachine(u.kind)) return drawMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
   if (isRoleMachine(u.kind)) return drawRoleMachine(ctx, v.cam, u.kind, p.x, p.y, u.hull, u.turret, v.m.time);
   if (u.kind !== 'tank') drawFigure(ctx, v.cam, u.kind, p.x, p.y, u.hull);
 }
@@ -117,7 +125,7 @@ function drawUnitBody(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u
 /** The units to draw: out in the open, on screen, and the enemy's only where the commander sees them (never hidden). */
 function drawnUnits(v: MatchView): Unit[] {
   return v.m.units.filter((u) => {
-    const p = at(u, v.alpha);
+    const p = at(u, v);
     return u.inside === 0 && onScreen(v.cam, p.x, p.y) && (u.side === 0 || seesThing(v.m, 0, u));
   });
 }
@@ -125,7 +133,7 @@ function drawnUnits(v: MatchView): Unit[] {
 /** Squads that lost figures since the last frame leave them lying (doc 152). */
 function watchFalls(v: MatchView): void {
   const squads = drawnUnits(v).filter((u) => isSquad(u.kind)).map((u) => {
-    const p = at(u, v.alpha);
+    const p = at(u, v);
     return { u, spots: figureSpots(u, p.x, p.y, v.m.time) };
   });
   v.fallen.update(squads, (id) => !v.m.byId.has(id), v.m.time);
@@ -154,7 +162,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
     if (onScreen(v.cam, f.x, f.y)) out.push({ y: f.y - 0.3, draw: () => drawFallen(ctx, a, f, false), shadow: (g) => drawFallen(g, a, f, true) });
   }
   for (const u of drawnUnits(v)) {
-    const p = at(u, v.alpha);
+    const p = at(u, v);
     const shadow = (g: CanvasRenderingContext2D): void => drawUnitShadow(g, a, u, p.x, p.y);
     const draw = (): void => {
       drawStormGlow(ctx, v.cam, v.m, u, p.x, p.y);
@@ -216,7 +224,7 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   for (const u of v.m.units) {
     const max = UNITS[u.kind].hp;
     if (u.inside !== 0 || !barred(v, u, max) || !shown(v.m, u)) continue;
-    const p = at(u, v.alpha);
+    const p = at(u, v);
     const g = worldToScreen(v.cam, p.x, p.y - (UNITS[u.kind].air ? AIR_RISE : 0));
     const top = g.y - s * (u.kind === 'tank' ? 0.95 : isSquad(u.kind) ? 0.75 + spreadOf(squadSize(u.kind)) : 0.75);
     bars(ctx, g.x, top, s * 0.6, u, max);
@@ -253,6 +261,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.glow.draw(ctx, v.m, v.cam);
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);
+  drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
   const a = artOf(v);
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
   watchFalls(v);
@@ -263,7 +272,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.fog.draw(ctx, v.m, v.cam);
   drawBars(ctx, v);
   drawGhosts(ctx, v);
-  drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v.alpha));
+  drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v));
   v.fx.draw(ctx, v.cam);
   if (v.box) {
     const { x0, y0, x1, y1 } = v.box;

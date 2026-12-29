@@ -46,6 +46,7 @@ export class MatchFx {
     if (e.type === 'shot') this.volley(e);
     if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
     if (e.type === 'bridge' && !e.up) this.push('blast', e.x, e.y, e.x, e.y); // a bridge blown (doc 185)
+    if (e.type === 'mine' || (e.type === 'charge' && e.blast)) this.push('blast', e.x, e.y, e.x, e.y); // docs 195, 196
     const light = lightOf(e);
     if (light && 'x' in e) this.push(light, e.x, e.y, e.x, e.y);
     const role = roleFxOf(e);

@@ -6,13 +6,15 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 // gun, the ambulance's first-aid square (white cross on green, never a red cross), the Stomper's legs and two guns, the
 // carrier's MG, the flak tank's twin barrels.
 
-export type RoleMachine = 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank';
+export type RoleMachine = 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer';
 
 export const isRoleMachine = (kind: string): kind is RoleMachine =>
-  kind === 'crawler' || kind === 'buggy' || kind === 'ambulance' || kind === 'stomper' || kind === 'carrier' || kind === 'flakTank';
+  kind === 'crawler' || kind === 'buggy' || kind === 'ambulance' || kind === 'stomper' || kind === 'carrier' || kind === 'flakTank' ||
+  kind === 'minelayer';
 
 const HULL: Readonly<Record<RoleMachine, string>> = {
   crawler: '#7a6a3a', buggy: '#8a7f58', ambulance: '#7d8068', stomper: '#545a44', carrier: '#5f6448', flakTank: '#5a5e44',
+  minelayer: '#66603e',
 };
 
 function hullBox(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hull: number, kind: RoleMachine): void {

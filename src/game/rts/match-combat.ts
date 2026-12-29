@@ -92,7 +92,7 @@ function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   u.scan = SCAN_EVERY;
   const reach = lookReach(m, u);
   const t = reach > 0 ? lookFor(m, u.side, bodyOf(u), w, reach, buckets) : null;
-  if (t) [u.target, u.chosen] = [t.id, false];
+  if (t && !(UNITS[u.kind].sneaks && isBuilding(t))) [u.target, u.chosen] = [t.id, false]; // a commando keeps quiet (doc 196)
 }
 
 function warn(m: Match, t: Target): void {
@@ -125,6 +125,14 @@ function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number): num
   const d = hitFor(m, w, t, share) * k;
   t.hp -= d;
   return d;
+}
+
+/** A blast at a point that no unit fired (a mine, doc 195): `w` on every enemy ground unit of `side` within `r` cells. */
+export function blastAt(m: Match, side: Side, w: Weapon, x: number, y: number, r: number): void {
+  for (const o of m.units) {
+    if (o.side === side || o.hp <= 0 || o.inside !== 0 || UNITS[o.kind].air) continue;
+    if (Math.hypot(o.x - x, o.y - y) - UNITS[o.kind].radius <= r) hurt(m, o, w, 1, 1);
+  }
 }
 
 /** Half damage to the target's enemies standing close round it (those the weapon can hit); what it did. */
@@ -214,7 +222,7 @@ function tooClose(u: Unit): boolean {
 /** The unit's fight this tick; true when it is busy fighting (in range or chasing), so it does not follow its order. */
 export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boolean {
   u.cooldown -= dt;
-  if (u.order.type === 'retreat' || UNITS[u.kind].weapon.hits === 'none') return false; // unarmed (doc 168)
+  if (u.order.type === 'retreat' || u.order.type === 'charge' || UNITS[u.kind].weapon.hits === 'none') return false; // doc 168, 196
   const s = UNITS[u.kind];
   let t = u.target ? targetOf(m, u.target) : null;
   if (u.target && t && t.side !== u.side && !inSight(m, u.side, t)) lost(m, u, t);

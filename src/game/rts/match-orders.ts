@@ -19,6 +19,8 @@ import { openRift } from './rifts';
 import { fireFlare } from './recon';
 import { workBridge } from './bridges';
 import { carries, letOut } from './carrier';
+import { layMines } from './mines';
+import { plantCharge } from './charges';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -45,7 +47,9 @@ export type Command =
   | { type: 'storm' }
   | { type: 'rift'; id: number }
   | { type: 'flare'; ids: number[]; x: number; y: number }
-  | { type: 'bridge'; ids: readonly number[]; bridge: number };
+  | { type: 'bridge'; ids: readonly number[]; bridge: number }
+  | { type: 'mines'; ids: readonly number[]; x: number; y: number }
+  | { type: 'charge'; ids: readonly number[]; target: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -146,10 +150,7 @@ function stop(m: Match, units: readonly Unit[]): null {
 
 function unloadAt(m: Match, side: Side, id: number): Refusal | null {
   const c = m.byId.get(id);
-  if (isUnit(c) && c.side === side && carries(c) > 0) {
-    letOut(m, c); // a carrier (doc 189)
-    return null;
-  }
+  if (isUnit(c) && c.side === side && carries(c) > 0) return letOut(m, c) ? null : 'land'; // a carrier, a helicopter (docs 189, 193)
   const b = ownBuilding(m, side, id);
   if (!b) return 'kind';
   unload(m, b);
@@ -160,6 +161,32 @@ function unloadAt(m: Match, side: Side, id: number): Refusal | null {
 function riftAt(m: Match, side: Side, id: number): Refusal | null {
   const u = m.byId.get(id);
   return isUnit(u) && u.hp > 0 ? openRift(m, side, u) : 'kind';
+}
+
+/** The orders of one role or family: squads, the war cry, rifts, flares, bridges, mines and charges. */
+type Special = Extract<Command, { type: 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' }>;
+
+function special(m: Match, side: Side, c: Special): Refusal | null {
+  switch (c.type) {
+    case 'reinforce':
+      return reinforce(m, side, c.ids);
+    case 'retreat':
+      return retreat(m, side, c.ids);
+    case 'storm':
+      return callStorm(m, side);
+    case 'rift':
+      return riftAt(m, side, c.id);
+    case 'flare':
+      return fireFlare(m, side, c.ids, c.x, c.y);
+    case 'bridge':
+      return workBridge(m, side, own(m, side, c.ids), c.bridge);
+    case 'mines':
+      return layMines(m, side, own(m, side, c.ids), c.x, c.y);
+    case 'charge':
+      return plantCharge(m, side, own(m, side, c.ids), c.target);
+    default:
+      throw new Error(`unhandled: ${c satisfies never}`);
+  }
 }
 
 /** Applies one order for a side; null when it was carried out, else why not. */
@@ -198,17 +225,14 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
     case 'cancelResearch':
       return stopResearch(m, side, c.id);
     case 'reinforce':
-      return reinforce(m, side, c.ids);
     case 'retreat':
-      return retreat(m, side, c.ids);
     case 'storm':
-      return callStorm(m, side);
     case 'rift':
-      return riftAt(m, side, c.id);
     case 'flare':
-      return fireFlare(m, side, c.ids, c.x, c.y);
     case 'bridge':
-      return workBridge(m, side, own(m, side, c.ids), c.bridge);
+    case 'mines':
+    case 'charge':
+      return special(m, side, c);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

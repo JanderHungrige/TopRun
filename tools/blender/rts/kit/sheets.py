@@ -172,6 +172,8 @@ def _setup_sheet(scene, mod, model, sheet, opts):
     scene.render.film_transparent = not getattr(mod, 'GROUND', False)
     SC.camera(scene, sheet.get('target', (0.0, 0.0, 0.0)), ortho)
     set_catcher(sheet.get('catcher', True))
+    if sheet.get('shadow_only'):  # a flier's shadow alone: the catcher must show it, not only bounce light (doc 151)
+        SC.catcher('catch')
     shadow_only(model, bool(sheet.get('shadow_only')))
     model['root'].location.z = sheet.get('lift', 0.0)
     if sheet.get('catcher', True):

@@ -4,7 +4,7 @@ import { armyIds } from '../../game/rts/control-groups';
 import { bridgeNear } from '../../game/rts/bridges';
 import { isBuilding, isUnit } from '../../game/rts/match';
 import { carries } from '../../game/rts/carrier';
-import { boxSelect, intentAt, sameKind } from '../../game/rts/match-intent';
+import { boxSelect, intentAt, sameKind, thingAt } from '../../game/rts/match-intent';
 import { screenToWorld, type Point } from '../../game/rts/view';
 import { panelButtons, PANEL_TOP } from './match-panel';
 import { placeTap, placing, startPlacing, type Mode } from './match-place';
@@ -47,6 +47,7 @@ export function ground(s: Session, w: Point, alt: boolean): void {
     return;
   }
   if (s.mode.type === 'bridge') return bridgeTap(s, w, alt);
+  if (s.mode.type === 'mines' || s.mode.type === 'charge') return raidTap(s, s.mode.type, w, alt);
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -73,6 +74,20 @@ function bridgeTap(s: Session, w: Point, alt: boolean): void {
   if (i < 0) return say(s, t('rts.m.bridgeNone'));
   order(s, { type: 'bridge', ids: s.selected, bridge: i });
   s.fx.ping(w.x, w.y, s.m.ground.bridges[i]?.up ?? false);
+}
+
+/** A tap in Mines mode (a field there, doc 195) or Charge mode (the enemy building under it, doc 196). */
+function raidTap(s: Session, kind: 'mines' | 'charge', w: Point, alt: boolean): void {
+  s.mode = { type: 'normal' };
+  if (alt) return;
+  if (kind === 'mines') {
+    order(s, { type: 'mines', ids: s.selected, x: w.x, y: w.y });
+    return s.fx.ping(w.x, w.y, false);
+  }
+  const hit = thingAt(s.m, w.x, w.y) ?? undefined;
+  if (!isBuilding(hit) || hit.side === 0) return say(s, t('rts.m.chargeNoTarget'));
+  order(s, { type: 'charge', ids: s.selected, target: hit.id });
+  s.fx.ping(hit.x, hit.y, true);
 }
 
 export function boxed(s: Session, b: Box): void {
@@ -103,6 +118,7 @@ function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'attack') return mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
   if (id === 'flare') return mode.type === 'flare' ? { type: 'normal' } : { type: 'flare' };
   if (id === 'bridge') return mode.type === 'bridge' ? { type: 'normal' } : { type: 'bridge' };
+  if (id === 'mines' || id === 'charge') return mode.type === id ? { type: 'normal' } : { type: id };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   return null;

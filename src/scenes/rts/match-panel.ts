@@ -2,6 +2,7 @@ import { BASE_KINDS, BUILDINGS, builds, DEFENCE_KINDS, UNITS, type BuildingKind,
 import { hotkeyLabel } from '../../game/rts/control-groups';
 import { isBuilding, isPatch, isUnit, isVent, isWreck, type Building, type Match, type Thing } from '../../game/rts/match';
 import { MEND_COST } from '../../game/rts/bridges';
+import { FIELD_COST } from '../../game/rts/mines';
 import { aboard } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
 import { researchDone } from '../../game/rts/match-tech';
@@ -9,7 +10,7 @@ import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
-import { bridgeSpecs, carrierSpecs, carryLine, flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
+import { bridgeSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, unitLine } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
@@ -67,6 +68,8 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
       ...flareSpecs(m, units, mode),
       ...bridgeSpecs(m, units, mode),
       ...carrierSpecs(m, units),
+      ...minesSpecs(units, mode),
+      ...chargeSpecs(units, mode),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
@@ -131,6 +134,10 @@ function hintOf(m: Match, mode: Mode): string | null {
       return t('rts.m.flareHint');
     case 'bridge':
       return t('rts.m.bridgeHint', { cost: MEND_COST });
+    case 'mines':
+      return t('rts.m.minesHint', { cost: FIELD_COST });
+    case 'charge':
+      return t('rts.m.chargeHint');
     case 'line': {
       const plan = planOf(m, mode);
       if (!mode.from) return t('rts.m.lineStart');

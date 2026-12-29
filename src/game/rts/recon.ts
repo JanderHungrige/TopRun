@@ -4,7 +4,8 @@ import { isUnit, type Building, type Match, type Refusal, type Unit } from './ma
 
 // Recon (doc 169), pure: the scout buggy's flares that light the fog for a while, and the sniper team's camouflage —
 // hidden from the enemy once it has stood still and held its fire for a few seconds with no enemy close. A camo net
-// (doc 183) gives the same to every ground unit standing under it.
+// (doc 183) gives the same to every ground unit standing under it. The commando team (doc 196) hides on the move too,
+// and only enemy units within SNEAK_DETECT give it away.
 
 export const FLARE_REACH = 14;
 export const FLARE_RADIUS = 7;
@@ -12,6 +13,7 @@ export const FLARE_LIFE = 10;
 export const FLARE_EVERY = 30;
 export const CAMO_AFTER = 3;
 export const DETECT = 3;
+export const SNEAK_DETECT = 2;
 /** A unit that fires from hiding opens an ambush: AMBUSH times the damage for AMBUSH_FOR seconds (doc 183). */
 export const AMBUSH = 2;
 export const AMBUSH_FOR = 3;
@@ -45,11 +47,17 @@ export function flareWait(m: Match, side: Side, ids: readonly number[]): number 
   return all.length === 0 ? null : Math.max(0, Math.min(...all.map((u) => u.charge)));
 }
 
+/** Whether an enemy unit of `u` stands within `r` cells of it. */
+const unitNear = (m: Match, u: Unit, r: number): boolean =>
+  m.units.some((o) => o.side !== u.side && o.hp > 0 && o.inside === 0 && Math.hypot(o.x - u.x, o.y - u.y) <= r);
+
 /** Whether an enemy unit or building of `u` stands within `r` cells of it. */
-function enemyNear(m: Match, u: Unit, r: number): boolean {
-  for (const o of m.units) if (o.side !== u.side && o.hp > 0 && o.inside === 0 && Math.hypot(o.x - u.x, o.y - u.y) <= r) return true;
-  return m.buildings.some((b) => b.side !== u.side && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) - b.size / 2 <= r);
-}
+const enemyNear = (m: Match, u: Unit, r: number): boolean =>
+  unitNear(m, u, r) || m.buildings.some((b) => b.side !== u.side && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) - b.size / 2 <= r);
+
+/** Whether the enemy is close enough to give a hiding unit away: a commando only to units close by (doc 196). */
+const spottedBy = (m: Match, u: Unit): boolean =>
+  UNITS[u.kind].sneaks ? unitNear(m, u, SNEAK_DETECT) : enemyNear(m, u, DETECT);
 
 /** Whether a unit can hide now: camouflaged itself, or on the ground under its side's net. */
 const cloaked = (nets: readonly Building[], u: Unit): boolean =>
@@ -63,7 +71,7 @@ export function markHidden(m: Match): void {
       u.hidden = false;
       continue;
     }
-    u.hidden = u.hp > 0 && u.inside === 0 && u.still >= CAMO_AFTER && !enemyNear(m, u, DETECT);
+    u.hidden = u.hp > 0 && u.inside === 0 && u.still >= CAMO_AFTER && !spottedBy(m, u);
   }
 }
 
@@ -76,10 +84,10 @@ export function stepRecon(m: Match, dt: number): void {
   const nets = netsOf(m);
   for (const u of m.units) {
     const s = UNITS[u.kind];
-    if (s.flare && u.charge > 0) u.charge = Math.max(0, u.charge - dt);
+    if ((s.flare || s.demolishes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
     if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
     if (!cloaked(nets, u)) continue;
-    u.still = u.moving ? 0 : u.still + dt;
+    u.still = u.moving && !s.sneaks ? 0 : u.still + dt; // a commando's quiet counts on the move (doc 196)
     if (u.still === 0) u.hidden = false;
   }
 }

@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 22
-hash: f826d05e
+hash: b771d51f
 created: 2026-12-27
 ---
 
@@ -179,13 +179,22 @@ Said after the second full test, *"für später"*. The state they were checked a
   bushes, grass and ferns in the same spirit; ruins on the maps.
 - Desert: now and then a dead tree, shrubs, dunes, drifts.
 - Movement: swaying plants, flies, small animals. Looks only.
-- Limits to hold: 60 fps on the iPad with 300 units, and 20 MB for one match (`rts-art-sets.test.ts`).
+- Limits to hold: 60 fps on the iPad with 300 units.
+
+**Two picture qualities (wave 22c, first, because the variants need the room)**
+- The 20 MB for one match (`rts-art-sets.test.ts`) is our own cap, raised twice already (docs 191, 212). What limits an
+  iPad is memory: unpacked, a match against the Swarm that shows every kind needs about 930 MB (army 445, hive 340,
+  desert 67, the largest terrain 77; measured 2026-12-30), for about 16 MB of picture files.
+- Owner: *"Voll (default), bei Problemen reduziert"*. **Full** is the default; **Reduced** draws the same sheets at half
+  the size, a quarter of the memory. A setting per device, offered by the game itself after a match that broke off.
+- The test then guards both numbers, the download and the unpacked size.
 
 **Play (wave 23, the steppe, where nothing else is said)**
 - Map sizes differ little today (2 maps of 48 × 48 cells, 11 of 64 × 64): a small and a clearly larger one, once path
   finding, fog and the terrain download are measured at that size.
-- Two enemy families in one match. The match knows two sides (`Side = 0 | 1`) and one `family`; the first step is two
-  families allied on side 1, each with its own main and brain. Families that also fight each other need a third side.
+- Two enemy families in one match, **allied against the player** (owner: *"die dürfen gerne zusammen gegen den Spieler
+  antreten"*). The match knows two sides (`Side = 0 | 1`) and one `family`: both families stand on side 1, each with its
+  own main and brain. No third side is needed.
 - A rescue mission: reach a cut-off base and join up with it. Needs a base that is handed over on contact and the
   objectives `reach` and `keep`.
 

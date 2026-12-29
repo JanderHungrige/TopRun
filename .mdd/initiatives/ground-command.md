@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 18
-hash: c0376772
+version: 19
+hash: b9b330b9
 created: 2026-12-27
 ---
 
@@ -147,6 +147,8 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
 - Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
   Ortega, whose portraits exist.
+- The full test (wave 19, doc 216): the steady bot sets the win bands, a casual bot (10 miners, attacks at 32 supply)
+  the match lengths; Hard ×1.4 (Warpacks ×1.3); the enemies' static defences go into wave 21.
 - Medals, a ceremony, music — wave 24; a free skirmish against the AI, from the campaign map — wave 14 (moved forward
   so the new units can be played as they come).
 
@@ -171,9 +173,9 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 16 | waves/ground-command-wave-16.md | The Warpacks at 18 units: pipe gunners, torchers, harpooners (the snare), skulkers, patchers, the drummer (the beat), dust racers, rattlers, scrap haulers, bomb blimps, scrap hurlers — the brain trains them by shares and world 1 brings them in by mission; full-detail Blender art; counters and bands hold. Goes live. | complete |
 | Wave 17 | waves/ground-command-wave-17.md | The Stewards at 17 units: duelists, glints, piercers, binders (the snare on a beam), weavers (the weave mends shields under fire), shrouds (the veil hides), glimmers (detect the hidden), darts, ferries (carry six), sails, the luminary (a chain beam) — the brain trains them by shares and world 1 brings them in by mission; full-detail Blender art; counters and bands hold. Goes live. | complete |
 | Wave 18 | waves/ground-command-wave-18.md | The Swarm at 17 units: bursters (burst on contact), quills (ground anti-air), delvers (hide in the sand), spinners (the snare), nurses (heal), borers (anti-armour), the maw (feeds on what it bites), feelers (detect the hidden), thorns, bearers (carry six), drifters (acid from the air) — the brain grows them by shares; full-detail Blender art, the creature kit's cones put right; counters and bands hold. Goes live. | complete |
-| Wave 19 | — | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | planned |
+| Wave 19 | waves/ground-command-wave-19.md | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | complete |
 | Wave 20 | — | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | planned |
-| Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard. Goes live. | planned |
+| Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard; static defences for each family (a base must not fall the moment its army does, and the commander's siege units need targets — doc 216). Goes live. | planned |
 | Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them. | planned |
 | Wave 23 | — | World 3, the steppe: the same. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |

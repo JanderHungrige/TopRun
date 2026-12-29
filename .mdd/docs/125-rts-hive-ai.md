@@ -43,8 +43,8 @@ wave 2 plays **Normal**, and every number sits in one table so the levels can ch
 | army mix | two warriors to one spitter; one to one when the commander has a tank for every three riflemen or fewer |
 | first wave | from 5:00, with 10 units or more and at least 0.9 of the commander's army strength (power drawn) |
 | next waves | every 150 ± 20 s, each waiting for 3 more units than the last |
-| a wave | gathers 24 cells out toward the commander (25 s at most, or once 80 % are there), then attack-moves on the nearest HQ; falls back home when down to 30 % of its size |
-| defence | enemies within 14 cells of a hive building (while no wave is out): the whole army goes for them |
+| a wave | the units that set out with it (doc 216): gathers 24 cells out toward the commander (25 s at most, or once 80 % are there), then attack-moves on the nearest HQ; falls back home when down to half its size (30 % until wave 19) |
+| defence | enemies within 14 cells of a hive building: the units at home go for them, while a wave is out too (doc 216; before, only while no wave was out) |
 
 The first version sent every wave straight from wherever its units stood: the fast warriors arrived alone and died,
 the spitters after them, and the steady bot won in 7 minutes. Gathering first, and moving groups at their slowest

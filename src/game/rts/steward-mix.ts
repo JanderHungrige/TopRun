@@ -83,15 +83,22 @@ export function chamberKind(m: Match, p: StewardParams): UnitKind {
   return shareKind(m, p, CHAMBER_MIX) ?? 'lancer';
 }
 
-export function cradleKind(m: Match, p: StewardParams): UnitKind | null {
-  const lv = m.levels[SIDE].ascension;
+/** Everything the cradle wants now, first want first: a bulwark, a kind by its share, a skimmer. The brain saves for
+ * a bulwark and otherwise trains the first it can pay for, so a dear one it cannot does not hold up the rest (doc 216:
+ * a ferry it never afforded kept the cradle from ever training a skimmer). */
+export function cradleKinds(m: Match, p: StewardParams): UnitKind[] {
+  const out: UnitKind[] = [];
   const per = tanksLean(m) ? Math.min(2, p.bulwarksPer) : p.bulwarksPer;
-  if (lv >= 2 && n(m, 'bulwark') < Math.floor(n(m, 'lancer') / per)) return 'bulwark';
+  if (m.levels[SIDE].ascension >= 2 && n(m, 'bulwark') < Math.floor(n(m, 'lancer') / per)) out.push('bulwark');
   const share = shareKind(m, p, CRADLE_MIX);
-  if (share) return share;
+  if (share) out.push(share);
   const skimmers = Math.floor(n(m, 'lancer') / p.skimmersPer) + unitsOf(m, 0, 'gunship').length;
-  return n(m, 'skimmer') < skimmers ? 'skimmer' : null;
+  if (n(m, 'skimmer') < skimmers) out.push('skimmer');
+  return out;
 }
+
+/** The cradle's first want, or null. */
+export const cradleKind = (m: Match, p: StewardParams): UnitKind | null => cradleKinds(m, p)[0] ?? null;
 
 /** Whether it wants a cradle at all on this difficulty. */
 export const wantsCradle = (p: StewardParams): boolean =>

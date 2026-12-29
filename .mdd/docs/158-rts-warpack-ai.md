@@ -41,6 +41,7 @@ satisfies_contracts: []
 security_read_sites: []
 known_issues:
   - Brutal is beaten by the steady bot on the pass, the narrowest choke (15 minutes; wave 19)
+  - Wave 19 (doc 216, Brutal x1.8) - the pass now holds on Brutal; the vents do not (the steady bot wins at 11.5)
 ---
 
 # RTS Warpack AI

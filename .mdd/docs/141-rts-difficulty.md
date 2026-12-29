@@ -52,7 +52,8 @@ better, not just bigger — it scouts, expands, times its attacks and raids — 
 | scouts | never | a drone at 1:30, then every 3 min | a drone at 1:30, then every 2 min (a glider once it has one) | sees through the fog |
 | times its attacks | by the clock | by the clock, and straight after evolving | by the clock, and straight after evolving | whenever it is strong enough (at most once a minute), and after evolving |
 | glider raids on the miners | — | — | 4 gliders every 2 min | 5 gliders every 2 min |
-| mining | ×1 | ×1 | ×1.15 | ×1.6 |
+| mining | ×1 | ×1 | ×1.4 (Warpacks ×1.3) | ×1.6 (Warpacks ×1.8) |
+| a due wave not strong enough goes anyway after | — (never waits) | 2 min | 3 min | never: it waits (doc 216) |
 
 The numbers are doc 144's measured ones (the first tables made Easy's late first wave its biggest, Normal too hard
 for the steady bot with fog, and Hard easier than Normal with small eager waves).
@@ -85,10 +86,14 @@ drones wanted), `hive-intel.ts` (scouting, what it knows), `hive-expand.ts`, `hi
   two minutes; the raid turns home when half the gliders are lost.
 
 ## Mining bonus
-`Match.income` is each side's mining factor (1 by default); Brutal sets the hive's to 1.6 and Hard to 1.15 — every
+`Match.income` is each side's mining factor (1 by default); Brutal sets the hive's to 1.6 and Hard to 1.4 (1.15 until wave 19) — every
 trip delivers that much more minerals and fuel. Until wave 10 it was 1.25 on Brutal and 1 on Hard; the commander's new
 roles (crawlers, pioneers, medics, the Stomper, doc 172) made the steady bot win 8 of 9 on Brutal and Hard, so both got
-more (each family's own factor is in its table: Warpacks 1.2 / 1.45, Stewards 1.02 / 1.25).
+more (each family's own factor is in its table: Warpacks 1.2 / 1.45, Stewards 1.02 / 1.25). Later balance waves set
+Brutal to 1.6 for all three without this paragraph or the difficulty lines following. The full test (doc 216) set Hard
+to 1.4 (the Warpacks 1.3: at 1.4 they won Hard by the eighth minute, under doc 144's 10–30) — at 1.15 / 1.2 / 1.02 the
+steady bot won Hard 86 % of the time, the Swarm and the Stewards every match — and the Warpacks' Brutal to 1.8 (the steady bot won 43 % at 1.6). Every Hard and Brutal line now names its
+bonus (`rts.d.hardLine` … `rts.d.brutalGlow`): difficulty is behaviour first, then an open bonus.
 
 ## Test plan (`tests/unit/rts-difficulty.test.ts`)
 - The tables get harder from Easy to Brutal (earlier first wave, more drones, earlier evolution).

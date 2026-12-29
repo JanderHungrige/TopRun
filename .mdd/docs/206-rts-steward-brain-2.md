@@ -59,7 +59,9 @@ each by a share of what it answers, read from what the brain already reads (the 
   the seers** (a playtest of the brain test: against three tanks a seer came first, and seers lose to tanks), then the
   seer as before, then weaver, shroud, glint, duelist — the first under its share and allowed by ascension — else
   lancers.
-- **The cradle** (`cradleKind`): the bulwark as before, then luminary, sail, dart, glimmer, ferry, then skimmers.
+- **The cradle** (`cradleKinds`): the bulwark as before, then luminary, sail, dart, glimmer, ferry, then skimmers. It
+  trains the first of these it can pay for (doc 216): before, a want it could not afford — a ferry — held the cradle
+  for the rest of the match, and against a turtle it never trained a skimmer.
 - `shareKind` skips a kind whose research is still missing (`match-tech.ts`), so a share never stalls a queue.
 - **Saving for the buildings** (`buildSaving` in `steward-ai.ts`): from ascension 1 the brain keeps back the price of
   the cradle and the renewal gate while they are not placed yet, on top of the troops' reserve. Without it the new

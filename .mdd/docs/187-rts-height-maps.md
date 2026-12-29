@@ -55,6 +55,9 @@ known_issues:
   - Normal skirmishes end in 9-13 minutes, under the 12-20 asked (wave 19)
   - A full turtle holds 40 minutes against Warpacks and Stewards on Normal (waves 16-19)
   - Brutal is beaten by the steady bot on two maps - Warpacks on the pass, Stewards on the mesas (wave 19)
+  - Wave 19 (doc 216) - Normal now runs 12.1-13.0 minutes for the casual bot (the average player), 10.5-12.1 for the steady one
+  - Wave 19 (doc 216) - the full turtle still holds on Normal on 11 of 21 family and map pairs (wave 21's enemy defences and siege)
+  - Wave 19 (doc 216) - Brutal Warpacks now hold the pass; the steady bot beats Brutal on the vents (Warpacks) and the mesas (Stewards)
 ---
 
 # RTS Height Maps

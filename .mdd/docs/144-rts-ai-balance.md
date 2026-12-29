@@ -22,7 +22,8 @@ tags: [rts, balance, playtest, difficulty, bot, ground-command]
 path: Game/RTS/AIBalance
 integration_contracts: []
 satisfies_contracts: []
-known_issues: []
+known_issues:
+  - A full turtle holds 40 minutes on Normal on 11 of 21 family and map pairs, and on Hard on 5 (doc 216, wave 21)
 ---
 
 # RTS AI Balance
@@ -71,6 +72,23 @@ Final tables:
 
 Every column meets its target. On the old suite (Normal, `hiveBrain()`): `rts-bot-match` and `rts-hold-the-base`
 pass again with fog.
+
+**Re-measured with every family, the whole roster and the 3D maps (doc 216, wave 19)** — seven maps, three seeds,
+the three families; wins and median minutes:
+| level | steady bot | casual bot (`BOT_CASUAL`) | turtle | passive |
+|---|---|---|---|---|
+| Easy | 100 %, 9.9–10.4, all inside 13.8 | 100 %, 11.5–12.6 | holds 40 on 18 of 21, falls 20–26 on 3 | 8.1–9.1 |
+| Normal | 100 %, 10.5–12.1 | 71–81 %, 12.1–13.0 | holds 40 on 11 of 21, falls 15–31 on 10 | 5.7–7.8 |
+| Hard | 43 % each, 10.9–12.2 | 24–43 %, 8.8–12.3 | falls 6–28 on 16 of 21 | 4.7–6.1 |
+| Brutal | 0–14 %, 7.0–10.4 | 0–14 %, 6.7–7.7 | falls 5–29 on 18 of 21 | 4.2–5.8 (one 10.3) |
+
+The steady and passive columns meet their targets; Normal's 12–20 minutes (the owner's) hold for the casual bot, the
+average player. The turtle does not: a base of nothing but defences outlasts the waves on Normal and often on Hard
+(known issue; doc 216, wave 21's static defences and siege).
+
+`BOT_CASUAL` (doc 216): the steady bot with 10 crawlers instead of 14, attacking at 32 supply instead of 24 — slower to
+build up, so its matches run the length a human's would. Both bots attack once their army has not grown for 2 minutes
+(`STALL`), so spent mines no longer leave one standing below its threshold for good.
 
 ## Test plan
 - `tests/unit/rts-ai-balance.test.ts`: the steady bot wins seed 1 on Easy inside 15 minutes; on Brutal it does not win

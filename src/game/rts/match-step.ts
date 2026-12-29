@@ -19,6 +19,7 @@ import { gateFell, intoGate, stepRenewal } from './renewal';
 import { stepRoles } from './roles';
 import { stepPods } from './stomper';
 import { stepBridgeWork, stepGround } from './bridges';
+import { carries, carrierOf, dropRiders, ride } from './carrier';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -39,7 +40,7 @@ function bucketsOf(m: Match): Buckets {
 function stepUnit(m: Match, u: Unit, b: Buckets): void {
   stepRefill(m, u, DT);
   if (u.fear > 0) return stepFear(m, u, DT);
-  if (u.inside !== 0) return stepInside(m, u, DT, b);
+  if (u.inside !== 0) return carrierOf(m, u) ? undefined : stepInside(m, u, DT, b); // a rider only rides (doc 189)
   if (UNITS[u.kind].antiAir) stepPods(m, u, DT, b); // the Stomper's rocket pods (doc 170)
   if (stepCombat(m, u, DT, b)) return;
   restTurret(u, DT);
@@ -75,6 +76,7 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
 }
 
 function bury(m: Match): void {
+  for (const u of m.units) if (u.hp <= 0 && carries(u) > 0) dropRiders(m, u); // first, so a rider that falls is buried
   if (m.units.some((u) => u.hp <= 0)) {
     for (const u of m.units) {
       if (u.hp > 0) continue;
@@ -152,6 +154,7 @@ export function stepMatch(m: Match): void {
   b.fill(m.units);
   separate(m, b);
   eject(m);
+  ride(m);
   bury(m);
   judge(m);
   if (m.tick % 100 === 0) tidy(m);

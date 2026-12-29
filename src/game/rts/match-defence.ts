@@ -1,6 +1,7 @@
 import { BUILDINGS, canHit, UNITS } from '../../data/rts/match-kinds';
 import { angleOf, turnToward } from './facing';
-import { isBuilding, targetOf, type Building, type Match, type Order, type Unit } from './match';
+import { isBuilding, isUnit, targetOf, type Building, type Match, type Order, type Unit } from './match';
+import { aboardOf, carries } from './carrier';
 import { seesThing } from './fog';
 import { isAir, lookFor, shoot } from './match-combat';
 import { footprintClear, steerTo } from './match-move';
@@ -41,7 +42,7 @@ export function stepArmed(m: Match, b: Building, dt: number, buckets: Buckets): 
 /** Whether a unit can go into a bunker: on foot and of the commander's infantry. */
 export const canEnter = (u: Unit): boolean => u.side === 0 && !UNITS[u.kind].vehicle && !UNITS[u.kind].air;
 
-export const inside = (m: Match, b: Building): Unit[] => m.units.filter((u) => u.inside === b.id && u.hp > 0);
+export const inside = (m: Match, b: { id: number }): Unit[] => m.units.filter((u) => u.inside === b.id && u.hp > 0);
 
 /** The figures a bunker holds now (doc 152). */
 export const aboard = (m: Match, b: Building): number => inside(m, b).reduce((n, u) => n + squadSize(u.kind), 0);
@@ -49,10 +50,21 @@ export const aboard = (m: Match, b: Building): number => inside(m, b).reduce((n,
 /** Walks to a bunker and goes in if there is room for its figures (a squad's full strength). */
 export function stepEnter(m: Match, u: Unit, o: Extract<Order, { type: 'enter' }>, dt: number): void {
   const b = m.byId.get(o.bunker);
+  if (isUnit(b)) return boardCarrier(m, u, b, dt);
   const holds = isBuilding(b) ? (BUILDINGS[b.kind].holds ?? 0) : 0;
   if (!isBuilding(b) || !b.done || b.hp <= 0 || aboard(m, b) + squadSize(u.kind) > holds) return void (u.order = { type: 'idle' });
   if (rectDist(u.x, u.y, b) - UNITS[u.kind].radius > REACH) return steerTo(m, u, b.x, b.y, dt, footprintClear(b.size));
   Object.assign(u, { inside: b.id, x: b.x, y: b.y, px: b.x, py: b.y, target: 0, home: false });
+  u.order = { type: 'idle' };
+}
+
+/** Walks to an own infantry carrier, following it, and boards when it is close and its figures fit (doc 189). */
+function boardCarrier(m: Match, u: Unit, c: Unit, dt: number): void {
+  const fits = c.side === u.side && c.hp > 0 && c.inside === 0 && aboardOf(m, c) + squadSize(u.kind) <= carries(c);
+  if (!fits) return void (u.order = { type: 'idle' });
+  const gap = Math.hypot(c.x - u.x, c.y - u.y) - UNITS[u.kind].radius - UNITS[c.kind].radius;
+  if (gap > REACH + 0.2) return steerTo(m, u, c.x, c.y, dt);
+  Object.assign(u, { inside: c.id, x: c.x, y: c.y, px: c.x, py: c.y, target: 0, home: false });
   u.order = { type: 'idle' };
 }
 

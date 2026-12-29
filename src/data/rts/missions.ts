@@ -58,7 +58,7 @@ export const MISSIONS: readonly Mission[] = [
       minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }],
       units: [{ kind: 'rifleman', x: 33, y: 47.5 }, { kind: 'rifleman', x: 35.5, y: 47.5 }],
     },
-    unlocks: ['fence', 'wall', 'gate', 'trench', 'mg', 'bunker', 'medic'],
+    unlocks: ['fence', 'wall', 'gate', 'trench', 'mg', 'bunker', 'medic', 'flamer'],
     goals: [{ type: 'hold', seconds: 10 * 60, text: 'rts.c.hold' }],
     bonus: [{ type: 'noLoss', what: 'buildings', text: 'rts.c.c1m2.b1' }, { type: 'build', kind: 'bunker', count: 1, text: 'rts.c.c1m2.b2' }],
     par: 10 * 60, name: 'rts.c.c1m2.name', brief: 'rts.c.c1m2.brief',
@@ -66,7 +66,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'c1m3', world: 1, number: 3, map: 'vents', enemy: { family: 'warpack', tune: camp },
     start: { buildings: [{ kind: 'barracks', cx: 10, cy: 28 }] },
-    unlocks: ['pump', 'depot', 'tank', 'ambulance'],
+    unlocks: ['pump', 'depot', 'tank', 'ambulance', 'carrier'],
     goals: [
       { type: 'build', kind: 'pump', count: 2, text: 'rts.c.c1m3.g1' },
       { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' },
@@ -78,7 +78,7 @@ export const MISSIONS: readonly Mission[] = [
     id: 'c1m4', world: 1, number: 4, map: 'dunes', enemy: { family: 'warpack', tune: same }, start: {},
     unlocks: [
       'armoury', 'lab', 'tower', 'flak', 'rocket', 'artillery', 'infantryWeapons', 'infantryArmour', 'vehicleWeapons',
-      'vehicleArmour', 'ballistics',
+      'vehicleArmour', 'ballistics', 'mortar',
     ],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' }],
     bonus: [{ type: 'kill', kind: 'ringleader', count: 2, text: 'rts.c.c1m4.b1' }, { type: 'within', text: 'rts.c.within' }],
@@ -86,7 +86,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'c1m5', world: 1, number: 5, map: 'flats', enemy: { family: 'steward', tune: firstContact }, start: {},
-    unlocks: ['buggy', 'sniper', 'net'],
+    unlocks: ['buggy', 'sniper', 'net', 'flakTank'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'spire', count: 3, text: 'rts.c.c1m5.b1' }, { type: 'within', text: 'rts.c.within' }],
     par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',

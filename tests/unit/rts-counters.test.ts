@@ -6,11 +6,12 @@ import { matrix } from '../../src/game/rts/fight-lab';
 
 // The designed counters hold in the fight lab (docs 153, 158): at equal value a counter wins with an exchange of at least
 // 1.2 and every other pair where both can hit each other stays between 0.5 and 2; with twice the money, a soft
-// counter's loser turns the fight and a hard counter's does not. The new roles join (doc 172).
+// counter's loser turns the fight and a hard counter's does not. The new roles join (doc 172), and wave 14's
+// specialists (doc 192).
 
 const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship', 'stomper'];
 // specialists (doc 172): held only to their listed counters
-const SPECIALISTS: readonly UnitKind[] = ['sniper', 'buggy'];
+const SPECIALISTS: readonly UnitKind[] = ['sniper', 'buggy', 'flamer', 'mortar', 'carrier', 'flakTank'];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
 const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker'];
 // the caller is left out: its worth is the rift (doc 164)

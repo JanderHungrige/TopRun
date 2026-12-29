@@ -109,6 +109,13 @@ function ownBuildingOrder(m: Match, units: Unit[], b: Building): Intent | null {
   return mend ? { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } } : null;
 }
 
+/** A tap on an own infantry carrier with infantry selected puts them in (doc 189). */
+function carrierOrder(side: Side, units: Unit[], hit: Unit): Intent | null {
+  const walkers = units.filter((u) => u !== hit && canEnter(u)).map((u) => u.id);
+  if (hit.side !== side || !UNITS[hit.kind].holds || walkers.length === 0) return null;
+  return { type: 'order', command: { type: 'enter', ids: walkers, bunker: hit.id } };
+}
+
 /** A tap on an own damaged ground vehicle with only builders selected mends it (doc 167). */
 function vehicleMend(side: Side, units: Unit[], hit: Unit): Intent | null {
   const fits = hit.side === side && UNITS[hit.kind].vehicle && !UNITS[hit.kind].air && hit.hp < UNITS[hit.kind].hp;
@@ -142,7 +149,7 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   const units = ownUnits(m, side, selected);
   const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(m, units, hit) : null;
   if (work) return work;
-  const mend = hit?.cat === 'unit' && !o.attack ? vehicleMend(side, units, hit) : null;
+  const mend = hit?.cat === 'unit' && !o.attack ? (vehicleMend(side, units, hit) ?? carrierOrder(side, units, hit)) : null;
   if (mend) return mend;
   // With units chosen, an own trench or camo net under the tap is ground to walk to (docs 149, 183), not a pick.
   const flat = hit?.cat === 'building' && units.length > 0 && !BUILDINGS[hit.kind].solid;

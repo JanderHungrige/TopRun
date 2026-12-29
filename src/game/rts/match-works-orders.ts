@@ -37,11 +37,14 @@ export function buildLine(m: Match, side: Side, ids: readonly number[], kind: Bu
   return null;
 }
 
+/** Infantry into a bunker or an own infantry carrier (doc 189). */
 export function enter(m: Match, units: Unit[], bunker: number): Refusal | null {
   const b = m.byId.get(bunker);
-  if (!isBuilding(b) || !b.done || !BUILDINGS[b.kind].holds) return 'kind';
+  const bunkered = isBuilding(b) && b.done && BUILDINGS[b.kind].holds;
+  const carried = isUnit(b) && b.inside === 0 && (UNITS[b.kind].holds ?? 0) > 0;
+  if (!b || (!bunkered && !carried) || (b.cat !== 'unit' && b.cat !== 'building')) return 'kind';
   for (const u of units) {
-    if (!canEnter(u) || u.side !== b.side) continue;
+    if (!canEnter(u) || u.side !== b.side || u === b) continue;
     reset(m, u);
     u.order = { type: 'enter', bunker };
   }

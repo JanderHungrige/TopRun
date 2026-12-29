@@ -12,13 +12,15 @@ import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { difficultyName } from './match-menu';
 
 // The COMMAND map's picture (doc 177): a tactical map of the desert world drawn in code — sand, contour lines, a grid,
-// the salt flats — with the six missions as nodes along a dashed route, the five worlds as tabs and the top bar.
+// the salt flats — with the six missions as nodes along a dashed route, the five worlds as tabs and the top bar (with
+// SKIRMISH, doc 190).
 
 export const MAP = { x: 20, y: 112, w: 800, h: 588 } as const;
 const WORLD_KEYS: readonly UiKey[] = ['rts.c.w1', 'rts.c.w2', 'rts.c.w3', 'rts.c.w4', 'rts.c.w5'];
 
 export const TOP_BUTTONS = {
   back: { id: 'back', x: 12, y: 8, w: 130, h: 42 },
+  skirmish: { id: 'skirmish', x: 548, y: 8, w: 160, h: 42 },
   level: { id: 'level', x: 820, y: 8, w: 210, h: 42 },
   camo: { id: 'camo', x: 1040, y: 8, w: 228, h: 42 },
 } as const;
@@ -135,10 +137,11 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, c: CommandSave, level:
   ctx.fillStyle = 'rgba(6,10,18,0.85)';
   ctx.fillRect(0, 0, 1280, 56);
   drawButton(ctx, { ...TOP_BUTTONS.back, label: t('rts.m.back') }, false, time);
-  text(ctx, t('rts.c.title'), 160, 37, { size: 20, display: true, color: COLORS.gold, maxWidth: 440 });
+  text(ctx, t('rts.c.title'), 160, 37, { size: 20, display: true, color: COLORS.gold, maxWidth: 376 });
   text(ctx, t('rts.c.stars', { n: commandStars(c), of: MISSION_IDS.length * 3 }), 800, 37, { size: 18, align: 'right', color: COLORS.ink });
   const scheme = CAMO_SCHEMES.find((s) => s.id === c.camo);
   const buttons: Button[] = [
+    { ...TOP_BUTTONS.skirmish, label: t('rts.sk.button') },
     { ...TOP_BUTTONS.level, label: t('rts.c.level', { name: difficultyName(level) }) },
     { ...TOP_BUTTONS.camo, label: t('rts.c.camo', { name: scheme ? t(scheme.label) : '' }) },
   ];

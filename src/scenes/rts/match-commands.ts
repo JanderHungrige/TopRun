@@ -1,8 +1,9 @@
-import { BASE_KINDS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { BASE_KINDS, BUILDINGS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
 import { armyIds } from '../../game/rts/control-groups';
 import { bridgeNear } from '../../game/rts/bridges';
-import { isUnit } from '../../game/rts/match';
+import { isBuilding, isUnit } from '../../game/rts/match';
+import { carries } from '../../game/rts/carrier';
 import { boxSelect, intentAt, sameKind } from '../../game/rts/match-intent';
 import { screenToWorld, type Point } from '../../game/rts/view';
 import { panelButtons, PANEL_TOP } from './match-panel';
@@ -81,6 +82,14 @@ export function boxed(s: Session, b: Box): void {
   s.mode = { type: 'normal' };
 }
 
+/** The selected bunkers and carriers UNLOAD empties. */
+function unloadable(s: Session): number[] {
+  return s.selected.filter((id) => {
+    const t = s.m.byId.get(id);
+    return (isUnit(t) && carries(t) > 0) || (isBuilding(t) && (BUILDINGS[t.kind].holds ?? 0) > 0);
+  });
+}
+
 function cancel(s: Session): void {
   if (placing(s.mode)) {
     s.mode = { type: 'normal' };
@@ -112,7 +121,7 @@ export function press(s: Session, id: string, enabled: boolean, why: string | un
   if (id === 'stop') order(s, { type: 'stop', ids: s.selected });
   if (id === 'reinforce' || id === 'retreat') order(s, { type: id, ids: s.selected });
   if (id === 'cancel') cancel(s);
-  if (id === 'leave' && s.selected[0] !== undefined) order(s, { type: 'unload', id: s.selected[0] });
+  if (id === 'leave') for (const u of unloadable(s)) order(s, { type: 'unload', id: u }); // bunkers and carriers (doc 189)
 }
 
 /** The panel button at place i (a hotkey). */

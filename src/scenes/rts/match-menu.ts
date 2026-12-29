@@ -7,7 +7,8 @@ import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
 // The match's MENU and the difficulty chooser (doc 143): before a match the player picks Easy, Normal, Hard or Brutal;
 // the MENU pauses and offers the four (a change applies at once), RESUME and RESTART (back to the choice). In a campaign
-// mission (doc 176) the MENU adds LEAVE (the mission is saved), and `replay` is the bar while a saved one is restored.
+// mission (doc 176) the MENU adds LEAVE (the mission is saved), and `replay` is the bar while a saved one is restored; a
+// free skirmish (doc 190) has LEAVE too, unsaved.
 
 export type Overlay = 'choose' | 'menu' | 'replay' | null;
 
@@ -20,6 +21,9 @@ const LINE: Readonly<Record<Family, Readonly<Record<Difficulty, UiKey>>>> = {
 };
 
 export const difficultyName = (d: Difficulty): string => t(NAME[d]);
+
+/** What a difficulty means against a family. */
+export const levelLine = (family: Family, d: Difficulty): string => t(LINE[family][d]);
 
 /** The difficulty a button stands for, if it is one. */
 export const difficultyOf = (id: string): Difficulty | undefined => DIFFICULTIES.find((d) => id === `d:${d}`);
@@ -49,7 +53,9 @@ export function overlayButtons(o: Overlay, current: Difficulty, quit = false): B
   ];
 }
 
-export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: Difficulty, family: Family, time: number, quit = false): void {
+/** `quit`: the MENU has LEAVE, with `note` under it (a mission is saved, a skirmish is not, doc 190). */
+export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: Difficulty, family: Family, time: number,
+  quit = false, note: UiKey = 'rts.c.saved'): void {
   if (!o || o === 'replay') return;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
@@ -65,5 +71,5 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: 
   }
   text(ctx, t('rts.m.difficulty'), 640, 288, { size: 14, align: 'center', color: COLORS.dim });
   text(ctx, t(LINE[family][current]), 640, 385, { size: 15, align: 'center', color: COLORS.ink, maxWidth: 560 });
-  if (quit) text(ctx, t('rts.c.saved'), 640, 498, { size: 13, align: 'center', color: COLORS.dim, maxWidth: 580 });
+  if (quit) text(ctx, t(note), 640, 498, { size: 13, align: 'center', color: COLORS.dim, maxWidth: 580 });
 }

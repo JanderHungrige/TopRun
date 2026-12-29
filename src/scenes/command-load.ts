@@ -7,7 +7,7 @@ import { COLORS, text } from '../render/text';
 // first use. This scene loads it, says LOADING meanwhile, and then runs the COMMAND scene inside it — updates, drawing
 // and focus loss pass through. If the chunk does not load (offline), a tap goes back to the base.
 
-export type CommandRoute = Extract<Route, { to: 'command' | 'commandMission' }>;
+export type CommandRoute = Extract<Route, { to: 'command' | 'commandMission' | 'commandSkirmish' }>;
 
 export class CommandLoadScene implements Scene {
   private inner: Scene | null = null;

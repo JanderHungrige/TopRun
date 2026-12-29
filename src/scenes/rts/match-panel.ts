@@ -9,7 +9,7 @@ import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
-import { bridgeSpecs, flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
+import { bridgeSpecs, carrierSpecs, carryLine, flareSpecs, squadSpecs, unitLine } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
@@ -66,6 +66,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
       ...squadSpecs(units),
       ...flareSpecs(m, units, mode),
       ...bridgeSpecs(m, units, mode),
+      ...carrierSpecs(m, units),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
@@ -103,7 +104,7 @@ function summary(m: Match, things: Thing[]): string[] {
     const free = extractorOn(m, one) === null;
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
-  if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one)];
+  if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one) + carryLine(m, one)];
   if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
   if (one.side !== 0) return [head]; // what the enemy trains stays hidden

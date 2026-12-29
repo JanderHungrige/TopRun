@@ -1,0 +1,65 @@
+import { DIFFICULTIES } from '../../data/rts/difficulty';
+import type { Family } from '../../data/rts/families';
+import { MAP_IDS, MAPS } from '../../data/rts/maps';
+import type { MapId } from '../../data/rts/match-map';
+import { SKIRMISH_FAMILIES, type SkirmishChoice } from '../../game/rts/skirmish';
+import { t } from '../../i18n/i18n';
+import type { UiKey } from '../../i18n/ui-en';
+import { COLORS, text } from '../../render/text';
+import { drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { difficultyName, levelLine } from './match-menu';
+
+// The free skirmish's panel over the campaign map (doc 190): a row of the seven maps with the picked one's size and
+// ground, the three enemies with what the picked difficulty means against them, the four difficulties, BACK and START.
+
+const BOX = { x: 130, y: 76, w: 1020, h: 588 } as const;
+const LEFT = 160;
+
+export const MAP_NAME: Readonly<Record<MapId, UiKey>> = {
+  dunes: 'rts.map.dunes', saltpan: 'rts.map.saltpan', landing: 'rts.map.landing', pass: 'rts.map.pass',
+  vents: 'rts.map.vents', flats: 'rts.map.flats', mesas: 'rts.map.mesas',
+};
+const MAP_LINE: Readonly<Record<MapId, UiKey>> = {
+  dunes: 'rts.map.dunesLine', saltpan: 'rts.map.saltpanLine', landing: 'rts.map.landingLine', pass: 'rts.map.passLine',
+  vents: 'rts.map.ventsLine', flats: 'rts.map.flatsLine', mesas: 'rts.map.mesasLine',
+};
+const FAMILY_NAME: Readonly<Record<Family, UiKey>> = {
+  warpack: 'rts.family.warpack', steward: 'rts.family.steward', swarm: 'rts.family.swarm',
+};
+
+/** The panel's buttons: `map:<id>`, `fam:<family>`, `lvl:<difficulty>`, `back` and `start`. */
+export function skirmishButtons(c: SkirmishChoice): Button[] {
+  const maps = MAP_IDS.map((id, i) => ({ id: `map:${id}`, label: t(MAP_NAME[id]), x: LEFT + i * 140, y: 196, w: 130, h: 50, primary: id === c.map }));
+  const fams = SKIRMISH_FAMILIES.map((f, i) => ({ id: `fam:${f}`, label: t(FAMILY_NAME[f]), x: LEFT + i * 220, y: 344, w: 210, h: 50, primary: f === c.family }));
+  const levels = DIFFICULTIES.map((d, i) => ({ id: `lvl:${d}`, label: difficultyName(d), x: LEFT + i * 180, y: 494, w: 170, h: 50, primary: d === c.level }));
+  return [
+    ...maps, ...fams, ...levels,
+    { id: 'back', label: t('rts.m.back'), x: LEFT, y: 588, w: 180, h: 54 },
+    { id: 'start', label: t('rts.sk.start'), x: 920, y: 588, w: 200, h: 54, primary: true },
+  ];
+}
+
+/** The choice after a tap on a map, enemy or difficulty button; the same choice for any other id. */
+export function pickFrom(c: SkirmishChoice, id: string): SkirmishChoice {
+  const map = MAP_IDS.find((m) => id === `map:${m}`);
+  const family = SKIRMISH_FAMILIES.find((f) => id === `fam:${f}`);
+  const level = DIFFICULTIES.find((d) => id === `lvl:${d}`);
+  return { map: map ?? c.map, family: family ?? c.family, level: level ?? c.level };
+}
+
+export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoice, time: number): void {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 0, 1280, 720);
+  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  text(ctx, t('rts.sk.title'), 640, BOX.y + 52, { size: 30, display: true, align: 'center', color: COLORS.gold, shadow: true });
+  const head = { size: 15, color: COLORS.dim };
+  text(ctx, t('rts.sk.map'), LEFT, 186, head);
+  text(ctx, t('rts.sk.enemy'), LEFT, 334, head);
+  text(ctx, t('rts.sk.level'), LEFT, 484, head);
+  const n = MAPS[c.map].cells;
+  const ground = `${t('rts.sk.size', { n })}  ·  ${t(MAP_LINE[c.map])}`;
+  text(ctx, ground, LEFT, 284, { size: 16, color: COLORS.ink, maxWidth: 960 });
+  text(ctx, levelLine(c.family, c.level), LEFT, 432, { size: 16, color: COLORS.ink, maxWidth: 960 });
+  text(ctx, t('rts.sk.open'), 640, 622, { size: 13, align: 'center', color: COLORS.dim, maxWidth: 520 });
+  for (const b of skirmishButtons(c)) drawButton(ctx, b, b.primary === true, time);
+}

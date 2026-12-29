@@ -9,9 +9,13 @@ source_files:
   - src/core/music-songs.ts
   - src/core/music-songs-field.ts
   - src/core/sfx-recipes.ts
+  - src/core/sfx-layers.ts
   - src/core/sfx-field.ts
   - src/game/rts/battle-heat.ts
   - src/game/rts/barks.ts
+  - src/game/rts/earshot.ts
+  - src/data/rts/world-sound.ts
+  - src/render/rts/bark-look.ts
   - src/scenes/rts/match-sound.ts
   - src/scenes/rts/match-events.ts
   - src/scenes/rts/match-core.ts
@@ -51,14 +55,21 @@ Two songs for each world, in the game's own synthesised band: **field** while th
 crossfades. A win or a loss plays its stinger, then silence.
 - Desert: a jaunty propaganda march — brass, a snare that means well.
 - Jungle: the same march tired: slower, minor, drums far off, a melody that does not finish its sentence.
+- The calm songs are long and mostly empty, the fights have four sections; the jungle's calm remembers the desert tune
+  and breaks it off.
 - Later worlds step down from there (owner's rule, doc 228). A world without songs of its own uses the one before.
 
 ## Guns and works
 - New sounds: a rifle volley, a machine-gun burst, a tank gun, a building coming down, work finished, a unit
   reporting, the alarm, a promotion, an attack beaten off.
 - **Where it happens is heard:** volume falls with the distance from the middle of the screen and with zooming out,
-  and left and right pan. Off-screen battles are a low rumble, not silence.
+  and left and right pan (`earshot.ts`, `EARSHOT` = 1100 screen pixels). A shot too far off to be told apart joins one
+  low rumble (`farGuns`), so a battle beyond the screen is heard as a battle, not as silence.
+- `match-events.ts` names a sound for **every** weapon effect; the compiler rejects a silent one.
 - Rapid ones are rate-limited like the shooter's (`SPAM`), so the iPad's audio budget holds (doc 01, bug B1).
+- **Levels** were measured by rendering every sound and song offline through the game's own mixer: loudest tenth of a
+  second for effects, mean of eight bars for songs. Rifle −30 dB, machine gun −26, tank gun −17 beside the shooter's gun
+  at −34 and its small explosion at −20; the fights −19 to −26 dB, the calm songs −27 to −30, the menu −17 to −24.
 
 ## The air of a world
 Quiet procedural sounds every few seconds: wind over the desert, insects and a far bird in the jungle. They stop while a
@@ -66,10 +77,10 @@ menu is open.
 
 ## Troops that answer
 Selecting or ordering own troops brings a short burst of radio babble in the kind's own pitch and, now and then, a line
-under its name in the panel — two for each kind and a pool for each world. The desert's are cheerful and dim; the
+on a small tag over its head (`bark-look.ts`) — two for each kind and a pool for each world. The desert's are cheerful and dim; the
 jungle's have stopped believing the brochure. At most one line every `BARK_EVERY` = 6 s; never in the replay.
 
 ## More radio
-New cues for Brennan and Ortega: the first enemy down, an attack beaten off, a building lost, a squad promoted to the
-top rank, the enemy's second base seen, a long quiet, the enemy main under fire. Each comes at most once or with a long
+New cues for Brennan and Ortega (`mission-cues.ts`, `battleCues`): the first enemy down, an attack beaten off, a building
+lost, a squad promoted to the top rank, the enemy's second base seen, the enemy main under fire. Each comes at most once or with a long
 pause, so the radio stays news.

@@ -1,4 +1,6 @@
 import type { CamoScheme } from '../../data/rts/camo';
+import type { Soil } from '../../data/rts/art';
+import { resoilPixels } from './resoil';
 import { tintPixels } from './tint';
 
 // Sprite sheets rendered in Blender for the real-time strategy campaign (doc 121): one WebP atlas and its JSON manifest.
@@ -136,6 +138,8 @@ export class Sheet {
   private img: HTMLImageElement | null = null;
   private maskImg: HTMLImageElement | null = null;
   private shadowImg: HTMLImageElement | null = null;
+  /** The atlas on another world's soil, once made; it stands for the image from then on. */
+  private soiled: HTMLCanvasElement | null = null;
   private readonly tints = new Map<string, HTMLCanvasElement>();
   private readonly variants = new Map<string, HTMLCanvasElement>();
 
@@ -171,6 +175,20 @@ export class Sheet {
 
   get ready(): boolean {
     return loaded(this.img) && (!this.maskUrl || loaded(this.maskImg));
+  }
+
+  /** Stands the sheet's pictures on another world's soil instead of desert sand (resoil.ts), made once when loaded. */
+  resoil(soil: Soil): void {
+    if (this.soiled || !this.ready || !this.img) return;
+    const { width: w, height: h } = this.manifest;
+    const px = pixels(this.img, w, h);
+    const out = document.createElement('canvas');
+    [out.width, out.height] = [w, h];
+    const g = out.getContext('2d');
+    if (!px || !g) return;
+    resoilPixels(px.data, soil);
+    g.putImageData(px, 0, 0);
+    this.soiled = out;
   }
 
   /** The atlas tinted with a camo scheme, made once per key (null until loaded, or without a mask). */
@@ -209,7 +227,7 @@ export class Sheet {
     c.height = f.h;
     const g = c.getContext('2d');
     if (!g) return null;
-    g.drawImage(this.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    g.drawImage(this.soiled ?? this.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
     paint(g, f.w, f.h);
     this.variants.set(key, c);
     return c;
@@ -226,7 +244,7 @@ export class Sheet {
   /** Draws frame `i` fitted into a box (a portrait), centred, from the atlas or a tinted copy of it. */
   drawFit(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, w: number, h: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.img;
+    const src = from ?? this.soiled ?? this.img;
     if (!f || !src || !this.ready) return;
     const s = Math.min(w / f.w, h / f.h);
     ctx.drawImage(src, f.x, f.y, f.w, f.h, x + (w - f.w * s) / 2, y + (h - f.h * s) / 2, f.w * s, f.h * s);
@@ -235,7 +253,7 @@ export class Sheet {
   /** Draws frame `i` with its ground point at logical (x, y), from the atlas or a tinted copy of it. */
   draw(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.img;
+    const src = from ?? this.soiled ?? this.img;
     if (!f || !src || !this.ready) return;
     const s = sheetScale(this.manifest, zoom);
     ctx.drawImage(src, f.x, f.y, f.w, f.h, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);

@@ -13,6 +13,8 @@ source_files:
   - src/game/command-save.ts
   - src/scenes/rts/command-map.ts
   - src/scenes/rts/doctrine-panel.ts
+  - src/scenes/rts/mission-end.ts
+  - src/i18n/doctrines.ts
 routes: []
 models: []
 test_files:
@@ -52,7 +54,7 @@ along. A doctrine is a small, lasting reward that is also a decision: many are o
 Totals count over all worlds (36 stars so far). None is needed: the campaign is balanced without one (doc 229).
 
 ## Use
-- The campaign map has a DOCTRINE button beside CAMO; a panel shows all eight with what they do, the locked ones with
+- The campaign map has a DOCTRINE button on the map picture's upper left corner, naming the pick; a panel shows all eight with what they do, the locked ones with
   the stars they need. The pick is kept per pilot and applies to every mission until changed.
 - The debrief names a doctrine the new stars opened.
 - The mission takes the doctrine picked when it starts and keeps it, also when continued: the saved play carries it.

@@ -6,10 +6,13 @@ depends_on: [127-rts-match-scene, 143-rts-control, 153-rts-balance-kit, 173-rts-
 relates: [175-rts-command-save, 176-rts-mission-scene, 229-rts-full-test-2]
 source_files:
   - src/game/rts/match-orders.ts
+  - src/game/rts/match-works-orders.ts
+  - src/game/rts/rules-version.ts
   - src/game/rts/match-types.ts
   - src/game/rts/match-combat.ts
   - src/game/rts/matchups.ts
   - src/scenes/rts/match-panel.ts
+  - src/scenes/rts/match-panel-info.ts
   - src/scenes/rts/match-commands.ts
   - src/scenes/rts/match-events.ts
   - src/data/rts/missions.ts
@@ -73,3 +76,6 @@ Every change to the simulation or its tables raises the number.
 
 ## Small repairs
 - The briefing's text no longer runs over the foot of Brennan's portrait.
+- The briefing shows a par time only for missions with a bonus for speed; a hold ends when it ends.
+- Panels that lie over other words (skirmish, camo, difficulty, doctrine, menu, end screens) are opaque:
+  `COLORS.sheet`.

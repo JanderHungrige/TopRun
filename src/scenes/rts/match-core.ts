@@ -65,7 +65,7 @@ export interface Round {
 }
 
 export abstract class MatchCore implements Scene {
-  protected readonly store = new SheetStore();
+  protected readonly store: SheetStore;
   private readonly shadows = new ShadowLayer();
   private readonly fallen = new FallenFigures();
   protected overlay: Overlay = null;
@@ -79,6 +79,7 @@ export abstract class MatchCore implements Scene {
   private readonly keys = new MatchKeys();
 
   constructor(protected readonly game: GameContext, protected readonly map: MapId, protected readonly family: Family, m: Match, brains: Brain[]) {
+    this.store = new SheetStore(worldLook(map).soil);
     this.r = this.round(m, brains);
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);

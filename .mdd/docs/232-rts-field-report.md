@@ -56,7 +56,7 @@ remembered after it falls.
 
 The end screens — skirmish and campaign debrief — show: *enemies destroyed*, *own losses*, *value destroyed : lost*,
 buildings razed, the **unit of the match** with its portrait name, kills and rank, and the **army curve**: both sides'
-strength over the match, so the turning point can be seen.
+strength over the match, so the turning point can be seen. The unit of the match has a line of its own.
 
 ## Skirmish records
 `command.records` keeps the best winning time for each map, family and difficulty. The skirmish panel shows it beside

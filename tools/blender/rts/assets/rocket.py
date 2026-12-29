@@ -2,6 +2,7 @@
 the back; it kneels to fire. 16 directions × 8 poses, camo-tinted."""
 from kit import figure as F
 from kit import gear as G
+from kit import gear_detail as GD
 from kit import materials as M
 
 SET = 'army'
@@ -31,9 +32,10 @@ def build():
     tip = M.plain('rocket_tip', (0.55, 0.08, 0.05), rough=0.5)
     G.launcher(j, mat, tip)
     G.rocket_pack(j, mat, tip)
+    GD.launcher(j, mat)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
 
 SHEETS = [{'name': 'rocket', 'dirs': 16, 'poses': POSES, 'ortho': 1.6, 'target': (0.3, 0.12, 0.28), 'mask': True,
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

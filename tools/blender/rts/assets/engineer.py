@@ -3,6 +3,7 @@ combination tool in the right hand, a yellow-striped helmet with a headlamp. 16 
 falls figure by figure, doc 167), camo-tinted."""
 from kit import figure as F
 from kit import gear as G
+from kit import gear_detail as GD
 from kit import materials as M
 
 SET = 'army'
@@ -43,9 +44,11 @@ def build():
     G.headlamp(j, lamp)
     G.frame_pack(j, mat)
     G.tool(j, mat)
+    GD.tool_belt(j, mat)
+    GD.welding_visor(j, mat)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
 
 SHEETS = [{'name': 'engineer', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

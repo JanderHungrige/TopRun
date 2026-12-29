@@ -3,6 +3,7 @@ small cab, hazard stripes on the arm and an amber beacon. No gun. Rendered once 
 budget), camo-tinted. Forward is +Y; modelled about 1.2 cells long and scaled by SCALE."""
 import math
 
+from kit import detail as D
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -25,7 +26,7 @@ def _tracks(root, paint, rubber, metal):
     return parts
 
 
-def _body(root, paint, metal, glass, stripe, lamp, beacon):
+def _body(root, paint, metal, glass, stripe, beacon):
     parts = [
         S.prism('chassis', [(-0.56, 0.1), (0.46, 0.1), (0.52, 0.2), (-0.56, 0.22)], 0.5, (0, 0, 0), paint, root),
         S.box('cab', (0.26, 0.26, 0.24), (-0.16, 0.26, 0.36), paint, root, bevel=0.03),
@@ -37,9 +38,6 @@ def _body(root, paint, metal, glass, stripe, lamp, beacon):
     ]
     for i in range(4):
         parts.append(S.box(f'vent{i}', (0.2, 0.015, 0.012), (0.16, 0.16 + i * 0.05, 0.385), paint, root, bevel=0.0))
-    for side in (-1, 1):
-        parts.append(S.cyl(f'lamp{side}', 0.028, 0.03, (side * 0.2, 0.5, 0.2), lamp, root,
-                           rot=(math.radians(-70), 0, 0), verts=10))
     for k in range(3):
         parts.append(S.box(f'warn{k}', (0.06, 0.02, 0.05), (-0.18 + k * 0.18, 0.525, 0.17), stripe, root, bevel=0.0,
                            rot=(0, math.radians(40), 0)))
@@ -86,6 +84,40 @@ def _arm(root, paint, metal, stripe):
     return parts
 
 
+def _detail(root):
+    """Doc 217's kit: a cage round the beacon, a ladder up the cab, a soot-capped stack, hydraulic rams and hoses on
+    the boom, wear plates on the hopper, guarded headlights, a pennant, hazard bands, mud on the tracks and flaps."""
+    k = D.materials((0.28, 0.55, 0.9))
+    parts = D.antenna('antenna', root, (-0.26, 0.17, 0.48), 0.4, k)
+    parts += D.hazard('rear_band', root, (0.0, -0.575, 0.16), (0.48, 0.02, 0.05), 8, k)
+    parts += [S.cyl('stack_soot', 0.034, 0.04, (0.24, 0.16, 0.55), k['soot'], root, verts=10, bevel=0.0),
+              S.cyl('stack_cap', 0.045, 0.012, (0.24, 0.16, 0.6), k['steel'], root, verts=10, bevel=0.0)]
+    for i, (dx, dy) in enumerate(((-0.04, -0.04), (0.04, -0.04), (-0.04, 0.04), (0.04, 0.04))):
+        parts.append(S.box(f'beacon_bar{i}', (0.006, 0.006, 0.07), (-0.16 + dx, 0.24 + dy, 0.52), k['steel'], root,
+                           bevel=0.0))
+    for i in range(4):
+        parts.append(S.box(f'rung{i}', (0.012, 0.07, 0.012), (-0.305, 0.06, 0.27 + i * 0.06), k['steel'], root,
+                           bevel=0.0))
+    for y in (0.025, 0.095):
+        parts.append(S.box(f'ladder_rail{y}', (0.012, 0.012, 0.26), (-0.305, y, 0.36), k['steel'], root, bevel=0.0))
+    for side in (-1, 1):
+        parts += D.headlight(f'lamp{side}', root, (side * 0.2, 0.5, 0.2), k)
+        parts += D.mud_flap(f'flap{side}', root, (side * 0.32, -0.58, 0.245), 0.18, 0.1, k)
+        parts.append(S.box(f'track_mud{side}', (0.206, 1.04, 0.07), (side * 0.32, -0.02, 0.05), k['mud'], root,
+                           bevel=0.01))
+        parts.append(S.cyl(f'ram{side}', 0.022, 0.26, (side * 0.27, 0.5, 0.32), k['steel'], root,
+                           rot=(math.radians(-62), 0, 0), verts=10))
+        parts.append(S.cyl(f'ram_rod{side}', 0.012, 0.2, (side * 0.27, 0.62, 0.26), k['steel'], root,
+                           rot=(math.radians(-62), 0, 0), verts=8))
+        parts += [S.pipe(f'hose{side}', [(side * 0.23, 0.36, 0.3), (side * 0.25, 0.46, 0.34), (side * 0.22, 0.6, 0.3)],
+                         0.01, k['rubber'], root)]
+        parts.append(S.box(f'wear_plate{side}', (0.01, 0.4, 0.12), (side * 0.305, -0.25, 0.33), k['steel'], root,
+                           bevel=0.003, rot=(0, math.radians(side * 12), 0)))
+        parts += D.bolts(f'plate_bolt{side}', root, (side * 0.315, -0.42, 0.38), (0.0, 0.085, 0.0), 5, k['steel'],
+                         rot=(0, R90 + math.radians(side * 12), 0))
+    return parts
+
+
 def build():
     root = S.root('crawler')
     root.scale = (SCALE, SCALE, SCALE)
@@ -93,13 +125,12 @@ def build():
     paint = P.unit_paint('crawler_paint', WEAR)
     metal, rubber = M.gun_metal(), M.rubber()
     stripe = M.plain('hazard', (0.85, 0.62, 0.06), rough=0.6)
-    lamp = M.light('crawler_lamp', (1.0, 0.85, 0.55), 3.0)
     beacon = M.light('crawler_beacon', (1.0, 0.55, 0.08), 6.0)
     ore = M.plain('ore', (0.12, 0.5, 0.42), rough=0.3, noise=0.35)  # the desert's teal-green crystal (doc 148)
-    hull = (_tracks(root, paint, rubber, metal) + _body(root, paint, metal, M.glass(), stripe, lamp, beacon)
-            + _hopper(root, paint, metal, ore) + _arm(root, paint, metal, stripe))
+    hull = (_tracks(root, paint, rubber, metal) + _body(root, paint, metal, M.glass(), stripe, beacon)
+            + _hopper(root, paint, metal, ore) + _arm(root, paint, metal, stripe) + _detail(root))
     return {'root': root, 'hull': hull}
 
 
 SHEETS = [{'name': 'crawler', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25), 'preview_angle': 35.0,
-           'mask': True}]
+           'mask': True, 'px': 96}]

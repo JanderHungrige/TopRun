@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 19
-hash: b9b330b9
+version: 20
+hash: 77ee9994
 created: 2026-12-27
 ---
 
@@ -174,7 +174,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 17 | waves/ground-command-wave-17.md | The Stewards at 17 units: duelists, glints, piercers, binders (the snare on a beam), weavers (the weave mends shields under fire), shrouds (the veil hides), glimmers (detect the hidden), darts, ferries (carry six), sails, the luminary (a chain beam) — the brain trains them by shares and world 1 brings them in by mission; full-detail Blender art; counters and bands hold. Goes live. | complete |
 | Wave 18 | waves/ground-command-wave-18.md | The Swarm at 17 units: bursters (burst on contact), quills (ground anti-air), delvers (hide in the sand), spinners (the snare), nurses (heal), borers (anti-armour), the maw (feeds on what it bites), feelers (detect the hidden), thorns, bearers (carry six), drifters (acid from the air) — the brain grows them by shares; full-detail Blender art, the creature kit's cones put right; counters and bands hold. Goes live. | complete |
 | Wave 19 | waves/ground-command-wave-19.md | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | complete |
-| Wave 20 | — | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | planned |
+| Wave 20 | waves/ground-command-wave-20.md | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | complete |
 | Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard; static defences for each family (a base must not fall the moment its army does, and the commander's siege units need targets — doc 216). Goes live. | planned |
 | Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them. | planned |
 | Wave 23 | — | World 3, the steppe: the same. | planned |

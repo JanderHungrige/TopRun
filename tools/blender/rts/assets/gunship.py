@@ -4,6 +4,7 @@ Five wear levels, neutral paint, masks. It renders without ground; gunship_shado
 flying height (AIR_RISE, doc 145). Forward is +Y."""
 import math
 
+from kit import detail as D
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -52,18 +53,48 @@ def _weapons(root, paint, metal, level):
     return parts
 
 
+def _detail(root, level):
+    """Doc 217's kit: a sensor ball under the nose, a framed canopy, tube mouths in the rocket pods, an ammo chute to
+    the chin gun, soot behind the exhausts, steps on the skids, a gearbox and a warning band at the tail, rivets."""
+    k = D.materials()
+    parts = [S.sphere('sensor', 0.055, (0, 0.68, 0.17), k['black'], root, seg=12),
+             S.box('sensor_lens', (0.05, 0.01, 0.03), (0, 0.735, 0.17), k['glass'], root, bevel=0.0),
+             S.box('canopy_spine', (0.015, 0.5, 0.012), (0, 0.42, 0.53), k['black'], root, bevel=0.0,
+                   rot=(math.radians(-6), 0, 0)),
+             S.box('canopy_frame', (0.3, 0.015, 0.16), (0, 0.4, 0.46), k['black'], root, bevel=0.0),
+             S.box('gearbox', (0.06, 0.1, 0.08), (0.02, -1.25, 0.52), k['steel'], root, bevel=0.01),
+             S.cyl('tail_band', 0.06, 0.05, (0, -1.0, 0.37), k['yellow'], root, rot=(R90, 0, 0), verts=14),
+             S.box('blade_antenna', (0.01, 0.06, 0.08), (0, -0.55, 0.45), k['black'], root, bevel=0.0,
+                   rot=(math.radians(-25), 0, 0))]
+    parts += [S.pipe('ammo_chute', [(0.04, 0.46, 0.14), (0.1, 0.3, 0.16), (0.12, 0.12, 0.2)], 0.018, k['olive'], root)]
+    parts += D.bolts('boom_rivet', root, (0, -0.4, 0.43), (0.0, -0.09, -0.004), 9, k['steel'])
+    for side in (-1, 1):
+        parts.append(S.cyl(f'exhaust_soot{side}', 0.062, 0.03, (side * 0.2, -0.385, 0.5), k['soot'], root,
+                           rot=(R90, 0, 0), verts=12, bevel=0.0))
+        parts += D.streak(f'soot{side}', root, (side * 0.03, -0.6, 0.427), (0.04, 0.4), k['soot'],
+                          rot=(0, side * math.radians(25), 0))
+        parts.append(S.box(f'step{side}', (0.06, 0.08, 0.012), (side * 0.24, 0.2, 0.08), k['steel'], root, bevel=0.0))
+        for t in range(6):
+            a = t * math.pi / 3
+            parts.append(S.cyl(f'tube{side}{t}', 0.014, 0.012, (side * 0.48 + 0.04 * math.cos(a), 0.206,
+                                                                0.22 + 0.04 * math.sin(a)), k['steel'], root,
+                               rot=(R90, 0, 0), verts=8, bevel=0.0))
+    return parts
+
+
 def build(level=2):
     root = S.root('gunship')
     root.scale = (SCALE, SCALE, SCALE)
     M.set_reference(root)
     paint = P.unit_paint('gs_paint', level)
     parts = _body(root, paint, M.gun_metal(), M.glass()) + _weapons(root, paint, M.gun_metal(), level)
+    parts += _detail(root, level)
     return {'root': root, 'hull': parts}
 
 
 SHEETS = [
     {'name': 'gunship', 'dirs': 16, 'ortho': 2.6, 'target': (0.0, -0.15, 0.3), 'catcher': False, 'mask': True,
-     'preview_angle': 35.0},
+     'preview_angle': 35.0, 'px': 96},
     {'name': 'gunship_shadow', 'dirs': 16, 'ortho': 3.6, 'target': (1.1, 0.3, 0.0), 'shadow_only': True, 'lift': FLY,
      'samples': 32, 'once': True},
 ]

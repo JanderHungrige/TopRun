@@ -1,9 +1,10 @@
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
-import { UNITS, type Weapon } from '../../data/rts/match-kinds';
+import { UNITS, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import { sees, seesThing } from '../../game/rts/fog';
 import type { Match, MatchEvent } from '../../game/rts/match';
 import { t } from '../../i18n/i18n';
+import type { UiKey } from '../../i18n/ui-en';
 import { nameKey } from './match-panel';
 import { researchKey } from './match-panel-tech';
 import { onScreen, refusalText, say, type Session } from './match-session';
@@ -13,6 +14,7 @@ import { onScreen, refusalText, say, type Session } from './match-session';
 // pods, and alerts for the minimap and Space.
 
 const ALERTS_KEPT = 5;
+const RANK_NAME: readonly UiKey[] = ['rts.rank.1', 'rts.rank.2', 'rts.rank.3'];
 /** Seconds between two of the Stompers' footfalls, all of them together (doc 171). */
 export const STOMP_EVERY = 0.4;
 
@@ -44,6 +46,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t('rts.m.built', { name: t(nameKey(e.kind)) });
     case 'researched':
       return t('rts.m.researched', { name: t(researchKey(e.kind)), level: e.level });
+    case 'ranked':
+      return t('rts.m.ranked', { name: t(nameKey(e.kind)), rank: t(RANK_NAME[e.rank - 1] ?? 'rts.rank.1') });
     case 'storm':
       return t('rts.cry.storm');
     case 'broke':
@@ -84,13 +88,22 @@ export function watchCry(s: Session): void {
   } else if (level < 50) s.cryWarned = false;
 }
 
-/** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet, a mortar launch (doc 191) and a
- * burster's blast (doc 212). */
-const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = {
+/** Every shot's sound (docs 191, 212, 233); a charge is heard when it goes off. */
+const SHOT_SOUND: Readonly<Record<Weapon['look'], SfxName | null>> = {
   blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar', salvo: 'rocket', bomb: 'barrel', hurl: 'mortar',
-  lance: 'beam', sear: 'beam', chain: 'beam', burst: 'explosionSmall',
+  lance: 'beam', sear: 'beam', chain: 'beam', burst: 'explosionSmall', rifle: 'rifle', mg: 'mgBurst', cannon: 'tankGun',
+  flak: 'flakGun', slug: 'slugs', harpoon: 'slugs', rocket: 'rocket', melee: 'claw', blade: 'claw', bore: 'claw', acid: 'spit',
+  spine: 'spit', drip: 'spit', web: 'spit', orb: 'beam', bind: 'beam', charge: null,
 };
-const shotSound = (look: Weapon['look']): SfxName | null => SHOT_SOUND[look] ?? null;
+
+/** What the commander's own side is told by a sound (doc 233): work done, a unit ready, the base alarm, a rank. */
+function ownSound(e: MatchEvent): SfxName | null {
+  if (e.side !== 0) return null;
+  if (e.type === 'built' || e.type === 'researched') return 'built';
+  if (e.type === 'trained') return 'ready';
+  if (e.type === 'attacked') return e.base ? 'baseAlarm' : null;
+  return e.type === 'ranked' ? 'promoted' : null;
+}
 
 /** The sound of an event (docs 159, 166, 191, 195, 196): the storm's roar wherever it is; where the commander sees them
  * a ringleader's fall, a barrel blast, the Stewards' beams, a flame jet, a mortar launch, a plane's rocket salvo, rifts, renewals, broken
@@ -102,7 +115,9 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'broke':
       return 'shout';
     case 'shot':
-      return shotSound(e.look);
+      return SHOT_SOUND[e.look];
+    case 'death':
+      return e.building ? 'collapse' : UNITS[e.kind as UnitKind].vehicle ? 'explosionSmall' : null;
     case 'rift':
     case 'renewed':
     case 'podsLost':
@@ -120,7 +135,7 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'charge':
       return e.blast ? 'explosionLarge' : 'radioClick';
     default:
-      return null;
+      return ownSound(e);
   }
 }
 

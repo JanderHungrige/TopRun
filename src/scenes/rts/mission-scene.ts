@@ -33,6 +33,9 @@ const SAVE_EVERY = 1200;
 /** Seconds the last radio line plays over the field before the debrief (doc 176). */
 const DEBRIEF_AFTER = 2.5;
 
+/** Seconds between two words about an attack beaten off. */
+const PRAISE_EVERY = 150;
+
 const newSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
 
 export class RtsMissionScene extends MatchCore {
@@ -48,6 +51,8 @@ export class RtsMissionScene extends MatchCore {
   /** When the mission was decided: the radio's last line plays over the field before the debrief comes up. */
   private endAt = 0;
   private savedAt = 0;
+  /** When Ortega last praised a held attack. */
+  private praisedAt = -Infinity;
 
   constructor(game: GameContext, private readonly mission: Mission) {
     const c = game.save.command;
@@ -122,6 +127,14 @@ export class RtsMissionScene extends MatchCore {
   private speak(c: Cue): void {
     const line = c.speaker === 'ortega' ? ortegaLine(c.key, c.params) : majorLine(c.key, c.params);
     this.radio.say(line, c.id === 'won' || c.id === 'lost');
+  }
+
+  /** An attack thrown back: Ortega says so, unless she did a short while ago (doc 233). */
+  protected override repelled(down: number): void {
+    super.repelled(down);
+    if (this.time - this.praisedAt < PRAISE_EVERY) return;
+    this.praisedAt = this.time;
+    this.radio.say(ortegaLine('cmd.repelled', { n: down }));
   }
 
   /** The mission is decided: the stars go into the save, the debrief opens. */

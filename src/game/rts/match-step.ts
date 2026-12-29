@@ -27,6 +27,7 @@ import { stepSnares } from './snares';
 import { stepFires } from './thickets';
 import { stepBurn } from './burn-order';
 import { stepCalls } from './retarget';
+import { noteFallen, noteRazed, stepReport } from './field-report';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -99,6 +100,7 @@ function bury(m: Match): void {
       intoGate(m, u);
       m.byId.delete(u.id);
       m.stats.lost[u.side] += 1;
+      noteFallen(m, u);
       m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0 });
     }
     m.units = m.units.filter((u) => u.hp > 0);
@@ -112,6 +114,7 @@ function bury(m: Match): void {
     if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its extractor
     cover ||= s.cover !== undefined;
     wreckOfBuilding(m, b);
+    noteRazed(m, b);
     cryOnDeath(m, b);
     gateFell(m, b);
     m.byId.delete(b.id);
@@ -176,6 +179,7 @@ export function stepMatch(m: Match): void {
   stepCharges(m, DT);
   bury(m);
   judge(m);
+  stepReport(m);
   if (m.tick % 100 === 0) tidy(m);
 }
 

@@ -95,11 +95,11 @@ describe("Wave 17's Steward shots (doc 207)", () => {
     for (const life of Object.values(BEAM_LIFE)) expect(life).toBeLessThanOrEqual(0.5);
   });
 
-  it('sounds the heavy beams as a beam where seen; blades and binds are silent', () => {
+  it('sounds the heavy beams as a beam where seen; blades scratch, binds hum (doc 233)', () => {
     const shot = { type: 'shot', side: 1, look: 'lance', x0: 1, y0: 1, x1: 2, y1: 2, n: 1 } as const;
     expect([soundOf(shot, true), soundOf(shot, false)]).toEqual(['beam', null]);
     expect([soundOf({ ...shot, look: 'sear' }, true), soundOf({ ...shot, look: 'chain' }, true)]).toEqual(['beam', 'beam']);
-    expect([soundOf({ ...shot, look: 'blade' }, true), soundOf({ ...shot, look: 'bind' }, true)]).toEqual([null, null]);
+    expect([soundOf({ ...shot, look: 'blade' }, true), soundOf({ ...shot, look: 'bind' }, true)]).toEqual(['claw', 'beam']);
   });
 
   it('keeps a standing weaver spinning (act0/act1) while a standing lancer stands', () => {

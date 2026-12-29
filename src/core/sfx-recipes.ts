@@ -1,6 +1,9 @@
 import { filterNode, gainNode, noiseNode, oscNode, SILENT } from './audio-nodes';
-import type { Wave } from './audio-nodes';
+import { FIELD_GAP, FIELD_HEAVY, FIELD_SFX, FIELD_SPAM, type FieldSfx } from './sfx-field';
+import { arp, hiss, thump, tone, type Layer, type Tone } from './sfx-layers';
 import { syllable } from './sfx-voice';
+
+export type { Layer } from './sfx-layers';
 
 /** Sounds built from the layer table below. */
 type LayerSfx =
@@ -12,35 +15,15 @@ type LayerSfx =
   | 'healed' | 'stomp' | 'flame' | 'mortar';
 /** Procedural babble syllables (see sfx-voice.ts). */
 type VoiceSfx = 'voice' | 'radioVoice';
-export type SfxName = LayerSfx | VoiceSfx;
+export type SfxName = LayerSfx | FieldSfx | VoiceSfx;
 
 export interface SfxOptions { volume?: number; pan?: number /* -1..1 */; pitch?: number /* rate multiplier */ }
 
-interface Timing { at?: number; a?: number; h?: number; q?: number /* filter Q, noise only */; sw?: number }
-/**
- * Attack `a`, hold `h`, exponential decay `d`, starting `at` s after trigger; `f` sweeps f[0]→f[1] Hz over
- * `sw` s (default: the whole layer), then stays at f[1].
- */
-interface Env extends Timing { f: [number, number]; d: number; v: number }
-interface Tone extends Env { w: Wave }
-interface Hiss extends Env { n: BiquadFilterType }
-export type Layer = Tone | Hiss;
-
-/** Oscillator layer: wave, Hz from → to, decay s, volume, optional timing. */
-const tone = (w: Wave, f0: number, f1: number, d: number, v: number, x: Timing = {}): Tone =>
-  ({ w, f: [f0, f1], d, v, ...x });
-/** Filtered-noise layer: filter type, cutoff Hz from → to, decay s, volume, optional timing / Q. */
-const hiss = (n: BiquadFilterType, f0: number, f1: number, d: number, v: number, x: Timing = {}): Hiss =>
-  ({ n, f: [f0, f1], d, v, ...x });
-/** Bass punch (doc 01 Audio): a sine whose pitch drops f0 → f1 within `sw` s, then decays over `d`. */
-const thump = (f0: number, f1: number, sw: number, d: number, v: number, x: Timing = {}): Tone =>
-  tone('sine', f0, f1, d, v, { ...x, sw });
-const arp = (w: Wave, notes: number[], step: number, v: number, d = 0.07): Tone[] =>
-  notes.map((f, i) => tone(w, f, f, i === notes.length - 1 ? d * 2.5 : d, v, { at: i * step }));
 const alarm = (): Tone[] => Array.from({ length: 8 }, (_, i) =>
   tone('square', i % 2 ? 660 : 880, i % 2 ? 640 : 860, 0.04, 0.11, { at: i * 0.17, a: 0.01, h: 0.12 }));
 
-const SFX: Record<LayerSfx, Layer[]> = {
+const SFX: Record<LayerSfx | FieldSfx, Layer[]> = {
+  ...FIELD_SFX, // the Ground Command's guns, works and weather (doc 233)
   gun: [tone('square', 1400, 420, 0.05, 0.2), hiss('highpass', 3200, 1500, 0.04, 0.28), thump(240, 70, 0.03, 0.06, 0.26)],
   // Bofors 40 mm (doc 46): a deep, slow thump with a short bark, well below the gun.
   bofors: [thump(110, 42, 0.05, 0.18, 0.5), tone('square', 330, 90, 0.06, 0.12), hiss('lowpass', 900, 200, 0.12, 0.2)],
@@ -198,21 +181,21 @@ const SFX: Record<LayerSfx, Layer[]> = {
 
 /** Rapid-fire sounds: rate-limited, pitch-jittered, and dropped (instead of voice-stealing) at the cap. */
 export const SPAM: Partial<Record<SfxName, number>> = {
-  gun: 0.045, hit: 0.03, enemyShot: 0.06, explosionSmall: 0.04, rocket: 0.05, enemyMissile: 0.09, zap: 0.05,
+  gun: 0.045, hit: 0.03, enemyShot: 0.06, explosionSmall: 0.04, rocket: 0.05, enemyMissile: 0.09, zap: 0.05, ...FIELD_SPAM,
 };
 /** Minimum seconds between two triggers of the same sound. */
 export const GAP: Partial<Record<SfxName, number>> = {
   missile: 0.06, explosionLarge: 0.06, explosionHuge: 0.15, pickup: 0.04, cash: 0.04, uiMove: 0.03,
   flare: 0.08, splash: 0.08, bombDrop: 0.08, warning: 1.4, playerHit: 0.08,
   voice: 0.055, radioVoice: 0.055, radioClick: 0.05, chalk: 0.06, wipe: 0.1, clap: 0.05,
-  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2, flame: 0.25, mortar: 0.2,
+  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2, flame: 0.25, mortar: 0.2, ...FIELD_GAP,
 };
 
 /** Impacts and launches: played into the low-shelf impact bus (doc 01 Audio). UI sounds never are. */
 export const HEAVY: ReadonlySet<SfxName> = new Set<SfxName>([
   'gun', 'missile', 'rocket', 'bombDrop', 'explosionSmall', 'explosionLarge', 'explosionHuge',
   'hit', 'playerHit', 'catapult', 'special', 'splash', 'enemyMissile', 'cannon', 'nukeLaunch', 'nuke', 'roar', 'barrel',
-  'stomp', 'mortar',
+  'stomp', 'mortar', ...FIELD_HEAVY,
 ]);
 
 const layersOf = (name: SfxName): readonly Layer[] => (name === 'voice' || name === 'radioVoice' ? [] : SFX[name]);

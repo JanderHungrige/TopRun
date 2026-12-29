@@ -148,7 +148,7 @@ export class CommandMapScene implements Scene {
     drawMap(ctx, c, this.selected, this.time);
     drawTopBar(ctx, c, this.level, worldOfMission(this.selected), this.time);
     drawBriefing(ctx, c, missionOf(this.selected), this.level, this.time);
-    if (this.overlay === 'skirmish') return drawSkirmishPanel(ctx, this.skirmish, this.time);
+    if (this.overlay === 'skirmish') return drawSkirmishPanel(ctx, this.skirmish, this.game.save.command.records, this.time);
     if (this.overlay) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 0, 1280, 720);

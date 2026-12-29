@@ -8,7 +8,9 @@ import type { Rig } from './music-rig';
 import type { Synth } from './music-synth';
 import { VOICES } from './music-voices';
 
-export type MusicMood = 'menu' | 'mission' | 'boss' | 'victory' | 'defeat';
+export type MusicMood = 'menu' | 'mission' | 'boss' | 'victory' | 'defeat' | FieldMood;
+/** The Ground Command's songs (doc 233): a calm and a hard one for each world. */
+export type FieldMood = 'desertField' | 'desertFight' | 'jungleField' | 'jungleFight';
 
 const LOOKAHEAD = 0.2;
 const FADE = 0.6;

@@ -17,6 +17,7 @@ import { AMBUSH_FOR, ambushScale } from './recon';
 import { drumPace } from './drums';
 import { snareHit } from './snares';
 import { CHAIN_SHARE, chainHits } from './chain';
+import { earn } from './field-report';
 import { callHelp, HELP, helpFor, lookAgain, relook } from './retarget';
 import { bodyOf, inSight, isAir, lookFor } from './targeting';
 
@@ -110,11 +111,12 @@ export function coverOf(m: Match, w: Weapon, t: Target): number {
 
 /** A hit of `w` at `share` (cover, splash) times `scale` (the shooter's rank and storm, the splash share) on a target,
  * after its own rank and retreat: on its shield first, unarmoured (doc 161), else armoured; what it took. */
-function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number): number {
+function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number, by?: Unit | Building): number {
   const k = scale * (isUnit(t) ? takenScale(t) : 1);
   t.calm = 0;
   if (t.shield > 0) return soak(m, t, rawFor(w, t, share) * k);
   const d = hitFor(m, w, t, share) * k;
+  if (by && isUnit(by) && t.hp > 0 && t.hp <= d) by.kills += 1; // doc 232
   t.hp -= d;
   return d;
 }
@@ -128,13 +130,13 @@ export function blastAt(m: Match, side: Side, w: Weapon, x: number, y: number, r
 }
 
 /** Half damage to the target's enemies standing close round it (those the weapon can hit); what it did. */
-function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buckets: Buckets): number {
+function splash(m: Match, by: Unit | Building, w: Weapon, t: Target, scale: number, buckets: Buckets): number {
   const r = w.splash ?? 0;
   let done = 0;
   buckets.near(t.x, t.y, r + 1, (o) => {
-    if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
+    if (o === t || o.side === by.side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
     if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius > r) return;
-    done += hurt(m, o, w, 0.5 * coverOf(m, w, o), scale * splashShare(w, o));
+    done += hurt(m, o, w, 0.5 * coverOf(m, w, o), scale * splashShare(w, o), by);
   });
   return done;
 }
@@ -142,12 +144,12 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
 /** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
   const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) * ambushScale(by) : 1;
-  let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1));
-  if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
+  let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1), by);
+  if (w.splash) done += splash(m, by, w, t, scale, buckets);
   if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   igniteHit(m, by.side, w, t.x, t.y); // and flame the jungle's green (doc 223)
-  if (isUnit(by)) by.dealt += done;
+  if (isUnit(by)) earn(m, by, done);
   if (w.feeds && isUnit(by)) by.hp = Math.min(UNITS[by.kind].hp, by.hp + done * w.feeds); // the maw feeds (doc 209)
   if (isUnit(t)) t.hitBy = by.id;
   callHelp(m, t, by.id);
@@ -163,7 +165,7 @@ function leap(m: Match, by: Unit | Building, w: Weapon, first: Unit, scale: numb
   let done = 0;
   let last = first;
   for (const o of chainHits(m, by.side, w, first)) {
-    done += hurt(m, o, w, CHAIN_SHARE * coverOf(m, w, o), scale);
+    done += hurt(m, o, w, CHAIN_SHARE * coverOf(m, w, o), scale, by);
     o.hitBy = by.id;
     m.events.push({ type: 'shot', side: by.side, look: w.look, x0: last.x, y0: last.y, x1: o.x, y1: o.y, n: 1 });
     last = o;

@@ -37,6 +37,8 @@ export interface Session {
   lastGroup: { n: number; time: number };
   /** The player was told the war cry is rising (doc 156), until it sinks again. */
   cryWarned: boolean;
+  /** Orders given so far: the troops answer each (doc 233). */
+  orders: number;
   /** The enemy fighters met so far, for the panel's advice (doc 231). */
   met: Met;
   /** A campaign mission logs each order and plays it as logged (doc 176). */
@@ -47,7 +49,7 @@ export interface Session {
 export const newSession = (m: Match, time: number): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
   marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
-  cryWarned: false, met: new Map(),
+  cryWarned: false, orders: 0, met: new Map(),
 });
 
 export function say(s: Session, text: string): void {
@@ -60,6 +62,7 @@ export const refusalText = (r: Refusal): string => t(REFUSAL_KEY[r]);
 export function order(s: Session, c: Command): void {
   const refused = issue(s.m, 0, s.log ? s.log(c) : c);
   if (refused) say(s, refusalText(refused));
+  else s.orders += 1;
 }
 
 export function moveCam(s: Session, fn: (c: Camera) => Camera): void {

@@ -14,7 +14,7 @@ import { BROOD_LIFE, drawBroodFx, isBroodFx, type BroodFx } from './brood-fx';
 
 type ShotFx =
   | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
-  | 'beam' | 'orb';
+  | 'beam' | 'orb' | 'promo';
 type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx | BeamFx | BroodFx;
 
 interface Fx {
@@ -29,7 +29,7 @@ interface Fx {
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
-  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE, ...BEAM_LIFE, ...BROOD_LIFE,
+  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, promo: 1.6, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE, ...BEAM_LIFE, ...BROOD_LIFE,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -51,6 +51,7 @@ export class MatchFx {
     if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
     if (e.type === 'bridge' && !e.up) this.push('blast', e.x, e.y, e.x, e.y); // a bridge blown (doc 185)
     if (e.type === 'mine' || (e.type === 'charge' && e.blast)) this.push('blast', e.x, e.y, e.x, e.y); // docs 195, 196
+    if (e.type === 'ranked' && e.side === 0) this.push('promo', e.x, e.y, e.x + e.rank, e.y); // doc 232
     const light = lightOf(e);
     if (light && 'x' in e) this.push(light, e.x, e.y, e.x, e.y);
     const role = roleFxOf(e);
@@ -145,8 +146,25 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
       return ring(ctx, a.x, a.y, s * (0.15 + 0.35 * k), f.kind === 'ping' ? `rgba(110,255,140,${1 - k})` : `rgba(255,90,90,${1 - k})`);
     case 'blast':
       return blast(ctx, a.x, a.y, k, s);
+    case 'promo':
+      return chevrons(ctx, a.x, a.y - s * (0.7 + 0.5 * k), Math.round(f.x1 - f.x0), Math.min(1, (1 - k) * 2.5));
     default:
       throw new Error(`unhandled: ${f.kind satisfies never}`);
+  }
+}
+
+/** A squad's new rank: its chevrons rise over it (doc 232). */
+function chevrons(ctx: CanvasRenderingContext2D, x: number, y: number, n: number, alpha: number): void {
+  for (let i = 0; i < n; i++) {
+    for (const [color, w] of [['rgba(20,16,8,', 6], ['rgba(255,214,90,', 3]] as const) {
+      ctx.strokeStyle = `${color}${alpha})`;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - i * 8);
+      ctx.lineTo(x, y - 6 - i * 8);
+      ctx.lineTo(x + 9, y - i * 8);
+      ctx.stroke();
+    }
   }
 }
 

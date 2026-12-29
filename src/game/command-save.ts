@@ -5,6 +5,7 @@ import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
 import { RULES_VERSION } from '../data/rts/rules-version';
 import { REEL_IDS, type ReelId } from '../data/rts/reels';
 import type { Command } from './rts/match-orders';
+import { parseRecords, type SkirmishRecords } from './rts/skirmish-records';
 import type { SaveData } from './save';
 
 // The pilot's COMMAND campaign (doc 175): the difficulty picked at the world's start, the camo scheme, the best stars
@@ -33,11 +34,13 @@ export interface CommandSave {
   play: MissionPlay | null;
   /** The Frontier Reels seen (doc 221): each plays once by itself, then from Camp Promise's billboard. */
   reels: ReelId[];
+  /** The skirmish's best times (doc 232). */
+  records: SkirmishRecords;
   /** The admin pilot's view (doc 47): every mission and camo open. Runtime only — never parsed, never stored. */
   admin?: boolean;
 }
 
-export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [] });
+export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [], records: {} });
 
 /** The star total that opens each camo scheme (owner: three open, four by stars). */
 export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, olive: 0, steppe: 3, jungle: 6, urban: 10, winter: 14 };
@@ -122,7 +125,7 @@ export function parseCommand(v: unknown): CommandSave {
   if (!isRecord(v)) return freshCommand();
   const stars = parseStars(v.stars);
   const reels = Array.isArray(v.reels) ? REEL_IDS.filter((r) => (v.reels as unknown[]).includes(r)) : [];
-  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play), reels };
+  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play), reels, records: parseRecords(v.records) };
   const camo = typeof v.camo === 'string' && CAMO_SCHEMES.some((s) => s.id === v.camo) ? v.camo : 'desert';
   return pickCamo(base, camo);
 }

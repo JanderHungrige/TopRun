@@ -9,6 +9,7 @@ import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-ty
 import type { Patch, Vent, Wreck } from './ground-things';
 import type { Beat } from './drums-types';
 import type { Call } from './retarget';
+import type { FieldReport } from './field-report';
 
 export type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
 export type { Patch, Vent, Wreck, WreckLook } from './ground-things';
@@ -92,6 +93,8 @@ export interface Unit {
   /** A squad's damage dealt (its rank), and its reinforcing (doc 152): off, wanted, or waiting for money (warned
    * once); the piece being refilled, its seconds left and its health. */
   dealt: number;
+  /** Enemies it finished off (doc 232). */
+  kills: number;
   reinforce: 'off' | 'want' | 'broke';
   refill: number;
   refillHp: number;
@@ -177,6 +180,8 @@ export type MatchEvent =
   | { type: 'refused'; side: Side; reason: Refusal }
   /** Hit at home (a building, a worker, near its main building) or only troops in the field (doc 231). */
   | { type: 'attacked'; side: Side; x: number; y: number; base: boolean }
+  /** A squad reached a rank (doc 232). */
+  | { type: 'ranked'; side: Side; kind: UnitKind; x: number; y: number; rank: number }
   | { type: 'storm'; side: Side }
   | { type: 'broke'; side: Side; x: number; y: number; n: number }
   | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
@@ -230,6 +235,8 @@ export interface Match {
   warned: [number, number];
   warnedField: [number, number];
   stats: { trained: [number, number]; lost: [number, number] };
+  /** The battle's record for the end screens (doc 232). */
+  report: FieldReport;
   result: 'won' | 'lost' | null;
   /** Cells where the commander's infantry has cover: the share of ranged damage it takes (doc 129; 0 = none). */
   cover: Float32Array;

@@ -14,7 +14,7 @@ import { flierRaid, newRaid, raid } from './hive-raids';
 import { tierReserve, tierUp } from './hive-tiers';
 import { newWaves, war } from './hive-war';
 import { pullBack, riftAtFront, spreadGlow } from './steward-ground';
-import { chamberKind, cradleKind, wantsCradle } from './steward-mix';
+import { chamberKind, cradleKinds, wantsCradle } from './steward-mix';
 import { followerIds, STEWARD_KIT, support } from './pack-support';
 
 // The Stewards' brain (doc 164): gleaners mine, spires spread the glow until its light is enough, chambers, ascension,
@@ -86,8 +86,10 @@ function troops(m: Match, p: StewardParams): void {
     if (b.queue.length >= 2) continue;
     if (b.kind === 'chamber') trainAt(m, b, chamberKind(m, p), keep, 'lancer');
     else {
-      const kind = cradleKind(m, p);
-      if (kind) trainAt(m, b, kind, keep, null);
+      const wants = cradleKinds(m, p);
+      // it saves for a bulwark; any other want it cannot pay for gives way to the next (doc 216)
+      const kind = wants[0] === 'bulwark' ? wants[0] : wants.find((k) => spare(m, priceOf(k), keep));
+      if (kind && spare(m, priceOf(kind), keep)) issue(m, SIDE, { type: 'train', id: b.id, kind });
     }
   }
 }

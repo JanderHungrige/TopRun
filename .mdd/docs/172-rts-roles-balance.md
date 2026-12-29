@@ -110,7 +110,9 @@ Changed: the enemy's mining factor on Hard and Brutal (doc 141, 158, 164), measu
 
 The Stewards tip sharply (their few, dear units and shields: a 2 % edge decides it), so their Hard factor is the
 smallest. The difficulty menu says it openly (doc 141's open cheats): Hard "more mining" for the Swarm and the
-Warpacks, Brutal "mines 60 % / 45 % more" (the Stewards' line keeps "a quarter").
+Warpacks, Brutal "mines 60 % / 45 % more" (the Stewards' line keeps "a quarter"). The full test (doc 216) re-measured
+both with the whole roster and the new waves: Hard is now 1.4 (Warpacks 1.3), Brutal 1.6 (Warpacks 1.8), and every
+line names its figure.
 
 | difficulty | Swarm | Warpacks | Stewards |
 |---|---|---|---|

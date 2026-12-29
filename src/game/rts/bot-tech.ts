@@ -7,9 +7,11 @@ import { banned, researchRefusal } from './match-tech';
 import { BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, homeStaging, powerFor } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
 import { roleUnit } from './bot-roles';
+import { airfieldPick, barracksPick, depotPick, newIntel, type BotIntel } from './bot-mix';
 
 // How the bot commander climbs the tech tree (doc 137): pumps on the home vents, an armoury and a lab, research in a
-// fixed order as it can pay, rocket squads (one for every two rifle squads) and artillery in its mix, an airfield and gunships when it is rich.
+// fixed order as it can pay, rocket squads (one for every two rifle squads) and artillery in its mix, an airfield and gunships when it is rich;
+// and the rest of the roster by what it has seen (doc 214).
 
 const SIDE = 0;
 const ORDER: readonly ResearchKind[] = [
@@ -69,10 +71,10 @@ export function tech(m: Match): void {
   }
 }
 
-/** What a production building of the bot trains next. */
-export function nextUnit(m: Match, b: Building, withTech: boolean): UnitKind {
+/** What a production building of the bot trains next, or null when the airfield wants nothing. */
+export function nextUnit(m: Match, b: Building, withTech: boolean, intel: BotIntel = newIntel()): UnitKind | null {
   const n = (k: UnitKind): number => countWithQueued(m, SIDE, k);
-  const role = roleUnit(m, b, withTech); // medics, ambulance, buggy, snipers, Stomper (doc 172), when it can pay
+  const role = roleUnit(m, b, withTech) ?? (withTech ? pick(m, b, intel) : null); // docs 172, 214
   if (role && !banned(m, SIDE, role) && !lack(m, SIDE, priceOf(role))) return role; // a mission's bans (doc 179)
   switch (b.kind) {
     case 'barracks':
@@ -80,8 +82,15 @@ export function nextUnit(m: Match, b: Building, withTech: boolean): UnitKind {
     case 'depot':
       return withTech && has(m, 'lab') && n('artillery') * 3 < n('tank') ? 'artillery' : 'tank';
     default:
-      return 'gunship';
+      return wantsGunship(m) ? 'gunship' : null;
   }
+}
+
+/** The rest of the roster's share at a building (doc 214): strafers and the lifter only after the gunships. */
+function pick(m: Match, b: Building, intel: BotIntel): UnitKind | null {
+  if (b.kind === 'barracks') return barracksPick(m, intel);
+  if (b.kind === 'depot') return depotPick(m, intel);
+  return wantsGunship(m) ? null : airfieldPick(m, intel);
 }
 
 /** Whether the bot wants another gunship. */

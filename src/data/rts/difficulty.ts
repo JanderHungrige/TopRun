@@ -47,6 +47,8 @@ export interface HiveParams {
   income: number;
   /** Sees through the fog of war. */
   sees: boolean;
+  /** Seconds a due wave waits to be strong enough before it goes anyway (null: it waits, doc 216). */
+  patience: number | null;
   /** Wave 18's eleven by their shares (doc 211). */
   mix: SwarmMix;
 }
@@ -54,13 +56,13 @@ export interface HiveParams {
 /** What every enemy family's brain shares (doc 158): waves, scouting, raids, expanding, the open cheats. */
 export type WaveParams = Pick<HiveParams,
   | 'firstWave' | 'waveEvery' | 'minWave' | 'waveGrow' | 'jitter' | 'dare' | 'defend' | 'expandAt' | 'scoutAt'
-  | 'scoutEvery' | 'glideScout' | 'eager' | 'afterEvolve' | 'raid' | 'raidEvery' | 'income' | 'sees'>;
+  | 'scoutEvery' | 'glideScout' | 'eager' | 'afterEvolve' | 'raid' | 'raidEvery' | 'income' | 'sees' | 'patience'>;
 
 const NORMAL: HiveParams = {
   drones: 14, firstNestDrones: 8, secondNestAt: 360, firstWave: 300, waveEvery: 150, minWave: 10, waveGrow: 3,
   jitter: 20, dare: 0.9, defend: 14, tapsAt: [0, 300], evolveAt: [300, 660], glidersPer: 4, brutesPer: 8, bombardsPer: 5,
   expandAt: 720, scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0,
-  income: 1, sees: false, mix: SWARM_MIXES.normal,
+  income: 1, sees: false, patience: 120, mix: SWARM_MIXES.normal,
 };
 
 export const HIVES: Readonly<Record<Difficulty, HiveParams>> = {
@@ -73,11 +75,12 @@ export const HIVES: Readonly<Record<Difficulty, HiveParams>> = {
   hard: {
     ...NORMAL, drones: 18, secondNestAt: 300, firstWave: 240, waveEvery: 130, minWave: 10, waveGrow: 4, jitter: 15,
     dare: 0.8, tapsAt: [0, 240], evolveAt: [270, 570], glidersPer: 3, brutesPer: 7, bombardsPer: 4, expandAt: 420,
-    scoutEvery: 120, glideScout: true, eager: false, raid: 4, raidEvery: 120, income: 1.15, mix: SWARM_MIXES.hard,
+    scoutEvery: 120, glideScout: true, eager: false, raid: 4, raidEvery: 120, income: 1.4, patience: 180, mix: SWARM_MIXES.hard,
   },
   brutal: {
     ...NORMAL, drones: 20, secondNestAt: 270, firstWave: 210, waveEvery: 120, minWave: 8, waveGrow: 4, jitter: 10,
     dare: 0.7, tapsAt: [0, 210], evolveAt: [240, 480], glidersPer: 3, brutesPer: 6, bombardsPer: 4, expandAt: 360,
-    scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120, income: 1.6, sees: true, mix: SWARM_MIXES.brutal,
+    scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120, income: 1.6, sees: true, patience: null,
+    mix: SWARM_MIXES.brutal,
   },
 };

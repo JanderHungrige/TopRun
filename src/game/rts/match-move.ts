@@ -7,6 +7,7 @@ import { laneOf, pathGrid } from './paths';
 import type { Buckets } from './spatial';
 import { stormPace } from './cry-state';
 import { FORD_PACE, kindAt } from './terrain';
+import { sinCos } from './det-trig';
 
 // How units get about in a match (docs 123, 130, 140): group moves to formation slots as in the look test (doc 122),
 // single trips along cached flow fields, pushing apart, sliding along blocked cells, and leaving cells a building took.
@@ -68,7 +69,8 @@ export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, s
   u.hull = turnToward(u.hull, want, HULL_TURN * dt);
   const slow = Math.max(0.15, 1 - Math.abs(angleDiff(u.hull, want)) / (Math.PI / 2));
   const step = speed * slow * scale * dt;
-  slide(m, u, Math.sin(u.hull) * step, -Math.cos(u.hull) * step);
+  const [sin, cos] = sinCos(u.hull); // not Math's: the same bits on every machine (doc 187)
+  slide(m, u, sin * step, -cos * step);
 }
 
 /** No blocked cell on the way from (x0, y0) to (x1, y1), apart from those within `endClear` of the end (the goal's own

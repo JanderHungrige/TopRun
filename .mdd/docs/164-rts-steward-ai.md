@@ -30,7 +30,8 @@ path: Game/RTS/Steward AI
 integration_contracts: []
 satisfies_contracts: []
 security_read_sites: []
-known_issues: []
+known_issues:
+  - Brutal is beaten by the steady bot on the mesas, which holds the middle mesa (11 minutes; wave 19)
 ---
 
 # RTS Steward AI
@@ -137,6 +138,14 @@ Every target is met but one, by a little: Brutal cracks the turtle at 12.7 (targ
 (12.6). Brutal's first wave at 4:00 with a quarter more income breaks the steady bot at 7:20 on every seed — harsh, and
 inside its target. Seeds often play the same match (as for the other families). The probe and sweep scripts are dev
 tools, not part of the suite.
+
+## Brutal on the height (wave 13, doc 187)
+With the height the defender's, the steady bot beat Brutal on the dunes (14.6 minutes), the salt pan (20.0, the test's
+edge) and the mesas (10.7), and held the landing zone 30 minutes, once the simulation computed the same bits
+everywhere (doc 187). Brutal now mines 1.6 times as much (was 1.4; the Swarm's Brutal figure) and its waves grow by
+three: the bot loses on six of the seven maps (dunes 7.1, salt pan 6.6, landing 12.4, pass 6.2, vents 6.3, glass
+desert 6.6) and wins only the mesas (10.8), where it holds the middle mesa — a known issue for wave 19. Normal, Hard and
+Easy are unchanged.
 
 ## Test plan
 - `stewardBrain` mines, spreads its glow with spires, builds a chamber, reaches ascension 1 and trains every unit of

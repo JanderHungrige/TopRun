@@ -53,6 +53,6 @@ export const STEWARDS: Readonly<Record<Difficulty, StewardParams>> = {
   brutal: {
     ...NORMAL, gleaners: 20, secondChamberAt: 270, ascendAt: [240, 480], lightWant: 2.2, spiresMax: 7, skimmersPer: 4,
     bulwarksPer: 3, firstWave: 240, waveEvery: 130, minWave: 8, jitter: 10, dare: 0.7, expandAt: 420, scoutEvery: 120,
-    glideScout: true, eager: true, raid: 4, raidEvery: 120, income: 1.4, sees: true,
+    glideScout: true, eager: true, raid: 4, raidEvery: 120, income: 1.6, waveGrow: 3, sees: true,
   },
 };

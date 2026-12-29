@@ -58,8 +58,8 @@ export const PACKS: Readonly<Record<Difficulty, PackParams>> = {
   },
   brutal: {
     ...NORMAL, scavs: 20, secondPitAt: 270, renownAt: [240, 480], lootCrew: [4, 6, 9], leaderEvery: 3, leadersMax: 3,
-    sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 4, firstWave: 210, waveEvery: 120, minWave: 8, waveGrow: 2,
+    sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 4, firstWave: 210, waveEvery: 120, minWave: 8,
     jitter: 10, dare: 0.7, expandAt: 360, scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120,
-    income: 1.45, sees: true,
+    income: 1.6, waveGrow: 3, sees: true,
   },
 };

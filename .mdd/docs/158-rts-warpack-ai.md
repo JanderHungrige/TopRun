@@ -39,7 +39,8 @@ path: Game/RTS/Warpack AI
 integration_contracts: []
 satisfies_contracts: []
 security_read_sites: []
-known_issues: []
+known_issues:
+  - Brutal is beaten by the steady bot on the pass, the narrowest choke (15 minutes; wave 19)
 ---
 
 # RTS Warpack AI
@@ -74,7 +75,7 @@ Code: `src/game/rts/pack-ai.ts` (the brain), `pack-loot.ts` (loot crew), `pack-t
 
 The same steps as the Swarm (doc 141): Easy attacks late and small, never expands or raids, reaches renown 1 late
 and never renown 2; Normal plays the plain rules; Hard scouts with kites, raids, expands, renowns early and (since
-wave 10, doc 172) mines a fifth more; Brutal is eager and has the open cheats (mines 1.45 times as much, no fog). Easy fires its storm as soon as the meter is full;
+wave 10, doc 172) mines a fifth more; Brutal is eager and has the open cheats (mines 1.6 times as much — 1.45 until wave 13, doc 187 — no fog) and its waves grow by three. Easy fires its storm as soon as the meter is full;
 from Normal the storm is timed. Numbers settled by the bot playtests below.
 
 ## Balance
@@ -155,6 +156,13 @@ them than against the Swarm (14.1–14.8, 10.2); left as it is, recorded here.
 
 Seeds 2 and 3, 5 and 6, 8 and 9 often play the same match: the seed moves little in these matches (as for the Swarm).
 The sweep and probe scripts used for these tables are dev tools, not part of the suite.
+
+## Brutal on the height (wave 13, doc 187)
+With the height the defender's, the steady bot beat Brutal on the dunes (11.7 minutes), the pass (9.1) and the vents
+(11.4) once the simulation computed the same bits everywhere (doc 187). Brutal now mines 1.6 times as much (the Swarm's
+Brutal figure) and its waves grow by three: the bot loses on six of the seven maps (dunes 13.3, salt pan 4.9,
+landing 7.2, vents 7.5, glass desert 4.9, mesas 11.6) and wins only the pass (15.0) — a known issue for wave 19.
+Normal, Hard and Easy are unchanged.
 
 ## Test plan
 - `packBrain` mines, loots scrap, builds a pit and a yard, reaches renown 1 and trains every unit of its tier.

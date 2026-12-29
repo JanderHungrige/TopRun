@@ -39,7 +39,8 @@ export function exportOf(map: MatchMap): string {
 
 const exported: [string, MatchMap][] = [['hill', HILL], ...MAP_IDS.filter((id) => MAPS[id].terrain).map((id): [string, MatchMap] => [id, MAPS[id]])];
 
-describe('Terrain export for the art (doc 186)', () => {
+// The image build has no tools/ (.dockerignore): the check runs where the art is made.
+describe.skipIf(!existsSync(DIR))('Terrain export for the art (doc 186)', () => {
   for (const [name, map] of exported) {
     it(`${name}: the export matches the map`, () => {
       const path = `${DIR}/${name}.json`;

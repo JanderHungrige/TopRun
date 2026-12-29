@@ -81,10 +81,11 @@ export function watchCry(s: Session): void {
   } else if (level < 50) s.cryWarned = false;
 }
 
-/** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet and a mortar launch (doc 191). */
+/** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet, a mortar launch (doc 191) and a
+ * burster's blast (doc 212). */
 const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = {
   blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar', salvo: 'rocket', bomb: 'barrel', hurl: 'mortar',
-  lance: 'beam', sear: 'beam', chain: 'beam',
+  lance: 'beam', sear: 'beam', chain: 'beam', burst: 'explosionSmall',
 };
 const shotSound = (look: Weapon['look']): SfxName | null => SHOT_SOUND[look] ?? null;
 

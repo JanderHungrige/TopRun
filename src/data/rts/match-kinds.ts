@@ -1,11 +1,12 @@
 import { COMMANDER_UNITS, type CommanderUnit } from './commander-kinds';
-import { lineOf, melee, ours, theirs, unit } from './kind-helpers';
+import { lineOf, ours } from './kind-helpers';
 import { STEWARD_BUILDINGS, STEWARD_UNITS, type StewardBuilding, type StewardUnit } from './steward-kinds';
+import { SWARM_BUILDINGS, SWARM_UNITS, type SwarmBuilding, type SwarmUnit } from './swarm-kinds';
 import { WARPACK_BUILDINGS, WARPACK_UNITS, type WarpackBuilding, type WarpackUnit } from './warpack-kinds';
 
 // What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140,
 // 155, 160, 167–170). The commander's units are in commander-kinds.ts. Side 1 is one enemy family a match (doc 154): the
-// Swarm's rows are here, the Warpacks' in warpack-kinds.ts, the Stewards' in steward-kinds.ts.
+// Swarm's rows are in swarm-kinds.ts, the Warpacks' in warpack-kinds.ts, the Stewards' in steward-kinds.ts.
 // Distances in cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost`
 // minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157, the Stewards in light, doc 162).
 
@@ -14,13 +15,13 @@ export const SIDES: readonly Side[] = [0, 1];
 
 export type UnitKind =
   | CommanderUnit
-  | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
+  | SwarmUnit
   | WarpackUnit
   | StewardUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
   | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'net' | 'mg' | 'bunker' | 'tower' | 'flak'
-  | 'hive' | 'nest' | 'tap'
+  | SwarmBuilding
   | WarpackBuilding
   | StewardBuilding;
 
@@ -49,9 +50,12 @@ export interface Weapon {
   snare?: number;
   /** Enemy units a hit leaps on to, each the nearest to the last one hit, for half the damage (the luminary, doc 205). */
   chain?: number;
+  /** The share of what it deals that its bearer gets back as hit points (the maw, doc 209). */
+  feeds?: number;
   /** For the scene's shot effects. */
   look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo'
-    | 'slug' | 'harpoon' | 'bomb' | 'hurl' | 'blade' | 'lance' | 'bind' | 'sear' | 'chain';
+    | 'slug' | 'harpoon' | 'bomb' | 'hurl' | 'blade' | 'lance' | 'bind' | 'sear' | 'chain'
+    | 'burst' | 'spine' | 'web' | 'bore' | 'drip';
 }
 
 export interface UnitStats {
@@ -166,30 +170,7 @@ export interface BuildingStats {
 
 export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
   ...COMMANDER_UNITS,
-  drone: unit({
-    side: 1, cost: 50, time: 12, supply: 1, hp: 40, armour: 0, speed: 2.4, radius: 0.3, sight: 7, weapon: melee(4, 1.2),
-    worker: true, madeBy: 'hive',
-  }),
-  warrior: unit({
-    side: 1, cost: 50, time: 16, supply: 1, hp: 70, armour: 1, speed: 2.9, radius: 0.35, sight: 8, weapon: melee(8, 0.8),
-    madeBy: 'nest',
-  }),
-  spitter: unit({
-    side: 1, cost: 75, fuel: 25, time: 20, supply: 2, hp: 85, armour: 0, speed: 2.3, radius: 0.35, sight: 9, madeBy: 'nest',
-    weapon: { damage: 11, range: 7, cooldown: 1.6, vsLarge: 24, hits: 'both', look: 'acid' },
-  }),
-  glider: unit({
-    side: 1, cost: 100, fuel: 50, time: 24, supply: 2, hp: 90, armour: 0, speed: 3.4, radius: 0.35, sight: 9, madeBy: 'nest',
-    weapon: { damage: 10, range: 1.5, cooldown: 1.1, vsBuilding: 10, look: 'acid' }, air: true,
-  }),
-  brute: unit({
-    side: 1, cost: 150, fuel: 75, time: 30, supply: 4, hp: 400, armour: 3, speed: 2, radius: 0.55, sight: 8, madeBy: 'nest',
-    weapon: { ...melee(30, 1.5), vsBuilding: 10 }, large: true,
-  }),
-  bombard: unit({
-    side: 1, cost: 175, fuel: 125, time: 35, supply: 4, hp: 160, armour: 1, speed: 1.6, radius: 0.5, sight: 9, madeBy: 'nest',
-    weapon: { damage: 30, range: 10, minRange: 3, cooldown: 4, splash: 1, vsBuilding: 30, look: 'acid' }, large: true,
-  }),
+  ...SWARM_UNITS,
   ...WARPACK_UNITS,
   ...STEWARD_UNITS,
 };
@@ -225,12 +206,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
     cost: 125, time: 25, power: -2, hp: 600, armour: 2, size: 2, powered: true, sight: 10,
     weapon: { damage: 12, range: 9, cooldown: 0.5, splash: 0.6, hits: 'air', look: 'flak' },
   }),
-  hive: theirs({ cost: 400, time: 90, supply: 10, hp: 2000, armour: 1, size: 3, trains: ['drone'], dropOff: true, sight: 10 }),
-  nest: theirs({
-    cost: 150, time: 35, supply: 8, hp: 800, armour: 1, size: 2, sight: 7,
-    trains: ['warrior', 'spitter', 'glider', 'brute', 'bombard'],
-  }),
-  tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
+  ...SWARM_BUILDINGS,
   ...WARPACK_BUILDINGS,
   ...STEWARD_BUILDINGS,
 };

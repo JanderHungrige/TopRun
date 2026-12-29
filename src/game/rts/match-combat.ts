@@ -36,9 +36,10 @@ export function armed(m: Match, b: Building): boolean {
 }
 
 /** Fighters (and armed buildings) come first, then workers, then buildings, then walls; nearest within each. A gun
- * made for buildings (a glider's) takes buildings first; a barrel charge (doc 155) walls, bunkers and armed buildings. */
+ * made for buildings (a glider's) takes buildings first; a barrel charge (doc 155) walls, bunkers and armed buildings; a
+ * burster (doc 209) goes for fighters like any other. */
 function tier(m: Match, t: Target, w: Weapon): number {
-  if (w.once) return isUnit(t) ? 2 : BUILDINGS[t.kind].line || BUILDINGS[t.kind].holds || armed(m, t) ? 0 : 1;
+  if (w.once && w.vsBuilding) return isUnit(t) ? 2 : BUILDINGS[t.kind].line || BUILDINGS[t.kind].holds || armed(m, t) ? 0 : 1;
   if (isUnit(t)) return (UNITS[t.kind].worker ? 1 : 0) + (w.vsBuilding ? 1 : 0);
   if (BUILDINGS[t.kind].line) return 3;
   return armed(m, t) || w.vsBuilding ? 0 : 2;
@@ -158,6 +159,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   if (isUnit(by)) by.dealt += done;
+  if (w.feeds && isUnit(by)) by.hp = Math.min(UNITS[by.kind].hp, by.hp + done * w.feeds); // the maw feeds (doc 209)
   if (isUnit(t)) t.hitBy = by.id;
   if (isUnit(t) && isUnit(by)) snareHit(w, by, t); // a harpoon holds a vehicle (doc 199)
   const n = isUnit(by) ? figures(by) : 1;

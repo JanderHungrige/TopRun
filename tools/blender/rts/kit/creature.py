@@ -29,12 +29,12 @@ def shell(name, radius, loc, mat, parent, scale=(1, 1, 1), rot=(0, 0, 0), bumps=
 
 
 def cone(name, p0, p1, r0, r1, mat, parent, verts=10):
-    """A tapered limb from p0 to p1 (parent space)."""
+    """A tapered limb from p0 (radius r0) to p1 (radius r1), in parent space. (Until wave 18 the radii were the wrong
+    way round, doc 212.)"""
     a, b = Vector(p0), Vector(p1)
     d = b - a
     obj = S.cyl(name, r0, d.length, (a + b) / 2, mat, parent, verts=verts, r2=r1)
-    obj.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    obj.rotation_euler.rotate_axis('X', math.radians(180))
+    obj.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()  # the cone's foot (r0) at p0, its top (r1) at p1
     return obj
 
 

@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 17
-hash: c968d3e9
+version: 18
+hash: c0376772
 created: 2026-12-27
 ---
 
@@ -170,7 +170,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 15 | waves/ground-command-wave-15.md | New commander units II: the transport helicopter (carries squads over cliffs and canyons), the ground-attack plane from the airfield, the minelayer and its minefields, the commando team (hides, plants charges); the commander at 20 units. Goes live. | complete |
 | Wave 16 | waves/ground-command-wave-16.md | The Warpacks at 18 units: pipe gunners, torchers, harpooners (the snare), skulkers, patchers, the drummer (the beat), dust racers, rattlers, scrap haulers, bomb blimps, scrap hurlers — the brain trains them by shares and world 1 brings them in by mission; full-detail Blender art; counters and bands hold. Goes live. | complete |
 | Wave 17 | waves/ground-command-wave-17.md | The Stewards at 17 units: duelists, glints, piercers, binders (the snare on a beam), weavers (the weave mends shields under fire), shrouds (the veil hides), glimmers (detect the hidden), darts, ferries (carry six), sails, the luminary (a chain beam) — the brain trains them by shares and world 1 brings them in by mission; full-detail Blender art; counters and bands hold. Goes live. | complete |
-| Wave 18 | — | The Swarm at 17 units: eleven new units, the same way. Goes live. | planned |
+| Wave 18 | waves/ground-command-wave-18.md | The Swarm at 17 units: bursters (burst on contact), quills (ground anti-air), delvers (hide in the sand), spinners (the snare), nurses (heal), borers (anti-armour), the maw (feeds on what it bites), feelers (detect the hidden), thorns, bearers (carry six), drifters (acid from the air) — the brain grows them by shares; full-detail Blender art, the creature kit's cones put right; counters and bands hold. Goes live. | complete |
 | Wave 19 | — | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | planned |
 | Wave 20 | — | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | planned |
 | Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard. Goes live. | planned |

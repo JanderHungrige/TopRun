@@ -32,7 +32,10 @@ export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
   swarm: {
     main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive'], tier: 'evolution', selfGrow: true, scavenges: false, cries: false, glows: false,
     flier: 'glider',
-    units: ['drone', 'warrior', 'spitter', 'glider', 'brute', 'bombard'],
+    units: [
+      'drone', 'warrior', 'spitter', 'glider', 'brute', 'bombard', 'burster', 'quill', 'delver', 'spinner', 'nurse', 'borer',
+      'maw', 'feeler', 'thorn', 'bearer', 'drifter',
+    ],
   },
   warpack: {
     main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, glows: false,

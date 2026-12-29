@@ -14,6 +14,7 @@ import { estimate, newIntel, scout } from './hive-intel';
 import { flierRaid, newRaid, raid } from './hive-raids';
 import { dronesWanted, evolve, nestKind, reserve, taps } from './hive-tiers';
 import { newWaves, war } from './hive-war';
+import { followerIds, support, SWARM_KIT } from './pack-support';
 
 export type { HiveParams } from '../../data/rts/difficulty';
 
@@ -91,7 +92,8 @@ export function hiveBrain(params: HiveParams | (() => HiveParams) = HIVE_NORMAL)
     troops(m, p);
     scout(m, p, intel);
     raid(m, flierRaid(m, p), raids, waves.phase === 'home');
-    const busy = new Set([intel.scout, ...raids.ids]);
+    const busy = new Set([intel.scout, ...raids.ids, ...followerIds(m, SWARM_KIT)]);
     war(m, p, waves, armyOf(m, SIDE).filter((u) => !busy.has(u.id)), estimate(m, p, intel));
+    support(m, waves, SWARM_KIT);
   };
 }

@@ -10,7 +10,8 @@ import type { WaveState } from './hive-war';
 // The Warpacks' support for wave 16 (doc 201): patchers and drummers follow the army instead of marching into fire,
 // haulers take packs aboard at home and let them out near the enemy, and skulkers lie in wait on the way in between
 // waves. Run with the brain's think. The Stewards' brain uses the same with its own kit (doc 206): weavers, shrouds and
-// glimmers follow, ferries carry lancers and duelists.
+// glimmers follow, ferries carry lancers and duelists; and the hive's (doc 211): nurses and feelers follow, bearers
+// carry warriors, bursters and spitters, delvers lie in wait.
 
 const SIDE = 1;
 export const FOLLOW = 2.5; // cells from its fighter a follower may stand
@@ -35,6 +36,10 @@ export const PACK_KIT: SupportKit = {
 export const STEWARD_KIT: SupportKit = {
   followers: new Set<UnitKind>(['weaver', 'shroud', 'glimmer']), carrier: 'ferry',
   riders: new Set<UnitKind>(['lancer', 'duelist']), lurker: null,
+};
+export const SWARM_KIT: SupportKit = {
+  followers: new Set<UnitKind>(['nurse', 'feeler']), carrier: 'bearer',
+  riders: new Set<UnitKind>(['warrior', 'burster', 'spitter']), lurker: 'delver',
 };
 
 /** Kinds that walk with the Warpack army without taking part in its orders. */

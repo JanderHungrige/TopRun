@@ -9,7 +9,7 @@ export type SwarmUnit =
   | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
   | 'burster' | 'quill' | 'delver' | 'spinner' | 'nurse' | 'borer' | 'maw'
   | 'feeler' | 'thorn' | 'bearer' | 'drifter';
-export type SwarmBuilding = 'hive' | 'nest' | 'tap';
+export type SwarmBuilding = 'hive' | 'nest' | 'tap' | 'lasher' | 'stalk';
 
 /** The first six (docs 125, 136). */
 const BROOD_ONE: Readonly<Record<'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard', UnitStats>> = {
@@ -103,4 +103,13 @@ export const SWARM_BUILDINGS: Readonly<Record<SwarmBuilding, BuildingStats>> = {
     ],
   }),
   tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
+  // its two defences (doc 218): a barbed mound for the ground, an acid stalk for the air
+  lasher: theirs({
+    cost: 100, time: 30, hp: 700, armour: 2, size: 2, sight: 7,
+    weapon: { damage: 18, range: 3, cooldown: 1.1, splash: 0.4, look: 'spine' },
+  }),
+  stalk: theirs({
+    cost: 75, time: 25, hp: 450, armour: 1, size: 2, sight: 9,
+    weapon: { damage: 11, range: 8, cooldown: 0.7, splash: 0.5, hits: 'air', look: 'acid' },
+  }),
 };

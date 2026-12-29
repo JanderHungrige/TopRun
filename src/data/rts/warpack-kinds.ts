@@ -9,7 +9,7 @@ export type WarpackUnit =
   | 'scav' | 'brawler' | 'lobber' | 'sapper' | 'ringleader' | 'kite' | 'walker'
   | 'gunner' | 'torch' | 'harpooner' | 'skulker' | 'patcher' | 'drummer'
   | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
-export type WarpackBuilding = 'camp' | 'pit' | 'yard';
+export type WarpackBuilding = 'camp' | 'pit' | 'yard' | 'redoubt' | 'skyhook';
 
 /** Warpack squads earn their ranks at this share of doc 152's steps. */
 const PACE = 0.6;
@@ -111,4 +111,13 @@ export const WARPACK_BUILDINGS: Readonly<Record<WarpackBuilding, BuildingStats>>
   yard: theirs({ cost: 150, fuel: 50, time: 40, hp: 1000, armour: 2, size: 3, sight: 7, dropOff: true,
     trains: ['kite', 'walker', 'racer', 'rattler', 'hauler', 'blimp', 'hurler'],
     presses: 1.25 }),
+  // its two defences (doc 218): a scrap redoubt round a slug gun, a crane mast with a twin flak gun
+  redoubt: theirs({
+    cost: 125, time: 30, hp: 700, armour: 2, size: 2, sight: 8,
+    weapon: { damage: 20, vsLarge: 8, range: 6, cooldown: 2, splash: 0.5, look: 'slug' },
+  }),
+  skyhook: theirs({
+    cost: 100, time: 25, hp: 550, armour: 2, size: 2, sight: 10,
+    weapon: { damage: 10, range: 9, cooldown: 0.5, splash: 0.6, hits: 'air', look: 'flak' },
+  }),
 };

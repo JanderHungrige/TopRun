@@ -17,6 +17,7 @@ import { newWaves, war, type WaveState } from './hive-war';
 import { crewSize, loot } from './pack-loot';
 import { hardPoints, pitKind, yardKind } from './pack-tiers';
 import { followerIds, support } from './pack-support';
+import { fortify, newWatch } from './enemy-fortify';
 
 // The Warpacks' brain (doc 158): scavs mine and loot scrap, it digs pits and a yard, earns renown, trains its mix,
 // scouts, raids with kites, attacks in the hive's waves (doc 141) — also when its war cry is full, and with a third of
@@ -110,13 +111,14 @@ const weak = (m: Match, known: number): boolean => known === 0 && hardPoints(m) 
 export function packBrain(params: PackParams | (() => PackParams) = PACKS.normal): Brain {
   const get = typeof params === 'function' ? params : (): PackParams => params;
   const first = get();
-  const [waves, intel, raids, racers] = [newWaves(first), newIntel(first), newRaid(), newRaid()];
+  const [waves, intel, raids, racers, watch] = [newWaves(first), newIntel(first), newRaid(), newRaid(), newWatch()];
   return (m) => {
     if (m.tick % THINK_EVERY !== 7 || m.result) return;
     const p = get();
     m.income[SIDE] = p.income;
     economy(m, p);
     buildings(m, p);
+    fortify(m, p.guards, watch, tierReserve(m, p.renownAt));
     expand(m, p, tierReserve(m, p.renownAt));
     troops(m, p);
     scout(m, p, intel);

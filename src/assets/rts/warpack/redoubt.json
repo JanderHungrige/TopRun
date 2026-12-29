@@ -1,0 +1,28 @@
+{
+ "image": "redoubt.webp",
+ "width": 715,
+ "height": 297,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 357,
+   "h": 297,
+   "ax": 180.0,
+   "ay": 180.9,
+   "name": "done"
+  },
+  {
+   "x": 357,
+   "y": 0,
+   "w": 358,
+   "h": 297,
+   "ax": 180.0,
+   "ay": 180.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "redoubt.shadow.webp"
+}

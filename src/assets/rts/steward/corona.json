@@ -1,0 +1,28 @@
+{
+ "image": "corona.webp",
+ "width": 684,
+ "height": 258,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 346,
+   "h": 258,
+   "ax": 131.1,
+   "ay": 172.3,
+   "name": "done"
+  },
+  {
+   "x": 346,
+   "y": 0,
+   "w": 338,
+   "h": 252,
+   "ax": 131.1,
+   "ay": 166.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "corona.shadow.webp"
+}

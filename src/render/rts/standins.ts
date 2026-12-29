@@ -1,5 +1,5 @@
 import { BUILDINGS, UNITS, type Side } from '../../data/rts/match-kinds';
-import type { Building, Patch } from '../../game/rts/match';
+import type { Building } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, PITCH_DEG, worldToScreen, type Camera } from '../../game/rts/view';
 import { DEFENCE_HEIGHT, drawDefence, isDefenceLook } from './standins-defence';
@@ -17,7 +17,8 @@ const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: str
 };
 const HEIGHT: Readonly<Record<Building['kind'], number>> = {
   hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, camp: 1.5, pit: 0.8, yard: 1.2,
-  beacon: 2.2, chamber: 1.2, spire: 1.8, cradle: 1.1, renewal: 1.4, rift: 0.2,
+  beacon: 2.2, chamber: 1.2, spire: 1.8, cradle: 1.1, renewal: 1.4, rift: 0.2, lasher: 0.7, stalk: 1.5, redoubt: 0.8,
+  skyhook: 1.6, ward: 1.4, corona: 1.6,
   ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
 };
 
@@ -118,6 +119,8 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     case 'camp':
     case 'pit':
     case 'yard':
+    case 'redoubt':
+    case 'skyhook':
       return glow(ctx, 'rgba(255,150,60,0.7)', mid, y1 - h * 0.6, s * 0.14); // a fire pit
     case 'beacon':
     case 'chamber':
@@ -125,27 +128,18 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     case 'cradle':
     case 'renewal':
     case 'rift':
+    case 'ward':
+    case 'corona':
       return glow(ctx, 'rgba(255,63,191,0.75)', mid, y1 - h * 0.95, s * (b.kind === 'beacon' ? 0.3 : 0.16)); // a magenta core
     case 'hive':
     case 'nest':
+    case 'lasher':
+    case 'stalk':
       return glow(ctx, 'rgba(150,255,120,0.55)', mid, y1 - h * 0.9, s * (b.kind === 'hive' ? 0.3 : 0.18));
-    case 'quarters':
-    case 'fence':
-    case 'wall':
-    case 'gate':
-    case 'sandbags':
-    case 'trench':
-    case 'net':
-    case 'mg':
-    case 'bunker':
-    case 'tower':
-    case 'flak':
+    case 'quarters': case 'fence': case 'wall': case 'gate': case 'sandbags': case 'trench': case 'net':
+    case 'mg': case 'bunker': case 'tower': case 'flak':
       return; // drawn by drawDefence
-    case 'pump':
-    case 'tap':
-    case 'armoury':
-    case 'lab':
-    case 'airfield':
+    case 'pump': case 'tap': case 'armoury': case 'lab': case 'airfield':
       return; // drawn by techDetails
     default:
       throw new Error(`unhandled: ${b.kind satisfies never}`);
@@ -165,34 +159,6 @@ export function scaffold(ctx: CanvasRenderingContext2D, x0: number, y0: number, 
   ctx.fillRect(x0, y1 + 4, x1 - x0, 5);
   ctx.fillStyle = '#ffc83d';
   ctx.fillRect(x0, y1 + 4, (x1 - x0) * progress, 5);
-}
-
-/** A mineral patch: a cluster of cyan crystals that shrinks as it is mined. */
-export function drawPatch(ctx: CanvasRenderingContext2D, cam: Camera, p: Patch): void {
-  const g = worldToScreen(cam, p.x, p.y);
-  const s = px(cam) * (0.45 + 0.55 * Math.min(1, p.amount / 1500));
-  const shards: readonly [number, number, number][] = [[-0.28, 0.75, 0.16], [0.02, 1, 0.2], [0.3, 0.7, 0.15]];
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(g.x, g.y, s * 0.5, s * 0.5 * DEPTH, 0, 0, Math.PI * 2);
-  ctx.fill();
-  for (const [dx, tall, wide] of shards) {
-    const x = g.x + dx * s;
-    ctx.fillStyle = '#4fd8ff';
-    ctx.beginPath();
-    ctx.moveTo(x - wide * s, g.y);
-    ctx.lineTo(x, g.y - tall * s * UP);
-    ctx.lineTo(x + wide * s, g.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(220,250,255,0.75)';
-    ctx.beginPath();
-    ctx.moveTo(x - wide * s * 0.2, g.y - 2);
-    ctx.lineTo(x, g.y - tall * s * UP);
-    ctx.lineTo(x + wide * s * 0.35, g.y - 2);
-    ctx.closePath();
-    ctx.fill();
-  }
 }
 
 export type { FigureKind } from './standins-bodies';

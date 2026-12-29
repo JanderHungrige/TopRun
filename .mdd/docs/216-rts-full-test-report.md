@@ -183,7 +183,8 @@ seeds (63 a cell, the Stewards' row re-run after the cradle fix).
 - **A full turtle holds on Normal** (above): wave 21's static defences and siege for the enemies, wave 26's balance.
 - **Static defences for the enemies** — none of the three families has any, so a base falls as soon as its army does
   and the commander's siege units (artillery, mortar) have little to do. A planned feature with rendered art: wave 21
-  (the enemies' detail pass).
+  (the enemies' detail pass). Done in wave 21 (doc 218): two kinds per family, the Swarm's fewer and later; the tournament
+  there.
 - **Enemy army mixes** carry many one-of specialists (a Normal Swarm army of 13: nine kinds, four of them support); the
   core trades better. The balance pass (wave 26) looks at shares per army size.
 

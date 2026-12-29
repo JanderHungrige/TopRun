@@ -1,0 +1,28 @@
+{
+ "image": "skyhook.webp",
+ "width": 926,
+ "height": 298,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 463,
+   "h": 298,
+   "ax": 180.1,
+   "ay": 182.3,
+   "name": "done"
+  },
+  {
+   "x": 463,
+   "y": 0,
+   "w": 463,
+   "h": 298,
+   "ax": 180.1,
+   "ay": 182.3,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "skyhook.shadow.webp"
+}

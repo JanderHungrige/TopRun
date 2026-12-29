@@ -31,13 +31,13 @@ SETS = {
              'commando', 'minelayer', 'lifter', 'strafer', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
              'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'burster', 'quill', 'delver', 'spinner', 'nurse',
-             'borer', 'maw', 'feeler', 'thorn', 'bearer', 'drifter', 'hive', 'nest', 'tap', 'portraits_hive'],
+             'borer', 'maw', 'feeler', 'thorn', 'bearer', 'drifter', 'hive', 'nest', 'tap', 'lasher', 'stalk', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner',
                 'skulker', 'patcher', 'drummer', 'racer', 'rattler', 'hauler', 'blimp', 'hurler', 'camp', 'pit', 'yard',
-                'portraits_warpack'],
+                'redoubt', 'skyhook', 'portraits_warpack'],
     'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder',
                 'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
-                'cradle', 'renewal', 'rift', 'portraits_steward'],
+                'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
     'desert': ['props', 'ground_desert', 'resources', 'wrecks', 'bridges'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))

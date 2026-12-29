@@ -10,11 +10,14 @@ source_files:
   - src/data/rts/maps.ts
   - src/data/rts/match-map.ts
   - tools/blender/rts/maps/
+  - src/game/rts/view.ts
+  - src/scenes/rts/match-session.ts
 routes: []
 models: []
 test_files:
   - tests/unit/rts-jungle-maps.test.ts
   - tests/unit/rts-terrain-export.test.ts
+  - tests/unit/rts-skirmish.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
 status: complete
@@ -55,7 +58,10 @@ The thickets are written as rectangles with clearings cut out of them (`greenWit
 
 ## Map ids and the skirmish
 `MapId` adds the six; `MAPS` holds all thirteen. The skirmish (doc 190) lists the maps in two rows, the desert's seven
-and the jungle's six; any family on any of them.
+and the jungle's six; any family on any of them. Every match's camera starts on the commander's HQ, three cells south
+of it (`startCamera`, `src/game/rts/view.ts`): the desert's bases all sat in the south-west, where the skirmish's
+camera used to start; `heart` (south middle) and `stilts` (west) opened on fog until the live check of wave 22
+caught it. Missions did it already; now both share the one rule.
 
 ## Tests (`tests/unit/rts-jungle-maps.test.ts`, `rts-maps.test.ts`, `rts-terrain-export.test.ts`)
 - Every jungle map: `world: 'jungle'`, its size and family, both starts free of rock, terrain and green; no patch, vent
@@ -65,3 +71,4 @@ and the jungle's six; any family on any of them.
 - `delta`: every way from one base to the other crosses a river (a ford or the bridge).
 - `hollow`: the hive's cell is lower than the commander's start.
 - The terrain export holds the jungle maps' green (the art draws none of it, but the export checks the rules).
+- `rts-skirmish.test.ts`: on every map the camera starts within nine cells of the commander's HQ.

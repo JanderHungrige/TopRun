@@ -1,6 +1,5 @@
 import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
-import { mainKind } from '../../data/rts/families';
 import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
 import { camoOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
@@ -18,7 +17,6 @@ import { pilotContext, SpeechBox } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 import { MatchCore } from './match-core';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
-import { lookAt } from './match-session';
 import { debriefButtons, drawDebrief, drawReplay, type Debrief } from './mission-end';
 import { drawObjectives, OBJECTIVES_HEAD, RADIO_LAYOUT } from './mission-hud';
 import type { Tap } from './touch-camera';
@@ -65,7 +63,7 @@ export class RtsMissionScene extends MatchCore {
     this.wire();
   }
 
-  /** Orders are tidied, logged and played as logged; the camera starts on the HQ. */
+  /** Orders are tidied, logged and played as logged (the camera starts on the HQ, `newSession`). */
   private wire(): void {
     const s = this.r.s;
     s.log = (c) => {
@@ -73,8 +71,6 @@ export class RtsMissionScene extends MatchCore {
       record(this.log, this.live.m, { c: k });
       return k;
     };
-    const hq = s.m.buildings.find((b) => b.side === 0 && b.kind === mainKind(s.m, 0));
-    if (hq) lookAt(s, { x: hq.x, y: hq.y + 3 });
   }
 
   /** A new try: a new seed, an empty log, the saved play dropped. */

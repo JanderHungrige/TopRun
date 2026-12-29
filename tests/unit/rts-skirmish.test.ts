@@ -4,6 +4,7 @@ import { FAMILY, mainKind } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { makeMatch } from '../../src/game/rts/match';
 import { cycle, defaultChoice, SKIRMISH_FAMILIES, skirmishRoute } from '../../src/game/rts/skirmish';
+import { startCamera } from '../../src/game/rts/view';
 import { pickFrom, skirmishButtons } from '../../src/scenes/rts/skirmish-panel';
 
 // The free skirmish (doc 190): the choice and its route, the panel's buttons, and a match for every map and family.
@@ -60,6 +61,15 @@ describe('Free skirmish: every map against every family (doc 190)', () => {
         const main = m.buildings.find((b) => b.side === 1 && b.kind === mainKind(m, 1));
         expect(main?.kind, `${map}/${family}`).toBe(FAMILY[family].main);
       }
+    }
+  });
+
+  it('starts the camera on the commander\'s base on every map, wherever the map puts it (docs 127, 225)', () => {
+    for (const map of MAP_IDS) {
+      const m = makeMatch(MAPS[map], 1, { family: 'swarm' });
+      const hq = m.buildings.find((b) => b.side === 0 && b.kind === mainKind(m, 0));
+      const cam = startCamera(m);
+      expect(Math.hypot(cam.x - (hq?.x ?? -99), cam.y - (hq?.y ?? -99)), map).toBeLessThan(9);
     }
   });
 });

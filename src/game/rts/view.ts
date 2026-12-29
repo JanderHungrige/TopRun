@@ -1,4 +1,6 @@
 import { LOGICAL_H, LOGICAL_W } from '../../core/canvas';
+import { mainKind } from '../../data/rts/families';
+import type { Match } from './match';
 
 // The strategy campaign's angled view (docs 121, 122): an orthographic camera looking north and down at 40°. A cell is
 // 64 logical px wide at zoom 1 and 64 × sin 40° deep. World points are (x east, y south) in cells.
@@ -49,4 +51,11 @@ export function zoomAt(cam: Camera, factor: number, sx: number, sy: number): Cam
 export function panBy(cam: Camera, dx: number, dy: number): Camera {
   const s = CELL_PX * cam.zoom;
   return { ...cam, x: cam.x - dx / s, y: cam.y - dy / (s * DEPTH) };
+}
+
+/** Where a match's camera starts: on the commander's HQ, a little south of it so the base fills the view — wherever the
+ * map puts the base (docs 127, 225); the south-west if there is none. */
+export function startCamera(m: Match): Camera {
+  const hq = m.buildings.find((b) => b.side === 0 && b.kind === mainKind(m, 0));
+  return clampCamera({ ...(hq ? { x: hq.x, y: hq.y + 3 } : { x: 11, y: 50 }), zoom: 1 }, m.cells);
 }

@@ -28,10 +28,11 @@ function razeEnemyMain(m: Match): void {
 }
 
 describe('the mission table (doc 173)', () => {
-  it('holds six missions in order on maps of their family, two bonuses each, texts in both languages', () => {
-    expect(MISSIONS.map((m) => m.id)).toEqual(['c1m1', 'c1m2', 'c1m3', 'c1m4', 'c1m5', 'c1m6']);
-    expect(MISSIONS.map((m) => m.number)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(MISSIONS.map((m) => m.enemy.family)).toEqual(['warpack', 'warpack', 'warpack', 'warpack', 'steward', 'steward']);
+  it('holds six missions a world in order on maps of their family, two bonuses each, texts in both languages', () => {
+    const desert = MISSIONS.filter((m) => m.world === 1);
+    expect(desert.map((m) => m.id)).toEqual(['c1m1', 'c1m2', 'c1m3', 'c1m4', 'c1m5', 'c1m6']);
+    expect(desert.map((m) => m.number)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(desert.map((m) => m.enemy.family)).toEqual(['warpack', 'warpack', 'warpack', 'warpack', 'steward', 'steward']);
     for (const m of MISSIONS) {
       expect(MAPS[m.map].family ?? 'warpack').toBe(m.enemy.family);
       expect(m.bonus).toHaveLength(2);
@@ -43,7 +44,7 @@ describe('the mission table (doc 173)', () => {
   });
 
   it('unlocks grow mission by mission and always hold the HQ', () => {
-    const sets = MISSIONS.map((m) => allowedIn(m.id));
+    const sets = MISSIONS.filter((m) => m.world === 1).map((m) => allowedIn(m.id));
     for (let i = 1; i < sets.length; i++) for (const k of sets[i - 1]!) expect(sets[i]!.has(k)).toBe(true);
     for (const s of sets) expect(s.has('hq')).toBe(true);
     expect(sets[0]!.has('barracks') && !sets[0]!.has('mg') && !sets[0]!.has('depot')).toBe(true);

@@ -2,20 +2,21 @@ import type { Scene } from '../../core/scene';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId } from '../../data/rts/mission-types';
 import { MISSION_IDS, missionOf } from '../../data/rts/missions';
-import { briefingActions, firstSelected, nodeState } from '../../game/command-map';
+import { briefingActions, firstSelected, nodeState, worldOfMission, worldSelected } from '../../game/command-map';
 import { pickCamo, type CommandSave } from '../../game/command-save';
 import type { LineRef } from '../../game/dialogue-scripts';
 import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker } from './command-map-panels';
-import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
+import { drawMap, drawTopBar, nodeAt, tabAt, TOP_BUTTONS } from './command-map-view';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
 import { cycle, defaultChoice, skirmishRoute, type SkirmishChoice } from '../../game/rts/skirmish';
 import { MAP_IDS } from '../../data/rts/maps';
 import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
-// The COMMAND campaign map (doc 177): world 1's six missions, the selected one's briefing, LAUNCH / CONTINUE, the
+// The COMMAND campaign map (docs 177, 226): the selected mission's world with its six missions (a tap on an open world's
+// tab shows that one; left and right walk every open mission), the selected one's briefing, LAUNCH / CONTINUE, the
 // difficulty and the camo scheme; on the first visit the admiral and Major Brennan open the campaign and the difficulty
 // is picked. SKIRMISH opens the free skirmish's choice (doc 190), kept while the game runs.
 
@@ -94,7 +95,9 @@ export class CommandMapScene implements Scene {
     if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
     if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
     if (hit(p, TOP_BUTTONS.skirmish)) return void (this.overlay = 'skirmish');
-    const node = nodeAt(p);
+    const world = tabAt(this.command, p);
+    if (world) return void (this.selected = worldSelected(this.command, world) ?? this.selected);
+    const node = nodeAt(p, worldOfMission(this.selected));
     if (node) return void (this.selected = node);
     const b = briefingButtons(this.command, missionOf(this.selected)).find((x) => hit(p, x));
     if (b) this.act(b.id);
@@ -143,7 +146,7 @@ export class CommandMapScene implements Scene {
   render(ctx: CanvasRenderingContext2D): void {
     const c = this.command;
     drawMap(ctx, c, this.selected, this.time);
-    drawTopBar(ctx, c, this.level, this.time);
+    drawTopBar(ctx, c, this.level, worldOfMission(this.selected), this.time);
     drawBriefing(ctx, c, missionOf(this.selected), this.level, this.time);
     if (this.overlay === 'skirmish') return drawSkirmishPanel(ctx, this.skirmish, this.time);
     if (this.overlay) {

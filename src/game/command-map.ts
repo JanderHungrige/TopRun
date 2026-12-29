@@ -1,13 +1,15 @@
-import type { MissionId } from '../data/rts/mission-types';
+import type { MissionId, WorldNo } from '../data/rts/mission-types';
+import { MISSIONS, missionOf } from '../data/rts/missions';
 import { missionOpen, nextMission, type CommandSave } from './command-save';
 
-// The COMMAND campaign map (doc 177): where world 1's missions sit, what each node shows, which one is selected first
-// and what its briefing offers. Pure.
+// The COMMAND campaign map (docs 177, 226): where each world's missions sit, what each node shows, which one is selected
+// first, which worlds' tabs are open and what a briefing offers. Pure.
 
 export type NodeState = 'locked' | 'open' | 'done' | 'playing';
 export type BriefingAction = 'launch' | 'continue' | 'restart';
 
-/** The missions' places on the map (logical px): from the landing zone in the south-west to the gate in the north-east. */
+/** The missions' places on their world's map (logical px): the desert's from the landing zone in the south-west to the
+ * gate in the north-east, the jungle's from the south-east landing up the rivers to the heart in the north-east. */
 export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c1m1: { x: 150, y: 580 },
   c1m2: { x: 318, y: 470 },
@@ -15,6 +17,12 @@ export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c1m4: { x: 414, y: 226 },
   c1m5: { x: 600, y: 420 },
   c1m6: { x: 712, y: 196 },
+  c2m1: { x: 690, y: 600 },
+  c2m2: { x: 520, y: 520 },
+  c2m3: { x: 330, y: 566 },
+  c2m4: { x: 196, y: 384 },
+  c2m5: { x: 430, y: 330 },
+  c2m6: { x: 628, y: 218 },
 };
 export const NODE_R = 34;
 
@@ -36,6 +44,30 @@ export function briefingActions(c: CommandSave, id: MissionId): BriefingAction[]
   if (!missionOpen(c, id)) return [];
   return c.play?.mission === id ? ['continue', 'restart'] : ['launch'];
 }
+
+/** The campaign's worlds that have missions, in order. */
+export const CAMPAIGN_WORLDS: readonly WorldNo[] = [...new Set(MISSIONS.map((m) => m.world))];
+
+/** A world's tab is open once its first mission is. */
+export function worldOpen(c: CommandSave, world: number): boolean {
+  const first = MISSIONS.find((m) => m.world === world && m.number === 1);
+  return first !== undefined && missionOpen(c, first.id);
+}
+
+/** The mission to show when a world's tab is tapped: the one left half-way there, else its first open one without
+ * stars, else its last open one. */
+export function worldSelected(c: CommandSave, world: number): MissionId | null {
+  const open = MISSIONS.filter((m) => m.world === world && missionOpen(c, m.id)).map((m) => m.id);
+  const play = c.play?.mission;
+  if (play && open.includes(play)) return play;
+  return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? null;
+}
+
+/** A world's missions in order. */
+export const worldMissions = (world: number): MissionId[] => MISSIONS.filter((m) => m.world === world).map((m) => m.id);
+
+/** The world a mission belongs to. */
+export const worldOfMission = (id: MissionId): WorldNo => missionOf(id).world;
 
 /** A launch here replaces a play of another mission. */
 export const replacesPlay = (c: CommandSave, id: MissionId): boolean => c.play !== null && c.play.mission !== id;

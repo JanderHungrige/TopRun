@@ -4,9 +4,11 @@ import type { Mission } from '../../data/rts/mission-types';
 import type { LineKey } from '../../i18n/lines-en';
 import type { Match } from './match';
 import type { Run } from './objectives';
+import { hasGreen, inGreen } from './thickets';
 
-// The radio in a mission (doc 176): which line is due now — the go line, an objective done, the enemy at the base, the
-// HQ hard hit, a hold's half time and last minute, a ringleader seen, the end. Each cue is said once (the run keeps
+// The radio in a mission (docs 176, 226): which line is due now — the go line, an objective done, the enemy at the base,
+// the HQ hard hit, a hold's half time and last minute, a ringleader seen, the enemy coming out of the jungle's green,
+// the end. Each cue is said once (the run keeps
 // them in `said`). Pure; the scene speaks what it returns.
 
 export interface Cue {
@@ -19,6 +21,8 @@ export interface Cue {
 const GO_AT = 1.5;
 const CONTACT = 14;
 const SIGHTED = 12;
+/** An enemy in the green this close to the commander's units is called out (doc 226). */
+const OUT_OF_GREEN = 8;
 /** Checks that look over the map run every this many ticks. */
 const LOOK_EVERY = 10;
 
@@ -40,6 +44,9 @@ function lookCues(m: Match): Cue[] {
   const mine = m.units.filter((u) => u.side === 0 && u.hp > 0);
   const leader = m.units.some((u) => u.side === 1 && u.kind === 'ringleader' && u.hp > 0 && mine.some((p) => near(u.x, u.y, p.x, p.y, SIGHTED)));
   if (leader) out.push({ id: 'ringleader', speaker: 'ortega', key: 'cmd.ringleader' });
+  const lurking = hasGreen(m.ground) &&
+    m.units.some((u) => u.side === 1 && u.hp > 0 && inGreen(m, u) && mine.some((p) => near(u.x, u.y, p.x, p.y, OUT_OF_GREEN)));
+  if (lurking) out.push({ id: 'green', speaker: 'ortega', key: 'cmd.green' });
   return out;
 }
 

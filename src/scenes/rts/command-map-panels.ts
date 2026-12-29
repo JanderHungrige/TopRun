@@ -78,8 +78,8 @@ export function drawBriefing(ctx: CanvasRenderingContext2D, c: CommandSave, m: M
   text(ctx, t(m.name), IN, BRIEF.y + 60, { size: 24, display: true, color: COLORS.gold, maxWidth: WIDTH });
   const y0 = BRIEF.y + 76;
   if (briefingActions(c, m.id).length === 0) {
-    const before = MISSIONS.find((x) => x.world === m.world && x.number === m.number - 1);
-    text(ctx, t('rts.c.lockedHint', { n: before?.number ?? 1 }), IN, y0 + 40, { size: 16, color: COLORS.dim, maxWidth: WIDTH });
+    const hint = m.number === 1 ? t('rts.c.lockedWorld') : t('rts.c.lockedHint', { n: m.number - 1 });
+    text(ctx, hint, IN, y0 + 40, { size: 16, color: COLORS.dim, maxWidth: WIDTH });
     return;
   }
   drawPortrait(ctx, 'major', { x: IN, y: y0 + 10, w: 84, h: 100 }, { t: time, mouth: 0, mood: 'neutral', gesture: 'none' });

@@ -14,6 +14,7 @@ A sheet is a dict in an asset's SHEETS:
   shadow_only     the model casts its shadow but is hidden from the camera; 'lift' raises it first (fliers)
   catcher         False: no shadow catcher (no ground, no shadow pass)
   ortho, target, aspect, px, pivot, yaw, preview_angle, samples, grow, east
+  q               the colour's webp quality (88 unless the sheet asks less: the jungle's ground, doc 224)
 """
 import math
 import os
@@ -137,7 +138,7 @@ def item_sheet(scene, sheet, opts):
     with tempfile.TemporaryDirectory() as tmp:
         entries = _items(scene, sheet, tmp, opts)
         A.pack(entries, os.path.join(opts.out_dir, sheet['name']), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': SC.PX_PER_CELL}, alpha_q=sheet.get('alpha_q', 100))
+               meta={'dirs': 1, 'pxPerCell': SC.PX_PER_CELL}, alpha_q=sheet.get('alpha_q', 100), q=sheet.get('q', 88))
     print(f'rendered {sheet["name"]}: {len(entries)} frames in {time.time() - started:.0f} s', flush=True)
 
 
@@ -216,7 +217,7 @@ def turning_sheet(scene, mod, model, sheet, opts, out_name):
         with tempfile.TemporaryDirectory() as tmp:
             entries = _turns(scene, mod, model, sheet, tmp, n_dirs, _samples(sheet, opts))
             A.pack(entries, os.path.join(opts.out_dir, out_name), uniform=True, meta=_meta(scene, sheet, n_dirs, scale),
-                   alpha_q=sheet.get('alpha_q', 100))
+                   alpha_q=sheet.get('alpha_q', 100), q=sheet.get('q', 88))
         print(f'rendered {out_name}: {len(entries)} frames in {time.time() - started:.0f} s', flush=True)
     shadow_only(model, False)
     set_catcher(True)

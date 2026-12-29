@@ -1,4 +1,3 @@
-import { MAP_ART } from '../../data/rts/art';
 import { dirIndex } from '../../game/rts/facing';
 import type { Wreck } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
@@ -19,7 +18,7 @@ export function wreckFrame(w: Wreck): string {
 
 /** A wreck from its sheet; false while the sheet loads (or has no frame for it). */
 export function drawWreckArt(ctx: CanvasRenderingContext2D, v: ArtView, w: Wreck): boolean {
-  const sheet = v.store.ready(MAP_ART.wrecks);
+  const sheet = v.store.ready(v.world.wrecks);
   const i = sheet ? frameIndex(sheet.manifest, wreckFrame(w)) : -1;
   if (!sheet || i < 0) return false;
   const g = worldToScreen(v.cam, w.x, w.y);

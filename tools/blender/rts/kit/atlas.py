@@ -85,10 +85,11 @@ def _shelves(sizes):
     return pos, width, y + row_h
 
 
-def _webp(png, out, alpha_q=100):
-    """Lossy colour; lossless alpha unless the sheet asks less (a net's holes and tufts, a trench's rim: doc 182)."""
+def _webp(png, out, alpha_q=100, q=88):
+    """Lossy colour at quality q (less for a busy ground: the jungle's, doc 224); lossless alpha unless the sheet asks
+    less (a net's holes and tufts, a trench's rim: doc 182)."""
     cwebp = shutil.which('cwebp') or '/opt/homebrew/bin/cwebp'
-    subprocess.run([cwebp, '-quiet', '-q', '88', '-alpha_q', str(alpha_q), '-m', '6', '-sharp_yuv', png, '-o', out],
+    subprocess.run([cwebp, '-quiet', '-q', str(q), '-alpha_q', str(alpha_q), '-m', '6', '-sharp_yuv', png, '-o', out],
                    check=True)
 
 
@@ -146,7 +147,7 @@ def _pack_masks(entries, crops, pos, width, height, out_base):
     return os.path.basename(out_base) + '.mask.webp'
 
 
-def pack(entries, out_base, uniform, meta, alpha_q=100):
+def pack(entries, out_base, uniform, meta, alpha_q=100, q=88):
     """entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
     arrays = [load(e['path']) for e in entries]
     shadows = [load(e['shadow']) for e in entries] if all('shadow' in e for e in entries) else None
@@ -173,7 +174,7 @@ def pack(entries, out_base, uniform, meta, alpha_q=100):
         frames.append(frame)
     png = out_base + '.png'
     save_png(atlas, png)
-    _webp(png, out_base + '.webp', alpha_q)
+    _webp(png, out_base + '.webp', alpha_q, q)
     os.remove(png)
     manifest = {'image': os.path.basename(out_base) + '.webp', 'width': width, 'height': height, 'frames': frames, **meta}
     if all('mask' in e for e in entries):

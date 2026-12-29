@@ -1,7 +1,7 @@
 import type { Side } from '../../data/rts/match-kinds';
 
 // Wave 15's things on the ground (docs 195, 196): the minelayer's mines and the commando team's charges, and the two
-// orders that put them there. Part of the match's state (match-types.ts).
+// orders that put them there; and the jungle's BURN order (doc 223). Part of the match's state (match-types.ts).
 
 /** A mine of a side's field (doc 195): the enemy never sees it. */
 export interface Mine {
@@ -33,4 +33,11 @@ export interface ChargeOrder {
   type: 'charge';
   target: number;
   t: number;
+}
+
+/** The BURN order: into range of a green cell, then a shot at the ground there (doc 223). */
+export interface BurnOrder {
+  type: 'burn';
+  x: number;
+  y: number;
 }

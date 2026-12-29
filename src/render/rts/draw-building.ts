@@ -1,4 +1,4 @@
-import { BUILDING_ART, MAP_ART } from '../../data/rts/art';
+import { BUILDING_ART } from '../../data/rts/art';
 import { lightBuilding, livingBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
@@ -138,9 +138,9 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   return true;
 }
 
-/** A mineral patch from the desert's resource sheet, by what is left; false while it loads. */
+/** A mineral patch from the world's resource sheet, by what is left; false while it loads. */
 export function drawPatchArt(ctx: CanvasRenderingContext2D, v: ArtView, p: Patch): boolean {
-  const sheet = v.store.ready(MAP_ART.resources);
+  const sheet = v.store.ready(v.world.resources);
   if (!sheet) return false;
   const name = patchFrame(p.amount, p.start);
   const g = worldToScreen(v.cam, p.x, p.y);
@@ -151,7 +151,7 @@ export function drawPatchArt(ctx: CanvasRenderingContext2D, v: ArtView, p: Patch
 /** A fuel vent from the resource sheet, with the code-drawn steam over it; false while it loads. Under a finished pump
  * only the steam shows: the pump's render stands on the vent (doc 148). */
 export function drawVentArt(ctx: CanvasRenderingContext2D, v: ArtView, vent: Vent, pumped: boolean): boolean {
-  const sheet = v.store.ready(MAP_ART.resources);
+  const sheet = v.store.ready(v.world.resources);
   if (!sheet) return false;
   const g = worldToScreen(v.cam, vent.x, vent.y);
   if (!pumped) sheet.draw(ctx, Math.max(0, frameIndex(sheet.manifest, 'vent')), g.x, g.y, v.cam.zoom);

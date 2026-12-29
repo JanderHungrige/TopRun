@@ -23,6 +23,7 @@ export type Mode =
   | { type: 'bridge' }
   | { type: 'mines' }
   | { type: 'charge' }
+  | { type: 'burn' }
   | { type: 'menu'; menu: Menu }
   | { type: 'place'; kind: BuildingKind; worker: number; at: Cell | null }
   | { type: 'line'; kind: BuildingKind; workers: number[]; from: Cell | null; to: Cell | null };

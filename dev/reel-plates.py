@@ -16,7 +16,7 @@ from PIL import Image
 GRID = (320, 180)
 COLOURS = 48
 SHOTS = 'abcd'
-REELS = ('welcome', 'desert')
+REELS = ('welcome', 'desert', 'jungle')
 
 
 def plates(raw_dir, reel):

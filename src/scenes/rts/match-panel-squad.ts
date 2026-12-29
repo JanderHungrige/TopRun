@@ -3,6 +3,8 @@ import type { Match, Unit } from '../../game/rts/match';
 import { flareWait } from '../../game/rts/recon';
 import { aboardOf, carries } from '../../game/rts/carrier';
 import { chargeWait } from '../../game/rts/charges';
+import { burner } from '../../game/rts/burn-order';
+import { hasGreen } from '../../game/rts/thickets';
 import type { Mode } from './match-place';
 import { refillPrice } from '../../game/rts/squad-orders';
 import { figureHp, figures, isSquad, rank, squadSize } from '../../game/rts/squads';
@@ -12,7 +14,7 @@ import { priceHint, type Spec } from './match-panel-tech';
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
 // buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169), the
 // pioneers' Bridge (doc 185), the infantry carrier's Unload (doc 189), the minelayer's Mines (doc 195), the commando
-// team's Charge (doc 196).
+// team's Charge (doc 196), Burn for whoever sets the jungle's green alight (doc 223).
 
 /** One unit's second line: health, and for a squad its figures, rank and whether it is being reinforced. */
 export function unitLine(u: Unit): string {
@@ -54,6 +56,13 @@ export function chargeSpecs(units: readonly Unit[], mode: Mode): Spec[] {
   if (wait === null) return [];
   const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
   return [{ id: 'charge', label: t('rts.m.charge'), hint, enabled: wait === 0, why: t('rts.m.chargeNone'), primary: mode.type === 'charge' }];
+}
+
+/** Burn when the map grows green and the selection has a unit that sets it alight (doc 223): pressing it waits for a
+ * tap on the green. */
+export function burnSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] {
+  if (!hasGreen(m.ground) || !units.some((u) => burner(m, 0, u))) return [];
+  return [{ id: 'burn', label: t('rts.m.burn'), primary: mode.type === 'burn' }];
 }
 
 /** Unload when the selection has an infantry carrier (doc 189); open while one of them carries anyone. */

@@ -1,4 +1,4 @@
-import { MAP_ART, type WorldLook } from '../../data/rts/art';
+import { mapArt, type WorldLook } from '../../data/rts/art';
 import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { seesThing } from '../../game/rts/fog';
@@ -25,6 +25,7 @@ import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles'
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
 import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
+import { drawBurnt } from '../../render/rts/thicket-look';
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
 import { drawPackMarks } from '../../render/rts/pack-look';
@@ -67,7 +68,7 @@ function at(u: Unit, v: Pick<MatchView, 'alpha' | 'm'>): { x: number; y: number 
 function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.fillStyle = '#6b4d2e';
   ctx.fillRect(0, 0, 1280, 720);
-  const g = v.store.ready(MAP_ART.ground);
+  const g = v.store.ready(mapArt(v.m.map).ground);
   if (!g) return;
   const [ax, ay] = g.manifest.anchorCell ?? [0, 32];
   const n = g.manifest.cells ?? 32;
@@ -104,7 +105,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
 /** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
 const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
 
-const artOf = (v: MatchView): ArtView => ({ store: v.store, cam: v.cam, scheme: v.scheme, time: v.m.time });
+const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
   if (!u.hidden) return drawUnitBody(ctx, v, a, u);
@@ -263,6 +264,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.salt.draw(ctx, v.cam);
   drawTerrain(ctx, v.store, v.m, v.cam);
   v.glow.draw(ctx, v.m, v.cam);
+  drawBurnt(ctx, v.cam, v.m); // the jungle's burnt green (doc 224)
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)

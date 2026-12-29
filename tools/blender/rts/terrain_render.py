@@ -2,9 +2,10 @@
 8 x 8 cells with their shadows, packed into src/assets/rts/terrain/<map> (a match loads only its own map's sheet).
 
   blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--preview PNG
-      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR]
+      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle]
 
-A preview renders the given cell box (beauty and, beside it, _shadow) without packing.
+A preview renders the given cell box (beauty and, beside it, _shadow) without packing. A jungle map (its export's
+"world") renders the jungle's basalt, mud and creepers (doc 224); --world overrides it; the desert is the default.
 """
 import argparse
 import os
@@ -38,6 +39,7 @@ def _args():
     p.add_argument('--samples', type=int, default=64)
     p.add_argument('--out', default=None)
     p.add_argument('--px', type=int, default=96)  # pixels a cell: less than the sprites' 128, for the download budget
+    p.add_argument('--world', default=None, choices=('desert', 'jungle'))  # else the map's own, else the desert
     return p.parse_args(argv)
 
 
@@ -249,8 +251,12 @@ def main():
     scene = SC.reset()
     scene.render.use_persistent_data = True
     SC.sun(scene)
-    mats = TM.all_mats()
+    world = opts.world or data.get('world') or 'desert'
+    mats = TM.all_mats(world)
     objs = build(data, kind, level, mats)
+    if world == 'jungle':
+        from assets import terrain_jungle
+        terrain_jungle.extras(scene, kind, level)
     res = _camera(scene, n, opts.px)
     catcher = objs['ground']
     if opts.preview:

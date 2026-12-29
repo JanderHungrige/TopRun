@@ -24,6 +24,8 @@ import { stepLay, stepMines } from './mines';
 import { stepCharge, stepCharges } from './charges';
 import { stepDrums } from './drums';
 import { stepSnares } from './snares';
+import { stepFires } from './thickets';
+import { stepBurn } from './burn-order';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -78,6 +80,8 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepLay(m, u, o, DT);
     case 'charge':
       return stepCharge(m, u, o, DT);
+    case 'burn':
+      return stepBurn(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
@@ -161,6 +165,7 @@ export function stepMatch(m: Match): void {
   for (const u of m.units) if (u.hp > 0) stepUnit(m, u, b);
   stepRoles(m);
   stepGround(m, DT);
+  stepFires(m, DT);
   b.fill(m.units);
   separate(m, b);
   eject(m);

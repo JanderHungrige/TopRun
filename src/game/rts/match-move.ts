@@ -8,6 +8,7 @@ import type { Buckets } from './spatial';
 import { stormPace } from './cry-state';
 import { snarePace } from './snares';
 import { FORD_PACE, kindAt } from './terrain';
+import { thicketPace } from './thickets';
 import { sinCos } from './det-trig';
 
 // How units get about in a match (docs 123, 130, 140): group moves to formation slots as in the look test (doc 122),
@@ -60,7 +61,8 @@ function slide(m: Match, u: Unit, dx: number, dy: number): void {
 export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, scale = 1): void {
   const s = UNITS[u.kind];
   const want = angleOf(dx, dy);
-  const speed = s.speed * stormPace(m, u) * snarePace(u) * (!s.air && kindAt(m.ground, m.cells, u.x, u.y) === 'ford' ? FORD_PACE : 1);
+  const ford = !s.air && kindAt(m.ground, m.cells, u.x, u.y) === 'ford' ? FORD_PACE : 1;
+  const speed = s.speed * stormPace(m, u) * snarePace(u) * ford * thicketPace(m, u);
   u.moving = true;
   if (!s.vehicle) {
     u.hull = turnToward(u.hull, want, BODY_TURN * dt);

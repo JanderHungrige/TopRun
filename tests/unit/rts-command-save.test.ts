@@ -40,8 +40,15 @@ describe('the COMMAND save (doc 175)', () => {
     expect(missionOpen(withStars({ c1m1: 1 }), 'c1m3')).toBe(false);
     expect(nextMission(freshCommand())).toBe('c1m1');
     expect(nextMission(withStars({ c1m1: 2 }))).toBe('c1m2');
-    const all = withStars({ c1m1: 3, c1m2: 3, c1m3: 3, c1m4: 3, c1m5: 3, c1m6: 1 });
-    expect(nextMission(all)).toBe('c1m6');
+    const almost = withStars({ c1m1: 3, c1m2: 3, c1m3: 3, c1m4: 3, c1m5: 3 });
+    expect(nextMission(almost)).toBe('c1m6');
+    expect(missionOpen(almost, 'c2m1')).toBe(false);
+    const desert = withStars({ ...almost.stars, c1m6: 1 });
+    expect(missionOpen(desert, 'c2m1')).toBe(true);
+    expect(missionOpen(desert, 'c2m2')).toBe(false);
+    expect(nextMission(desert)).toBe('c2m1');
+    expect(missionOpen(withStars({ c2m1: 1 }), 'c2m2')).toBe(true);
+    expect(missionOpen(withStars({ c2m1: 1 }), 'c2m1')).toBe(false);
   });
 
   it('keeps the best stars and ends the play', () => {

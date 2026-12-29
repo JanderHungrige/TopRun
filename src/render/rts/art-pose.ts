@@ -47,6 +47,7 @@ export function working(u: PoseUnit): boolean {
     case 'attack':
     case 'enter':
     case 'retreat':
+    case 'burn': // firing at the green is shooting, not work (doc 223)
       return false;
     default:
       throw new Error(`unhandled: ${u.order satisfies never}`);

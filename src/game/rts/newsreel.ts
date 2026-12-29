@@ -1,4 +1,6 @@
+import type { MedalId } from '../../data/medals';
 import { REEL_IDS, REELS, type ReelId } from '../../data/rts/reels';
+import type { CeremonySet } from '../ceremony-stage';
 import { commandWorldWon, type CommandSave } from '../command-save';
 import type { Route } from '../state';
 import { INTRO, introBeat, introNext, type IntroBeat } from '../intro';
@@ -36,9 +38,16 @@ export const markReelSeen = (c: CommandSave, reel: ReelId): CommandSave =>
 /** Every desert mission has a star: the desert world is won. */
 export const desertWon = (c: CommandSave): boolean => commandWorldWon(c, 1);
 
-/** The reel a finished mission brings: the desert's special edition when this result first won the desert world. */
+/** A world's special edition (docs 221, 227), the ribbon its ceremony pins and the stage it is held on. */
+interface WorldReel { world: number; reel: ReelId; medal: MedalId; stage: CeremonySet }
+const WORLD_REELS: readonly WorldReel[] = [
+  { world: 1, reel: 'desert', medal: 'frontier1', stage: 'field' },
+  { world: 2, reel: 'jungle', medal: 'frontier2', stage: 'patience' },
+];
+
+/** The reel a finished mission brings: the special edition of the world this result first won, if not seen. */
 export const reelAfterMission = (before: CommandSave, after: CommandSave): ReelId | null =>
-  !desertWon(before) && desertWon(after) && !reelSeen(after, 'desert') ? 'desert' : null;
+  WORLD_REELS.find((w) => !commandWorldWon(before, w.world) && commandWorldWon(after, w.world) && !reelSeen(after, w.reel))?.reel ?? null;
 
 /** Where the window sits on a reel's shot, `u` of the way through its pan (eased). */
 export function reelCamera(reel: ReelId, shot: number, u: number): { x: number; y: number } {
@@ -51,12 +60,12 @@ export function reelCamera(reel: ReelId, shot: number, u: number): { x: number; 
 /** The reels for the billboard's shelf: the ones seen, in order. */
 export const shelfReels = (c: CommandSave): ReelId[] => REEL_IDS.filter((r) => c.admin === true || reelSeen(c, r));
 
-/** Where the debrief's MAP / NEXT leads: straight on, or — after the win that took the desert — the special edition, the
- *  ribbon ceremony on Camp Promise's parade ground and back to Camp Promise (docs 221, 222). */
-export const afterDebrief = (reel: ReelId | null, then: Route): Route =>
-  reel === 'desert'
-    ? { to: 'newsreel', reel, then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase' } } }
-    : then;
+/** Where the debrief's MAP / NEXT leads: straight on, or — after the win that took a world — its special edition, the
+ *  ribbon ceremony on its camp's parade ground and back to the field base (docs 221, 222, 227). */
+export function afterDebrief(reel: ReelId | null, then: Route): Route {
+  const w = WORLD_REELS.find((x) => x.reel === reel);
+  return w ? { to: 'newsreel', reel: w.reel, then: { to: 'ceremony', medals: [w.medal], stage: w.stage, then: { to: 'commandBase' } } } : then;
+}
 
 /** The command post's way in: the welcome reel until it has been seen (doc 221). */
 export const reelDue = (c: CommandSave): ReelId | null => (reelSeen(c, 'welcome') ? null : 'welcome');

@@ -25,7 +25,7 @@ const flown = (c: CampaignId, stars: number, upTo = 30): SaveData['progress'] =>
 describe('World medals (doc 62)', () => {
   it('adds 42 campaign medals after map 1\'s, in catalogue order, with German names', () => {
     // 61: the Ground Command's Desert Frontier Ribbon (doc 222) comes after them, kept off the rating.
-    expect(MEDAL_IDS).toHaveLength(61);
+    expect(MEDAL_IDS).toHaveLength(62);
     const campaign = MEDAL_IDS.filter((id) => MEDALS[id].group === 'campaign');
     expect(campaign).toEqual([
       'pacific', 'gulf', 'arctic', 'canyon', 'leviathan', 'victory', 'allstars', ...MAP_MEDALS[2], ...MAP_MEDALS[3], ...MAP_MEDALS[4], ...MAP_MEDALS[5], ...MAP_MEDALS[6], ...MAP_MEDALS[7],
@@ -63,11 +63,12 @@ describe('World medals (doc 62)', () => {
     expect(RATING.maxMedals).toBe(60);
     expect(maxRating()).toBe(89500 + 60 * RATING.medal);
     const ribbons = MEDAL_IDS.filter((id) => MEDALS[id].look.shape === 'ribbon');
-    expect(ribbons).toHaveLength(36);
+    expect(ribbons).toHaveLength(37);
     const slots = uniformLayout(ribbons).slots;
-    // The Ground Command's ribbon is not worn on the dress whites (doc 222): 35 in seven rows.
+    // The Ground Command's ribbons are not worn on the dress whites (docs 222, 227): 35 in seven rows.
     expect(slots).toHaveLength(35);
     expect(slots.map((s) => s.id)).not.toContain('frontier1');
+    expect(slots.map((s) => s.id)).not.toContain('frontier2');
     expect(new Set(slots.map((s) => s.row)).size).toBe(7);
     expect(Math.min(...slots.map((s) => s.y))).toBeGreaterThanOrEqual(LOCKER_CHEST.minTop);
     // The rack stays as wide as three full bars: five a row are smaller bars, still readable (doc 72).

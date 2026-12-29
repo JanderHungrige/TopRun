@@ -39,6 +39,7 @@ SETS = {
                 'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
                 'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
     'desert': ['props', 'ground_desert', 'resources', 'wrecks', 'bridges'],
+    'jungle': ['ground_jungle', 'props_jungle', 'resources_jungle'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 

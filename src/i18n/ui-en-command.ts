@@ -6,6 +6,7 @@ export const UI_EN_COMMAND = {
   'rts.c.camp': 'Destroy the war camp',
   'rts.c.beacon': 'Destroy the beacon',
   'rts.c.title': 'COMMAND · WORLD 1: DESERT',
+  'rts.c.title2': 'COMMAND · WORLD 2: JUNGLE',
   'rts.c.stars': '★ {n} / {of}',
   'rts.c.level': 'LEVEL: {name}',
   'rts.c.camo': 'CAMO: {name}',
@@ -23,6 +24,7 @@ export const UI_EN_COMMAND = {
   'rts.c.restart': 'NEW START',
   'rts.c.replaces': 'Starting replaces the mission you left: {name}.',
   'rts.c.lockedHint': 'Win mission {n} to open this one.',
+  'rts.c.lockedWorld': 'Win every mission of the world before to open this one.',
   'rts.c.camoTitle': 'CAMO SCHEME',
   'rts.c.camoNeeds': '★ {n}',
   'rts.c.done': 'DONE',
@@ -73,6 +75,30 @@ export const UI_EN_COMMAND = {
   'rts.c.c1m6.brief': 'The Stewards are behind the raids — they have been driving the Warpacks at us all along. Their renewal gate brings their fallen back, again and again. Bring everything you have: Stompers, gunships, the lot. End it.',
   'rts.c.c1m6.b1': 'Destroy a renewal gate',
 
+  'rts.c.burn': 'Burn {n} cells of jungle',
+  'rts.c.hive': 'Destroy the hive',
+
+  'rts.c.c2m1.name': 'Under the Canopy',
+  'rts.c.c2m1.brief': 'A new world and a new landing, Commander — half our kit is still in the Fleet\'s holds. The Swarm lives in this jungle, and the green hides it. Your flame team can change that: what burns hides nothing. Burn your way in and destroy the hive. Command says this world will go quicker than the last. Command says a lot of things.',
+
+  'rts.c.c2m2.name': 'Firebreak',
+  'rts.c.c2m2.brief': 'The base sits in a clearing with the green all round it, and the Swarm comes out of the green. Ortega wants a firebreak: burn the ring before they come, wall up what is left and hold out for ten minutes until the relief convoy gets through. It is late. It is always late.',
+
+  'rts.c.c2m3.name': 'Brown Water',
+  'rts.c.c2m3.brief': 'Three arms of a muddy river, fields on the islands between them and brood nests on the far bank. The tanks are back, the ambulance too. Mind the fords: the water is deep and the green comes right down to it. Break the two nests, then the hive.',
+  'rts.c.c2m3.g1': 'Destroy 2 brood nests',
+
+  'rts.c.c2m4.name': 'The Hollow',
+  'rts.c.c2m4.brief': 'The Swarm\'s heartland: a hollow under two ridges, with the hive at the bottom. The lab is back — research Incendiary Shells and your mortars and guns set the green alight too. Take the ridges, then go down.',
+  'rts.c.c2m4.b1': 'Defeat 2 crushers',
+
+  'rts.c.c2m5.name': 'Stilt Town',
+  'rts.c.c2m5.brief': 'Warpacks, out here? They have built a town on stilts by the lake, out of the wrecks of our own landing craft. There is scrap in the green — take what they have not. The airfield is back. Destroy their war camp.',
+  'rts.c.c2m5.b1': 'Destroy 2 brawl pits',
+
+  'rts.c.c2m6.name': 'The Heart',
+  'rts.c.c2m6.brief': 'The heart of the jungle: a plateau between two rivers, and the Warpacks\' war camp behind the eastern one. Bring everything — Stompers, planes, the lot. When this is over, the settlers come. Nobody has told them about the rain.',
+
   // The free skirmish (doc 190)
   'rts.sk.button': 'SKIRMISH',
   'rts.sk.title': 'FREE SKIRMISH',
@@ -98,6 +124,18 @@ export const UI_EN_COMMAND = {
   'rts.map.ventsLine': 'Fuel vents, four canyons with four bridges, a height in the middle.',
   'rts.map.flatsLine': 'Two bases on heights across the open glass.',
   'rts.map.mesasLine': 'Bases on mesas, a two-level mesa in the middle, a canyon with bridges.',
+  'rts.map.canopy': 'Canopy',
+  'rts.map.firebreak': 'Firebreak',
+  'rts.map.delta': 'Delta',
+  'rts.map.hollow': 'Hollow',
+  'rts.map.stilts': 'Stilt town',
+  'rts.map.heart': 'Jungle heart',
+  'rts.map.canopyLine': 'A stream with two fords and belts of green: the smallest jungle map.',
+  'rts.map.firebreakLine': 'A clearing ringed by green, a stream with three fords in the north.',
+  'rts.map.deltaLine': 'Three river arms with fords and a bridge, fields on the islands.',
+  'rts.map.hollowLine': 'Two ridges over a hollow, a canyon with a bridge.',
+  'rts.map.stiltsLine': 'A wide river with a bridge and two fords, a lake, scrap in the green.',
+  'rts.map.heartLine': 'A plateau between two rivers, green over the low ground.',
   'base.c.title': 'CAMP PROMISE',
   'base.c.map': 'MAP TABLE',
   'base.c.reels': 'NEWSREELS',
@@ -110,9 +148,12 @@ export const UI_EN_COMMAND = {
   'base.c.locked': 'Win a world of the Ground Command to earn it.',
   'reel.name.welcome': 'No. 1 — The Frontier Is Calling',
   'reel.name.desert': 'Special Edition — The Desert Is Ours',
+  'reel.name.jungle': 'Special Edition No. 2 — The Jungle Is Ours',
   'reel.title': 'FRONTIER REEL',
   'reel.issue1': 'No. 1',
   'reel.special': 'SPECIAL EDITION',
+  'reel.special2': 'SPECIAL EDITION No. 2',
   'reel.slogan.welcome': 'The frontier is calling. Answer it!',
   'reel.slogan.desert': 'The desert is ours!',
+  'reel.slogan.jungle': 'Clear land, clear conscience!',
 } as const;

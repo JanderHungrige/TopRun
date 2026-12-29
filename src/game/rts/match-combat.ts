@@ -11,6 +11,7 @@ import { dealtScale, figures, splashShare, takenScale } from './squads';
 import { cryDamage } from './cry-state';
 import { rawFor, soak } from './shields';
 import { burnHit, burnNearby } from './glow-burn';
+import { igniteHit } from './thickets';
 import { AMBUSH_FOR, ambushScale } from './recon';
 import { drumPace } from './drums';
 import { snareHit } from './snares';
@@ -158,6 +159,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
   if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
+  igniteHit(m, by.side, w, t.x, t.y); // and flame the jungle's green (doc 223)
   if (isUnit(by)) by.dealt += done;
   if (w.feeds && isUnit(by)) by.hp = Math.min(UNITS[by.kind].hp, by.hp + done * w.feeds); // the maw feeds (doc 209)
   if (isUnit(t)) t.hitBy = by.id;

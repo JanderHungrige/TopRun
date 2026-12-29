@@ -1,5 +1,5 @@
 import type { Scene } from '../../core/scene';
-import { fieldAction, fieldAreaAt, COMMAND_RIBBONS, stepArea } from '../../game/rts/field-base';
+import { campOf, COMMAND_RIBBONS, fieldAction, fieldAreaAt, greetingKey, ribbonLine, stepArea } from '../../game/rts/field-base';
 import { crewLook } from '../../game/crew-looks';
 import { majorLine } from '../../game/dialogue-scripts';
 import { earnedMedals } from '../../game/medals';
@@ -14,7 +14,7 @@ import { PictureView } from '../../ui/picture-view';
 import { pilotContext, SpeechBox } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 
-// Camp Promise (doc 220): the Ground Command's field base in the base's light. ←/→ or a tap picks the map table, the
+// The field base (docs 220, 227) — Camp Promise, or Camp Patience once the jungle is open — in the base's light. ←/→ or a tap picks the map table, the
 // billboard or the ribbon board; ENTER opens it — the campaign map, the reel shelf (a reel plays again) or the board.
 // Major Brennan greets; V or the eye shows the bare picture; ESC goes back to the base.
 
@@ -41,7 +41,7 @@ export class FieldBaseScene implements Scene {
       fontSize: 16, style: 'comic', persistent: true,
     }, 'major', pilotContext(game));
     this.major.look = crewLook(7);
-    preloadField(game.baseLight);
+    preloadField(campOf(game.save.command), game.baseLight);
     for (const r of shelfReels(game.save.command)) preloadReel(r);
   }
 
@@ -49,7 +49,7 @@ export class FieldBaseScene implements Scene {
     this.game.music.play('menu');
     if (greeted) return;
     greeted = true;
-    this.major.say(majorLine(this.game.save.command.opened ? 'cmd.base.hello' : 'cmd.base.first'));
+    this.major.say(majorLine(greetingKey(this.game.save.command)));
   }
 
   update(dt: number): void {
@@ -80,9 +80,8 @@ export class FieldBaseScene implements Scene {
     if (a.kind === 'go') return this.game.go(a.route);
     this.panel = a.panel;
     this.reelFocus = 0;
-    const earned = earnedMedals(this.game.save, 0).includes('frontier1');
     if (a.panel === 'reels') this.major.say(majorLine('cmd.base.reels'), true);
-    else this.major.say(majorLine(earned ? 'cmd.base.ribbon1' : 'cmd.base.ribbons'), true);
+    else this.major.say(majorLine(ribbonLine(earnedMedals(this.game.save, 0))), true);
   }
 
   private panelInput(): void {
@@ -101,7 +100,7 @@ export class FieldBaseScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    drawField(ctx, this.game.baseLight, this.time);
+    drawField(ctx, campOf(this.game.save.command), this.game.baseLight, this.time);
     const touch = this.game.input.device === 'touch';
     if (this.picture.on) return this.picture.draw(ctx, touch);
     drawAreas(ctx, this.keyed ? this.focus : null, this.time);

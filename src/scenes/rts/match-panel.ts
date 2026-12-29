@@ -10,7 +10,9 @@ import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
-import { bridgeSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, unitLine } from './match-panel-squad';
+import {
+  bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, unitLine,
+} from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
@@ -70,6 +72,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
       ...carrierSpecs(m, units),
       ...minesSpecs(units, mode),
       ...chargeSpecs(units, mode),
+      ...burnSpecs(m, units, mode),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
@@ -138,6 +141,8 @@ function hintOf(m: Match, mode: Mode): string | null {
       return t('rts.m.minesHint', { cost: FIELD_COST });
     case 'charge':
       return t('rts.m.chargeHint');
+    case 'burn':
+      return t('rts.m.burnHint');
     case 'line': {
       const plan = planOf(m, mode);
       if (!mode.from) return t('rts.m.lineStart');

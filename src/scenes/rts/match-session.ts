@@ -2,7 +2,7 @@ import type { Match } from '../../game/rts/match';
 import { newGroups, type Groups } from '../../game/rts/control-groups';
 import type { Refusal } from '../../game/rts/match';
 import { issue, type Command } from '../../game/rts/match-orders';
-import { clampCamera, type Camera, type Point } from '../../game/rts/view';
+import { clampCamera, startCamera, type Camera, type Point } from '../../game/rts/view';
 import type { UiKey } from '../../i18n/ui-en';
 import { t } from '../../i18n/i18n';
 import { GroundMarks } from '../../render/rts/ground-marks';
@@ -40,8 +40,9 @@ export interface Session {
   log?: (c: Command) => Command;
 }
 
+/** A new session, its camera on the commander's HQ (`startCamera`). */
 export const newSession = (m: Match, time: number): Session => ({
-  m, cam: { x: 11, y: 50, zoom: 1 }, selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
+  m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
   marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
   cryWarned: false,
 });

@@ -9,7 +9,7 @@ export type StewardUnit =
   | 'gleaner' | 'lancer' | 'seer' | 'caller' | 'skimmer' | 'bulwark'
   | 'duelist' | 'glint' | 'piercer' | 'binder' | 'weaver' | 'shroud'
   | 'glimmer' | 'dart' | 'ferry' | 'sail' | 'luminary';
-export type StewardBuilding = 'beacon' | 'chamber' | 'spire' | 'cradle' | 'renewal' | 'rift';
+export type StewardBuilding = 'beacon' | 'chamber' | 'spire' | 'cradle' | 'renewal' | 'rift' | 'ward' | 'corona';
 
 const beam = (damage: number, range: number, cooldown: number, more: Partial<Weapon> = {}): Weapon => ({
   damage, range, cooldown, look: 'beam', ...more,
@@ -110,4 +110,9 @@ export const STEWARD_BUILDINGS: Readonly<Record<StewardBuilding, BuildingStats>>
   cradle: theirs({ cost: 150, fuel: 75, time: 40, hp: 800, shield: 400, armour: 1, size: 3, sight: 7, trains: ['skimmer', 'bulwark', 'glimmer', 'dart', 'ferry', 'sail', 'luminary'] }),
   renewal: theirs({ cost: 200, fuel: 100, time: 50, hp: 900, shield: 500, armour: 1, size: 2, sight: 7, pods: 4 }),
   rift: theirs({ cost: 0, fuel: 50, time: 3, hp: 250, armour: 0, size: 2, sight: 6, solid: false }),
+  // its two defences (doc 218): a floating crystal that burns the ground, a ring of light that lashes fliers
+  ward: theirs({ cost: 125, time: 30, hp: 400, shield: 400, armour: 1, size: 2, sight: 8, weapon: beam(20, 7, 1.5) }),
+  corona: theirs({
+    cost: 100, time: 25, hp: 350, shield: 350, armour: 1, size: 2, sight: 10, weapon: beam(9, 9, 0.45, { hits: 'air', look: 'chain' }),
+  }),
 };

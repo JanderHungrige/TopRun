@@ -1,0 +1,28 @@
+{
+ "image": "stalk.webp",
+ "width": 753,
+ "height": 273,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 376,
+   "h": 272,
+   "ax": 116.1,
+   "ay": 197.0,
+   "name": "done"
+  },
+  {
+   "x": 376,
+   "y": 0,
+   "w": 377,
+   "h": 273,
+   "ax": 116.1,
+   "ay": 197.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "stalk.shadow.webp"
+}

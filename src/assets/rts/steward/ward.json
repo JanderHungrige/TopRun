@@ -1,0 +1,28 @@
+{
+ "image": "ward.webp",
+ "width": 580,
+ "height": 224,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 303,
+   "h": 223,
+   "ax": 130.6,
+   "ay": 136.9,
+   "name": "done"
+  },
+  {
+   "x": 303,
+   "y": 0,
+   "w": 277,
+   "h": 224,
+   "ax": 130.6,
+   "ay": 137.9,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "ward.shadow.webp"
+}

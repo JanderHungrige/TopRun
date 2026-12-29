@@ -1,10 +1,13 @@
 """The seer (doc 166): the Stewards' long-range caster. A slender hovering column under a great eye-disc with a
-magenta iris, and a ring of floating shards turning round it that point forward when it casts its orb.
+magenta iris, and a ring of floating shards turning round it that point forward when it casts its orb. The detail
+pass (kit/lumen_wear, doc 219): two glowing inlay rings round the column, glowing studs round the eye's rim, inset
+plates and a crest fin on the disc's back, and a lower ring of small shards hanging round the column.
 16 directions × 7 poses."""
 import math
 
 from kit import figure as F
 from kit import lumen as L
+from kit import lumen_wear as LW
 from kit import materials as M
 from kit import shapes as S
 
@@ -22,6 +25,16 @@ def _shards(frame, mat):
                 rot=(0, 0, 0))
         S.sphere(f'shard_glow{k}', 0.012, (math.cos(a) * 0.2, math.sin(a) * 0.2, 0.0), mat['glow'], ring, seg=8)
     return ring
+
+
+def _detail(frame, eye, mat):
+    for k, z in enumerate((0.09, 0.3)):  # inlay rings round the column (a cone, 0.055 at z 0.01 to 0.075 at 0.35)
+        LW.inlay(f'inlay{k}', frame, mat, 0.055 + (z - 0.01) / 0.34 * 0.02, z, r=0.005)
+    LW.studs('rim_stud', eye, mat, [(math.cos(a) * 0.146, 0.0, math.sin(a) * 0.146)
+                                     for a in (math.radians(d) for d in (45, 135, 225, 315))], r=0.011, glow=True)
+    LW.panels('plate', eye, mat, [(s * 0.045, -0.05, -0.01, 0.0) for s in (-1, 1)], size=(0.025, 0.006, 0.08))
+    LW.fins('crest', eye, mat, [(0.0, -0.01, 0.13, math.radians(-90), 25.0)], length=0.07)
+    LW.shards('low_shard', frame, mat, 4, 0.14, 0.1, length=0.05, start=math.pi / 4)
 
 
 def build():
@@ -42,6 +55,7 @@ def build():
     S.sphere('pupil', 0.022, (0, 0.065, 0), mat['core'], eye, seg=10)
     flash = L.beam_flash('flash', (0, 0.12, 0), eye, mat, 0.05)
     ring = _shards(frame, mat)
+    _detail(frame, eye, mat)
     model = {'root': root, 'frame': frame, 'rings': [ring], 'flashes': [flash], 'eye': eye, 'shard_ring': ring}
     pose(model, 'stand')
     return model
@@ -55,4 +69,4 @@ def pose(model, name):
 
 
 SHEETS = [{'name': 'seer', 'dirs': 16, 'poses': POSES, 'ortho': 1.9, 'target': (0.3, 0.12, 0.45),
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

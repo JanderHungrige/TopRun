@@ -9,6 +9,7 @@ import {
   unitsOf,
 } from './brain-kit';
 import { crewPumps } from './brain-fuel';
+import { fortify, newWatch } from './enemy-fortify';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
 import { flierRaid, newRaid, raid } from './hive-raids';
@@ -81,13 +82,14 @@ function troops(m: Match, p: HiveParams): void {
 export function hiveBrain(params: HiveParams | (() => HiveParams) = HIVE_NORMAL): Brain {
   const get = typeof params === 'function' ? params : (): HiveParams => params;
   const first = get();
-  const [waves, intel, raids] = [newWaves(first), newIntel(first), newRaid()];
+  const [waves, intel, raids, watch] = [newWaves(first), newIntel(first), newRaid(), newWatch()];
   return (m) => {
     if (m.tick % THINK_EVERY !== 7 || m.result) return;
     const p = get();
     m.income[SIDE] = p.income;
     economy(m, p);
     nests(m, p);
+    fortify(m, p.guards, watch, reserve(m, p));
     expand(m, p, reserve(m, p));
     troops(m, p);
     scout(m, p, intel);

@@ -23,7 +23,7 @@ describe('Stewards (doc 160)', () => {
   it('names its beacon, gleaner and buildings, and owns its units', () => {
     const f = FAMILY.steward;
     expect([f.main, f.worker, f.tier, f.flier]).toEqual(['beacon', 'gleaner', 'ascension', 'skimmer']);
-    expect(f.builds).toEqual(['chamber', 'spire', 'cradle', 'renewal', 'beacon']);
+    expect(f.builds).toEqual(['chamber', 'spire', 'cradle', 'renewal', 'beacon', 'ward', 'corona']);
     expect(f.glows).toBe(true);
     for (const k of KINDS) {
       expect(familyOfKind(k)).toBe('steward');

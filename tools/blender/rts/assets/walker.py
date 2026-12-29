@@ -1,11 +1,17 @@
 """The scrap walker (doc 159): two legs welded from tank parts carrying a turret ring for a chest, a long cannon arm
 on the right, a slab of armour on the left, a brute rider in an open cockpit on top. Its wreck is drawn from the
-wreck sheet (doc 157). 16 directions × 7 poses."""
+wreck sheet (doc 157). The detail pass (kit/pack_wear, doc 219): the pack's wear on the rider, rivets round the
+turret lip, along the glacis, the slab and the thighs, rust runs down the glacis, slab and shin plates, soot at the
+stack and the muzzle brake, rags hanging off the slab, the three slash marks on it and bone charms on the gun house.
+16 directions × 7 poses."""
 import math
+
+from mathutils import Euler, Vector
 
 from kit import brute_figure as B
 from kit import figure as F
 from kit import materials as M
+from kit import pack_wear as W
 from kit import shapes as S
 
 SET = 'warpack'
@@ -62,12 +68,55 @@ def _arms(j, mat):
 
 
 def _rider(j):
-    r, _ = B.build('walker_rider', 0.75)
+    r, rmat = B.build('walker_rider', 0.75)
+    W.add(r, rmat)
     r['root'].parent = j['body']
     r['root'].location = (0, -0.05, 0.48 - F.HIP_Z * 0.75 + 0.1)
     F.apply(r, {'chest': (-12, 0, 0), 'head': (8, 0, 0), 'shoulder-1': (50, 20, 0), 'shoulder1': (50, -20, 0),
                 'elbow-1': (50, 0, 0), 'elbow1': (50, 0, 0), 'hip-1': (70, 10, 0), 'hip1': (70, -10, 0),
                 'knee-1': (-70, 0, 0), 'knee1': (-70, 0, 0)})
+
+
+def _hull_wear(body, mat):
+    for k in range(14):  # rivets round the turret lip, clear of the rust patch
+        a = 2 * math.pi * (k + 0.5) / 14
+        S.sphere(f'lip_rivet{k}', 0.022, (math.cos(a) * 0.6, math.sin(a) * 0.6, 0.53), mat['metal'], body, seg=6)
+    tilt = Euler((-0.35, 0, 0)).to_matrix()
+    for k, x in enumerate((-0.38, -0.26, 0.26, 0.38)):  # rivets along the glacis' top edge, rust running down two
+        S.sphere(f'glacis_rivet{k}', 0.022, tuple(Vector((x, 0.6, 0.28)) + tilt @ Vector((0, 0.0, 0.2))),
+                 mat['metal'], body, seg=6)
+        if k in (0, 2):
+            W.streak(f'glacis_rust{k}', body, tuple(Vector((x, 0.6, 0.28)) + tilt @ Vector((0, 0.062, 0.05))),
+                     (0.04, 0.008, 0.2), mat, rot=(-0.35, 0, 0))
+    soot = W.soot('stack_soot', body, (-0.32, -0.38, 0.533), (0.16, 0.12, 0.006))
+    S.cyl('stack_lip', 0.078, 0.05, (-0.32, -0.45, 0.88), soot.active_material, body, verts=10)
+
+
+def _slab_wear(shield, mat):
+    W.rivets('slab_rivet', shield, (-0.124, -0.18, 0.2), (0.0, 0.13, 0.0), 6, mat, r=0.02)
+    for k, y in enumerate((-0.1, 0.32)):
+        W.streak(f'slab_rust{k}', shield, (-0.122, y, 0.02), (0.006, 0.035, 0.24), mat)
+    for k, (y, length) in enumerate(((-0.18, 0.3), (0.47, 0.22))):  # pinned under two of the rivets
+        W.rag(f'slab_rag{k}', shield, (-0.126, y, 0.24), mat, length=length, rot=(0.0, 0.0, R90))
+    for k in range(3):  # the family's slash marks on the slab, under the old stripe
+        S.box(f'slab_slash{k}', (0.012, 0.035, 0.16), (-0.127, 0.06 + k * 0.08, -0.1), mat['bone'], shield,
+              rot=(0.35, 0.0, 0.0), bevel=0.0)
+
+
+def _leg_wear(j, side, mat):
+    hip, knee = j[f'hip{side}'], j[f'knee{side}']
+    for k, x in enumerate((-0.08, 0.08)):
+        W.rivets(f'thigh_rivet{side}{k}', hip, (x, 0.152, -0.12), (0.0, 0.0, -0.16), 3, mat, r=0.02)
+    W.streak(f'shin_rust{side}', knee, (0.06 * side, 0.157, -0.3), (0.035, 0.008, 0.22), mat)
+
+
+def _detail(j, mat):
+    _hull_wear(j['body'], mat)
+    _slab_wear(j['shield'], mat)
+    for side in (-1, 1):
+        _leg_wear(j, side, mat)
+    W.charms('gun_charm', j['gun'], (0.0, 0.305, -0.09), mat)
+    W.soot('brake_soot', j['gun'], (0.0, 1.76, 0.138), (0.07, 0.16, 0.006))
 
 
 def build():
@@ -81,6 +130,7 @@ def build():
     flash = _arms(j, mat)
     for side in (-1, 1):
         _leg(j, side, mat)
+    _detail(j, mat)
     model = {'root': root, 'joints': j, 'flash': flash}
     pose(model, 'stand')
     return model
@@ -114,4 +164,4 @@ def pose(model, name):
 
 
 SHEETS = [{'name': 'walker', 'dirs': 16, 'poses': POSES, 'ortho': 2.9, 'target': (0.4, 0.15, 0.5),
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

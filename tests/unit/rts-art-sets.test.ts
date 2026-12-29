@@ -125,11 +125,11 @@ describe('RTS art sets (doc 145)', () => {
   });
 
   it('keeps the shadows of every army, Warpack, Steward and desert sheet apart from the picture (docs 151, 166)', () => {
-    // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's gun sits too high to
-    // throw one of its own, and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
+    // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's and the skyhook's guns sit
+    // too high to throw one of their own (doc 218), and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
     // (doc 185). The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|glimmer.*|dart.*|ferry.*|sail.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|glimmer.*|dart.*|ferry.*|sail.*|tower_gun|skyhook_gun|.*_portraits|ground_desert|bridges)$/.test(n);
     for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
@@ -168,6 +168,18 @@ describe('RTS art sets (doc 145)', () => {
     const ids = [...once, 'buggy_hull', 'buggy_gun', ...levelled.flatMap((s) => [0, 1, 2, 3, 4].map((w) => `${s}_w${w}`))];
     for (const id of ids) {
       const meta = JSON.parse(readFileSync(join(ROOT, `army/${id}.json`), 'utf8')) as { pxPerCell?: number };
+      expect(meta.pxPerCell, id).toBe(96);
+    }
+  });
+
+  it('renders the nineteen older enemies, given their detail pass in wave 21, at 96 px a cell (doc 219)', () => {
+    const ids = [
+      ...['drone', 'warrior', 'spitter', 'glider', 'glider_shadow', 'brute', 'bombard'].map((u) => `hive/${u}`),
+      ...['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'kite_shadow', 'walker'].map((u) => `warpack/${u}`),
+      ...['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'skimmer_shadow', 'bulwark'].map((u) => `steward/${u}`),
+    ];
+    for (const id of ids) {
+      const meta = JSON.parse(readFileSync(join(ROOT, `${id}.json`), 'utf8')) as { pxPerCell?: number };
       expect(meta.pxPerCell, id).toBe(96);
     }
   });

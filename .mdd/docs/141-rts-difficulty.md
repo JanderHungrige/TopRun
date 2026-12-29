@@ -85,6 +85,11 @@ drones wanted), `hive-intel.ts` (scouting, what it knows), `hive-expand.ts`, `hi
 - Raids: Hard and Brutal send their gliders (4 or 5, not those mustered for a wave) at the commander's miners every
   two minutes; the raid turns home when half the gliders are lost.
 
+## Defences
+From wave 21 every family's brain builds its own ground gun and anti-air gun (doc 218): none on Easy, one ground gun
+from the sixth minute on Normal, more and earlier on Hard and Brutal, anti-air once a commander flier has been seen. The
+Swarm builds fewer and later (each costs it a drone).
+
 ## Mining bonus
 `Match.income` is each side's mining factor (1 by default); Brutal sets the hive's to 1.6 and Hard to 1.4 (1.15 until wave 19) — every
 trip delivers that much more minerals and fuel. Until wave 10 it was 1.25 on Brutal and 1 on Hard; the commander's new

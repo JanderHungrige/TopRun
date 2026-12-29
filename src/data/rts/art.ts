@@ -111,6 +111,9 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   camp: camp('camp'), pit: camp('pit'), yard: camp('yard'),
   beacon: hall('beacon'), chamber: hall('chamber'), spire: hall('spire'), cradle: hall('cradle'),
   renewal: hall('renewal'), rift: hall('rift'),
+  // the families' defences (doc 218): the Warpacks' two guns turn, the others stand still
+  lasher: hive('lasher'), stalk: hive('stalk'), ward: hall('ward'), corona: hall('corona'),
+  redoubt: { ...camp('redoubt'), gun: 'warpack/redoubt_gun' }, skyhook: { ...camp('skyhook'), gun: 'warpack/skyhook_gun' },
 };
 
 /** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */

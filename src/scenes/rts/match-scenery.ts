@@ -12,7 +12,7 @@ import type { ArtView } from '../../render/rts/draw-unit';
 import { drawFoot, FOOT_REACH, ROCK_REACH } from '../../render/rts/footprints';
 import { isLine } from '../../render/rts/line-pieces';
 import { frameIndex } from '../../render/rts/sheet';
-import { drawPatch } from '../../render/rts/standins';
+import { drawPatch } from '../../render/rts/standins-patch';
 import { drawVent } from '../../render/rts/standins-tech';
 import { drawWreck, drawWreckArt, wreckFrame } from '../../render/rts/draw-wreck';
 

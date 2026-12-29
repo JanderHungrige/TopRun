@@ -5,6 +5,7 @@ import { BUILDING_ART, buildingSheets, hasSheet, PORTRAITS, portraitSheet, UNIT_
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
+import { sheetMemory, type Pictures } from '../../src/game/rts/pictures';
 import { isSquad } from '../../src/game/rts/squads';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
 
@@ -15,6 +16,8 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 
 const ROOT = 'src/assets/rts';
 const ENEMY_SETS = ['hive', 'warpack', 'steward'];
+/** What one match may unpack, in MB (doc 235). */
+const MEMORY_MB: Readonly<Record<Pictures, number>> = { full: 1000, reduced: 250 };
 const POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1'];
 
 function manifest(id: string): SheetManifest {
@@ -208,6 +211,20 @@ describe('RTS art sets (doc 145)', () => {
     const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
     for (const enemy of ENEMY_SETS) {
       expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
+    }
+  });
+
+  it('keeps what one match unpacks inside the memory budget, full and reduced (doc 235)', () => {
+    const need = (set: string, p: Pictures, prefix = ''): number => readdirSync(join(ROOT, set))
+      .filter((f) => f.endsWith('.json') && f.startsWith(prefix))
+      .reduce((n, f) => n + sheetMemory(manifest(`${set}/${f.slice(0, -5)}`), p), 0) / 2 ** 20;
+    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    const match = (enemy: string, p: Pictures): number => need('army', p) + need(enemy, p)
+      + Math.max(need('desert', p), need('jungle', p) + need('desert', p, 'wrecks.') + need('desert', p, 'bridges.'))
+      + Math.max(...maps.map((id) => need('terrain', p, `${id}.`)));
+    for (const enemy of ENEMY_SETS) {
+      expect(match(enemy, 'full'), enemy).toBeLessThan(MEMORY_MB.full);
+      expect(match(enemy, 'reduced'), enemy).toBeLessThan(MEMORY_MB.reduced);
     }
   });
 });

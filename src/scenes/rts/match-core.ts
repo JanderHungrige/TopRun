@@ -11,6 +11,7 @@ import { seesThing } from '../../game/rts/fog';
 import { DT, type Brain, type Match } from '../../game/rts/match';
 import { noteMet } from '../../game/rts/matchups';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
+import type { Pictures } from '../../game/rts/pictures';
 import { RADIAL_SLOW } from '../../game/rts/radial';
 import { duePrints } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
@@ -37,6 +38,7 @@ import { ghostsOf, placing } from './match-place';
 import { drawRadial, openRadial, radialTap, type Radial } from './match-radial';
 import { lookAt, moveCam, newSession, say, type Session } from './match-session';
 import { FieldSound } from './match-sound';
+import { MatchWatch } from './match-watch';
 import { drawMatchWorld } from './match-view';
 import { TouchCamera, type Tap } from './touch-camera';
 
@@ -77,9 +79,12 @@ export abstract class MatchCore implements Scene {
   protected r: Round;
   private readonly touch: TouchCamera | null;
   private readonly keys = new MatchKeys();
+  private readonly watch: MatchWatch;
 
   constructor(protected readonly game: GameContext, protected readonly map: MapId, protected readonly family: Family, m: Match, brains: Brain[]) {
     this.store = new SheetStore(worldLook(map).soil);
+    this.store.setPictures(game.settings.pictures);
+    this.watch = new MatchWatch(game);
     this.r = this.round(m, brains);
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);
@@ -110,12 +115,20 @@ export abstract class MatchCore implements Scene {
   enter(): void {
     this.touch?.attach();
     this.keys.attach();
+    this.watch.attach();
   }
 
   exit(): void {
     this.touch?.detach();
     this.keys.detach();
+    this.watch.detach();
     this.shadows.free();
+  }
+
+  /** The MENU's picture quality: the device's from now on, and this match's at once (doc 235). */
+  protected setPictures(pictures: Pictures): void {
+    this.game.setSettings({ ...this.game.settings, pictures });
+    this.store.setPictures(pictures);
   }
 
   /** The match itself, for dev playtests (`window.__toprun.scene()`). */

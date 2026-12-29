@@ -1,5 +1,6 @@
 import { isLang, type Lang } from '../i18n/i18n';
 import { parseJoyProfile, type JoyProfile } from './joystick';
+import { isPictures, type Pictures } from './rts/pictures';
 
 /** Device-wide settings (doc 08): shared by every pilot on this browser. */
 export interface Settings {
@@ -15,10 +16,15 @@ export interface Settings {
   joystick: JoyProfile | null;
   /** Offer an off-duty minigame after some missions (doc 10). */
   minigameOffers: boolean;
+  /** How large Ground Command keeps its pictures (doc 235). */
+  pictures: Pictures;
+  /** A Ground Command match is running; still set after a start means the page died under it (doc 235). */
+  matchOpen: boolean;
 }
 
 export const defaultSettings = (): Settings => ({
   music: 0.6, sfx: 0.8, autofire: false, sfxOn: true, musicOn: true, lang: 'en', joystick: null, minigameOffers: true,
+  pictures: 'full', matchOpen: false,
 });
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -42,6 +48,8 @@ export function parseSettings(v: unknown): Settings {
     lang: isLang(v.lang) ? v.lang : d.lang,
     joystick: parseJoyProfile(v.joystick),
     minigameOffers: flag(v.minigameOffers, d.minigameOffers),
+    pictures: isPictures(v.pictures) ? v.pictures : d.pictures,
+    matchOpen: flag(v.matchOpen, d.matchOpen),
   };
 }
 

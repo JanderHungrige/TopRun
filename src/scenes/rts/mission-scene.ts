@@ -16,7 +16,7 @@ import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 import { MatchCore } from './match-core';
-import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
+import { difficultyOf, drawOverlay, overlayButtons, picturesOf } from './match-menu';
 import { debriefButtons, drawDebrief, drawReplay, type Debrief } from './mission-end';
 import { drawObjectives, OBJECTIVES_HEAD, RADIO_LAYOUT } from './mission-hud';
 import type { Tap } from './touch-camera';
@@ -191,7 +191,9 @@ export class RtsMissionScene extends MatchCore {
 
   protected overlayTap(p: Tap): void {
     if (this.overlay !== 'menu') return;
-    const b = overlayButtons('menu', this.level, true).find((x) => hit(p, x));
+    const b = overlayButtons('menu', this.level, true, this.game.settings.pictures).find((x) => hit(p, x));
+    const pictures = b && picturesOf(b.id);
+    if (pictures) this.setPictures(pictures);
     const d = b && difficultyOf(b.id);
     if (d) this.setLevel(d);
     if (b?.id === 'resume') this.overlay = null;
@@ -236,6 +238,6 @@ export class RtsMissionScene extends MatchCore {
     if (r) return drawReplay(ctx, r.play.tick > 0 ? r.live.m.tick / r.play.tick : 1);
     const d = this.shown;
     if (d && this.live.m.result) drawDebrief(ctx, this.live.m, this.mission, this.live.run, d, this.time);
-    drawOverlay(ctx, this.overlay, this.level, this.family, this.time, true);
+    drawOverlay(ctx, this.overlay, this.level, this.family, this.time, true, 'rts.c.saved', this.game.settings.pictures);
   }
 }

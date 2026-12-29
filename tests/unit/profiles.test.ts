@@ -117,7 +117,7 @@ describe('Pilot profiles', () => {
       expect(s?.profiles[0]?.save.money).toBe(54321);
       // the legacy single mute flag becomes both switches off (doc 01 Audio)
       expect(s?.settings).toEqual({
-        music: 0.2, sfx: 0.3, autofire: true, sfxOn: false, musicOn: false, lang: 'de', joystick: null, minigameOffers: true,
+        music: 0.2, sfx: 0.3, autofire: true, sfxOn: false, musicOn: false, lang: 'de', joystick: null, minigameOffers: true, pictures: 'full', matchOpen: false,
       });
       expect(migrateLegacy({ version: 3 }, 7)).toBeNull();
     });

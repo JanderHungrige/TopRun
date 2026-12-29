@@ -16,6 +16,7 @@ source_files:
   - src/game/rts/match-sites.ts
   - src/game/rts/match-step.ts
   - src/render/rts/minimap.ts
+  - src/game/rts/glow.ts
 routes: []
 models: []
 test_files:
@@ -25,7 +26,7 @@ test_files:
   - tests/unit/rts-maps.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, terrain, height, plateau, ramp, cliff, canyon, river, ford, vision, fog, high-ground, ground-command]
@@ -89,7 +90,11 @@ A map may carry `terrain` (`src/game/rts/terrain-types.ts`), every rectangle inc
 
 ## Minimap
 Plateau tops are drawn lighter by level, cliffs darker, canyons near black, rivers blue-grey, fords lighter, bridges
-as planks (dark when blown).
+as planks; a blown bridge shows what lies under it (canyon or river). Built in `minimap.ts` (`groundTones`).
+
+## Glow (doc 165)
+A cliff cell glows (the Stewards' light spreads up and down a slope, so a beacon at a ramp's foot can light the
+top's edge); canyon and river cells do not. Built (2026-12-29), measured in doc 187.
 
 ## Tests
 - `rts-terrain.test.ts`: levels and kinds from a small map — a plateau's edge cells are cliff and blocked, ramps open,

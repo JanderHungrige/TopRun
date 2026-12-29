@@ -13,6 +13,11 @@ source_files:
   - src/scenes/rts/match-commands.ts
   - src/scenes/rts/match-panel.ts
   - src/scenes/rts/match-events.ts
+  - src/scenes/rts/match-panel-squad.ts
+  - src/scenes/rts/match-place.ts
+  - src/render/rts/bridge-look.ts
+  - src/render/rts/match-fx.ts
+  - tools/blender/rts/assets/bridges.py
   - src/i18n/ui-en-rts.ts
   - src/i18n/ui-de-rts.ts
 routes: []
@@ -21,7 +26,7 @@ test_files:
   - tests/unit/rts-bridges.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, bridge, demolition, pioneers, terrain, canyon, river, choke-point, ground-command]
@@ -55,10 +60,25 @@ way round, or keep it for your own push.
 
 ## Orders and the panel
 - Command: `{ type: 'bridge', ids, bridge }`; the unit order `{ type: 'bridge', bridge, t }`.
-- With pioneers chosen, the panel shows **Brücke sprengen** / **Brücke bauen** (EN *Blow bridge* / *Rebuild bridge*):
-  the button puts the view in bridge mode (like the flare), and a tap on or next to a bridge gives the order; a tap
-  elsewhere leaves the mode. The radial menu (doc 178) has the same entry when a bridge is near the tap.
-- Events: `bridge` (`up: false` when it falls — an explosion, debris and a sound; `up: true` when rebuilt).
+- With pioneers chosen on a map with bridges, the panel shows **BRÜCKE** (EN *BRIDGE*, `bridgeSpecs` in
+  `match-panel-squad.ts`): the button puts the view in bridge mode (like the flare) with the hint *Tippe auf eine
+  Brücke: sprengen oder wieder aufbauen (150 Mineralien)*; a tap within 2 cells of a bridge (`bridgeNear`) gives the
+  order to the chosen pioneers (blow a standing one, rebuild a fallen one) with a ping; a tap elsewhere says *Dort ist
+  keine Brücke* and leaves the mode, a right click leaves it. Built (2026-12-29): the radial menu (doc 178) keeps its
+  five orders — the panel button is a big touch target already, and a sixth wedge would make the ring's wedges smaller
+  for every order.
+- Events: `bridge` (`up: false` when it falls — a building's blast at the bridge, the barrel sound and *Brücke
+  gesprengt!*; `up: true` when rebuilt, *Brücke wieder aufgebaut*).
+
+## Look (doc 186)
+- A single-span steel Warren truss of worn olive paint over a plank deck (stringers, planks with gaps, a few missing
+  or darker, two steel tread plates, kerbs), portal beams with hazard plates and an amber lamp at each end, concrete
+  abutments with wing walls and sandbags on both rims. Rendered in Blender (`tools/blender/rts/assets/bridges.py`) to
+  the desert's `bridges` sheet, frames `ns3`, `ns4`, `ew3`, `ew4` and each `_down` (the two end spans torn off,
+  sagging into the gap, scorched at the break); anchored at the bridge's north-west corner.
+- No piers or trestles: the terrain is rendered sheared (doc 186), so a canyon's floor lies in the bridge's own rows
+  and a pier would hang below the canyon on the screen. The deck's shadow on the gap is drawn in code (darker over a
+  canyon than over water), and the same code draws a plain deck until the sheet has arrived.
 
 ## Tests (`rts-bridges.test.ts`)
 - Blowing: the team walks there, works 4 s, the fuse 3 s, then the cells are blocked and a rifleman on the bridge
@@ -66,3 +86,5 @@ way round, or keep it for your own push.
 - Rebuilding: 150 minerals paid at the start, 20 s of work (two teams: about 10 s), then the cells open; refused
   without the minerals.
 - A bridge order on a standing bridge by a unit that is not a pioneer is ignored.
+- The panel offers pioneers, and only them, the Bridge button (marked while in bridge mode); a tap on the bridge's
+  cells finds it, one far away finds none.

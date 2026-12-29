@@ -3,11 +3,11 @@ id: ground-command-wave-13
 title: "Wave 13: Height — plateaus, canyons, rivers and bridges"
 initiative: ground-command
 initiative_version: 13
-status: in_progress
+status: complete
 depends_on: ground-command-wave-12
 demo_state: "Every map has height: the mains stand on plateaus whose cliffs only their ramps cross, canyons are crossed on bridges and rivers at slow fords; the low ground cannot see the high ground unless a unit of its own is on top, a flier is over it or a flare lights it, and firing down gives the shooter away for two seconds; the commander's pioneers blow a bridge (units on it fall) and rebuild it for 150 minerals; all six maps are rebuilt and a seventh, the mesas, is new; cliffs, ramps, canyons, rivers and fords are rendered in Blender per map and bridges stand and fall; the campaign still balances; all of it is live."
 created: 2026-12-29
-hash: d1d76c92
+hash: 07214c6e
 ---
 
 # Wave 13: Height — plateaus, canyons, rivers and bridges
@@ -32,11 +32,19 @@ On the live site (and the dev server before the merge):
 ## Features
 | Feature | Doc | Depends on | Status |
 |---------|-----|------------|--------|
-| Height rules: plateaus, ramps, canyons, rivers, fords, vision | 184-rts-height-terrain | 139, 165 | in progress |
-| Bridges: blow and rebuild | 185-rts-bridges | 184, 167 | planned |
-| Terrain art: per-map renders, bridges, height tint | 186-rts-terrain-art | 184, 121 | planned |
-| The seven maps with height, balanced | 187-rts-height-maps | 184, 185, 179 | planned |
+| Height rules: plateaus, ramps, canyons, rivers, fords, vision | 184-rts-height-terrain | 139, 165 | complete |
+| Bridges: blow and rebuild | 185-rts-bridges | 184, 167 | complete |
+| Terrain art: per-map renders, bridges, height tint | 186-rts-terrain-art | 184, 121 | complete |
+| The seven maps with height, balanced | 187-rts-height-maps | 184, 185, 179 | complete |
 
 ## Order
 184 (rules and tests) → 185 (bridges) → 187 (the maps, measured with the bot) → 186 (the art, rendered per map in the
 background while the maps settle) → in-game check → live.
+
+## Done (2026-12-29)
+All four docs complete. The brains learned the height (doc 187: the way on foot, the ramp top held, production
+behind it, the sandbag line's way out, waves that want more against high ground, fighters that keep their fights),
+the Stewards' light reaches over cliffs, every map is measured before and after, and the balance tests pass. Left for
+wave 19 (doc 187's known issues): Normal skirmishes of 9–13 minutes against the 12–20 asked, a full turtle that holds
+against the Warpacks and Stewards, Brutal Stewards beaten on the dunes.
+

@@ -66,7 +66,7 @@ describe('Camp Promise (doc 220)', () => {
     const won: CommandSave = { ...fresh, opened: true, stars: desert };
     expect([campOf(won).id, greetingKey(won)]).toEqual(['patience', 'cmd.base.jfirst']);
     expect(greetingKey({ ...won, stars: { ...desert, c2m1: 1 } })).toBe('cmd.base.jhello');
-    const play: MissionPlay = { rules: RULES_VERSION, mission: 'c2m1', seed: 1, difficulty: 'normal', log: [], tick: 9, check: 1 };
+    const play: MissionPlay = { rules: RULES_VERSION, mission: 'c2m1', seed: 1, difficulty: 'normal', doctrine: null, log: [], tick: 9, check: 1 };
     expect(greetingKey({ ...won, play })).toBe('cmd.base.jhello');
     expect(FIELD_CAMPS.patience).toMatchObject({ prefix: 'jungle-', weather: 'rain', wisp: 'steam' });
   });

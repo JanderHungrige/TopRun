@@ -1,3 +1,4 @@
+import { buildPace, trainPace } from './doctrine';
 import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, CARRY, gathers, haulOf, MINE_TIME, SITE_HP, UNITS } from '../../data/rts/match-kinds';
 import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
@@ -124,7 +125,7 @@ export function stepBuild(m: Match, u: Unit, o: BuildOrder, dt: number): void {
   const site = m.byId.get(o.site);
   if (site?.cat !== 'building' || site.done || site.hp <= 0) return void (u.order = { type: 'idle' });
   if (rectDist(u.x, u.y, site) - UNITS[u.kind].radius > REACH + 0.3) return steerTo(m, u, site.x, site.y, dt, footprintClear(site.size));
-  if (site.builtAt !== m.tick) grow(m, site, dt);
+  if (site.builtAt !== m.tick) grow(m, site, dt * buildPace(m, u.side));
   if (site.done) nextSite(m, u);
 }
 
@@ -176,6 +177,6 @@ export function stepBuilding(m: Match, b: Building, dt: number): void {
     }
     [b.training, b.trainLeft] = [true, UNITS[kind].time];
   }
-  b.trainLeft -= dt * m.share[b.side];
+  b.trainLeft -= dt * m.share[b.side] * trainPace(m, b.side, b.kind);
   if (b.trainLeft <= 0) spawn(m, b);
 }

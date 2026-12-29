@@ -1,3 +1,4 @@
+import { refillShare } from '../../game/rts/doctrine';
 import { UNITS } from '../../data/rts/match-kinds';
 import type { Match, Unit } from '../../game/rts/match';
 import { flareWait } from '../../game/rts/recon';
@@ -77,12 +78,12 @@ export const carryLine = (m: Match, u: Unit): string =>
   carries(u) > 0 ? `  ·  ${t('rts.m.inside', { n: aboardOf(m, u), max: carries(u) })}` : '';
 
 /** Reinforce (for squads) and Retreat (for fighters) when the selection has any. */
-export function squadSpecs(units: readonly Unit[]): Spec[] {
+export function squadSpecs(m: Match, units: readonly Unit[]): Spec[] {
   const out: Spec[] = [];
   const squads = units.filter((u) => isSquad(u.kind));
   const first = squads[0];
   if (first) {
-    const hint = priceHint(refillPrice(first.kind, figureHp(first.kind)));
+    const hint = priceHint(refillPrice(first.kind, figureHp(first.kind), refillShare(m, 0)));
     const open = squads.some((u) => u.hp < UNITS[u.kind].hp && u.reinforce === 'off');
     out.push({ id: 'reinforce', label: t('rts.m.reinforce'), hint, enabled: open, why: t('rts.m.full') });
   }

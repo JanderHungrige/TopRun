@@ -1,3 +1,4 @@
+import { healPace } from './doctrine';
 import { infantry, UNITS } from '../../data/rts/match-kinds';
 import type { Match, Unit } from './match';
 import { orderGroup } from './match-move';
@@ -46,7 +47,7 @@ export function stepHealer(m: Match, h: Unit, dt: number): void {
   if (!t) return;
   const short = isSquad(t.kind) && figures(t) < squadSize(t.kind);
   const before = figures(t);
-  t.hp = Math.min(UNITS[t.kind].hp, t.hp + healRate(h) * dt * (short ? FALLEN_RATE : 1));
+  t.hp = Math.min(UNITS[t.kind].hp, t.hp + healRate(h) * healPace(m, h.side) * dt * (short ? FALLEN_RATE : 1));
   if (figures(t) > before) m.events.push({ type: 'healed', side: t.side, x: t.x, y: t.y });
 }
 

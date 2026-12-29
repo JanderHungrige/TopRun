@@ -107,7 +107,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
     ground: terrainOf(map), mines: [], charges: [], calls: [], beats: [],
-    allowed: opts.allowed ?? null,
+    allowed: opts.allowed ?? null, doctrine: null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,
   };

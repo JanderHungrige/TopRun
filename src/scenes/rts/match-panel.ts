@@ -68,7 +68,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
     const base: Spec[] = [
       { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
       { id: 'stop', label: t('rts.m.stop') },
-      ...squadSpecs(units),
+      ...squadSpecs(m, units),
       ...flareSpecs(m, units, mode),
       ...bridgeSpecs(m, units, mode),
       ...carrierSpecs(m, units),

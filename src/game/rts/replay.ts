@@ -1,4 +1,5 @@
 import type { Difficulty } from '../../data/rts/difficulty';
+import type { DoctrineId } from '../../data/rts/doctrines';
 import type { Mission } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
 import { RULES_VERSION } from '../../data/rts/rules-version';
@@ -21,9 +22,9 @@ export interface MissionLive {
   run: Run;
 }
 
-export function startMission(mission: Mission, seed: number, d: Difficulty): MissionLive {
+export function startMission(mission: Mission, seed: number, d: Difficulty, doctrine: DoctrineId | null = null): MissionLive {
   const level = { d };
-  return { mission, m: makeMissionMatch(mission, seed), brains: [missionBrain(mission, () => level.d)], level, run: newRun(mission, d) };
+  return { mission, m: makeMissionMatch(mission, seed, doctrine), brains: [missionBrain(mission, () => level.d)], level, run: newRun(mission, d) };
 }
 
 /** A checksum of the match: the tick, the purses, every unit's kind, health and cell. */
@@ -53,7 +54,7 @@ export interface Replay {
 }
 
 export const startReplay = (play: MissionPlay): Replay =>
-  ({ live: startMission(missionOf(play.mission), play.seed, play.difficulty), play, next: 0 });
+  ({ live: startMission(missionOf(play.mission), play.seed, play.difficulty, play.doctrine), play, next: 0 });
 
 /** Replays up to `ticks` more ticks; true once the match stands where the play was left. Throws on a broken log. */
 export function advanceReplay(r: Replay, ticks: number): boolean {
@@ -88,4 +89,4 @@ export function record(log: PlayEntry[], m: Match, entry: { c: Command } | { d: 
 
 /** The play to save for a mission now. */
 export const playOf = (live: MissionLive, seed: number, start: Difficulty, log: PlayEntry[]): MissionPlay =>
-  ({ rules: RULES_VERSION, mission: live.mission.id, seed, difficulty: start, log, tick: live.m.tick, check: matchCheck(live.m) });
+  ({ rules: RULES_VERSION, mission: live.mission.id, seed, difficulty: start, doctrine: live.m.doctrine, log, tick: live.m.tick, check: matchCheck(live.m) });

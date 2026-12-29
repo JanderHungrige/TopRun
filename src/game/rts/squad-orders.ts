@@ -1,5 +1,6 @@
 import { UNITS, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import { isBuilding, type Building, type Match, type Order, type Refusal, type Unit } from './match';
+import { refillShare } from './doctrine';
 import { lack, pay, type Price } from './match-cost';
 import { driveGroup, orderGroup } from './match-move';
 import { own, reset } from './match-orders-kit';
@@ -29,10 +30,10 @@ const reach = (u: Unit, b: Building): number => rectDist(u.x, u.y, b) - UNITS[u.
 export const atPoint = (m: Match, u: Unit): boolean =>
   m.buildings.some((b) => usable(u, b, POINTS) && reach(u, b) <= REINFORCE_REACH);
 
-/** The price of refilling `hp` of a squad's health. */
-export function refillPrice(kind: UnitKind, hp: number): Price {
+/** The price of refilling `hp` of a squad's health; `factor`: a doctrine's (doc 234). */
+export function refillPrice(kind: UnitKind, hp: number, factor = 1): Price {
   const s = UNITS[kind];
-  const share = (REFILL_PRICE * hp) / s.hp;
+  const share = (factor * REFILL_PRICE * hp) / s.hp;
   return { cost: Math.round(s.cost * share), fuel: Math.round(s.fuel * share) };
 }
 
@@ -104,7 +105,7 @@ export function stepRefill(m: Match, u: Unit, dt: number): void {
   if (u.hp >= max) return void (u.reinforce = 'off');
   if (!here) return;
   const piece = Math.min(max - u.hp, figureHp(u.kind));
-  const price = refillPrice(u.kind, piece);
+  const price = refillPrice(u.kind, piece, refillShare(m, u.side));
   const short = lack(m, u.side, price);
   if (short) {
     if (u.reinforce === 'want') m.events.push({ type: 'refused', side: u.side, reason: short });

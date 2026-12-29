@@ -1,13 +1,17 @@
 import { CAMO_SCHEMES } from '../../data/rts/camo';
+import type { DoctrineId } from '../../data/rts/doctrines';
 import type { Mission, MissionId } from '../../data/rts/mission-types';
 import type { ReelId } from '../../data/rts/reels';
 import type { Match } from '../../game/rts/match';
 import { parSeconds, type Run } from '../../game/rts/objectives';
+import { DOCTRINE_TEXT } from '../../i18n/doctrines';
 import { t } from '../../i18n/i18n';
+import { mt } from '../../i18n/minigame-text';
 import { drawStars } from '../../render/photos/polaroid';
 import { drawReport, REPORT_H } from '../../render/rts/report-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { doctrineName } from './doctrine-panel';
 import { clock } from './match-hud';
 import { drawRow, objectiveRows } from './mission-hud';
 
@@ -20,6 +24,8 @@ export interface Debrief {
   best: number;
   /** Camo schemes the new stars opened. */
   camo: string[];
+  /** Doctrines they opened (doc 234). */
+  doctrines: DoctrineId[];
   /** The mission after this one, when the win opened it. */
   next: MissionId | null;
   /** The Frontier Reel this result brought (the desert won, doc 221); it plays before the map. */
@@ -51,6 +57,12 @@ function drawHead(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, d: 
   if (d.best > d.stars) text(ctx, t('rts.c.best', { n: d.best }), 640, BOX.y + 150, { size: 14, align: 'center', color: COLORS.dim });
 }
 
+/** What the new stars opened: camo schemes and doctrines, camo in one line when there are many. */
+function newsOf(d: Debrief): string[] {
+  const camo = CAMO_SCHEMES.filter((s) => d.camo.includes(s.id)).map((s) => t('rts.c.camoNew', { name: t(s.label) }));
+  return [...camo, ...d.doctrines.map((id) => mt(DOCTRINE_TEXT, 'opened', { name: doctrineName(id) }))].slice(0, 3);
+}
+
 export function drawDebrief(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, run: Run, d: Debrief, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
@@ -64,13 +76,7 @@ export function drawDebrief(ctx: CanvasRenderingContext2D, m: Match, mission: Mi
   drawReport(ctx, m, BOX.x + 50, BOX.y + 336, BOX.w - 100);
   const line = t('rts.c.time', { time: clock(m.time), par: clock(parSeconds(mission, run.hardest)) });
   text(ctx, line, 640, y + 6, { size: 15, align: 'center', color: COLORS.cyan });
-  let news = BOX.y + 336 + REPORT_H;
-  for (const id of d.camo) {
-    const s = CAMO_SCHEMES.find((x) => x.id === id);
-    if (!s) continue;
-    news += 24;
-    text(ctx, t('rts.c.camoNew', { name: t(s.label) }), 640, news, { size: 16, align: 'center', color: COLORS.gold });
-  }
+  newsOf(d).forEach((l, i) => text(ctx, l, 640, BOX.y + 336 + REPORT_H + 24 * (i + 1), { size: 16, align: 'center', color: COLORS.gold }));
   for (const b of debriefButtons(d, m.result === 'won')) drawButton(ctx, b, b.primary === true, time);
 }
 

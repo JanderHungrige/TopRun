@@ -1,3 +1,4 @@
+import type { DoctrineId } from '../../data/rts/doctrines';
 import type { BuildingKind, Side, UnitKind, Weapon } from '../../data/rts/match-kinds';
 import type { Family } from '../../data/rts/families';
 import type { MapId } from '../../data/rts/match-map';
@@ -278,6 +279,8 @@ export interface Match {
   allowed: ReadonlySet<Makeable> | null;
   /** What a mission brings in, tagged NEW in the panel (doc 176); empty in the skirmish. */
   fresh: ReadonlySet<Makeable>;
+  /** The commander's doctrine in a mission (doc 234); null in the skirmish. */
+  doctrine: DoctrineId | null;
   /** A campaign mission is won by its goals (doc 173), not by the enemy main falling; losing the HQ still loses. */
   byGoals: boolean;
 }

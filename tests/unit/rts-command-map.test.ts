@@ -8,7 +8,7 @@ import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game
 
 // The COMMAND campaign map (doc 177): node states, the first selection, the briefing's buttons, the nodes' places.
 
-const play = (mission: MissionPlay['mission']): MissionPlay => ({ rules: RULES_VERSION, mission, seed: 3, difficulty: 'normal', log: [], tick: 400, check: 1 });
+const play = (mission: MissionPlay['mission']): MissionPlay => ({ rules: RULES_VERSION, mission, seed: 3, difficulty: 'normal', doctrine: null, log: [], tick: 400, check: 1 });
 const save = (stars: CommandSave['stars'], p: MissionPlay | null = null): CommandSave => ({ ...freshCommand(), stars, play: p });
 
 describe('the COMMAND map (doc 177)', () => {

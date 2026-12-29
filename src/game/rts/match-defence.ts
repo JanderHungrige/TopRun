@@ -39,8 +39,9 @@ export function stepArmed(m: Match, b: Building, dt: number, buckets: Buckets): 
   b.cooldown = w.cooldown;
 }
 
-/** Whether a unit can go into a bunker or a carrier: on foot (either side: a Warpack hauler, doc 200). */
-export const canEnter = (u: Unit): boolean => !UNITS[u.kind].vehicle && !UNITS[u.kind].air;
+/** Whether a unit can go into a bunker or a carrier: on foot (either side: a Warpack hauler, doc 200) and not large (a
+ * Steward ferry takes no caller, bulwark or luminary, doc 205). */
+export const canEnter = (u: Unit): boolean => !UNITS[u.kind].vehicle && !UNITS[u.kind].air && !UNITS[u.kind].large;
 
 export const inside = (m: Match, b: { id: number }): Unit[] => m.units.filter((u) => u.inside === b.id && u.hp > 0);
 

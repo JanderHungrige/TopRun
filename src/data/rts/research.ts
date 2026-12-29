@@ -100,6 +100,13 @@ export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
   cradle: { research: 'ascension', level: 1 },
   renewal: { research: 'ascension', level: 1 },
   bulwark: { research: 'ascension', level: 2 },
+  piercer: { research: 'ascension', level: 1 },
+  binder: { research: 'ascension', level: 1 },
+  weaver: { research: 'ascension', level: 1 },
+  shroud: { research: 'ascension', level: 2 },
+  ferry: { research: 'ascension', level: 1 },
+  sail: { research: 'ascension', level: 2 },
+  luminary: { research: 'ascension', level: 2 },
 };
 
 /** Extra power a generator makes with fusion cells (doc 134). */

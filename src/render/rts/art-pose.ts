@@ -61,6 +61,6 @@ export function unitPose(u: PoseUnit, time: number): Pose {
     return u.cooldown > 0 && since < RECOIL ? 'act1' : 'act0';
   }
   if (u.moving) return walkFrame(u, time, Math.min(MAX_STEP_RATE, stats.speed * STRIDE));
-  if (working(u) || stats.drums) return Math.floor(time * WORK_RATE + phase(u.id)) % 2 === 0 ? 'act0' : 'act1';
+  if (working(u) || stats.drums || stats.weave) return Math.floor(time * WORK_RATE + phase(u.id)) % 2 === 0 ? 'act0' : 'act1';
   return 'stand';
 }

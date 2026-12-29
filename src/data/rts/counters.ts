@@ -134,6 +134,23 @@ export const COUNTERS: readonly Counter[] = [
   hard('flakTank', 'blimp', 'twin cannons made for fliers, against a gasbag that cannot shoot back'),
   soft('tank', 'hurler', 'a catapult cannot throw at what stands inside its minimum range'),
   hard('stomper', 'hurler', 'a catapult cannot throw at what stands inside its minimum range'),
+  // wave 17's Stewards (doc 208)
+  hard('duelist', 'artillery', 'a fast blade inside the minimum range of guns that cannot turn on it'),
+  soft('duelist', 'rocket', 'blades against a slow reload, and a shield that soaks the first volley'),
+  soft('piercer', 'tank', 'a lance made to bore through armour, against a large hull'),
+  soft('piercer', 'stomper', 'a lance made to bore through armour, against a large walker'),
+  hard('rifleman', 'piercer', 'a slow lance wasted on a squad that loses one figure a shot'),
+  hard('glint', 'gunship', 'prongs made for fliers, against one that cannot dodge'),
+  hard('glint', 'strafer', 'prongs made for fliers, against a plane that has to come close'),
+  hard('dart', 'gunship', 'a fast hunter of fliers against a slow one'),
+  hard('dart', 'lifter', 'a fast hunter of fliers against an unarmed one'),
+  soft('rocket', 'sail', "rockets' bonus against a large, slow flier"),
+  soft('rifleman', 'sail', 'a squad of rifles against a slow sail that burns the ground'),
+  soft('stomper', 'sail', 'rocket pods into a slow, large flier'),
+  hard('flakTank', 'sail', 'twin cannons made for fliers, against a sail that cannot shoot back'),
+  soft('luminary', 'artillery', 'a beam that leaps and a shield that soaks the shells, walking inside their range'),
+  soft('luminary', 'gunship', 'a beam that reaches fliers, from the biggest shield of the family'),
+  soft('stomper', 'luminary', 'a large walker with its rocket pods, against one large being'),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

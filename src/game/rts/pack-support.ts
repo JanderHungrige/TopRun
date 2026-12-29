@@ -9,7 +9,8 @@ import type { WaveState } from './hive-war';
 
 // The Warpacks' support for wave 16 (doc 201): patchers and drummers follow the army instead of marching into fire,
 // haulers take packs aboard at home and let them out near the enemy, and skulkers lie in wait on the way in between
-// waves. Run with the brain's think.
+// waves. Run with the brain's think. The Stewards' brain uses the same with its own kit (doc 206): weavers, shrouds and
+// glimmers follow, ferries carry lancers and duelists.
 
 const SIDE = 1;
 export const FOLLOW = 2.5; // cells from its fighter a follower may stand
@@ -19,9 +20,25 @@ export const DROP_REACH = 6;
 const AMBUSH_AHEAD = 16; // cells from home toward the commander the skulkers wait at
 const AT_SPOT = 2;
 
-/** Kinds that walk with the army without taking part in its orders. */
-export const FOLLOWERS: ReadonlySet<UnitKind> = new Set<UnitKind>(['patcher', 'drummer']);
-const RIDERS: ReadonlySet<UnitKind> = new Set<UnitKind>(['brawler', 'gunner']);
+/** A family's support: who follows the army (out of its orders), which carrier takes which riders, who lies in wait. */
+export interface SupportKit {
+  followers: ReadonlySet<UnitKind>;
+  carrier: UnitKind;
+  riders: ReadonlySet<UnitKind>;
+  lurker: UnitKind | null;
+}
+
+export const PACK_KIT: SupportKit = {
+  followers: new Set<UnitKind>(['patcher', 'drummer']), carrier: 'hauler', riders: new Set<UnitKind>(['brawler', 'gunner']),
+  lurker: 'skulker',
+};
+export const STEWARD_KIT: SupportKit = {
+  followers: new Set<UnitKind>(['weaver', 'shroud', 'glimmer']), carrier: 'ferry',
+  riders: new Set<UnitKind>(['lancer', 'duelist']), lurker: null,
+};
+
+/** Kinds that walk with the Warpack army without taking part in its orders. */
+export const FOLLOWERS = PACK_KIT.followers;
 
 /** Own fighters a follower can stand by: armed, out in the open, not workers. */
 const fighters = (m: Match): Unit[] =>
@@ -55,10 +72,10 @@ function foeNear(m: Match, h: Unit, r: number): boolean {
     m.buildings.some((b) => b.side === 0 && b.hp > 0 && near(b.x, b.y, b.size) && seesThing(m, SIDE, b));
 }
 
-/** An empty hauler at home takes the nearest idle brawler and gunner packs that fit. */
-function load(m: Match, h: Unit): void {
+/** An empty carrier at home takes the nearest idle riders that fit. */
+function load(m: Match, h: Unit, riders: ReadonlySet<UnitKind>): void {
   let room = carries(h) - aboardOf(m, h);
-  const idle = unitsOf(m, SIDE).filter((u) => RIDERS.has(u.kind) && u.inside === 0 && u.order.type === 'idle' &&
+  const idle = unitsOf(m, SIDE).filter((u) => riders.has(u.kind) && u.inside === 0 && u.order.type === 'idle' &&
     Math.hypot(u.x - h.x, u.y - h.y) <= LOAD_REACH).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y));
   const ids: number[] = [];
   for (const u of idle) {
@@ -69,34 +86,34 @@ function load(m: Match, h: Unit): void {
   if (ids.length > 0) issue(m, SIDE, { type: 'enter', ids, bunker: h.id });
 }
 
-/** Each hauler: loads at home, unloads near the enemy or when it is down to half its health. */
-function haul(m: Match, waves: WaveState): void {
-  for (const h of unitsOf(m, SIDE, 'hauler')) {
+/** Each carrier: loads at home, unloads near the enemy or when it is down to half its health. */
+function haul(m: Match, waves: WaveState, kit: SupportKit): void {
+  for (const h of unitsOf(m, SIDE, kit.carrier)) {
     if (h.inside !== 0) continue;
     const riders = ridersOf(m, h);
-    if (riders.length === 0 && waves.phase !== 'attack' && h.order.type === 'idle') load(m, h);
-    else if (riders.length > 0 && (foeNear(m, h, DROP_REACH) || h.hp < UNITS.hauler.hp / 2)) issue(m, SIDE, { type: 'unload', id: h.id });
+    if (riders.length === 0 && waves.phase !== 'attack' && h.order.type === 'idle') load(m, h, kit.riders);
+    else if (riders.length > 0 && (foeNear(m, h, DROP_REACH) || h.hp < UNITS[kit.carrier].hp / 2)) issue(m, SIDE, { type: 'unload', id: h.id });
   }
 }
 
-/** Between waves the skulkers go to wait on the way to the commander, where they hide. */
-function lieInWait(m: Match, waves: WaveState): void {
-  if (waves.phase !== 'home') return;
+/** Between waves the lurkers (skulkers) go to wait on the way to the commander, where they hide. */
+function lieInWait(m: Match, waves: WaveState, lurker: UnitKind | null): void {
+  if (waves.phase !== 'home' || !lurker) return;
   const spot = staging(m, SIDE, AMBUSH_AHEAD);
-  const go = unitsOf(m, SIDE, 'skulker').filter((u) => u.inside === 0 && u.order.type === 'idle' && u.target === 0 &&
+  const go = unitsOf(m, SIDE, lurker).filter((u) => u.inside === 0 && u.order.type === 'idle' && u.target === 0 &&
     Math.hypot(u.x - spot.x, u.y - spot.y) > AT_SPOT);
   if (go.length > 0) issue(m, SIDE, { type: 'move', ids: go.map((u) => u.id), x: spot.x, y: spot.y });
 }
 
 /** The ids of the followers, which the waves leave out of their orders. */
-export const followerIds = (m: Match): number[] =>
-  unitsOf(m, SIDE).filter((u) => FOLLOWERS.has(u.kind)).map((u) => u.id);
+export const followerIds = (m: Match, kit: SupportKit = PACK_KIT): number[] =>
+  unitsOf(m, SIDE).filter((u) => kit.followers.has(u.kind)).map((u) => u.id);
 
 /** The support's think. */
-export function support(m: Match, waves: WaveState): void {
+export function support(m: Match, waves: WaveState, kit: SupportKit = PACK_KIT): void {
   const list = fighters(m);
   const home = homeStaging(m, SIDE, 7);
-  for (const u of unitsOf(m, SIDE)) if (FOLLOWERS.has(u.kind) && u.inside === 0) follow(m, u, list, home);
-  haul(m, waves);
-  lieInWait(m, waves);
+  for (const u of unitsOf(m, SIDE)) if (kit.followers.has(u.kind) && u.inside === 0) follow(m, u, list, home);
+  haul(m, waves, kit);
+  lieInWait(m, waves, kit.lurker);
 }

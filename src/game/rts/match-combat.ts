@@ -14,6 +14,7 @@ import { burnHit, burnNearby } from './glow-burn';
 import { AMBUSH_FOR, ambushScale } from './recon';
 import { drumPace } from './drums';
 import { snareHit } from './snares';
+import { CHAIN_SHARE, chainHits } from './chain';
 
 // Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
@@ -154,6 +155,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) * ambushScale(by) : 1;
   let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1));
   if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
+  if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   if (isUnit(by)) by.dealt += done;
   if (isUnit(t)) t.hitBy = by.id;
@@ -162,6 +164,19 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n });
   warn(m, t);
   giveAway(m, by, t);
+}
+
+/** A chain beam's leaps from its first target (doc 205): half the damage on each, a bolt from one to the next. */
+function leap(m: Match, by: Unit | Building, w: Weapon, first: Unit, scale: number): number {
+  let done = 0;
+  let last = first;
+  for (const o of chainHits(m, by.side, w, first)) {
+    done += hurt(m, o, w, CHAIN_SHARE * coverOf(m, w, o), scale);
+    o.hitBy = by.id;
+    m.events.push({ type: 'shot', side: by.side, look: w.look, x0: last.x, y0: last.y, x1: o.x, y1: o.y, n: 1 });
+    last = o;
+  }
+  return done;
 }
 
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {

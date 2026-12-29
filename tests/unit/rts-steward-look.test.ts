@@ -4,11 +4,13 @@ import { lightBuilding } from '../../src/data/rts/families';
 import { buildingLook, FORM_FROM } from '../../src/render/rts/building-look';
 import { cellHash, cellTone, knot, sheen, veinsTo } from '../../src/render/rts/glow-layer';
 import { saltPatches } from '../../src/render/rts/salt-layer';
+import { unitPose } from '../../src/render/rts/art-pose';
+import { BEAM_LIFE, isBeamFx } from '../../src/render/rts/beam-fx';
 import { isLightFx, LIGHT_LIFE, shimmerAt } from '../../src/render/rts/steward-look';
 import { soundOf } from '../../src/scenes/rts/match-events';
 
-// The Stewards' look in code (doc 166): buildings formed of light, the glowing ground's veins, the salt pan's crust,
-// their flashes and their sounds.
+// The Stewards' look in code (docs 166, 207): buildings formed of light, the glowing ground's veins, the salt pan's
+// crust, their flashes and their sounds; wave 17's five new shots, their sounds and the weaver's loop.
 
 const site = (kind: 'chamber' | 'rift' | 'barracks', done: boolean, progress: number, hp: number) => ({ kind, done, progress, hp });
 
@@ -83,5 +85,27 @@ describe('Steward flashes and sounds (doc 166)', () => {
     expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: true }, true)).toBe('shieldBreak');
     expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: false }, true)).toBeNull();
     expect(HEAVY.has('beam')).toBe(false);
+  });
+});
+
+describe("Wave 17's Steward shots (doc 207)", () => {
+  it('draws the five new shots briefly', () => {
+    for (const k of ['blade', 'lance', 'bind', 'sear', 'chain']) expect(isBeamFx(k), k).toBe(true);
+    expect(isBeamFx('beam')).toBe(false);
+    for (const life of Object.values(BEAM_LIFE)) expect(life).toBeLessThanOrEqual(0.5);
+  });
+
+  it('sounds the heavy beams as a beam where seen; blades and binds are silent', () => {
+    const shot = { type: 'shot', side: 1, look: 'lance', x0: 1, y0: 1, x1: 2, y1: 2, n: 1 } as const;
+    expect([soundOf(shot, true), soundOf(shot, false)]).toEqual(['beam', null]);
+    expect([soundOf({ ...shot, look: 'sear' }, true), soundOf({ ...shot, look: 'chain' }, true)]).toEqual(['beam', 'beam']);
+    expect([soundOf({ ...shot, look: 'blade' }, true), soundOf({ ...shot, look: 'bind' }, true)]).toEqual([null, null]);
+  });
+
+  it('keeps a standing weaver spinning (act0/act1) while a standing lancer stands', () => {
+    const still = { id: 4, moving: false, target: 0, cooldown: 0, order: { type: 'idle' }, heals: 0 } as const;
+    const frames = new Set([0, 0.25, 0.5, 0.75].map((t) => unitPose({ ...still, kind: 'weaver' }, t)));
+    expect([...frames].sort()).toEqual(['act0', 'act1']);
+    expect(unitPose({ ...still, kind: 'lancer' }, 0.3)).toBe('stand');
   });
 });

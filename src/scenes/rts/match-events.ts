@@ -84,6 +84,7 @@ export function watchCry(s: Session): void {
 /** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet and a mortar launch (doc 191). */
 const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = {
   blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar', salvo: 'rocket', bomb: 'barrel', hurl: 'mortar',
+  lance: 'beam', sear: 'beam', chain: 'beam',
 };
 const shotSound = (look: Weapon['look']): SfxName | null => SHOT_SOUND[look] ?? null;
 

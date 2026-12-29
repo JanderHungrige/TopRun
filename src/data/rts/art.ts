@@ -81,6 +81,11 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   blimp: { ...brute('blimp'), shadow: 'warpack/blimp_shadow' },
   gleaner: being('gleaner'), lancer: being('lancer'), seer: being('seer'), caller: being('caller'),
   bulwark: being('bulwark'), skimmer: { ...being('skimmer'), shadow: 'steward/skimmer_shadow' },
+  // Wave 17's eleven (doc 207).
+  duelist: being('duelist'), glint: being('glint'), piercer: being('piercer'), binder: being('binder'),
+  weaver: being('weaver'), shroud: being('shroud'), luminary: being('luminary'),
+  glimmer: { ...being('glimmer'), shadow: 'steward/glimmer_shadow' }, dart: { ...being('dart'), shadow: 'steward/dart_shadow' },
+  ferry: { ...being('ferry'), shadow: 'steward/ferry_shadow' }, sail: { ...being('sail'), shadow: 'steward/sail_shadow' },
 };
 
 const army = (name: string, more: Partial<BuildingArt> = {}): BuildingArt => ({ sheet: `army/${name}`, ...more });

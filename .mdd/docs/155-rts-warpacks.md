@@ -113,3 +113,8 @@ table). `fuel` is paid in **scrap** for the Warpacks (doc 157). Ranges edge to e
 - A barrel runner with a wall and a rifle squad in sight goes for the wall.
 - A brawler squad reaches rank 1 after dealing 0.6 × 1.5 × its health.
 - A scav builds a pit only while it stands at the site.
+
+## Wave 16 (2026-12-29)
+Eleven more kinds bring the family to eighteen: the pit's pipe gunners, torchers, harpooners (the snare), skulkers,
+patchers and the drummer (the beat) — doc 199 — and the scrapyard's dust racer, rattler, scrap hauler, bomb blimp and
+scrap hurler — doc 200. The brain's use of them: doc 201; art: doc 202; counters and bands: doc 203.

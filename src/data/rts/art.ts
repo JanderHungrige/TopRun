@@ -73,6 +73,12 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   scav: brute('scav'), brawler: brute('brawler'), lobber: brute('lobber'), sapper: brute('sapper'),
   ringleader: brute('ringleader'), walker: brute('walker'),
   kite: { ...brute('kite'), shadow: 'warpack/kite_shadow' },
+  // Wave 16's eleven (doc 202).
+  gunner: brute('gunner'), torch: brute('torch'), harpooner: brute('harpooner'), skulker: brute('skulker'),
+  patcher: brute('patcher'), drummer: brute('drummer'), racer: brute('racer'), hurler: brute('hurler'),
+  rattler: { ...brute('rattler_hull'), turret: 'warpack/rattler_gun' },
+  hauler: { ...brute('hauler_hull'), turret: 'warpack/hauler_gun' },
+  blimp: { ...brute('blimp'), shadow: 'warpack/blimp_shadow' },
   gleaner: being('gleaner'), lancer: being('lancer'), seer: being('seer'), caller: being('caller'),
   bulwark: being('bulwark'), skimmer: { ...being('skimmer'), shadow: 'steward/skimmer_shadow' },
 };

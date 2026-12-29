@@ -6,7 +6,7 @@ import type { BuildingKind, UnitKind } from '../../data/rts/match-kinds';
 
 export type MachineKind =
   | 'tank' | 'artillery' | 'gunship' | 'lifter' | 'strafer' | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier'
-  | 'flakTank' | 'minelayer';
+  | 'flakTank' | 'minelayer' | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
 export type FigureKind = Exclude<UnitKind, MachineKind>;
 
 interface Look {
@@ -39,6 +39,12 @@ export const BODY: Readonly<Record<FigureKind, Look>> = {
   ringleader: { body: '#3a332e', head: '#efe8d8', size: 1.35, upright: true },
   kite: { body: '#4a4038', head: '#e08a3a', size: 1.2 },
   walker: { body: '#3f3a35', head: '#b0643a', size: 1.2, upright: true },
+  gunner: { body: '#4c443c', head: '#d8d0bd', size: 1.05, upright: true },
+  torch: { body: '#504538', head: '#ff7a2a', size: 1.05, upright: true },
+  harpooner: { body: '#463e36', head: '#9a948a', size: 1.05, upright: true },
+  skulker: { body: '#5a5248', head: '#3a342e', size: 1, upright: true },
+  patcher: { body: '#544c42', head: '#e9e2cf', size: 1, upright: true },
+  drummer: { body: '#3c352f', head: '#c9a26a', size: 1.3, upright: true },
   gleaner: { body: '#2a1f33', head: '#ff3fbf', size: 0.8 },
   lancer: { body: '#2b1d36', head: '#ff3fbf', size: 1.2, upright: true },
   seer: { body: '#2e2038', head: '#ff6fd0', size: 1.15, upright: true },

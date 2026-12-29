@@ -4,18 +4,18 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 // Stand-ins for wave 10's and wave 14's machines (docs 171, 191) until their Blender sheets load: a hull in the
 // commander's olive, turned to `hull`, with what tells each role apart — the crawler's hopper, the buggy's open frame and
 // gun, the ambulance's first-aid square (white cross on green, never a red cross), the Stomper's legs and two guns, the
-// carrier's MG, the flak tank's twin barrels.
+// carrier's MG, the flak tank's twin barrels; wave 16's Warpack machines (doc 202) in scrap brown.
 
-export type RoleMachine = 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer';
-
-export const isRoleMachine = (kind: string): kind is RoleMachine =>
-  kind === 'crawler' || kind === 'buggy' || kind === 'ambulance' || kind === 'stomper' || kind === 'carrier' || kind === 'flakTank' ||
-  kind === 'minelayer';
+export type RoleMachine =
+  | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer'
+  | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
 
 const HULL: Readonly<Record<RoleMachine, string>> = {
   crawler: '#7a6a3a', buggy: '#8a7f58', ambulance: '#7d8068', stomper: '#545a44', carrier: '#5f6448', flakTank: '#5a5e44',
-  minelayer: '#66603e',
+  minelayer: '#66603e', racer: '#5b5249', rattler: '#4f463c', hauler: '#463f38', blimp: '#6b6157', hurler: '#544a40',
 };
+
+export const isRoleMachine = (kind: string): kind is RoleMachine => kind in HULL;
 
 function hullBox(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hull: number, kind: RoleMachine): void {
   const [fx, fy] = [Math.sin(hull), -Math.cos(hull) * DEPTH];
@@ -80,6 +80,7 @@ export function drawRoleMachine(ctx: CanvasRenderingContext2D, cam: Camera, kind
   }
   hullBox(ctx, g.x, g.y, r, hull, kind);
   if (kind === 'ambulance') firstAid(ctx, g.x, g.y - r * 0.75, r);
-  if (kind === 'buggy' || kind === 'carrier') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.2);
-  if (kind === 'flakTank') for (const dx of [-0.15, 0.15]) gun(ctx, g.x + dx * r, g.y - r * 0.8, r, turret, 1.5);
+  if (kind === 'buggy' || kind === 'carrier' || kind === 'racer' || kind === 'hauler') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.2);
+  if (kind === 'hurler') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.8);
+  if (kind === 'flakTank' || kind === 'rattler') for (const dx of [-0.15, 0.15]) gun(ctx, g.x + dx * r, g.y - r * 0.8, r, turret, 1.5);
 }

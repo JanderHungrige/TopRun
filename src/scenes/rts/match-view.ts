@@ -27,6 +27,7 @@ import type { Ghost } from './match-place';
 import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
+import { drawPackMarks } from '../../render/rts/pack-look';
 import { circleOffset } from '../../render/rts/flight-look';
 import { drawRaids } from '../../render/rts/mine-look';
 
@@ -166,6 +167,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
     const shadow = (g: CanvasRenderingContext2D): void => drawUnitShadow(g, a, u, p.x, p.y);
     const draw = (): void => {
       drawStormGlow(ctx, v.cam, v.m, u, p.x, p.y);
+      drawPackMarks(ctx, v.cam, v.m, u, p.x, p.y);
       drawUnit(ctx, v, a, u);
     };
     out.push({ y: UNITS[u.kind].air ? p.y + 1000 : p.y, draw, shadow });

@@ -12,6 +12,8 @@ import { cryDamage } from './cry-state';
 import { rawFor, soak } from './shields';
 import { burnHit, burnNearby } from './glow-burn';
 import { AMBUSH_FOR, ambushScale } from './recon';
+import { drumPace } from './drums';
+import { snareHit } from './snares';
 
 // Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
@@ -155,6 +157,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   if (isUnit(by)) by.dealt += done;
   if (isUnit(t)) t.hitBy = by.id;
+  if (isUnit(t) && isUnit(by)) snareHit(w, by, t); // a harpoon holds a vehicle (doc 199)
   const n = isUnit(by) ? figures(by) : 1;
   m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n });
   warn(m, t);
@@ -164,7 +167,8 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
   if (u.hidden) u.ambush = AMBUSH_FOR; // the shot from hiding opens an ambush (doc 183)
   shoot(m, u, w, t, buckets);
-  [u.cooldown, u.still, u.hidden] = [w.cooldown, 0, false]; // a shot gives a sniper away (doc 169)
+  // a shot gives a sniper away (doc 169); the drummer's beat cools it faster (doc 199)
+  [u.cooldown, u.still, u.hidden] = [w.cooldown * drumPace(m, u), 0, false];
   u.exp += 1;
   if (w.once) u.hp = 0; // a barrel runner dies in its own blast (doc 155)
 }

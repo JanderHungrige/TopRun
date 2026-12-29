@@ -6,8 +6,12 @@ import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 import type { Ground } from './terrain-types';
 import type { Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+import type { Patch, Vent, Wreck } from './ground-things';
+import type { Beat } from './drums-types';
 
 export type { Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+export type { Patch, Vent, Wreck, WreckLook } from './ground-things';
+export type { Beat } from './drums-types';
 export type { Brain, MatchOptions } from './match-options';
 
 // The state of a Ground Command match (docs 123, 154, 161–170, 183, 195, 196): its things, orders, events and the match.
@@ -99,6 +103,9 @@ export interface Unit {
   ambush: number;
   /** A second gun's time to its next shot (the Stomper's rocket pods, doc 170). */
   cooldown2: number;
+  /** Seconds a harpoon's snare still holds it, and the harpooner that hit it last (doc 199). */
+  snared: number;
+  snaredBy: number;
 }
 
 /** A flare's light (doc 169): where it burns, for whom, and the seconds it has left. */
@@ -143,51 +150,6 @@ export interface Building {
   pulled: number;
   /** A renewal gate's fallen, waiting (doc 163). */
   pods: Pod[];
-}
-
-export interface Patch {
-  cat: 'patch';
-  id: number;
-  cx: number;
-  cy: number;
-  x: number;
-  y: number;
-  amount: number;
-  /** What it held at the start (its art shows how much is left, doc 148). */
-  start: number;
-  /** The worker mining it now (0 = free). */
-  miner: number;
-}
-
-/** A fuel vent (doc 133): 2 × 2 cells, pumped through the extractor standing on it. */
-export interface Vent {
-  cat: 'vent';
-  id: number;
-  cx: number;
-  cy: number;
-  x: number;
-  y: number;
-  size: number;
-  amount: number;
-  /** The worker at its pump now (0 = free). */
-  miner: number;
-}
-
-/** What a wreck shows (doc 157): a heap or rubble, or the dead unit it was. */
-export type WreckLook = 'heap' | 'rubble' | UnitKind;
-
-/** A wreck or a scrap heap (doc 157): scrap to loot, not blocking. */
-export interface Wreck {
-  cat: 'wreck';
-  id: number;
-  x: number;
-  y: number;
-  amount: number;
-  start: number;
-  look: WreckLook;
-  facing: number;
-  /** Left by a fight (else one of the map's heaps). */
-  battle: boolean;
 }
 
 export type Thing = Unit | Building | Patch | Vent | Wreck;
@@ -287,6 +249,8 @@ export interface Match {
   /** Mines laid and charges burning (docs 195, 196). */
   mines: Mine[];
   charges: Charge[];
+  /** Where the drummers beat this tick (doc 199). */
+  beats: Beat[];
   /** What side 0 may make in a campaign mission (doc 173); null in the skirmish. */
   allowed: ReadonlySet<Makeable> | null;
   /** What a mission brings in, tagged NEW in the panel (doc 176); empty in the skirmish. */

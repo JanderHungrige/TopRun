@@ -11,7 +11,7 @@ import {
 import { crewPumps } from './brain-fuel';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
-import { newRaid, raid } from './hive-raids';
+import { flierRaid, newRaid, raid } from './hive-raids';
 import { dronesWanted, evolve, nestKind, reserve, taps } from './hive-tiers';
 import { newWaves, war } from './hive-war';
 
@@ -90,7 +90,7 @@ export function hiveBrain(params: HiveParams | (() => HiveParams) = HIVE_NORMAL)
     expand(m, p, reserve(m, p));
     troops(m, p);
     scout(m, p, intel);
-    raid(m, p, raids, waves.phase === 'home');
+    raid(m, flierRaid(m, p), raids, waves.phase === 'home');
     const busy = new Set([intel.scout, ...raids.ids]);
     war(m, p, waves, armyOf(m, SIDE).filter((u) => !busy.has(u.id)), estimate(m, p, intel));
   };

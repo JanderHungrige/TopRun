@@ -37,7 +37,10 @@ export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
   warpack: {
     main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, glows: false,
     flier: 'kite',
-    units: ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker'],
+    units: [
+      'scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner', 'skulker',
+      'patcher', 'drummer', 'racer', 'rattler', 'hauler', 'blimp', 'hurler',
+    ],
   },
   steward: {
     main: 'beacon', worker: 'gleaner', builds: ['chamber', 'spire', 'cradle', 'renewal', 'beacon'], tier: 'ascension',

@@ -59,9 +59,10 @@ The thickets are written as rectangles with clearings cut out of them (`greenWit
 ## Map ids and the skirmish
 `MapId` adds the six; `MAPS` holds all thirteen. The skirmish (doc 190) lists the maps in two rows, the desert's seven
 and the jungle's six; any family on any of them. Every match's camera starts on the commander's HQ, three cells south
-of it (`startCamera`, `src/game/rts/view.ts`): the desert's bases all sat in the south-west, where the skirmish's
-camera used to start; `heart` (south middle) and `stilts` (west) opened on fog until the live check of wave 22
-caught it. Missions did it already; now both share the one rule.
+of it, the view kept inside the map where the map is larger than the view (`startCamera`, `src/game/rts/view.ts`):
+the desert's bases all sat in the south-west, where the skirmish's camera used to start; `heart` (south middle) and
+`stilts` (west) opened on fog until the live check of wave 22 caught it, and `heart`'s base at the south edge then
+showed ground beyond the map until the view was kept on it. Missions did it already; now both share the one rule.
 
 ## Tests (`tests/unit/rts-jungle-maps.test.ts`, `rts-maps.test.ts`, `rts-terrain-export.test.ts`)
 - Every jungle map: `world: 'jungle'`, its size and family, both starts free of rock, terrain and green; no patch, vent

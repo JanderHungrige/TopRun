@@ -2,6 +2,7 @@ import { CAMO_SCHEMES } from '../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
 import type { MissionId } from '../data/rts/mission-types';
 import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
+import { RULES_VERSION } from '../data/rts/rules-version';
 import { REEL_IDS, type ReelId } from '../data/rts/reels';
 import type { Command } from './rts/match-orders';
 import type { SaveData } from './save';
@@ -13,6 +14,8 @@ import type { SaveData } from './save';
 export type PlayEntry = { t: number; c: Command } | { t: number; d: Difficulty };
 
 export interface MissionPlay {
+  /** The rules it was played under (doc 231): a play from other rules is dropped. */
+  rules: number;
   mission: MissionId;
   seed: number;
   difficulty: Difficulty;
@@ -96,13 +99,13 @@ function parseEntry(v: unknown): PlayEntry | null {
 
 /** A saved play; any bad part drops it (the mission then starts again). */
 export function parsePlay(v: unknown): MissionPlay | null {
-  if (!isRecord(v) || !Array.isArray(v.log)) return null;
+  if (!isRecord(v) || !Array.isArray(v.log) || v.rules !== RULES_VERSION) return null;
   const mission = missionIdOf(v.mission);
   const difficulty = difficultyOf(v.difficulty);
   if (!mission || !difficulty || !isTick(v.seed) || !isTick(v.tick) || typeof v.check !== 'number') return null;
   const log = v.log.map(parseEntry);
   if (log.some((e) => e === null)) return null;
-  return { mission, seed: v.seed, difficulty, log: log as PlayEntry[], tick: v.tick, check: v.check };
+  return { rules: RULES_VERSION, mission, seed: v.seed, difficulty, log: log as PlayEntry[], tick: v.tick, check: v.check };
 }
 
 function parseStars(v: unknown): Partial<Record<MissionId, number>> {

@@ -49,7 +49,7 @@ export const JUNGLE_MISSIONS: readonly Mission[] = [
   {
     id: 'c2m1', world: 2, number: 1, map: 'canopy', enemy: { family: 'swarm', tune: sleepy },
     start: {
-      minerals: 400, buildings: [{ kind: 'barracks', cx: 11, cy: 36 }],
+      minerals: 400, buildings: [{ kind: 'barracks', cx: 11, cy: 36 }, { kind: 'quarters', cx: 12, cy: 40 }],
       units: [
         { kind: 'rifleman', x: 11.5, y: 34.5 }, { kind: 'rifleman', x: 13.5, y: 34.5 }, { kind: 'flamer', x: 12.5, y: 33 },
         { kind: 'buggy', x: 10, y: 33.5 },
@@ -66,7 +66,7 @@ export const JUNGLE_MISSIONS: readonly Mission[] = [
   {
     id: 'c2m2', world: 2, number: 2, map: 'firebreak', enemy: { family: 'swarm', tune: waves },
     start: {
-      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }, { kind: 'depot', cx: 38, cy: 52 }],
+      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }, { kind: 'depot', cx: 38, cy: 52 }, { kind: 'quarters', cx: 34, cy: 56 }],
       units: [{ kind: 'rifleman', x: 34.5, y: 47.5 }, { kind: 'rifleman', x: 36.5, y: 47.5 }, { kind: 'flamer', x: 35.5, y: 46 }],
     },
     unlocks: ['net', 'mortar', 'minelayer'],

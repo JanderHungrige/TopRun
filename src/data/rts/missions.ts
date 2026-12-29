@@ -61,7 +61,7 @@ const DESERT_MISSIONS: readonly Mission[] = [
   {
     id: 'c1m2', world: 1, number: 2, map: 'pass', enemy: { family: 'warpack', tune: waves },
     start: {
-      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }],
+      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }, { kind: 'quarters', cx: 35, cy: 54 }],
       units: [{ kind: 'rifleman', x: 33, y: 47.5 }, { kind: 'rifleman', x: 35.5, y: 47.5 }],
     },
     unlocks: ['fence', 'wall', 'gate', 'trench', 'mg', 'bunker', 'medic', 'flamer'],

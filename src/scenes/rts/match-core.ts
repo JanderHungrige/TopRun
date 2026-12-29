@@ -6,7 +6,9 @@ import type { Family } from '../../data/rts/families';
 import { MAPS } from '../../data/rts/maps';
 import type { MapId } from '../../data/rts/match-map';
 import type { KeyAction } from '../../game/rts/control-groups';
+import { seesThing } from '../../game/rts/fog';
 import { DT, type Brain, type Match } from '../../game/rts/match';
+import { noteMet } from '../../game/rts/matchups';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
 import { RADIAL_SLOW } from '../../game/rts/radial';
 import { duePrints } from '../../game/rts/tracks';
@@ -40,6 +42,7 @@ import { TouchCamera, type Tap } from './touch-camera';
 // war; the minimap, control groups and hotkeys move about. The skirmish and the campaign mission build on it.
 
 const KEY_PAN = 520;
+const MET_EVERY = 20; // ticks between two looks at what the enemy fields (doc 231)
 const MAX_TICKS = 5; // per frame, so a stall never runs away
 
 /** One match and what belongs to it alone. */
@@ -151,6 +154,7 @@ export abstract class MatchCore implements Scene {
         if (sound) this.game.audio.play(sound, { volume: 0.8 });
       }
       watchCry(s);
+      if (s.m.tick % MET_EVERY === 0) noteMet(s.met, s.m.units.filter((u) => u.side === 1 && seesThing(s.m, 0, u)).map((u) => u.kind));
       if (stompDue(s.m, stomp.last)) {
         stomp.last = s.m.time;
         this.game.audio.play('stomp', { volume: 0.5 });
@@ -236,7 +240,7 @@ export abstract class MatchCore implements Scene {
     drawStormBanner(ctx, m);
     drawMessages(ctx, s.messages, this.time);
     this.drawExtras(ctx);
-    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
+    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, s.met, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
     if (this.radial) drawRadial(ctx, this.radial, this.time);
     this.drawTop(ctx);
   }

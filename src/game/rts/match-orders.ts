@@ -11,7 +11,7 @@ import { orderGroup } from './match-move';
 import { own, ownBuilding, reset } from './match-orders-kit';
 import { canPlace } from './match-sites';
 import { locked, weaponOf } from './match-tech';
-import { buildLine, enter, repair, research, stopResearch } from './match-works-orders';
+import { buildLine, enter, repair, research, scrap, stopResearch } from './match-works-orders';
 import { reinforce, retreat } from './squad-orders';
 import { salvages } from './wrecks';
 import { callStorm } from './war-cry';
@@ -36,6 +36,7 @@ export type Command =
   | { type: 'resume'; ids: readonly number[]; site: number }
   | { type: 'train'; id: number; kind: UnitKind }
   | { type: 'cancel'; id: number }
+  | { type: 'scrap'; id: number }
   | { type: 'rally'; id: number; x: number; y: number; patch: number }
   | { type: 'buildLine'; ids: readonly number[]; kind: BuildingKind; cells: readonly (readonly [number, number])[] }
   | { type: 'enter'; ids: readonly number[]; bunker: number }
@@ -214,6 +215,8 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return train(m, side, c.id, c.kind);
     case 'cancel':
       return cancel(m, side, c.id);
+    case 'scrap':
+      return scrap(m, side, c.id);
     case 'rally':
       return rally(m, side, c);
     case 'buildLine':

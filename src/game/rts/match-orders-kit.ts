@@ -25,6 +25,6 @@ export function reset(m: Match, u: Unit): void {
   releasePatch(m, u);
   const o = u.order;
   if (o.type === 'build' && o.site === 0 && o.paid) refund(m, u.side, priceOf(o.kind));
-  Object.assign(u, { target: 0, chosen: false, back: false, home: false, best: Infinity, stuck: 0 });
+  Object.assign(u, { target: 0, chosen: false, back: false, home: false, best: Infinity, stuck: 0, post: null, breach: false, helping: false });
   u.order = { type: 'idle' };
 }

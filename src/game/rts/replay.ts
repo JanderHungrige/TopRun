@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Mission } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
+import { RULES_VERSION } from '../../data/rts/rules-version';
 import type { MissionPlay, PlayEntry } from '../command-save';
 import type { Brain, Match } from './match';
 import { issue, type Command } from './match-orders';
@@ -87,4 +88,4 @@ export function record(log: PlayEntry[], m: Match, entry: { c: Command } | { d: 
 
 /** The play to save for a mission now. */
 export const playOf = (live: MissionLive, seed: number, start: Difficulty, log: PlayEntry[]): MissionPlay =>
-  ({ mission: live.mission.id, seed, difficulty: start, log, tick: live.m.tick, check: matchCheck(live.m) });
+  ({ rules: RULES_VERSION, mission: live.mission.id, seed, difficulty: start, log, tick: live.m.tick, check: matchCheck(live.m) });

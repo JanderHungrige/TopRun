@@ -45,7 +45,7 @@ function drawBrief(ctx: CanvasRenderingContext2D, brief: string, y0: number): nu
   const beside = narrow.slice(0, 3);
   const rest = narrow.length > 3 ? wrap(ctx, brief.split(/\s+/).slice(beside.join(' ').split(/\s+/).length).join(' '), WIDTH, size) : [];
   beside.forEach((l, i) => text(ctx, l, IN + 100, y0 + 46 + i * 19, { size, color: COLORS.ink }));
-  const top = Math.max(y0 + 112, y0 + 46 + beside.length * 19);
+  const top = Math.max(y0 + 128, y0 + 46 + beside.length * 19);
   rest.forEach((l, i) => text(ctx, l, IN, top + i * 19, { size, color: COLORS.ink }));
   return top + rest.length * 19;
 }

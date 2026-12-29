@@ -143,6 +143,7 @@ export function press(s: Session, id: string, enabled: boolean, why: string | un
   const b = s.selected[0] ?? 0;
   if (kind === 't') return order(s, { type: 'train', id: b, kind: arg as UnitKind });
   if (kind === 'r') return order(s, { type: 'research', id: b, kind: arg as ResearchKind });
+  if (id === 'scrap') return order(s, { type: 'scrap', id: b });
   if (id === 'stopResearch') return order(s, { type: 'cancelResearch', id: b });
   s.mode = modeFor(id, s.mode) ?? s.mode;
   if (id === 'stop') order(s, { type: 'stop', ids: s.selected });

@@ -6,7 +6,7 @@ import type { Match, MatchEvent } from '../../game/rts/match';
 import { t } from '../../i18n/i18n';
 import { nameKey } from './match-panel';
 import { researchKey } from './match-panel-tech';
-import { refusalText, say, type Session } from './match-session';
+import { onScreen, refusalText, say, type Session } from './match-session';
 
 // What the player hears of a tick (docs 127, 139, 142, 156, 163): shots and deaths where the commander sees them (with
 // craters and scorch marks), its own side's messages, the Warpacks' storm and broken packs, the Stewards' rifts and lost
@@ -38,7 +38,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t('rts.m.noPower');
     case 'attacked':
       s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }];
-      return t('rts.m.underAttack');
+      if (e.base) return t('rts.m.underAttack');
+      return onScreen(s, e.x, e.y) ? null : t('rts.m.contact'); // a fight the player watches needs no words (doc 231)
     case 'built':
       return t('rts.m.built', { name: t(nameKey(e.kind)) });
     case 'researched':

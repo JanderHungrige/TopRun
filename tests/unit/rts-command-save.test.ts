@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import {
   camoOpen, camoOpened, cloudCopy, commandStars, freshCommand, missionOpen, nextMission, parseCommand, parsePlay, pickCamo,
   recordResult, type CommandSave, type MissionPlay,
@@ -8,7 +9,7 @@ import { defaultSave, parseSave } from '../../src/game/save';
 // The pilot's COMMAND progress (doc 175): parsing, opening missions and camo by stars, the play, the cloud copy.
 
 const play: MissionPlay = {
-  mission: 'c1m2', seed: 7, difficulty: 'easy', tick: 1200, check: -42,
+  rules: RULES_VERSION, mission: 'c1m2', seed: 7, difficulty: 'easy', tick: 1200, check: -42,
   log: [{ t: 3, c: { type: 'stop', ids: [4] } }, { t: 90, d: 'hard' }],
 };
 const withStars = (stars: CommandSave['stars']): CommandSave => ({ ...freshCommand(), stars });

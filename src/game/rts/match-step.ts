@@ -26,6 +26,7 @@ import { stepDrums } from './drums';
 import { stepSnares } from './snares';
 import { stepFires } from './thickets';
 import { stepBurn } from './burn-order';
+import { stepCalls } from './retarget';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -151,6 +152,7 @@ export function stepMatch(m: Match): void {
   }
   const b = bucketsOf(m);
   b.fill(m.units);
+  stepCalls(m);
   stepCry(m, b);
   stepDrums(m);
   stepSnares(m, DT);

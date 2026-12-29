@@ -9,7 +9,7 @@ type LayerSfx =
   | 'uiMove' | 'uiSelect' | 'uiBack' | 'buy' | 'denied' | 'enemyShot' | 'enemyMissile' | 'special' | 'splash'
   | 'radioClick' | 'cannon' | 'stealth' | 'nukeLaunch' | 'nuke' | 'chalk' | 'wipe' | 'clap' | 'bofors' | 'sonar'
   | 'zap' | 'sonic' | 'drones' | 'roar' | 'shout' | 'barrel' | 'beam' | 'rift' | 'renewed' | 'shieldBreak' | 'podsLost'
-  | 'healed' | 'stomp';
+  | 'healed' | 'stomp' | 'flame' | 'mortar';
 /** Procedural babble syllables (see sfx-voice.ts). */
 type VoiceSfx = 'voice' | 'radioVoice';
 export type SfxName = LayerSfx | VoiceSfx;
@@ -147,6 +147,16 @@ const SFX: Record<LayerSfx, Layer[]> = {
   // footfall — a dull thud with a clank of plate. Its flare uses the shooter's `flare`, a pop and a hiss.
   healed: arp('sine', [784, 1175], 0.09, 0.08, 0.1),
   stomp: [thump(90, 38, 0.06, 0.28, 0.4), hiss('lowpass', 900, 200, 0.18, 0.22, { a: 0.004 }), tone('triangle', 420, 380, 0.12, 0.05, { at: 0.02 })],
+  // Wave 14 (doc 191): a flame jet's roaring whoosh, a mortar's hollow launch — a thump with a ringing tube — and the
+  // shell's falling whistle as it comes down.
+  flame: [
+    hiss('bandpass', 600, 1400, 0.35, 0.28, { q: 1.2, a: 0.03, h: 0.15 }), hiss('lowpass', 2600, 500, 0.32, 0.22, { a: 0.02 }),
+    tone('sawtooth', 68, 92, 0.3, 0.05, { a: 0.03, h: 0.1 }),
+  ],
+  mortar: [
+    thump(170, 64, 0.04, 0.26, 0.45), tone('triangle', 540, 330, 0.16, 0.08, { at: 0.01 }), hiss('bandpass', 1800, 800, 0.16, 0.14, { q: 3 }),
+    tone('sine', 1700, 700, 0.12, 0.035, { at: 0.5, a: 0.25, h: 0.45 }),
+  ],
   splash: [
     hiss('lowpass', 5000, 200, 0.6, 0.7, { a: 0.005, h: 0.05 }), thump(220, 60, 0.06, 0.25, 0.4),
     hiss('bandpass', 2500, 900, 0.45, 0.2, { q: 1.2, at: 0.08 }),
@@ -195,14 +205,14 @@ export const GAP: Partial<Record<SfxName, number>> = {
   missile: 0.06, explosionLarge: 0.06, explosionHuge: 0.15, pickup: 0.04, cash: 0.04, uiMove: 0.03,
   flare: 0.08, splash: 0.08, bombDrop: 0.08, warning: 1.4, playerHit: 0.08,
   voice: 0.055, radioVoice: 0.055, radioClick: 0.05, chalk: 0.06, wipe: 0.1, clap: 0.05,
-  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2,
+  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2, flame: 0.25, mortar: 0.2,
 };
 
 /** Impacts and launches: played into the low-shelf impact bus (doc 01 Audio). UI sounds never are. */
 export const HEAVY: ReadonlySet<SfxName> = new Set<SfxName>([
   'gun', 'missile', 'rocket', 'bombDrop', 'explosionSmall', 'explosionLarge', 'explosionHuge',
   'hit', 'playerHit', 'catapult', 'special', 'splash', 'enemyMissile', 'cannon', 'nukeLaunch', 'nuke', 'roar', 'barrel',
-  'stomp',
+  'stomp', 'mortar',
 ]);
 
 const layersOf = (name: SfxName): readonly Layer[] => (name === 'voice' || name === 'radioVoice' ? [] : SFX[name]);

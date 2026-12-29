@@ -27,7 +27,7 @@ from kit import sheets as SH  # noqa: E402
 
 SETS = {
     'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'squad_leader', 'artillery', 'gunship', 'crawler', 'medic',
-             'sniper', 'buggy', 'ambulance', 'stomper', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
+             'sniper', 'buggy', 'ambulance', 'stomper', 'flamer', 'mortar', 'carrier', 'flak_tank', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
              'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'hive', 'nest', 'tap', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'camp', 'pit', 'yard',

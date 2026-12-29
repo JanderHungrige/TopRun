@@ -109,9 +109,10 @@ export function hitFor(m: Match, w: Weapon, t: Target, share = 1): number {
   return Math.max(0.5, (w.damage + bonus) * share - armour);
 }
 
-/** The share of a ranged hit the target takes: half for the commander's infantry under cover (doc 129). */
+/** The share of a ranged hit the target takes: half for the commander's infantry under cover (doc 129); fire ignores
+ * cover (doc 188). */
 export function coverOf(m: Match, w: Weapon, t: Target): number {
-  if (w.range <= 1 || !isUnit(t) || t.side !== 0 || UNITS[t.kind].vehicle || UNITS[t.kind].air) return 1;
+  if (w.burns || w.range <= 1 || !isUnit(t) || t.side !== 0 || UNITS[t.kind].vehicle || UNITS[t.kind].air) return 1;
   return m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
 }
 

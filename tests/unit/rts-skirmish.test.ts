@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { DIFFICULTIES } from '../../src/data/rts/difficulty';
+import { FAMILY, mainKind } from '../../src/data/rts/families';
+import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
+import { makeMatch } from '../../src/game/rts/match';
+import { cycle, defaultChoice, SKIRMISH_FAMILIES, skirmishRoute } from '../../src/game/rts/skirmish';
+import { pickFrom, skirmishButtons } from '../../src/scenes/rts/skirmish-panel';
+
+// The free skirmish (doc 190): the choice and its route, the panel's buttons, and a match for every map and family.
+
+describe('Free skirmish: the choice (doc 190)', () => {
+  it('starts on the dunes against the Warpacks at the pilot level, and its route carries the choice', () => {
+    const c = defaultChoice('hard');
+    expect(c).toEqual({ map: 'dunes', family: 'warpack', level: 'hard' });
+    expect(skirmishRoute({ ...c, map: 'mesas' })).toEqual({ to: 'commandSkirmish', map: 'mesas', family: 'warpack', level: 'hard' });
+  });
+
+  it('steps through the maps round in both directions', () => {
+    expect(cycle(MAP_IDS, 'dunes', 1)).toBe(MAP_IDS[1]);
+    expect(cycle(MAP_IDS, 'dunes', -1)).toBe(MAP_IDS[MAP_IDS.length - 1]);
+  });
+
+  it('offers seven maps, three enemies and four levels, and each button picks just its own part', () => {
+    const c = defaultChoice('normal');
+    const ids = skirmishButtons(c).map((b) => b.id);
+    expect(ids.filter((id) => id.startsWith('map:'))).toHaveLength(7);
+    expect(ids.filter((id) => id.startsWith('fam:'))).toHaveLength(3);
+    expect(ids.filter((id) => id.startsWith('lvl:'))).toHaveLength(4);
+    expect(ids).toEqual(expect.arrayContaining(['back', 'start']));
+    expect(pickFrom(c, 'map:vents')).toEqual({ ...c, map: 'vents' });
+    expect(pickFrom(c, 'fam:swarm')).toEqual({ ...c, family: 'swarm' });
+    expect(pickFrom(c, 'lvl:brutal')).toEqual({ ...c, level: 'brutal' });
+    expect(pickFrom(c, 'start')).toEqual(c);
+    expect(skirmishButtons(pickFrom(c, 'fam:steward')).filter((b) => b.primary).map((b) => b.id))
+      .toEqual(['map:dunes', 'fam:steward', 'lvl:normal', 'start']);
+  });
+
+  it('lays no two buttons over each other', () => {
+    const bs = skirmishButtons(defaultChoice('easy'));
+    for (const a of bs) {
+      for (const b of bs) {
+        if (a === b) continue;
+        const apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+        expect(apart, `${a.id} / ${b.id}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('Free skirmish: every map against every family (doc 190)', () => {
+  it('puts that family on that map, its main building standing', () => {
+    expect(DIFFICULTIES).toHaveLength(4);
+    for (const map of MAP_IDS) {
+      for (const family of SKIRMISH_FAMILIES) {
+        const m = makeMatch(MAPS[map], 1, { family });
+        expect(m.family, `${map}/${family}`).toBe(family);
+        const main = m.buildings.find((b) => b.side === 1 && b.kind === mainKind(m, 1));
+        expect(main?.kind, `${map}/${family}`).toBe(FAMILY[family].main);
+      }
+    }
+  });
+});

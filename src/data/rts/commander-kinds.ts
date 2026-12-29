@@ -1,13 +1,13 @@
 import { unit, UNARMED } from './kind-helpers';
 import type { UnitStats } from './match-kinds';
 
-// The commander's units (docs 123, 124, 130, 135, 152, 167–170): the first army and wave 10's new roles. Start values,
-// tuned in the fight lab and by the bot sweeps (doc 172). The pioneer team keeps the engineer's id, so its art and every
+// The commander's units (docs 123, 124, 130, 135, 152, 167–170, 188, 189): the first army, wave 10's new roles and
+// wave 14's. Start values, tuned in the fight lab and by the bot sweeps (docs 172, 192). The pioneer team keeps the engineer's id, so its art and every
 // older test still fit (doc 167).
 
 export type CommanderUnit =
-  | 'engineer' | 'crawler' | 'rifleman' | 'rocket' | 'medic' | 'sniper'
-  | 'tank' | 'artillery' | 'buggy' | 'ambulance' | 'stomper' | 'gunship';
+  | 'engineer' | 'crawler' | 'rifleman' | 'rocket' | 'medic' | 'sniper' | 'flamer' | 'mortar'
+  | 'tank' | 'artillery' | 'buggy' | 'ambulance' | 'carrier' | 'flakTank' | 'stomper' | 'gunship';
 
 export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   engineer: unit({
@@ -35,6 +35,15 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
     madeBy: 'barracks', camo: true,
     weapon: { damage: 6, vsInfantry: 34, range: 9, cooldown: 2.8, perLevel: 3, look: 'rifle' },
   }),
+  flamer: unit({
+    side: 0, cost: 150, fuel: 25, time: 28, supply: 2, hp: 160, squad: 2, armour: 1, speed: 2.1, radius: 0.45, sight: 7,
+    madeBy: 'barracks', weapon: { damage: 8, range: 2.5, cooldown: 0.6, splash: 0.9, burns: true, perLevel: 1, look: 'flame' },
+  }),
+  mortar: unit({
+    side: 0, cost: 150, fuel: 50, time: 32, supply: 2, hp: 120, squad: 2, armour: 0, speed: 1.9, radius: 0.45, sight: 8,
+    madeBy: 'barracks',
+    weapon: { damage: 18, range: 9, minRange: 2.5, cooldown: 3, splash: 1.2, vsBuilding: 6, perLevel: 2, look: 'mortar' },
+  }),
   tank: unit({
     side: 0, cost: 150, fuel: 50, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9, madeBy: 'depot',
     weapon: { damage: 30, range: 6.5, cooldown: 1.8, splash: 0.6, perLevel: 3, look: 'cannon' }, vehicle: true, large: true,
@@ -51,6 +60,15 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   ambulance: unit({
     side: 0, cost: 125, fuel: 25, time: 25, supply: 2, hp: 260, armour: 2, speed: 2.6, radius: 0.5, sight: 8,
     weapon: UNARMED, heal: { rate: 10, reach: 4 }, vehicle: true, madeBy: 'depot',
+  }),
+  carrier: unit({
+    side: 0, cost: 125, fuel: 50, time: 28, supply: 3, hp: 320, armour: 3, speed: 2.8, radius: 0.55, sight: 8, madeBy: 'depot',
+    weapon: { damage: 4, range: 5.5, cooldown: 0.35, perLevel: 1, look: 'mg' }, vehicle: true, large: true, holds: 5,
+  }),
+  flakTank: unit({
+    side: 0, cost: 150, fuel: 75, time: 30, supply: 3, hp: 240, armour: 2, speed: 2.3, radius: 0.55, sight: 10, madeBy: 'depot',
+    weapon: { damage: 11, range: 8.5, cooldown: 0.45, splash: 0.6, vsLarge: 6, hits: 'air', perLevel: 2, look: 'flak' },
+    vehicle: true, large: true,
   }),
   stomper: unit({
     side: 0, cost: 300, fuel: 150, time: 55, supply: 6, hp: 700, armour: 4, speed: 1.5, radius: 0.7, sight: 9, madeBy: 'depot',

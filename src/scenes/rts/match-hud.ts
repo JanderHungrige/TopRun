@@ -4,13 +4,21 @@ import { t } from '../../i18n/i18n';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
-// The match's top bar (with the difficulty beside the clock), its messages and the end screen (docs 127, 128, 138, 143).
+// The match's top bar (with the difficulty beside the clock), its messages and the end screen (docs 127, 128, 138, 143,
+// 190).
 
 export const HUD_BUTTONS = {
   menu: { id: 'menu', x: 1110, y: 8, w: 160, h: 40 },
   army: { id: 'army', x: 940, y: 8, w: 160, h: 40 },
   again: { id: 'again', x: 540, y: 420, w: 200, h: 54 },
+  map: { id: 'map', x: 650, y: 420, w: 200, h: 54 },
 } as const;
+
+/** The end screen's buttons: AGAIN, and MAP beside it in a skirmish from the campaign map (doc 190). */
+export function endButtons(map: boolean): Button[] {
+  const again: Button = { ...HUD_BUTTONS.again, label: t('rts.m.again'), primary: true };
+  return map ? [{ ...again, x: 430 }, { ...HUD_BUTTONS.map, label: t('rts.sk.toMap') }] : [again];
+}
 
 export interface Message {
   text: string;
@@ -57,7 +65,7 @@ export function drawMessages(ctx: CanvasRenderingContext2D, list: readonly Messa
   });
 }
 
-export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number): void {
+export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number, map = false): void {
   if (!m.result) return;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(0, 0, 1280, 720);
@@ -66,5 +74,5 @@ export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number): 
   text(ctx, won ? t('rts.m.won') : t('rts.m.lost'), 640, 310, { size: 48, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
   const line = t('rts.m.summary', { time: clock(m.time), trained: m.stats.trained[0], lost: m.stats.lost[0] });
   text(ctx, line, 640, 370, { size: 17, align: 'center', color: COLORS.ink });
-  drawButton(ctx, { ...HUD_BUTTONS.again, label: t('rts.m.again'), primary: true }, true, time);
+  for (const b of endButtons(map)) drawButton(ctx, b, b.primary === true, time);
 }

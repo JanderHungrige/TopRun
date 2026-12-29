@@ -11,12 +11,18 @@ import { hit } from '../../ui/widgets';
 import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker } from './command-map-panels';
 import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
+import { cycle, defaultChoice, skirmishRoute, type SkirmishChoice } from '../../game/rts/skirmish';
+import { MAP_IDS } from '../../data/rts/maps';
+import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
 // The COMMAND campaign map (doc 177): world 1's six missions, the selected one's briefing, LAUNCH / CONTINUE, the
 // difficulty and the camo scheme; on the first visit the admiral and Major Brennan open the campaign and the difficulty
-// is picked.
+// is picked. SKIRMISH opens the free skirmish's choice (doc 190), kept while the game runs.
 
-type Overlay = 'opening' | 'difficulty' | 'camo' | null;
+type Overlay = 'opening' | 'difficulty' | 'camo' | 'skirmish' | null;
+
+/** The skirmish last picked, kept while the game runs (not saved). */
+let lastSkirmish: SkirmishChoice | null = null;
 
 const OPENING: SpeechLayout = {
   portrait: { x: 60, y: 300, w: 200, h: 240 },
@@ -69,6 +75,7 @@ export class CommandMapScene implements Scene {
     }
     if (this.overlay === 'difficulty') return void input.taps.forEach((p) => this.chooseTap(p));
     if (this.overlay === 'camo') return void input.taps.forEach((p) => this.camoTap(p));
+    if (this.overlay === 'skirmish') return this.skirmishInput();
     if (input.pressed('back')) return this.game.go({ to: 'base' });
     if (input.pressed('left') || input.pressed('right')) this.step(input.pressed('left') ? -1 : 1);
     if (input.pressed('confirm')) this.act(briefingActions(this.command, this.selected)[0] ?? null);
@@ -86,6 +93,7 @@ export class CommandMapScene implements Scene {
     if (hit(p, TOP_BUTTONS.back)) return this.game.go({ to: 'base' });
     if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
     if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
+    if (hit(p, TOP_BUTTONS.skirmish)) return void (this.overlay = 'skirmish');
     const node = nodeAt(p);
     if (node) return void (this.selected = node);
     const b = briefingButtons(this.command, missionOf(this.selected)).find((x) => hit(p, x));
@@ -106,6 +114,26 @@ export class CommandMapScene implements Scene {
     this.overlay = null;
   }
 
+  private get skirmish(): SkirmishChoice {
+    return lastSkirmish ?? defaultChoice(this.level);
+  }
+
+  /** The skirmish panel: a tap picks or starts, BACK (or Escape) closes it, left and right change the map. */
+  private skirmishInput(): void {
+    const input = this.game.input;
+    if (input.pressed('back')) return void (this.overlay = null);
+    if (input.pressed('left') || input.pressed('right')) {
+      lastSkirmish = { ...this.skirmish, map: cycle(MAP_IDS, this.skirmish.map, input.pressed('left') ? -1 : 1) };
+    }
+    if (input.pressed('confirm')) return this.game.go(skirmishRoute(this.skirmish));
+    for (const p of input.taps) {
+      const b = skirmishButtons(this.skirmish).find((x) => hit(p, x));
+      if (b?.id === 'back') return void (this.overlay = null);
+      if (b?.id === 'start') return this.game.go(skirmishRoute(this.skirmish));
+      if (b) lastSkirmish = pickFrom(this.skirmish, b.id);
+    }
+  }
+
   private camoTap(p: { x: number; y: number }): void {
     const b = camoButtons().find((x) => hit(p, x));
     if (b?.id === 'done') this.overlay = null;
@@ -117,6 +145,7 @@ export class CommandMapScene implements Scene {
     drawMap(ctx, c, this.selected, this.time);
     drawTopBar(ctx, c, this.level, this.time);
     drawBriefing(ctx, c, missionOf(this.selected), this.level, this.time);
+    if (this.overlay === 'skirmish') return drawSkirmishPanel(ctx, this.skirmish, this.time);
     if (this.overlay) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 0, 1280, 720);

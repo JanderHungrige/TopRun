@@ -1,6 +1,7 @@
 import { UNITS } from '../../data/rts/match-kinds';
 import type { Match, Unit } from '../../game/rts/match';
 import { flareWait } from '../../game/rts/recon';
+import { aboardOf, carries } from '../../game/rts/carrier';
 import type { Mode } from './match-place';
 import { refillPrice } from '../../game/rts/squad-orders';
 import { figureHp, figures, isSquad, rank, squadSize } from '../../game/rts/squads';
@@ -9,7 +10,7 @@ import { priceHint, type Spec } from './match-panel-tech';
 
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
 // buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169), the
-// pioneers' Bridge (doc 185).
+// pioneers' Bridge (doc 185), the infantry carrier's Unload (doc 189).
 
 /** One unit's second line: health, and for a squad its figures, rank and whether it is being reinforced. */
 export function unitLine(u: Unit): string {
@@ -37,6 +38,17 @@ export function bridgeSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[
   if (m.ground.bridges.length === 0 || !units.some((u) => u.kind === 'engineer')) return [];
   return [{ id: 'bridge', label: t('rts.m.bridge'), primary: mode.type === 'bridge' }];
 }
+
+/** Unload when the selection has an infantry carrier (doc 189); open while one of them carries anyone. */
+export function carrierSpecs(m: Match, units: readonly Unit[]): Spec[] {
+  const carriers = units.filter((u) => carries(u) > 0);
+  if (carriers.length === 0) return [];
+  return [{ id: 'leave', label: t('rts.m.leave'), enabled: carriers.some((c) => aboardOf(m, c) > 0), why: t('rts.m.empty') }];
+}
+
+/** A carrier's figures aboard, for its second line. */
+export const carryLine = (m: Match, u: Unit): string =>
+  carries(u) > 0 ? `  ·  ${t('rts.m.inside', { n: aboardOf(m, u), max: carries(u) })}` : '';
 
 /** Reinforce (for squads) and Retreat (for fighters) when the selection has any. */
 export function squadSpecs(units: readonly Unit[]): Spec[] {

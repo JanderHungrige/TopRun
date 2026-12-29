@@ -85,7 +85,8 @@ export function createScene(game: GameContext, route: Route): Scene {
     case 'debrief': return new DebriefScene(game, route.mission, route.result);
     // COMMAND loads on first use (doc 177).
     case 'command':
-    case 'commandMission': return new CommandLoadScene(game, route);
+    case 'commandMission':
+    case 'commandSkirmish': return new CommandLoadScene(game, route);
     default: throw new Error(`unhandled: ${route satisfies never}`);
   }
 }

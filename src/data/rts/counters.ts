@@ -86,6 +86,22 @@ export const COUNTERS: readonly Counter[] = [
   soft('sniper', 'brawler', 'a long rifle with a bonus against infantry, from beyond its reach'),
   soft('sniper', 'lobber', 'a long rifle outranges the throwers'),
   soft('buggy', 'sniper', "fast and armoured: it closes in quickly, and the long rifle's bonus is for infantry"),
+  // Wave 14's specialists (doc 192), held only to the counters listed here like the sniper and the buggy.
+  soft('flamer', 'rifleman', 'fire burns several figures at once, and cover does not help'),
+  soft('flamer', 'warrior', 'a swarm of claws runs into the fire'),
+  soft('flamer', 'brawler', 'fire into the pack'),
+  soft('tank', 'flamer', 'armour against small quick flames, and a gun that outranges them'),
+  soft('mortar', 'rifleman', 'shells burst among a slow squad from beyond its rifles'),
+  soft('mortar', 'lobber', 'shells from beyond the throwers\' reach'),
+  soft('mortar', 'spitter', 'shells burst among slow acid beetles from beyond their reach'),
+  soft('warrior', 'mortar', 'fast claws inside the minimum range'),
+  soft('tank', 'mortar', 'armour shrugs off shells, and a large body inside the minimum range'),
+  soft('carrier', 'rifleman', 'armour 3 against rifles, and an MG into the squad'),
+  soft('rocket', 'carrier', 'rockets into a large body'),
+  hard('flakTank', 'glider', 'twin cannons made for fliers'),
+  hard('flakTank', 'kite', 'twin cannons into the scrap gliders'),
+  hard('flakTank', 'skimmer', 'twin cannons into the light skimmers'),
+  hard('flakTank', 'gunship', 'twin cannons with a bonus against a large flier that cannot shoot back'),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

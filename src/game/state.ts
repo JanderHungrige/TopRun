@@ -14,6 +14,9 @@ import type { Settings } from './settings';
 import type { Kit } from './kit';
 import type { BaseLight } from './base-light';
 import type { MissionId } from '../data/rts/mission-types';
+import type { Difficulty } from '../data/rts/difficulty';
+import type { Family } from '../data/rts/families';
+import type { MapId } from '../data/rts/match-map';
 
 /** NEW PILOT's unfinished form, kept while the avatar builder is open (doc 29): `pick` = chosen card (3 = own look). */
 export interface NewPilotDraft { callsign: string; look: AvatarLook | null; pick: number }
@@ -59,9 +62,11 @@ export type Route =
   | { to: 'takeoff'; mission: MissionDef }
   | { to: 'mission'; mission: MissionDef; takeoff: TakeoffRating }
   | { to: 'debrief'; mission: MissionDef; result: MissionResult }
-  /** The COMMAND campaign map (doc 177), a mission `select`ed for its briefing; and one of its missions (doc 176). */
+  /** The COMMAND campaign map (doc 177), a mission `select`ed for its briefing; one of its missions (doc 176); a free
+   * skirmish picked there (doc 190). */
   | { to: 'command'; select?: MissionId }
-  | { to: 'commandMission'; mission: MissionId };
+  | { to: 'commandMission'; mission: MissionId }
+  | { to: 'commandSkirmish'; map: MapId; family: Family; level: Difficulty };
 
 export interface GameContext {
   /** The ACTIVE pilot's progress (doc 08). */

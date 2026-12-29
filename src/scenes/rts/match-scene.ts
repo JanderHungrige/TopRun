@@ -9,13 +9,20 @@ import { makeMatch, type Match } from '../../game/rts/match';
 import { tickMatch } from '../../game/rts/match-step';
 import type { GameContext } from '../../game/state';
 import { hit } from '../../ui/widgets';
-import { drawEnd, HUD_BUTTONS } from './match-hud';
+import { drawEnd, endButtons } from './match-hud';
 import { MatchCore } from './match-core';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
 import type { Tap } from './touch-camera';
 
 // The playable skirmish (docs 127, 132, 138, 139, 141–143): the player commands side 0 against an enemy family on the
-// difficulty picked before the match; RESTART goes back to the choice. The shared match machinery is in match-core.ts.
+// difficulty picked before the match; RESTART goes back to the choice. From the campaign map (doc 190) the difficulty
+// comes with it, the pilot's camo is worn, and LEAVE and MAP go back to the map. The shared machinery is in match-core.ts.
+
+/** A free skirmish from the campaign map (doc 190): the difficulty picked there and the pilot's camo. */
+export interface SkirmishOpts {
+  level: Difficulty;
+  camo: string;
+}
 
 /** The difficulty last picked, kept while the game runs. */
 let lastChoice: Difficulty = 'normal';
@@ -32,13 +39,19 @@ export class MatchScene extends MatchCore {
   private readonly pick: { d: Difficulty };
   private seed = 1;
 
-  /** `map`: the map of this skirmish (doc 165); `family`: its enemy family (doc 154), the map's own when not given. */
-  constructor(game: GameContext, family: Family | null = null, map: MapId = 'dunes') {
+  /** `map`: the map of this skirmish (doc 165); `family`: its enemy family (doc 154), the map's own when not given;
+   * `opts`: a skirmish from the campaign map (doc 190), the dev lab's when null. */
+  constructor(game: GameContext, family: Family | null = null, map: MapId = 'dunes', private readonly opts: SkirmishOpts | null = null) {
     const fam = family ?? MAPS[map].family ?? 'warpack';
-    const pick = { d: lastChoice };
+    const pick = { d: opts?.level ?? lastChoice };
     super(game, map, fam, startMatch(1, fam, map), [enemyBrain(fam, () => pick.d)]);
     this.pick = pick;
-    this.overlay = 'choose';
+    this.overlay = this.first;
+  }
+
+  /** The overlay a match opens with: the difficulty question, unless the campaign map asked it. */
+  private get first(): 'choose' | null {
+    return this.opts ? null : 'choose';
   }
 
   protected stepOnce(): void {
@@ -50,7 +63,8 @@ export class MatchScene extends MatchCore {
   }
 
   protected get scheme(): CamoScheme {
-    const c = CAMO_SCHEMES.find((x) => x.id === 'desert') ?? CAMO_SCHEMES[0];
+    const id = this.opts?.camo ?? 'desert';
+    const c = CAMO_SCHEMES.find((x) => x.id === id) ?? CAMO_SCHEMES[0];
     if (!c) throw new Error('no camo schemes');
     return c;
   }
@@ -59,22 +73,26 @@ export class MatchScene extends MatchCore {
   private restart(): void {
     this.seed++;
     this.r = this.round(startMatch(this.seed, this.family, this.map), [enemyBrain(this.family, () => this.pick.d)]);
-    [this.overlay, this.acc] = ['choose', 0];
+    [this.overlay, this.acc] = [this.first, 0];
   }
 
   protected overlayTap(p: Tap): void {
-    const b = overlayButtons(this.overlay, this.pick.d).find((x) => hit(p, x));
+    const b = overlayButtons(this.overlay, this.pick.d, this.opts !== null).find((x) => hit(p, x));
     const d = b && difficultyOf(b.id);
     if (d) {
-      [this.pick.d, lastChoice] = [d, d];
+      this.pick.d = d;
+      if (!this.opts) lastChoice = d;
       if (this.overlay === 'choose') this.overlay = null;
     }
     if (b?.id === 'resume') this.overlay = null;
     if (b?.id === 'restart') this.restart();
+    if (b?.id === 'quit') this.game.go({ to: 'command' });
   }
 
   protected endTap(p: Tap): void {
-    if (hit(p, HUD_BUTTONS.again)) this.restart();
+    const b = endButtons(this.opts !== null).find((x) => hit(p, x));
+    if (b?.id === 'again') this.restart();
+    if (b?.id === 'map') this.game.go({ to: 'command' });
   }
 
   protected drawExtras(): void {
@@ -82,8 +100,9 @@ export class MatchScene extends MatchCore {
   }
 
   protected drawTop(ctx: CanvasRenderingContext2D): void {
-    drawEnd(ctx, this.r.s.m, this.time);
-    drawOverlay(ctx, this.overlay, this.pick.d, this.family, this.time);
+    const skirmish = this.opts !== null;
+    drawEnd(ctx, this.r.s.m, this.time, skirmish);
+    drawOverlay(ctx, this.overlay, this.pick.d, this.family, this.time, skirmish, 'rts.sk.notSaved');
   }
 }
 

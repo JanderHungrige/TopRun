@@ -18,6 +18,7 @@ import { callStorm } from './war-cry';
 import { openRift } from './rifts';
 import { fireFlare } from './recon';
 import { workBridge } from './bridges';
+import { carries, letOut } from './carrier';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -144,6 +145,11 @@ function stop(m: Match, units: readonly Unit[]): null {
 }
 
 function unloadAt(m: Match, side: Side, id: number): Refusal | null {
+  const c = m.byId.get(id);
+  if (isUnit(c) && c.side === side && carries(c) > 0) {
+    letOut(m, c); // a carrier (doc 189)
+    return null;
+  }
   const b = ownBuilding(m, side, id);
   if (!b) return 'kind';
   unload(m, b);

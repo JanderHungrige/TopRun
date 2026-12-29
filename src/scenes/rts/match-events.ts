@@ -1,6 +1,6 @@
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
-import { UNITS } from '../../data/rts/match-kinds';
+import { UNITS, type Weapon } from '../../data/rts/match-kinds';
 import { sees, seesThing } from '../../game/rts/fog';
 import type { Match, MatchEvent } from '../../game/rts/match';
 import { t } from '../../i18n/i18n';
@@ -78,8 +78,13 @@ export function watchCry(s: Session): void {
   } else if (level < 50) s.cryWarned = false;
 }
 
-/** The sound of an event (docs 159, 166): the storm's roar wherever it is; where the commander sees them a
- * ringleader's fall, a barrel blast, the Stewards' beams, rifts, renewals, broken shields and lost pods. */
+/** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet and a mortar launch (doc 191). */
+const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = { blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar' };
+const shotSound = (look: Weapon['look']): SfxName | null => SHOT_SOUND[look] ?? null;
+
+/** The sound of an event (docs 159, 166, 191): the storm's roar wherever it is; where the commander sees them a
+ * ringleader's fall, a barrel blast, the Stewards' beams, a flame jet, a mortar launch, rifts, renewals, broken shields
+ * and lost pods. */
 export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
   if (e.type === 'storm') return 'roar';
   if (!seen) return null;
@@ -87,7 +92,7 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'broke':
       return 'shout';
     case 'shot':
-      return e.look === 'blast' ? 'barrel' : e.look === 'beam' ? 'beam' : null;
+      return shotSound(e.look);
     case 'rift':
     case 'renewed':
     case 'podsLost':

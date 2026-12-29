@@ -47,10 +47,10 @@ export interface Session {
   log?: (c: Command) => Command;
 }
 
-/** A new session, its camera on the commander's HQ (`startCamera`). */
-export const newSession = (m: Match, time: number): Session => ({
+/** A new session, its camera on the commander's HQ (`startCamera`); `marks`: its ground-marks layer, in the world's tone. */
+export const newSession = (m: Match, time: number, marks = new GroundMarks(m.cells)): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
-  marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
+  marks, groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
   cryWarned: false, dryTold: false, orders: 0, met: new Map(),
 });
 

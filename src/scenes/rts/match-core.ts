@@ -13,17 +13,18 @@ import { noteMet } from '../../game/rts/matchups';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
 import type { Pictures } from '../../game/rts/pictures';
 import { RADIAL_SLOW } from '../../game/rts/radial';
-import { duePrints } from '../../game/rts/tracks';
+import { duePrints, type LastPrint } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
 import { GlowLayer } from '../../render/rts/glow-layer';
+import { GroundMarks } from '../../render/rts/ground-marks';
 import { drawPortrait, sheetsOnMap } from '../../render/rts/match-art';
 import { Minimap } from '../../render/rts/minimap';
 import { SaltLayer } from '../../render/rts/salt-layer';
 import { ShadowLayer } from '../../render/rts/shadow-layer';
 import { SheetStore } from '../../render/rts/sheet-store';
-import { FallenFigures } from '../../render/rts/squad-figures';
+import { FallenFigures, squadOffsets } from '../../render/rts/squad-figures';
 import { drawCryMeter, drawStormBanner } from '../../render/rts/war-cry-look';
 import { t } from '../../i18n/i18n';
 import { hit } from '../../ui/widgets';
@@ -54,7 +55,7 @@ const MAX_TICKS = 5; // per frame, so a stall never runs away
 export interface Round {
   s: Session;
   brains: Brain[];
-  prints: Map<number, Point>;
+  prints: Map<number, LastPrint>;
   /** When the last Stomper footfall sounded (doc 171). */
   stomp: { last: number };
   /** An attack on the base under way (doc 232). */
@@ -140,7 +141,8 @@ export abstract class MatchCore implements Scene {
     this.store.want(sheetsOnMap(m));
     const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
     const minimap = new Minimap(MAPS[this.map]);
-    const s = newSession(m, this.time);
+    const px = this.game.settings.pictures === 'full' ? 64 : 32;
+    const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).foot, px));
     const sound = new FieldSound(this.game, s);
     return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, ...layers, minimap };
   }
@@ -182,7 +184,7 @@ export abstract class MatchCore implements Scene {
         stomp.last = s.m.time;
         this.game.audio.play('stomp', { volume: 0.5 });
       }
-      s.marks.addPrints(duePrints(s.m.units.filter((u) => u.kind === 'tank'), prints));
+      s.marks.addPrints(duePrints(s.m.units.filter((u) => u.side === 0 || seesThing(s.m, 0, u)), prints, squadOffsets));
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
     s.fx.update(dt);

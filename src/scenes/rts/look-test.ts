@@ -4,7 +4,7 @@ import { CAMO_SCHEMES, WEAR_LEVELS, type CamoScheme } from '../../data/rts/camo'
 import { LOOK_TEST_SHEETS, loadLookTestArt } from '../../data/rts/look-test-art';
 import { LOOK_TEST_TANKS, lookTestGrid, MAP_CELLS } from '../../data/rts/look-test-map';
 import { addTank, makeWorld, orderMove, spawnTanks, stepTanks, type LookWorld, type Tank } from '../../game/rts/look-sim';
-import { duePrints } from '../../game/rts/tracks';
+import { duePrints, type LastPrint } from '../../game/rts/tracks';
 import { clampCamera, panBy, screenToWorld, zoomAt, type Camera, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { GroundMarks } from '../../render/rts/ground-marks';
@@ -26,7 +26,7 @@ export class LookTestScene implements Scene {
   private cam: Camera = { x: 13, y: 16, zoom: 1 };
   private readonly selected = new Set<number>();
   private readonly marks = new GroundMarks(MAP_CELLS);
-  private readonly lastPrint = new Map<number, { x: number; y: number }>();
+  private readonly lastPrint = new Map<number, LastPrint>();
   private camo = 0;
   private readonly touch: TouchCamera | null;
   private stress: number[] = [];
@@ -65,7 +65,7 @@ export class LookTestScene implements Scene {
     for (const tap of this.touch?.takeTaps() ?? []) this.tap(tap);
     const started = performance.now();
     stepTanks(this.world, dt);
-    this.marks.addPrints(duePrints(this.world.tanks, this.lastPrint));
+    this.marks.addPrints(duePrints(this.world.tanks.map((k) => ({ ...k, kind: 'tank' as const })), this.lastPrint));
     this.marks.update(dt);
     this.stressShuttle(dt);
     this.meter.upd = this.meter.upd * 0.9 + (performance.now() - started) * 0.1;

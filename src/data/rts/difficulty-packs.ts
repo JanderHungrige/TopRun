@@ -77,11 +77,11 @@ const HARD_MIX: Mix = {
 };
 
 const NORMAL: PackParams = {
-  scavs: 14, firstPitScavs: 8, secondPitAt: 330, renownAt: [300, 660], lootCrew: [3, 5, 7], fieldLoot: true,
+  scavs: 14, firstPitScavs: 8, secondPitAt: 330, renownAt: [340, 690], lootCrew: [3, 5, 7], fieldLoot: true,
   cryWave: true, lobbersPer: 1, leaderEvery: 4, leadersMax: 2, sapperPer: 4, sappersMax: 4, kitesPer: 5, walkersPer: 6,
   stormFront: 8, smartStorm: true, mix: NORMAL_MIX, racerRaid: 150,
-  firstWave: 360, waveEvery: 150, minWave: 6, waveGrow: 2, jitter: 20, dare: 0.9, defend: 14, expandAt: 720,
-  scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0, income: 1,
+  firstWave: 360, waveEvery: 165, minWave: 5, waveGrow: 2, jitter: 20, dare: 0.9, defend: 14, expandAt: 720,
+  scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0, income: 0.9,
   sees: false, patience: 120, guards: GUARDS.normal,
 };
 
@@ -98,9 +98,9 @@ export const PACKS: Readonly<Record<Difficulty, PackParams>> = {
   },
   normal: NORMAL,
   hard: {
-    ...NORMAL, scavs: 18, secondPitAt: 300, renownAt: [270, 510], lootCrew: [3, 6, 8], leaderEvery: 3, leadersMax: 3,
-    sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 3, firstWave: 240, waveEvery: 130, minWave: 8, waveGrow: 2,
-    jitter: 15, dare: 0.8, expandAt: 420, scoutEvery: 120, glideScout: true, raid: 4, raidEvery: 120, income: 1.3, patience: 180,
+    ...NORMAL, scavs: 17, secondPitAt: 300, renownAt: [270, 510], lootCrew: [3, 6, 8], leaderEvery: 3, leadersMax: 3,
+    sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 3, firstWave: 300, waveEvery: 130, minWave: 6, waveGrow: 3,
+    jitter: 15, dare: 0.8, expandAt: 420, scoutEvery: 120, glideScout: true, raid: 4, raidEvery: 120, income: 1.25, patience: 180,
     mix: HARD_MIX, racerRaid: 120, guards: GUARDS.hard,
   },
   brutal: {

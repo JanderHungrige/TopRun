@@ -1,6 +1,6 @@
 import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
-import { MAP_IDS } from '../../data/rts/maps';
+import { MAP_IDS } from '../../data/rts/map-ids';
 import type { MapId } from '../../data/rts/match-map';
 import { SKIRMISH_FAMILIES, type SkirmishChoice } from './skirmish';
 

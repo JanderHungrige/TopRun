@@ -79,6 +79,10 @@ and never renown 2; Normal plays the plain rules; Hard scouts with kites, raids,
 wave 10, doc 172) mines a fifth more; Brutal is eager and has the open cheats (mines 1.6 times as much — 1.45 until wave 13, doc 187 — no fog) and its waves grow by three. Easy fires its storm as soon as the meter is full;
 from Normal the storm is timed. Numbers settled by the bot playtests below.
 
+**Since doc 229:** Normal (and Easy) mines ×0.9, its waves come every 165 s from five packs, renown at 5:40 and 11:30; Hard starts at 5:00 with
+six packs growing by three, 17 scavengers, mining ×1.25. The camp moves to another field on its own side when its own
+runs dry, and storms with all it has once it is bled dry (`hive-expand.ts`).
+
 ## Balance
 - **Fight lab and counter matrix** (doc 153) take the Warpack units. New counters:
 

@@ -27,7 +27,7 @@ import { drawCryMeter, drawStormBanner } from '../../render/rts/war-cry-look';
 import { t } from '../../i18n/i18n';
 import { hit } from '../../ui/widgets';
 import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
-import { onMatchEvent, stompDue, watchCry } from './match-events';
+import { onMatchEvent, stompDue, watchCry, watchDry } from './match-events';
 import { drawGroups, groupKey, groupTap } from './match-groups';
 import { drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
 import { MatchKeys } from './match-keys';
@@ -163,6 +163,7 @@ export abstract class MatchCore implements Scene {
       const down = watchAssault(this.r.assault, s.m);
       if (down !== null) this.repelled(down);
       watchCry(s);
+      watchDry(s);
       if (s.m.tick % MET_EVERY === 0) noteMet(s.met, s.m.units.filter((u) => u.side === 1 && seesThing(s.m, 0, u)).map((u) => u.kind));
       if (stompDue(s.m, stomp.last)) {
         stomp.last = s.m.time;

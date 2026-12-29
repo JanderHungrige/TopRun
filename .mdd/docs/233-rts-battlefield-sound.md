@@ -30,7 +30,7 @@ test_files:
   - tests/unit/rts-mission-cues.test.ts
 data_flow: mixed
 last_synced: 2026-12-29
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, sound, music, atmosphere, radio, barks, ground-command]

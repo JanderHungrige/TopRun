@@ -1,3 +1,4 @@
+import { bledDry } from '../../game/rts/hive-expand';
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
 import { UNITS, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
@@ -86,6 +87,13 @@ export function watchCry(s: Session): void {
     s.cryWarned = true;
     say(s, t('rts.cry.rising'));
   } else if (level < 50) s.cryWarned = false;
+}
+
+/** Tells the player once when the enemy has bled dry: what stands is all it will ever have (doc 229). */
+export function watchDry(s: Session): void {
+  if (s.dryTold || s.m.tick % 20 !== 0 || !bledDry(s.m)) return;
+  s.dryTold = true;
+  say(s, t('rts.m.dry'));
 }
 
 /** Every shot's sound (docs 191, 212, 233); a charge is heard when it goes off. */

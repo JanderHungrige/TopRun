@@ -27,6 +27,7 @@ export const COMMAND_LINES_DE: Readonly<Record<keyof typeof COMMAND_LINES_EN, re
   'cmd.razed': ['Wir haben ein Gebäude verloren! Stell Pioniere hin oder ein Geschütz daneben.', 'Gebäude zerstört! Stopft das Loch.'],
   'cmd.elite': ['Dein Trupp macht sich einen Namen, {callsign}. Verheiz ihn nicht.', 'Elitetrupp im Feld, {callsign}. Sanitäter in die Nähe – davon kann man keine nachbestellen.'],
   'cmd.second': ['Sie haben sich zweimal eingegraben! Zweite Basis auf der Karte – kappt sie früh, dann verhungert der Rest.', 'Noch ein Hauptgebäude. Sie breiten sich aus.'],
+  'cmd.dry': ['Ihre Felder sind leer! Rechne mit einem letzten Sturm, dann mach sie fertig!', 'Die sind ausgeblutet! Was jetzt noch steht, ist alles, was sie haben!'],
   'cmd.main': ['Ihre Basis bricht ein! Bleib dran!', 'Weiter so, der große Brocken wackelt!'],
   'cmd.repelled': ['Sie weichen zurück. {n} weniger. Flicken und auffüllen.', 'Angriff abgewehrt, {n} erledigt. Jetzt ist kurz Ruhe – nutz sie!', 'Die Linie hat gehalten! {n} von ihnen bleiben im Dreck.'],
   'cmd.won': ['Mission erfüllt, {callsign}! Starke Arbeit.', 'Das ist ein Sieg, {callsign}. Bring alle heim.'],

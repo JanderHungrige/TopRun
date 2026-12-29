@@ -7,6 +7,7 @@ import type { Price } from './match-cost';
 import { issue } from './match-orders';
 import { buildingsOf, countWithPlanned, countWithQueued, mainOf } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
+import { fieldsEmpty } from './hive-expand';
 import { ANTI_ARMOUR, BROOD_MIX, swarmShare } from './swarm-mix';
 
 // The hive's climb (docs 136, 141, 211): taps on the fuel vents, two evolutions, and the mix its nests train at each tier;
@@ -29,14 +30,15 @@ export function taps(m: Match, p: TierParams): void {
   if (have < due && countWithPlanned(m, SIDE, 'nest') > 0) tapVent(m, SIDE, 'tap');
 }
 
-/** What a family keeps back for its next tier (evolution, renown) once it is due within a minute at `at`. */
+/** What a family keeps back for its next tier (evolution, renown) once it is due within a minute at `at`; nothing once its
+ * fields are empty (doc 229): it would sit on the money for good. */
 export function tierReserve(m: Match, at: readonly number[]): Price {
   const tier = FAMILY[m.family].tier;
   const level = m.levels[SIDE][tier];
   const due = at[level];
   const step = RESEARCH[tier].levels[level];
   const main = mainOf(m, SIDE);
-  if (due === undefined || !step || main?.research === tier || m.time < due - SAVE_BEFORE) return { cost: 0, fuel: 0 };
+  if (due === undefined || !step || main?.research === tier || m.time < due - SAVE_BEFORE || fieldsEmpty(m)) return { cost: 0, fuel: 0 };
   return { cost: step.cost, fuel: step.fuel };
 }
 

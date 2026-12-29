@@ -22,7 +22,7 @@ test_files:
   - tests/unit/rts-command-save.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, campaign, progression, stars, doctrine, ground-command]

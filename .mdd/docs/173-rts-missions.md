@@ -50,17 +50,18 @@ A `Mission` holds:
   the difficulty, for a tune that eases only Easy and Normal, doc 179) to the one the brain plays, so the difficulty
   still counts;
 - `goals`: the objectives that win it; `bonus`: exactly two objectives that earn a star each;
-- `par`: seconds for a "within" bonus on Normal (Hard × 1.25, Brutal × 1.5, Easy × 1);
+- `par`: seconds for a "within" bonus on Normal (Hard × 1.25, Brutal × 1.5, Easy × 1); in minutes 12, 10 (the hold),
+  17, 21, 25, 25 since doc 229 (before 15, 10, 22, 25, 25, 30: twice what a steady player needs, so a gift);
 - text keys: `rts.c.<id>.name`, `.brief`, and one per objective (`rts.c.<id>.g<n>`, `.b<n>`).
 
 | # | Mission | Map | Enemy, tamed | Unlocks | Goals | Bonus |
 |---|---|---|---|---|---|---|
 | 1 | *Boots in the Sand* / *Stiefel im Sand* | landing | Warpacks that never attack (no waves, no scouts, no expansion, no renown, no kites) | generator, quarters, barracks, sandbags; crawler, pioneers, riflemen | build a generator; build a barracks; train 3 rifle squads; destroy the camp | lose no squad; within par |
 | 2 | *Hold the Line* / *Die Linie halten* | pass | early timed waves every 75 s (half the usual gap), growing; renown 1 after 6 min (ringleaders, barrel runners); no expansion, no kites | fence, wall, gate, trench, MG nest, bunker; medics | hold for 10 minutes | lose no building (fences, walls, gates, sandbags, trenches apart); build a bunker |
-| 3 | *Black Gold* / *Schwarzes Gold* | vents | the usual waves a minute later, renown 1 only (no walkers), no kites; on Easy and Normal the camp mines 15 % less (doc 179) | pump, depot; tanks, ambulance | build 2 pumps; destroy the camp | lose no vehicle (crawlers apart); within par |
-| 4 | *The Ringleader* / *Der Rädelsführer* | dunes | the full Warpack brain | armoury, lab, tower, flak; rockets, artillery; weapons and armour research, ballistics | destroy the camp | kill 2 ringleaders; within par |
+| 3 | *Black Gold* / *Schwarzes Gold* | vents | the usual waves a minute later, renown 1 only (no walkers), no kites; on Easy and Normal the camp mines 5 % less than its table (15 % in doc 179, before doc 229 eased the table) | pump, depot; tanks, ambulance | build 2 pumps; destroy the camp | lose no vehicle (crawlers apart); within par |
+| 4 | *The Ringleader* / *Der Rädelsführer* | dunes | the full Warpack brain; on Hard and Brutal the first wave a minute later and 15 % less mining (doc 229) | armoury, lab, tower, flak; rockets, artillery; weapons and armour research, ballistics | destroy the camp | kill 2 ringleaders; within par |
 | 5 | *The Glass Desert* / *Die Glaswüste* | flats | Stewards at ascension 1 at most (no bulwarks), no renewal gate, no rifts; the first wave 90 s later (doc 179) | scout buggy, sniper team | destroy the beacon | destroy 3 spires; within par |
-| 6 | *The Gate* / *Das Tor* | saltpan | the full Steward brain | airfield; Stomper, gunship; fusion | destroy the beacon | destroy a renewal gate; within par |
+| 6 | *The Gate* / *Das Tor* | saltpan | the full Steward brain; on Hard and Brutal the first wave a minute later and 15 % less mining (doc 229) | airfield; Stomper, gunship; fusion | destroy the beacon | destroy a renewal gate; within par |
 
 Starts: mission 1 the map's start (an HQ, crawlers, a pioneer team, 300 minerals); mission 2 a barracks standing and
 two rifle squads, 600 minerals; mission 3 a barracks standing; missions 4–6 the map's start.

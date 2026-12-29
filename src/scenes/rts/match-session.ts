@@ -37,6 +37,8 @@ export interface Session {
   lastGroup: { n: number; time: number };
   /** The player was told the war cry is rising (doc 156), until it sinks again. */
   cryWarned: boolean;
+  /** The player was told the enemy has bled dry (doc 229). */
+  dryTold: boolean;
   /** Orders given so far: the troops answer each (doc 233). */
   orders: number;
   /** The enemy fighters met so far, for the panel's advice (doc 231). */
@@ -49,7 +51,7 @@ export interface Session {
 export const newSession = (m: Match, time: number): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
   marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
-  cryWarned: false, orders: 0, met: new Map(),
+  cryWarned: false, dryTold: false, orders: 0, met: new Map(),
 });
 
 export function say(s: Session, text: string): void {

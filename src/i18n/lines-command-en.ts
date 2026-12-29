@@ -26,6 +26,7 @@ export const COMMAND_LINES_EN = {
   'cmd.razed': ["We've lost a building! Get engineers on it, or a gun next to it.", "Building down! Somebody plug that hole."],
   'cmd.elite': ["That squad of yours is making a name for itself, {callsign}. Don't waste it.", "Elite squad on the field, {callsign}. Medics close to them — you can't order more of those."],
   'cmd.second': ["They've dug in twice! Second base on the map — cut it off early and the rest starves.", "Another main building. They're spreading out."],
+  'cmd.dry': ["Their fields are empty! Watch for one last push, then finish them!", "They've run dry! Whatever they have left is all they'll ever have!"],
   'cmd.main': ["Their base is cracking! Stay on it!", "Keep at it, the big one's coming down!"],
   'cmd.repelled': ["They're falling back. {n} fewer of them. Patch up and refill.", "Attack beaten off, {n} down. Now it's quiet for a bit — use it!", "The line held! {n} of theirs stay in the dirt."],
   'cmd.won': ["Mission accomplished, {callsign}! Fine work.", "That's a win, {callsign}. Bring them home."],

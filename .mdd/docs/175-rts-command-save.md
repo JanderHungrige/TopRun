@@ -26,9 +26,8 @@ integration_contracts: []
 satisfies_contracts: []
 security_read_sites: []
 known_issues:
-  - A game update between leaving a mission and continuing it can make the replay come out differently (the rules
-    changed); the mission then goes on from the replayed state. The save keeps a checksum, so a test catches any
-    difference the code itself would cause.
+  - After an update that changes the rules a mission left half-way starts over (its play is dropped when its
+    `rules` differ from `RULES_VERSION`, doc 231) — bump the version with every change to the simulation or its numbers.
 ---
 
 # RTS Command Save

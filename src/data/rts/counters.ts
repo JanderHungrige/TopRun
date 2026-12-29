@@ -62,6 +62,7 @@ export const COUNTERS: readonly Counter[] = [
   soft('rocket', 'bulwark', 'rockets into a large body'),
   soft('bulwark', 'tank', 'a deep shield and a beam made for large bodies'),
   soft('bulwark', 'artillery', 'the shield holds while it walks inside the minimum range'),
+  soft('bulwark', 'rifleman', "armour 3 against rifles' small calibre"),
   hard('rifleman', 'skimmer', 'ground fire into a light flier that has to come close to strike'),
   hard('skimmer', 'gunship', 'the gunship cannot shoot at fliers'),
   // The new roles (doc 172). The Stomper is held to the bands like every fighter; the sniper and the buggy are

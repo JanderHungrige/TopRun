@@ -68,7 +68,8 @@ Thinks every 20 ticks like the others and reuses the hive's wave, scout, raid an
 
 ## Difficulties (`difficulty-stewards.ts`)
 `STEWARDS: Record<Difficulty, StewardParams>` extending the shared `WaveParams`; start values from the Warpacks'
-table with later waves (the Stewards are strong late), set by the playtests below.
+table with later waves (the Stewards are strong late), set by the playtests below. **Since doc 229** Hard's first
+wave comes at 5:30 with six supply growing by three, and Hard mines ×1.35; Easy and Normal mine ×0.9.
 
 ## Balance
 - **Fight lab and counter matrix** (doc 153) take the Steward units (the caller is left out of the bands: its worth is
@@ -83,6 +84,7 @@ table with later waves (the Stewards are strong late), set by the playtests belo
   | seer | rocket | soft | orbs burst among a slow-loading team from beyond its range |
   | rocket | bulwark | soft | rockets into a large body |
   | bulwark | tank | soft | a deep shield and a beam made for large bodies |
+  | bulwark | rifleman | soft | armour 3 against rifles' small calibre (doc 229) |
   | bulwark | artillery | soft | the shield holds while it walks inside the minimum range |
   | rifleman | skimmer | hard | ground fire into a light flier that has to come close to strike |
   | skimmer | gunship | hard | the gunship cannot shoot at fliers |

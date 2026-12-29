@@ -3,6 +3,7 @@ import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Mission } from '../../data/rts/mission-types';
 import type { LineKey } from '../../i18n/lines-en';
 import { seesThing } from './fog';
+import { bledDry } from './hive-expand';
 import type { Match } from './match';
 import type { Run } from './objectives';
 import { hasGreen, inGreen } from './thickets';
@@ -43,6 +44,7 @@ function battleCues(m: Match, mission: Mission): Cue[] {
   if (m.report.value[1] > 0) out.push({ id: 'first', speaker: 'ortega', key: 'cmd.first' });
   if (m.report.razed[0] > 0) out.push({ id: 'razed', speaker: 'ortega', key: 'cmd.razed' });
   if ((m.report.best?.rank ?? 0) >= 3) out.push({ id: 'elite', speaker: 'major', key: 'cmd.elite' });
+  if (bledDry(m)) out.push({ id: 'dry', speaker: 'major', key: 'cmd.dry' });
   const mains = m.buildings.filter((b) => b.side === 1 && b.kind === mainKind(m, 1) && b.hp > 0 && seesThing(m, 0, b));
   if (mains.length > 1) out.push({ id: 'second', speaker: 'ortega', key: 'cmd.second' });
   if (holdOf(mission) === null && mains.some((b) => b.hp < BUILDINGS[b.kind].hp * MAIN_HIT)) out.push({ id: 'main', speaker: 'major', key: 'cmd.main' });

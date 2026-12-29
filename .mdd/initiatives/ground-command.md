@@ -3,7 +3,7 @@ id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
 version: 22
-hash: dc6b1018
+hash: ec925f8d
 created: 2026-12-27
 ---
 
@@ -158,7 +158,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   later wave steps its world's base, reel and ribbon down a notch.
 
 ## Handover (2026-12-29, after wave 22)
-Waves 1–22 are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
+Waves 1–22 and 22b (the second full test, doc 229) are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
 worked, the tools (Blender, Couch, the balance probe `dev/rts/world-balance.probe.ts`), the checks, the merge and the
 live check, wave 22's pitfalls and the owner's decisions still in force — is doc 228 (`228-rts-world-handbook`).
 Next is wave 23, the steppe.
@@ -188,6 +188,7 @@ Next is wave 23, the steppe.
 | Wave 20 | waves/ground-command-wave-20.md | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | complete |
 | Wave 21 | waves/ground-command-wave-21.md | The enemies' static defences, two per family (doc 218), the hive buildings re-rendered, and the detail pass on the nineteen older enemy units (doc 219). Goes live. | complete |
 | Wave 22 | waves/ground-command-wave-22.md | World 2, the jungle: the green that hides, slows and burns (doc 223), the jungle set and terrain (doc 224), six jungle maps (doc 225), six missions against the Swarm and the Warpacks with the kit growing over them and Incendiary Shells (doc 226); Camp Patience, the jungle reel and ribbon one notch darker than the desert's (doc 227). Goes live. | complete |
+| Wave 22b | waves/ground-command-wave-22b.md | The second full test, asked for before the steppe: every map, family and level played by two bots and by hand; units that turn on their attacker and help each other, building sites that can be cancelled, matchups on the panel, attacks beaten off, a debrief and skirmish records, battlefield sound with field and fight music, doctrines opened by stars, an enemy that bleeds dry, balance re-measured (docs 229–234). Goes live. | complete |
 | Wave 23 | — | World 3, the steppe: the same (doc 228 is the recipe). | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |

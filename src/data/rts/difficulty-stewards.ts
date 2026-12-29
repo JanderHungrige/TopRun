@@ -63,7 +63,7 @@ const NORMAL: StewardParams = {
   gleaners: 14, firstChamberGleaners: 8, secondChamberAt: 360, ascendAt: [330, 690], lightWant: 1.8, spiresMax: 5,
   seersPer: 3, callers: [1, 2], skimmersPer: 6, bulwarksPer: 4, pullBack: true, rifts: true, renewal: true,
   firstWave: 420, waveEvery: 160, minWave: 7, waveGrow: 2, jitter: 20, dare: 0.9, defend: 14, expandAt: 720,
-  scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0, income: 1,
+  scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0, income: 0.9,
   sees: false, patience: 120, guards: GUARDS.normal, mix: NORMAL_MIX,
 };
 
@@ -81,8 +81,8 @@ export const STEWARDS: Readonly<Record<Difficulty, StewardParams>> = {
   normal: NORMAL,
   hard: {
     ...NORMAL, gleaners: 18, secondChamberAt: 300, ascendAt: [270, 540], lightWant: 2, spiresMax: 6, seersPer: 3,
-    skimmersPer: 4, bulwarksPer: 3, firstWave: 240, waveEvery: 140, minWave: 7, jitter: 15, dare: 0.8, expandAt: 480,
-    scoutEvery: 120, glideScout: true, raid: 3, raidEvery: 120, income: 1.4, patience: 180, guards: GUARDS.hard,
+    skimmersPer: 4, bulwarksPer: 3, firstWave: 330, waveEvery: 140, minWave: 6, waveGrow: 3, jitter: 15, dare: 0.8, expandAt: 480,
+    scoutEvery: 120, glideScout: true, raid: 3, raidEvery: 120, income: 1.35, patience: 180, guards: GUARDS.hard,
     mix: { ...NORMAL_MIX, duelist: s(2, 6), glint: s(1, 4), piercer: s(2, 4), binder: s(2, 3), weaver: s(3, 3), shroud: s(6, 1),
       glimmer: s(1, 2), dart: s(1, 3), ferry: s(6, 2), sail: s(5, 2), luminary: s(8, 1) },
   },

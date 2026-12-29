@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES, HIVES, type HiveParams } from '../../src/data/rts/difficulty';
+import { PACKS } from '../../src/data/rts/difficulty-packs';
+import { STEWARDS } from '../../src/data/rts/difficulty-stewards';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { BOT_TURTLE, commanderBot } from '../../src/game/rts/bot-commander';
 import { buildingsOf, mainOf, unitsOf } from '../../src/game/rts/brain-kit';
@@ -9,6 +11,8 @@ import { flierRaid, newRaid, raid } from '../../src/game/rts/hive-raids';
 import { addUnit, makeMatch, type Match } from '../../src/game/rts/match';
 import { deliver } from '../../src/game/rts/match-fuel';
 import { tickMatch } from '../../src/game/rts/match-step';
+import { UI_DE_RTS } from '../../src/i18n/ui-de-rts';
+import { UI_EN_RTS } from '../../src/i18n/ui-en-rts';
 
 // The four hives (doc 141): harder tables, scouting, a second hive, glider raids, Brutal's mining bonus.
 
@@ -23,6 +27,15 @@ function play(p: HiveParams | (() => HiveParams), minutes: number, each?: (m: Ma
 }
 
 describe('Difficulty tables (doc 141)', () => {
+  it('says on every Hard and Brutal line how much more that enemy mines', () => {
+    for (const ui of [UI_EN_RTS, UI_DE_RTS]) {
+      const lines = [[HIVES, 'Line'], [PACKS, 'Pack'], [STEWARDS, 'Glow']] as const;
+      for (const [table, end] of lines) for (const d of ['hard', 'brutal'] as const) {
+        expect(ui[`rts.d.${d}${end}`], `${d}${end}`).toContain(`${Math.round((table[d].income - 1) * 100)} %`);
+      }
+    }
+  });
+
   it('each level attacks earlier, grows more drones and evolves sooner than the one before', () => {
     const t = DIFFICULTIES.map((d) => HIVES[d]);
     for (let i = 1; i < t.length; i++) {
@@ -95,7 +108,7 @@ describe('What the hive knows and gets (doc 141)', () => {
     let level: HiveParams = HIVES.normal;
     const brain = hiveBrain(() => level);
     for (let i = 0; i < 20; i++) tickMatch(m, [brain]);
-    expect(m.income[1]).toBe(1);
+    expect(m.income[1]).toBe(HIVES.normal.income);
     level = HIVES.brutal;
     for (let i = 0; i < 20; i++) tickMatch(m, [brain]);
     expect(m.income[1]).toBe(HIVES.brutal.income);

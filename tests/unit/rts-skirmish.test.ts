@@ -18,6 +18,7 @@ describe('Free skirmish: the choice (doc 190)', () => {
 
   it('steps through the maps round in both directions', () => {
     expect(cycle(MAP_IDS, 'dunes', 1)).toBe(MAP_IDS[1]);
+    expect([...MAP_IDS]).toEqual(Object.keys(MAPS)); // map-ids.ts lists the maps without loading them
     expect(cycle(MAP_IDS, 'dunes', -1)).toBe(MAP_IDS[MAP_IDS.length - 1]);
   });
 

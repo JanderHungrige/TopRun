@@ -39,6 +39,7 @@ export interface Row {
 export function objectiveText(o: Objective, mission: Mission, run: Run): string {
   if (o.type === 'within') return t(o.text, { min: parSeconds(mission, run.hardest) / 60 });
   if (o.type === 'hold') return t(o.text, { min: o.seconds / 60 });
+  if (o.type === 'burn') return t(o.text, { n: o.count });
   return t(o.text);
 }
 
@@ -48,6 +49,7 @@ function extraOf(o: Objective, m: Match, run: Run, mission: Mission): string {
     case 'build':
     case 'train':
     case 'kill':
+    case 'burn':
       return p.of > 1 ? `${p.n}/${p.of}` : '';
     case 'destroy':
       return o.kind !== 'main' && p.of > 1 ? `${p.n}/${p.of}` : '';

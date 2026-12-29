@@ -1,7 +1,7 @@
 import { DIFFICULTIES } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
 import { MAP_IDS, MAPS } from '../../data/rts/maps';
-import type { MapId } from '../../data/rts/match-map';
+import type { MapId, World } from '../../data/rts/match-map';
 import { SKIRMISH_FAMILIES, type SkirmishChoice } from '../../game/rts/skirmish';
 import { t } from '../../i18n/i18n';
 import type { UiKey } from '../../i18n/ui-en';
@@ -9,8 +9,9 @@ import { COLORS, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { difficultyName, levelLine } from './match-menu';
 
-// The free skirmish's panel over the campaign map (doc 190): a row of the seven maps with the picked one's size and
-// ground, the three enemies with what the picked difficulty means against them, the four difficulties, BACK and START.
+// The free skirmish's panel over the campaign map (doc 190): the maps in a row a world (doc 225) with the picked one's
+// size and ground, the three enemies with what the picked difficulty means against them, the four difficulties, BACK
+// and START.
 
 const BOX = { x: 130, y: 76, w: 1020, h: 588 } as const;
 const LEFT = 160;
@@ -18,18 +19,31 @@ const LEFT = 160;
 export const MAP_NAME: Readonly<Record<MapId, UiKey>> = {
   dunes: 'rts.map.dunes', saltpan: 'rts.map.saltpan', landing: 'rts.map.landing', pass: 'rts.map.pass',
   vents: 'rts.map.vents', flats: 'rts.map.flats', mesas: 'rts.map.mesas',
+  canopy: 'rts.map.canopy', firebreak: 'rts.map.firebreak', delta: 'rts.map.delta', hollow: 'rts.map.hollow',
+  stilts: 'rts.map.stilts', heart: 'rts.map.heart',
 };
 const MAP_LINE: Readonly<Record<MapId, UiKey>> = {
   dunes: 'rts.map.dunesLine', saltpan: 'rts.map.saltpanLine', landing: 'rts.map.landingLine', pass: 'rts.map.passLine',
   vents: 'rts.map.ventsLine', flats: 'rts.map.flatsLine', mesas: 'rts.map.mesasLine',
+  canopy: 'rts.map.canopyLine', firebreak: 'rts.map.firebreakLine', delta: 'rts.map.deltaLine',
+  hollow: 'rts.map.hollowLine', stilts: 'rts.map.stiltsLine', heart: 'rts.map.heartLine',
 };
 const FAMILY_NAME: Readonly<Record<Family, UiKey>> = {
   warpack: 'rts.family.warpack', steward: 'rts.family.steward', swarm: 'rts.family.swarm',
 };
 
+const WORLDS: readonly World[] = ['desert', 'jungle'];
+
+/** The map buttons, a row a world. */
+function mapButtons(c: SkirmishChoice): Button[] {
+  return WORLDS.flatMap((world, row) => MAP_IDS.filter((id) => (MAPS[id].world ?? 'desert') === world).map((id, i) => ({
+    id: `map:${id}`, label: t(MAP_NAME[id]), x: LEFT + i * 140, y: 174 + row * 52, w: 130, h: 44, primary: id === c.map,
+  })));
+}
+
 /** The panel's buttons: `map:<id>`, `fam:<family>`, `lvl:<difficulty>`, `back` and `start`. */
 export function skirmishButtons(c: SkirmishChoice): Button[] {
-  const maps = MAP_IDS.map((id, i) => ({ id: `map:${id}`, label: t(MAP_NAME[id]), x: LEFT + i * 140, y: 196, w: 130, h: 50, primary: id === c.map }));
+  const maps = mapButtons(c);
   const fams = SKIRMISH_FAMILIES.map((f, i) => ({ id: `fam:${f}`, label: t(FAMILY_NAME[f]), x: LEFT + i * 220, y: 344, w: 210, h: 50, primary: f === c.family }));
   const levels = DIFFICULTIES.map((d, i) => ({ id: `lvl:${d}`, label: difficultyName(d), x: LEFT + i * 180, y: 494, w: 170, h: 50, primary: d === c.level }));
   return [
@@ -53,12 +67,12 @@ export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoi
   drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
   text(ctx, t('rts.sk.title'), 640, BOX.y + 52, { size: 30, display: true, align: 'center', color: COLORS.gold, shadow: true });
   const head = { size: 15, color: COLORS.dim };
-  text(ctx, t('rts.sk.map'), LEFT, 186, head);
+  text(ctx, t('rts.sk.map'), LEFT, 164, head);
   text(ctx, t('rts.sk.enemy'), LEFT, 334, head);
   text(ctx, t('rts.sk.level'), LEFT, 484, head);
   const n = MAPS[c.map].cells;
   const ground = `${t('rts.sk.size', { n })}  ·  ${t(MAP_LINE[c.map])}`;
-  text(ctx, ground, LEFT, 284, { size: 16, color: COLORS.ink, maxWidth: 960 });
+  text(ctx, ground, LEFT, 300, { size: 16, color: COLORS.ink, maxWidth: 960 });
   text(ctx, levelLine(c.family, c.level), LEFT, 432, { size: 16, color: COLORS.ink, maxWidth: 960 });
   text(ctx, t('rts.sk.open'), 640, 622, { size: 13, align: 'center', color: COLORS.dim, maxWidth: 520 });
   for (const b of skirmishButtons(c)) drawButton(ctx, b, b.primary === true, time);

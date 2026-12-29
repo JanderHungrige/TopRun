@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 21
-hash: 7d8ecfeb
+version: 22
+hash: 56cf90f4
 created: 2026-12-27
 ---
 
@@ -181,7 +181,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 19 | waves/ground-command-wave-19.md | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | complete |
 | Wave 20 | waves/ground-command-wave-20.md | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | complete |
 | Wave 21 | waves/ground-command-wave-21.md | The enemies' static defences, two per family (doc 218), the hive buildings re-rendered, and the detail pass on the nineteen older enemy units (doc 219). Goes live. | complete |
-| Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them; its field base, Frontier Reel and ribbon one notch darker than the desert's (docs 220–222, the arc). | planned |
+| Wave 22 | waves/ground-command-wave-22.md | World 2, the jungle: the green that hides, slows and burns (doc 223), the jungle set and terrain (doc 224), six jungle maps (doc 225), six missions against the Swarm and the Warpacks with the kit growing over them and Incendiary Shells (doc 226); Camp Patience, the jungle reel and ribbon one notch darker than the desert's (doc 227). Goes live. | complete |
 | Wave 23 | — | World 3, the steppe: the same. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |

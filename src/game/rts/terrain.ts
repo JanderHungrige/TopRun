@@ -64,12 +64,21 @@ function sights(level: Uint8Array, kind: Uint8Array): Uint8Array {
   return sight;
 }
 
-/** The ground of a map at the start: every bridge standing. */
+/** The green (doc 223): thicket rectangles over open ground only, not under the trees (the map's rocks). */
+function brushOf(map: MatchMap, kind: Uint8Array): Uint8Array {
+  const n = map.cells;
+  const brush = new Uint8Array(kind.length);
+  for (const r of map.terrain?.thickets ?? []) fill(n, r, (i) => (brush[i] = kind[i] === KIND.open ? 1 : 0));
+  for (const r of map.rocks) fill(n, r, (i) => (brush[i] = 0));
+  return brush;
+}
+
+/** The ground of a map at the start: every bridge standing, the green unburnt. */
 export function terrainOf(map: MatchMap): Ground {
   const level = levels(map);
   const kind = kinds(map, level);
   const bridges = (map.terrain?.bridges ?? []).map((b) => ({ rect: b.rect, along: b.along, up: true, fuse: 0, work: 0, paid: false }));
-  return { level, sight: sights(level, kind), kind, bridges, reveals: [] };
+  return { level, sight: sights(level, kind), kind, bridges, reveals: [], brush: brushOf(map, kind), fires: [] };
 }
 
 /** Whether a kind of ground is blocked for ground units (a bridge cell: while its bridge is down). */
@@ -97,13 +106,14 @@ export function sightAt(g: Ground, n: number, x: number, y: number): number {
   return i < 0 ? 0 : (g.sight[i] ?? 0);
 }
 
-/** Whether every cell of a footprint is open ground (no cliff, ramp, water, ford or bridge) on one level. */
+/** Whether every cell of a footprint is open ground (no cliff, ramp, water, ford, bridge, green or fire) on one level. */
 export function buildable(g: Ground, n: number, cx: number, cy: number, size: number): boolean {
   const l = g.level[cy * n + cx];
   for (let y = cy; y < cy + size; y++) {
     for (let x = cx; x < cx + size; x++) {
       if (x < 0 || y < 0 || x >= n || y >= n) return false;
-      if (g.kind[y * n + x] !== KIND.open || g.level[y * n + x] !== l) return false;
+      const i = y * n + x;
+      if (g.kind[i] !== KIND.open || g.level[i] !== l || g.brush[i] === 1 || g.brush[i] === 2) return false;
     }
   }
   return true;

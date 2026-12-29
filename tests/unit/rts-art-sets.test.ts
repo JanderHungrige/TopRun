@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_ART, buildingSheets, hasSheet, MAP_ART, PORTRAITS, portraitSheet, UNIT_ART, unitSheets } from '../../src/data/rts/art';
+import { BUILDING_ART, buildingSheets, hasSheet, PORTRAITS, portraitSheet, UNIT_ART, unitSheets, WORLD_ART } from '../../src/data/rts/art';
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
@@ -103,11 +103,16 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('has the map art and a portrait for every unit of each side', () => {
-    const res = manifest(MAP_ART.resources);
-    for (const n of ['minerals_full', 'minerals_half', 'minerals_low', 'vent']) expect(frameIndex(res, n), n).toBeGreaterThanOrEqual(0);
-    expect(manifest(MAP_ART.ground).cells).toBe(32);
-    manifest(MAP_ART.props);
+  it('has each world\'s map art (doc 224) and a portrait for every unit of each side', () => {
+    for (const [world, art] of Object.entries(WORLD_ART)) {
+      const res = manifest(art.resources);
+      for (const n of ['minerals_full', 'minerals_half', 'minerals_low', 'vent']) expect(frameIndex(res, n), `${world} ${n}`).toBeGreaterThanOrEqual(0);
+      expect(manifest(art.ground).cells, world).toBe(32);
+      const props = manifest(art.props);
+      for (const n of art.blockers) expect(frameIndex(props, n), `${world} ${n}`).toBeGreaterThanOrEqual(0);
+    }
+    const jungle = manifest(WORLD_ART.jungle.props);
+    for (const n of ['brush_a', 'brush_b', 'brush_c', 'brush_d', 'stumps_a', 'stumps_b']) expect(frameIndex(jungle, n), n).toBeGreaterThanOrEqual(0);
     const army = manifest(PORTRAITS.army);
     for (const k of units.filter((u) => UNITS[u].side === 0)) expect(frameIndex(army, k), k).toBeGreaterThanOrEqual(0);
     for (const f of FAMILIES) {
@@ -117,7 +122,7 @@ describe('RTS art sets (doc 145)', () => {
   });
 
   it('has a heap, rubble and every battle wreck in 8 directions on the wreck sheet (docs 157, 159)', () => {
-    const m = manifest(MAP_ART.wrecks);
+    const m = manifest(WORLD_ART.desert.wrecks);
     const names = ['heap0', 'heap1', 'heap2', 'heap3', 'rubble0', 'rubble1'];
     for (const look of ['tank', 'artillery', 'gunship', 'walker']) for (let d = 0; d < 8; d++) names.push(`${look}_${d}`);
     for (const n of names) expect(frameIndex(m, n), n).toBeGreaterThanOrEqual(0);
@@ -193,14 +198,16 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('keeps what one match can load under 20 MB: the army, the desert, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212)', () => {
+  it('keeps what one match can load under 20 MB: the army, one world, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212, 224)', () => {
     const size = (set: string, prefix = ''): number =>
       readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
     const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
     expect(maps.length).toBeGreaterThan(0);
     const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`)));
+    // The jungle draws its own ground, props and fields, and the desert's wrecks and bridges.
+    const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
     for (const enemy of ENEMY_SETS) {
-      expect(size('army') + size('desert') + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
+      expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
     }
   });
 });

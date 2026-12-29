@@ -2,12 +2,14 @@ import { familyOfKind, type Family } from './families';
 import type { BuildingKind, UnitKind } from './match-kinds';
 import type { Wear } from './camo';
 import type { RotorLayout } from '../../render/rts/rotor-look';
+import { MAPS } from './maps';
+import type { MapId, World } from './match-map';
 
 // Which Blender sheets draw what (doc 145). A sheet id is `<set>/<name>`: the files src/assets/rts/<set>/<name>.json
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
 // match first asks for it; the images are URLs.
 
-export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert';
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert' | 'jungle';
 
 export interface UnitArt {
   /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
@@ -126,14 +128,48 @@ export interface WorldLook {
   rim: readonly [number, number, number];
 }
 
-export const WORLD_LOOK: Readonly<Record<'desert', WorldLook>> = {
+export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
   desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128] },
+  jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], rim: [92, 104, 60] }, // doc 224
 };
 
-/** Sheets that are not a unit's or a building's. */
-export const MAP_ART = {
-  ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
-} as const;
+/** A world's sheets that are not a unit's or a building's (docs 145, 224), the frames standing over a map's blocked
+ * cells (rocks in the desert, trees in the jungle) and their scale. The desert stands a rock on every blocked cell; the
+ * jungle's trees are crowns several cells wide, so it stands one where no tree stands next to it yet (`sparse`) and a
+ * mossy rock (`filler`) on every third of the other cells. The jungle keeps the desert's wrecks. */
+export interface MapArt {
+  ground: string;
+  props: string;
+  resources: string;
+  wrecks: string;
+  blockers: readonly string[];
+  blockerScale: number;
+  sparse: boolean;
+  filler: string | null;
+}
+
+export const WORLD_ART: Readonly<Record<World, MapArt>> = {
+  desert: {
+    ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
+    blockers: ['rock_a', 'rock_b', 'rock_c'], blockerScale: 0.8, sparse: false, filler: null,
+  },
+  jungle: {
+    ground: 'jungle/ground_jungle', props: 'jungle/props', resources: 'jungle/resources', wrecks: 'desert/wrecks',
+    blockers: ['tree_a', 'tree_b', 'tree_c'], blockerScale: 1, sparse: true, filler: 'rock_moss',
+  },
+};
+
+/** A map's world (the desert unless it names one). */
+export const worldOf = (map: MapId): World => MAPS[map].world ?? 'desert';
+/** The sheets of a map's world. */
+export const mapArt = (map: MapId): MapArt => WORLD_ART[worldOf(map)];
+/** How a map's world grounds what stands on it. */
+export const worldLook = (map: MapId): WorldLook => WORLD_LOOK[worldOf(map)];
+/** The four sheets a map's world draws from. */
+export const mapSheets = (map: MapId): string[] => {
+  const a = mapArt(map);
+  return [a.ground, a.props, a.resources, a.wrecks];
+};
 
 /** The portrait sheets: the commander's, and each enemy family's (docs 150, 159, 166). */
 export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {

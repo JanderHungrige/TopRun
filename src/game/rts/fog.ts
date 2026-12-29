@@ -2,10 +2,12 @@ import { BUILDINGS, SIDES, UNITS, type Side } from '../../data/rts/match-kinds';
 import { other, type Building, type Match, type Target, type Unit } from './match';
 import { FLARE_RADIUS, markHidden } from './recon';
 import { AIR_VIEW, REVEAL, sightAt } from './terrain';
+import { greenHides, greenHidesPoint, inGreen } from './thickets';
 
 // Fog of war (docs 139, 169, 184): what each side sees now and has explored, and the enemy buildings it remembers as it
 // last saw them. Worked out every VISION_EVERY ticks from every live unit's and building's sight; no line of sight, but
-// the high ground: a cell is seen only from its own sight level or above (fliers and flares see every level).
+// the high ground: a cell is seen only from its own sight level or above (fliers and flares see every level), and the
+// jungle's green only from within two cells (doc 223).
 
 export const VISION_EVERY = 4;
 const SITE_SIGHT = 3;
@@ -27,15 +29,19 @@ function disc(r: number): Int16Array {
   return d;
 }
 
-/** Marks the cells within r of a point seen for a side, those whose sight level is not above `from`. */
+/** Marks the cells within r of a point seen for a side, those whose sight level is not above `from` and that the green
+ * does not hide. */
 function stamp(m: Match, side: Side, x: number, y: number, r: number, from = AIR_VIEW): void {
   const [seen, sight] = [m.seen[side], m.ground.sight];
   const [cx, cy] = [Math.floor(x), Math.floor(y)];
   const d = disc(r);
+  const air = from === AIR_VIEW;
   for (let i = 0; i < d.length; i += 2) {
-    const [gx, gy] = [cx + (d[i] ?? 0), cy + (d[i + 1] ?? 0)];
+    const [dx, dy] = [d[i] ?? 0, d[i + 1] ?? 0];
+    const [gx, gy] = [cx + dx, cy + dy];
     const at = gy * m.cells + gx;
-    if (gx >= 0 && gy >= 0 && gx < m.cells && gy < m.cells && (sight[at] ?? 0) <= from) seen[at] = 1;
+    if (gx < 0 || gy < 0 || gx >= m.cells || gy >= m.cells || (sight[at] ?? 0) > from) continue;
+    if (!greenHides(m.ground, at, dx, dy, air)) seen[at] = 1;
   }
 }
 
@@ -43,6 +49,9 @@ function stamp(m: Match, side: Side, x: number, y: number, r: number, from = AIR
 export const viewOf = (m: Match, u: Unit): number => (UNITS[u.kind].air ? AIR_VIEW : sightAt(m.ground, m.cells, u.x, u.y));
 const viewOfBuilding = (m: Match, b: Building): number => sightAt(m.ground, m.cells, b.cx, b.cy);
 const below = (m: Match, from: number, x: number, y: number): boolean => sightAt(m.ground, m.cells, x, y) <= from;
+/** Seen from (vx, vy) at level `from`: not above it, not hidden in the green. */
+const open = (m: Match, from: number, vx: number, vy: number, x: number, y: number): boolean =>
+  below(m, from, x, y) && !greenHidesPoint(m, vx, vy, x, y, from === AIR_VIEW);
 
 /** Whether a side sees the cell under a world point now (always, without fog). */
 export function sees(m: Match, side: Side, x: number, y: number): boolean {
@@ -74,17 +83,19 @@ export function spotted(m: Match, side: Side, x: number, y: number): boolean {
   if (!m.fog) return true;
   for (const u of m.units) {
     if (u.side !== side || u.hp <= 0 || u.inside !== 0 || Math.hypot(u.x - x, u.y - y) > UNITS[u.kind].sight) continue;
-    if (below(m, viewOf(m, u), x, y)) return true;
+    if (open(m, viewOf(m, u), u.x, u.y, x, y)) return true;
   }
   return m.buildings.some(
-    (b) => b.side === side && b.hp > 0 && Math.hypot(b.x - x, b.y - y) <= buildingSight(b) && below(m, viewOfBuilding(m, b), x, y),
+    (b) => b.side === side && b.hp > 0 && Math.hypot(b.x - x, b.y - y) <= buildingSight(b) && open(m, viewOfBuilding(m, b), b.x, b.y, x, y),
   );
 }
 
-/** A unit or building firing down from the high ground is shown to the side it fires at for REVEAL seconds (doc 184). */
+/** A unit or building firing down from the high ground, or a unit firing from the green, is shown to the side it fires
+ * at for REVEAL seconds (docs 184, 223). */
 export function giveAway(m: Match, by: Unit | Building, t: Target): void {
   const from = by.cat === 'unit' ? viewOf(m, by) : viewOfBuilding(m, by);
-  if (from === AIR_VIEW || from <= sightAt(m.ground, m.cells, t.x, t.y)) return;
+  const high = from !== AIR_VIEW && from > sightAt(m.ground, m.cells, t.x, t.y);
+  if (!high && !(by.cat === 'unit' && inGreen(m, by))) return;
   const have = m.ground.reveals.find((r) => r.id === by.id && r.side === t.side);
   if (have) have.t = REVEAL;
   else m.ground.reveals.push({ id: by.id, side: t.side, t: REVEAL });

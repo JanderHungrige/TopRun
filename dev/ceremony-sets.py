@@ -28,6 +28,7 @@ STAGES = {
     'camp': {'crop': (60, 204), 'window': None},  # the jungle camp (doc 98)
     'steppe': {'crop': (110, 186), 'window': None},  # the steppe field camp at golden hour (map 7)
     'field': {'crop': (48, 222), 'window': None},  # Camp Promise's parade ground, the Ground Command's ribbons (doc 222)
+    'patience': {'crop': (60, 200), 'window': None},  # Camp Patience's muddy parade ground, the jungle's ribbon (doc 227)
 }
 
 

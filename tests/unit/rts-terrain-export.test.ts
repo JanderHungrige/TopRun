@@ -16,6 +16,9 @@ const LETTER: Record<string, string> = { open: '.', cliff: 'c', ramp: 'r', canyo
 const inAny = (rects: readonly CellRect[], x: number, y: number): boolean =>
   rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
 
+const rowsOf = (n: number, at: (i: number) => string): string[] =>
+  Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => at(y * n + x)).join(''));
+
 export function exportOf(map: MatchMap): string {
   const g = terrainOf(map);
   const n = map.cells;
@@ -34,7 +37,9 @@ export function exportOf(map: MatchMap): string {
     level.push(l);
   }
   const rocks = map.rocks;
-  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks }, null, 1)}\n`;
+  // The jungle's green (doc 223), a row a line, for the leafy soil under it; a map without green writes none.
+  const green = t?.thickets === undefined ? {} : { world: map.world, green: rowsOf(n, (i) => String(g.brush[i] ?? 0)) };
+  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks, ...green }, null, 1)}\n`;
 }
 
 const exported: [string, MatchMap][] = [['hill', HILL], ...MAP_IDS.filter((id) => MAPS[id].terrain).map((id): [string, MatchMap] => [id, MAPS[id]])];

@@ -4,6 +4,7 @@ import { armyIds } from '../../game/rts/control-groups';
 import { bridgeNear } from '../../game/rts/bridges';
 import { isBuilding, isUnit } from '../../game/rts/match';
 import { carries } from '../../game/rts/carrier';
+import { brushAt, GREEN } from '../../game/rts/thickets';
 import { boxSelect, intentAt, sameKind, thingAt } from '../../game/rts/match-intent';
 import { screenToWorld, type Point } from '../../game/rts/view';
 import { panelButtons, PANEL_TOP } from './match-panel';
@@ -12,8 +13,8 @@ import { order, say, type Session } from './match-session';
 import type { Box } from './touch-camera';
 import { t } from '../../i18n/i18n';
 
-// The player's commands in the match (docs 127, 132, 143, 152): taps on the ground, boxes, the panel's buttons (by tap or
-// hotkey), and stepping back with Escape.
+// The player's commands in the match (docs 127, 132, 143, 152, 223): taps on the ground, boxes, the panel's buttons (by
+// tap or hotkey), and stepping back with Escape.
 
 const DOUBLE_TAP = 0.4; // seconds
 
@@ -48,6 +49,7 @@ export function ground(s: Session, w: Point, alt: boolean): void {
   }
   if (s.mode.type === 'bridge') return bridgeTap(s, w, alt);
   if (s.mode.type === 'mines' || s.mode.type === 'charge') return raidTap(s, s.mode.type, w, alt);
+  if (s.mode.type === 'burn') return burnTap(s, w, alt);
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -90,6 +92,15 @@ function raidTap(s: Session, kind: 'mines' | 'charge', w: Point, alt: boolean): 
   s.fx.ping(hit.x, hit.y, true);
 }
 
+/** A tap in Burn mode: the burners set the green there alight (doc 223). */
+function burnTap(s: Session, w: Point, alt: boolean): void {
+  s.mode = { type: 'normal' };
+  if (alt) return;
+  if (brushAt(s.m.ground, s.m.cells, w.x, w.y) !== GREEN) return say(s, t('rts.m.burnNone'));
+  order(s, { type: 'burn', ids: s.selected, x: w.x, y: w.y });
+  s.fx.ping(w.x, w.y, true);
+}
+
 export function boxed(s: Session, b: Box): void {
   const a = screenToWorld(s.cam, b.x0, b.y0);
   const z = screenToWorld(s.cam, b.x1, b.y1);
@@ -118,7 +129,7 @@ function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'attack') return mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
   if (id === 'flare') return mode.type === 'flare' ? { type: 'normal' } : { type: 'flare' };
   if (id === 'bridge') return mode.type === 'bridge' ? { type: 'normal' } : { type: 'bridge' };
-  if (id === 'mines' || id === 'charge') return mode.type === id ? { type: 'normal' } : { type: id };
+  if (id === 'mines' || id === 'charge' || id === 'burn') return mode.type === id ? { type: 'normal' } : { type: id };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   return null;

@@ -1,0 +1,46 @@
+{
+ "image": "resources.webp",
+ "width": 909,
+ "height": 186,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 211,
+   "h": 138,
+   "ax": 98.7,
+   "ay": 79.5,
+   "name": "minerals_full"
+  },
+  {
+   "x": 211,
+   "y": 0,
+   "w": 211,
+   "h": 138,
+   "ax": 98.7,
+   "ay": 79.5,
+   "name": "minerals_half"
+  },
+  {
+   "x": 422,
+   "y": 0,
+   "w": 211,
+   "h": 138,
+   "ax": 98.7,
+   "ay": 79.5,
+   "name": "minerals_low"
+  },
+  {
+   "x": 633,
+   "y": 0,
+   "w": 276,
+   "h": 186,
+   "ax": 126.1,
+   "ay": 102.4,
+   "name": "vent"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "resources.shadow.webp"
+}

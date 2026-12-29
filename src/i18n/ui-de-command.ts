@@ -6,6 +6,7 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.hold': 'Halte {min} Minuten durch',
   'rts.c.camp': 'Zerstöre das Kriegslager',
   'rts.c.title': 'COMMAND · WELT 1: WÜSTE',
+  'rts.c.title2': 'COMMAND · WELT 2: DSCHUNGEL',
   'rts.c.stars': '★ {n} / {of}',
   'rts.c.level': 'STUFE: {name}',
   'rts.c.camo': 'TARNUNG: {name}',
@@ -23,6 +24,7 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.restart': 'NEU STARTEN',
   'rts.c.replaces': 'Ein Start ersetzt die verlassene Mission: {name}.',
   'rts.c.lockedHint': 'Gewinne Mission {n}, um diese zu öffnen.',
+  'rts.c.lockedWorld': 'Gewinn jede Mission der Welt davor, um diese zu öffnen.',
   'rts.c.camoTitle': 'TARNMUSTER',
   'rts.c.camoNeeds': '★ {n}',
   'rts.c.done': 'FERTIG',
@@ -74,6 +76,30 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.c1m6.brief': 'Die Aufseher stecken hinter den Überfällen – sie haben uns die ganze Zeit die Rotten auf den Hals gehetzt. Ihr Regenerationstor holt ihre Gefallenen zurück, immer wieder. Bring alles mit, was du hast: Stampfer, Kampfhelis, alles. Mach dem ein Ende.',
   'rts.c.c1m6.b1': 'Zerstöre ein Regenerationstor',
 
+  'rts.c.burn': 'Brenne {n} Felder Dschungel ab',
+  'rts.c.hive': 'Zerstöre den Brutstock',
+
+  'rts.c.c2m1.name': 'Unter dem Blätterdach',
+  'rts.c.c2m1.brief': 'Eine neue Welt und eine neue Landung – die Hälfte unserer Ausrüstung liegt noch in den Laderäumen der Flotte. Der Schwarm lebt in diesem Dschungel, und das Dickicht versteckt ihn. Dein Flammenwerfertrupp kann das ändern: Was brennt, versteckt nichts mehr. Brenn dir einen Weg hinein und zerstöre den Brutstock. Das Kommando sagt, diese Welt geht schneller als die letzte. Das Kommando sagt vieles.',
+
+  'rts.c.c2m2.name': 'Brandschneise',
+  'rts.c.c2m2.brief': 'Die Basis liegt in einer Lichtung, ringsum Dickicht – und aus dem Dickicht kommt der Schwarm. Ortega will eine Brandschneise: Brenn den Ring nieder, bevor sie kommen, mauere den Rest zu und halte zehn Minuten durch, bis der Entsatz durchkommt. Er hat Verspätung. Er hat immer Verspätung.',
+
+  'rts.c.c2m3.name': 'Braunes Wasser',
+  'rts.c.c2m3.brief': 'Drei Arme eines schlammigen Flusses, Felder auf den Inseln dazwischen und Brutnester am anderen Ufer. Die Panzer sind wieder da, der Sanka auch. Vorsicht an den Furten: Das Wasser ist tief, und das Dickicht reicht bis ans Ufer. Brich die beiden Brutnester, dann den Brutstock.',
+  'rts.c.c2m3.g1': 'Zerstöre 2 Brutnester',
+
+  'rts.c.c2m4.name': 'Die Senke',
+  'rts.c.c2m4.brief': 'Das Kernland des Schwarms: eine Senke unter zwei Graten, ganz unten der Brutstock. Das Labor ist wieder da – erforsche Brandgranaten, dann setzen auch deine Mörser und Geschütze das Dickicht in Brand. Nimm die Grate, dann geh hinunter.',
+  'rts.c.c2m4.b1': 'Besiege 2 Zermalmer',
+
+  'rts.c.c2m5.name': 'Pfahldorf',
+  'rts.c.c2m5.brief': 'Rotten, hier draußen? Sie haben am See ein Dorf auf Pfählen gebaut, aus den Wracks unserer eigenen Landungsboote. Im Dickicht liegt Schrott – hol dir, was sie noch nicht haben. Der Flugplatz ist wieder da. Zerstöre ihr Kriegslager.',
+  'rts.c.c2m5.b1': 'Zerstöre 2 Raufgruben',
+
+  'rts.c.c2m6.name': 'Das Herz',
+  'rts.c.c2m6.brief': 'Das Herz des Dschungels: ein Plateau zwischen zwei Flüssen, und hinter dem östlichen das Kriegslager der Rotten. Bring alles mit – Stampfer, Flugzeuge, alles. Wenn das vorbei ist, kommen die Siedler. Niemand hat ihnen vom Regen erzählt.',
+
   // Das freie Gefecht (doc 190)
   'rts.sk.button': 'GEFECHT',
   'rts.sk.title': 'FREIES GEFECHT',
@@ -99,6 +125,18 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.map.ventsLine': 'Treibstoffquellen, vier Schluchten mit vier Brücken, eine Anhöhe in der Mitte.',
   'rts.map.flatsLine': 'Zwei Basen auf Anhöhen über dem offenen Glas.',
   'rts.map.mesasLine': 'Basen auf Tafelbergen, ein zweistufiger Tafelberg in der Mitte, eine Schlucht mit Brücken.',
+  'rts.map.canopy': 'Blätterdach',
+  'rts.map.firebreak': 'Brandschneise',
+  'rts.map.delta': 'Delta',
+  'rts.map.hollow': 'Senke',
+  'rts.map.stilts': 'Pfahldorf',
+  'rts.map.heart': 'Dschungelherz',
+  'rts.map.canopyLine': 'Ein Bach mit zwei Furten und Gürteln aus Dickicht: die kleinste Dschungelkarte.',
+  'rts.map.firebreakLine': 'Eine Lichtung im Ring aus Dickicht, im Norden ein Bach mit drei Furten.',
+  'rts.map.deltaLine': 'Drei Flussarme mit Furten und einer Brücke, Felder auf den Inseln.',
+  'rts.map.hollowLine': 'Zwei Grate über einer Senke, eine Schlucht mit Brücke.',
+  'rts.map.stiltsLine': 'Ein breiter Fluss mit Brücke und zwei Furten, ein See, Schrott im Dickicht.',
+  'rts.map.heartLine': 'Ein Plateau zwischen zwei Flüssen, Dickicht über dem Tiefland.',
   'base.c.title': 'LAGER VERHEISSUNG',
   'base.c.map': 'KARTENTISCH',
   'base.c.reels': 'WOCHENSCHAU',
@@ -111,9 +149,12 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'base.c.locked': 'Gewinn eine Welt des Bodenkommandos, um es zu verdienen.',
   'reel.name.welcome': 'Nr. 1 – Die Grenze ruft',
   'reel.name.desert': 'Sonderausgabe – Die Wüste ist unser',
+  'reel.name.jungle': 'Sonderausgabe Nr. 2 – Der Dschungel ist unser',
   'reel.title': 'NEULAND-RUNDSCHAU',
   'reel.issue1': 'Nr. 1',
   'reel.special': 'SONDERAUSGABE',
+  'reel.special2': 'SONDERAUSGABE Nr. 2',
   'reel.slogan.welcome': 'Die Grenze ruft. Folge ihr!',
   'reel.slogan.desert': 'Die Wüste ist unser!',
+  'reel.slogan.jungle': 'Freies Land, reines Gewissen!',
 };

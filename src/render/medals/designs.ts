@@ -104,4 +104,6 @@ export const DESIGNS: Readonly<Record<MedalId, Design>> = {
   triple: { emblem: 'trio', enamel: '#262a31', mark: '#f2f2ee', accent: '#f0584a', badge: 'triangle' },
   // The Ground Command's desert ribbon (doc 222): the two moons over the sand.
   frontier1: { emblem: 'moon', enamel: '#d9b77a', mark: '#6a1a22', accent: '#7ab8e8' },
+  // The jungle ribbon (doc 227): a palm in ash on the deep green, an ember edge.
+  frontier2: { emblem: 'palmtree', enamel: '#1f3a22', mark: '#8a8a84', accent: '#e0742a' },
 };

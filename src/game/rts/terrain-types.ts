@@ -26,6 +26,14 @@ export interface Reveal {
   t: number;
 }
 
+/** A burning cell of green (doc 223): its cell, seconds left, whose fire it is, whether it has spread yet. */
+export interface Fire {
+  i: number;
+  t: number;
+  side: Side;
+  spread: boolean;
+}
+
 export interface Ground {
   level: Uint8Array;
   sight: Uint8Array;
@@ -33,4 +41,7 @@ export interface Ground {
   kind: Uint8Array;
   bridges: BridgeState[];
   reveals: Reveal[];
+  /** The green per cell (doc 223): 0 bare, 1 green, 2 burning, 3 burnt. */
+  brush: Uint8Array;
+  fires: Fire[];
 }

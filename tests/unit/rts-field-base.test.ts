@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_AMBIENT, FIELD_AREA_IDS, FIELD_AREAS } from '../../src/data/rts/field-base';
+import { FIELD_AMBIENT, FIELD_AREA_IDS, FIELD_AREAS, FIELD_CAMPS } from '../../src/data/rts/field-base';
 import { areaRoute } from '../../src/game/base-hangar';
-import { COMMAND_RIBBONS, fieldAction, fieldArea, fieldAreaAt, stepArea } from '../../src/game/rts/field-base';
+import { MISSIONS } from '../../src/data/rts/missions';
+import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
+import { campOf, COMMAND_RIBBONS, fieldAction, fieldArea, fieldAreaAt, greetingKey, ribbonLine, stepArea } from '../../src/game/rts/field-base';
 import { COMMAND_LINES_DE } from '../../src/i18n/lines-command-de';
 import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 
@@ -22,7 +24,7 @@ describe('Camp Promise (doc 220)', () => {
       const b = FIELD_AREAS[i]!.hot;
       expect(a.x + a.w <= b.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
     }
-    for (const p of [...FIELD_AMBIENT.chimneys, FIELD_AMBIENT.lamp, FIELD_AMBIENT.radar]) {
+    for (const p of [...FIELD_CAMPS.promise.wisps, ...FIELD_CAMPS.patience.wisps, FIELD_AMBIENT.lamp, FIELD_AMBIENT.radar]) {
       expect(inside({ ...p, w: 0, h: 0 })).toBe(true);
     }
   });
@@ -48,12 +50,30 @@ describe('Camp Promise (doc 220)', () => {
     expect(fieldAction('ribbons')).toEqual({ kind: 'panel', panel: 'ribbons' });
   });
 
-  it('boards the Ground Command\'s ribbons', () => {
-    expect(COMMAND_RIBBONS).toEqual(['frontier1']);
+  it('boards the Ground Command\'s ribbons; Brennan speaks of the newest one', () => {
+    expect(COMMAND_RIBBONS).toEqual(['frontier1', 'frontier2']);
+    expect(ribbonLine([])).toBe('cmd.base.ribbons');
+    expect(ribbonLine(['pacific', 'frontier1'])).toBe('cmd.base.ribbon1');
+    expect(ribbonLine(['frontier1', 'frontier2'])).toBe('cmd.base.ribbon2');
+  });
+
+  it('opens Camp Patience once the jungle is open, with its own first greeting until a jungle mission is begun (doc 227)', () => {
+    const desert = Object.fromEntries(MISSIONS.filter((m) => m.world === 1).map((m) => [m.id, 1]));
+    const fresh = freshCommand();
+    expect([campOf(fresh).id, greetingKey(fresh)]).toEqual(['promise', 'cmd.base.first']);
+    expect(greetingKey({ ...fresh, opened: true })).toBe('cmd.base.hello');
+    const won: CommandSave = { ...fresh, opened: true, stars: desert };
+    expect([campOf(won).id, greetingKey(won)]).toEqual(['patience', 'cmd.base.jfirst']);
+    expect(greetingKey({ ...won, stars: { ...desert, c2m1: 1 } })).toBe('cmd.base.jhello');
+    const play: MissionPlay = { mission: 'c2m1', seed: 1, difficulty: 'normal', log: [], tick: 9, check: 1 };
+    expect(greetingKey({ ...won, play })).toBe('cmd.base.jhello');
+    expect(FIELD_CAMPS.patience).toMatchObject({ prefix: 'jungle-', weather: 'rain', wisp: 'steam' });
   });
 
   it('gives Brennan his lines in English and German', () => {
-    for (const k of ['cmd.base.first', 'cmd.base.hello', 'cmd.base.reels', 'cmd.base.ribbons', 'cmd.base.ribbon1'] as const) {
+    const keys = ['cmd.base.first', 'cmd.base.hello', 'cmd.base.reels', 'cmd.base.ribbons', 'cmd.base.ribbon1', 'cmd.base.jfirst', 'cmd.base.jhello', 'cmd.base.ribbon2'] as const;
+    expect(COMMAND_LINES_EN['cmd.base.jhello']).toHaveLength(3);
+    for (const k of keys) {
       expect(COMMAND_LINES_EN[k].length).toBeGreaterThan(0);
       expect(COMMAND_LINES_DE[k].length).toBe(COMMAND_LINES_EN[k].length);
     }

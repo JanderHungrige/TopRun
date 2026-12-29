@@ -1,5 +1,5 @@
 import type { Scene } from '../../core/scene';
-import { WORLD_LOOK } from '../../data/rts/art';
+import { worldLook } from '../../data/rts/art';
 import type { CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
@@ -226,7 +226,7 @@ export abstract class MatchCore implements Scene {
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
       m, store: this.store, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
-      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: WORLD_LOOK.desert,
+      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.level));

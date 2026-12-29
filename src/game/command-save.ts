@@ -51,10 +51,12 @@ export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
 /** The scheme picked, when it is open; otherwise nothing changes. */
 export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id } : c);
 
-/** Mission 1 is always open; each later one once the one before it has a star; every one for the admin. */
+/** The desert's mission 1 is always open; a later world's first once the world before is won (doc 226); every other
+ * one once the one before it has a star; every one for the admin. */
 export function missionOpen(c: CommandSave, id: MissionId): boolean {
   if (c.admin) return true;
   const m = missionOf(id);
+  if (m.number === 1) return m.world === 1 || commandWorldWon(c, m.world - 1);
   const before = MISSIONS.find((x) => x.world === m.world && x.number === m.number - 1);
   return !before || (c.stars[before.id] ?? 0) >= 1;
 }

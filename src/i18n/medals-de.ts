@@ -63,4 +63,5 @@ export const MEDALS_DE: Readonly<Record<MedalId, { name: string; citation: strin
   sorties100: { name: 'Eiserner Pilot', citation: 'Für hundert geflogene Einsätze. Immer bereit.' },
   triple: { name: 'Dreifache Bedrohung', citation: 'Für Einsätze in allen drei Jets der Staffel.' },
   frontier1: { name: 'Wüstengrenz-Band', citation: 'Dafür, dass die Wüstenwelt für ihre neuen Besitzer bereit ist.' },
+  frontier2: { name: 'Dschungelgrenz-Band', citation: 'Dafür, dass die Dschungelwelt für ihre neuen Besitzer geräumt ist.' },
 };

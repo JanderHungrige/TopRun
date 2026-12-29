@@ -21,6 +21,7 @@ import { workBridge } from './bridges';
 import { carries, letOut } from './carrier';
 import { layMines } from './mines';
 import { plantCharge } from './charges';
+import { orderBurn } from './burn-order';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -49,7 +50,8 @@ export type Command =
   | { type: 'flare'; ids: number[]; x: number; y: number }
   | { type: 'bridge'; ids: readonly number[]; bridge: number }
   | { type: 'mines'; ids: readonly number[]; x: number; y: number }
-  | { type: 'charge'; ids: readonly number[]; target: number };
+  | { type: 'charge'; ids: readonly number[]; target: number }
+  | { type: 'burn'; ids: readonly number[]; x: number; y: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -163,8 +165,8 @@ function riftAt(m: Match, side: Side, id: number): Refusal | null {
   return isUnit(u) && u.hp > 0 ? openRift(m, side, u) : 'kind';
 }
 
-/** The orders of one role or family: squads, the war cry, rifts, flares, bridges, mines and charges. */
-type Special = Extract<Command, { type: 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' }>;
+/** The orders of one role or family: squads, the war cry, rifts, flares, bridges, mines, charges and burning. */
+type Special = Extract<Command, { type: 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' }>;
 
 function special(m: Match, side: Side, c: Special): Refusal | null {
   switch (c.type) {
@@ -184,6 +186,8 @@ function special(m: Match, side: Side, c: Special): Refusal | null {
       return layMines(m, side, own(m, side, c.ids), c.x, c.y);
     case 'charge':
       return plantCharge(m, side, own(m, side, c.ids), c.target);
+    case 'burn':
+      return orderBurn(m, side, own(m, side, c.ids), c.x, c.y);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }
@@ -232,6 +236,7 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
     case 'bridge':
     case 'mines':
     case 'charge':
+    case 'burn':
       return special(m, side, c);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);

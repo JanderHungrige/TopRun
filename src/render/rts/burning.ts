@@ -52,6 +52,45 @@ function puffs(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t
   }
 }
 
+/** A tongue of flame: narrow and tall, swaying, hot at its root. */
+function tongue(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, flicker: number, sway: number): void {
+  const h = s * (1.7 + 0.9 * flicker);
+  const g = ctx.createLinearGradient(x, y, x, y - h);
+  g.addColorStop(0, 'rgba(255,236,160,0.95)');
+  g.addColorStop(0.35, 'rgba(255,150,40,0.9)');
+  g.addColorStop(1, 'rgba(190,40,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x - s * 0.32, y);
+  ctx.bezierCurveTo(x - s * 0.42, y - h * 0.45, x + sway * s - s * 0.1, y - h * 0.7, x + sway * s, y - h);
+  ctx.bezierCurveTo(x + sway * s + s * 0.08, y - h * 0.6, x + s * 0.4, y - h * 0.4, x + s * 0.32, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** A burning bush of the jungle's green (doc 224): an orange glow on the ground, five tongues of flame of their own
+ * sizes standing in the leaves, each swaying and flickering on its own, and their smoke. Sized to the cell (`cell`
+ * screen px across); a pure function of the time and the cell. */
+export function drawBushFire(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, cell: number,
+  time: number): void {
+  const glow = ctx.createRadialGradient(x, y - cell * 0.1, 0, x, y - cell * 0.1, cell * 0.75);
+  glow.addColorStop(0, `rgba(255,120,30,${(0.3 + 0.08 * Math.sin(time * 7 + id)).toFixed(3)})`);
+  glow.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - cell * 0.75, y - cell * 0.85, cell * 1.5, cell * 1.5);
+  ctx.restore();
+  for (let k = 0; k < 5; k++) {
+    const h = frac(Math.sin(id * 12.9898 + k * 78.233) * 43758.5453);
+    const px = x + (k / 4 - 0.5) * cell * 0.7 + (h - 0.5) * cell * 0.12;
+    const py = y - cell * (0.08 + 0.18 * frac(h * 7.3));
+    const flicker = frac(Math.sin((time + h * 3) * 9.1) * 437.5);
+    tongue(ctx, px, py, cell * (0.12 + 0.1 * h), flicker, Math.sin(time * 3.1 + h * 6) * 0.35);
+    if (k % 2 === 0) puffs(ctx, px, py - cell * 0.4, cell * 0.2, time, { across: 0, up: 0, shift: h * 3 }, false);
+  }
+}
+
 /** How strongly a Swarm growth's glow breathes at a time (0.35 … 1), each growth on its own beat. */
 export const pulseOf = (time: number, id: number): number => 0.675 + 0.325 * Math.sin(time * 2.1 + id * 1.7);
 

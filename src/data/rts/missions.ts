@@ -2,9 +2,11 @@ import type { Difficulty } from './difficulty';
 import { onlyMix, type PackParams } from './difficulty-packs';
 import { onlyStewards, type StewardParams } from './difficulty-stewards';
 import type { Mission, MissionId, Unlock } from './mission-types';
+import { JUNGLE_MISSIONS } from './missions-jungle';
 
 // World 1 of the COMMAND campaign (doc 173): six missions in the desert, the Warpacks in 1–4 and the Stewards in 5–6
-// (owner). Each tunes the family's difficulty table to its lesson, so the difficulty picked still counts.
+// (owner); then world 2's, the jungle's (doc 226, missions-jungle.ts). Each tunes the family's difficulty table to its
+// lesson, so the difficulty picked still counts.
 
 /** A wave or a step that never comes. */
 const NEVER = 1e9;
@@ -43,7 +45,7 @@ const firstContact = (p: StewardParams): StewardParams => ({
 
 const same = <T>(p: T): T => p;
 
-export const MISSIONS: readonly Mission[] = [
+const DESERT_MISSIONS: readonly Mission[] = [
   {
     id: 'c1m1', world: 1, number: 1, map: 'landing', enemy: { family: 'warpack', tune: sleepy }, start: {},
     unlocks: ['hq', 'generator', 'quarters', 'barracks', 'sandbags', 'crawler', 'engineer', 'rifleman'],
@@ -103,6 +105,8 @@ export const MISSIONS: readonly Mission[] = [
     par: 30 * 60, name: 'rts.c.c1m6.name', brief: 'rts.c.c1m6.brief',
   },
 ];
+
+export const MISSIONS: readonly Mission[] = [...DESERT_MISSIONS, ...JUNGLE_MISSIONS];
 
 export const MISSION_IDS: readonly MissionId[] = MISSIONS.map((m) => m.id);
 

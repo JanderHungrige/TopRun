@@ -65,6 +65,8 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'healed':
     case 'flare':
     case 'mine':
+    case 'fire':
+    case 'burnt':
       return null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
@@ -112,6 +114,8 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
       return e.up ? null : 'barrel';
     case 'mine':
       return 'explosionSmall';
+    case 'fire':
+      return e.side === 0 ? 'flame' : null; // the green catching (doc 223); its spread is quiet
     case 'charge':
       return e.blast ? 'explosionLarge' : 'radioClick';
     default:
@@ -126,6 +130,7 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
   if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
+  if (e.type === 'burnt') s.marks.addScorch(e.x, e.y, 1); // burnt green stays black, seen or not (doc 224)
   const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
   const line = message(s, e);

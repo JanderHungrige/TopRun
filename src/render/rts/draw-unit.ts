@@ -1,3 +1,4 @@
+import type { MapArt } from '../../data/rts/art';
 import { UNIT_ART, worn } from '../../data/rts/art';
 import { WEAR_FADE, type CamoScheme, type Wear } from '../../data/rts/camo';
 import { UNITS } from '../../data/rts/match-kinds';
@@ -21,6 +22,8 @@ import { fallenAlpha, figureSpots, type Fallen } from './squad-figures';
 
 export interface ArtView {
   store: SheetStore;
+  /** The sheets of the map's world (doc 224). */
+  world: MapArt;
   cam: Camera;
   scheme: CamoScheme;
   /** The match clock, for poses, rotors and fire. */

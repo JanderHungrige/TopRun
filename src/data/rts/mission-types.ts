@@ -6,10 +6,15 @@ import type { MapId } from './match-map';
 import type { BuildingKind, UnitKind } from './match-kinds';
 import type { ResearchKind } from './research';
 
-// The shape of a COMMAND campaign mission (doc 173): where it is played, what the commander starts with and may make,
-// how the enemy is tamed, and the objectives that win it and earn its stars.
+// The shape of a COMMAND campaign mission (docs 173, 226): where it is played, what the commander starts with and may
+// make, how the enemy is tamed, and the objectives that win it and earn its stars.
 
-export type MissionId = 'c1m1' | 'c1m2' | 'c1m3' | 'c1m4' | 'c1m5' | 'c1m6';
+export type MissionId =
+  | 'c1m1' | 'c1m2' | 'c1m3' | 'c1m4' | 'c1m5' | 'c1m6'
+  | 'c2m1' | 'c2m2' | 'c2m3' | 'c2m4' | 'c2m5' | 'c2m6';
+
+/** The campaign's worlds by number: the desert, the jungle (doc 226). */
+export type WorldNo = 1 | 2;
 
 /** A kind the campaign unlocks: a building, a unit or a research. */
 export type Unlock = BuildingKind | UnitKind | ResearchKind;
@@ -23,10 +28,11 @@ export type ObjectiveRule =
   | { type: 'destroy'; kind: BuildingKind | 'main'; count: number }
   | { type: 'kill'; kind: UnitKind; count: number }
   | { type: 'hold'; seconds: number }
+  | { type: 'burn'; count: number }
   | { type: 'noLoss'; what: LossKind }
   | { type: 'within' };
 
-/** An objective and its text (`{min}` is filled in for `hold` and `within`). */
+/** An objective and its text (`{min}` is filled in for `hold` and `within`, `{n}` for `burn`). */
 export type Objective = ObjectiveRule & { text: UiKey };
 
 /** The family's difficulty table, tuned for the mission (the table of the difficulty picked goes in, and the
@@ -47,7 +53,7 @@ export interface MissionStart {
 
 export interface Mission {
   id: MissionId;
-  world: 1;
+  world: WorldNo;
   number: number;
   map: MapId;
   enemy: EnemyTune;

@@ -148,11 +148,11 @@ def water(name='water'):
     return see_through(retarget(t.mat), fac=0.5, tint=(0.56, 0.6, 0.48))
 
 
-def track(name, across):
-    """A ramp's sand, trodden: a little darker and smoother, with wheel ruts running up the slope (`across` is the
-    axis the ruts lie across: 'X' for a ramp running north-south)."""
+def track(name, across, ground=None):
+    """A ramp's sand (or `ground()`'s material: the jungle's loam), trodden: a little darker and smoother, with wheel
+    ruts running up the slope (`across` is the axis the ruts lie across: 'X' for a ramp running north-south)."""
     from assets import ground_desert as G
-    base = G._sand()
+    base = ground() if ground else G._sand()
     nt = base.node_tree
     bsdf = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
     src = bsdf.inputs['Base Color'].links[0].from_socket
@@ -190,7 +190,11 @@ def sand():
     return retarget(G._sand())
 
 
-def all_mats():
+def all_mats(world='desert'):
+    """The materials of a world's terrain: the desert's here, the jungle's in terrain_mats_jungle.py (doc 224)."""
+    if world == 'jungle':
+        from assets import terrain_mats_jungle as TJ
+        return TJ.all_mats()
     return {'cliff': sandstone(), 'rubble': rubble(), 'bed': bed(), 'water': water(), 'sand': sand(),
             'track_ns': track('track_ns', 'X'), 'track_ew': track('track_ew', 'Y'),
             'stone': M.rock('scree', (0.5, 0.3, 0.16))}

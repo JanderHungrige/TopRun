@@ -4,7 +4,7 @@ import type { LossKind, Mission, ObjectiveRule } from '../../data/rts/mission-ty
 import { mainKind } from '../../data/rts/families';
 import type { Match, MatchEvent } from './match';
 
-// A mission's objectives at work (doc 173): what the events add up to, which goals are met, when the mission is won and
+// A mission's objectives at work (docs 173, 226): what the events add up to, which goals are met, when the mission is won and
 // how many stars it earns. Pure; the scene, the replay and the bot tests all run it after every tick.
 
 /** What a mission has added up so far. */
@@ -20,11 +20,13 @@ export interface Run {
   hardest: Difficulty;
   /** The radio cues said (doc 176). */
   said: string[];
+  /** Cells of green the commander's fires have burnt (doc 226). */
+  burnt: number;
 }
 
 export const newRun = (mission: Mission, difficulty: Difficulty): Run => ({
   trained: {}, fallen: {}, lost: { squads: 0, buildings: 0, vehicles: 0 }, met: mission.goals.map(() => false),
-  hardest: difficulty, said: [],
+  hardest: difficulty, said: [], burnt: 0,
 });
 
 /** A difficulty picked during the mission: the par follows the hardest. */
@@ -50,6 +52,7 @@ function lossOf(e: Extract<MatchEvent, { type: 'death' }>): LossKind | null {
 function count(run: Run, m: Match): void {
   for (const e of m.events) {
     if (e.type === 'trained' && e.side === 0) run.trained[e.kind] = (run.trained[e.kind] ?? 0) + 1;
+    if (e.type === 'burnt' && e.side === 0) run.burnt += 1;
     if (e.type !== 'death') continue;
     if (e.side === 1) run.fallen[e.kind] = (run.fallen[e.kind] ?? 0) + 1;
     const loss = e.side === 0 ? lossOf(e) : null;
@@ -74,6 +77,8 @@ export function progressOf(o: ObjectiveRule, m: Match, run: Run, mission: Missio
       return { n: Math.min(o.count, run.fallen[o.kind] ?? 0), of: o.count };
     case 'hold':
       return { n: Math.min(o.seconds, Math.floor(m.time)), of: o.seconds };
+    case 'burn':
+      return { n: Math.min(o.count, run.burnt), of: o.count };
     case 'noLoss':
       return { n: run.lost[o.what], of: 0 };
     case 'within':

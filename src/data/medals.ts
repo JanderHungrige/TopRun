@@ -16,7 +16,7 @@ export type MedalId =
   | 'ace' | 'topace' | 'giant' | 'untouchable' | 'gunslinger' | 'catapult'
   | 'offduty5' | 'offduty10' | 'sorties25' | 'sorties100' | 'triple'
   // The Ground Command's ribbons, one per world won (doc 222).
-  | 'frontier1';
+  | 'frontier1' | 'frontier2';
 
 export const MEDAL_IDS: readonly MedalId[] = Object.freeze([
   'pacific', 'gulf', 'arctic', 'canyon', 'leviathan', 'victory', 'allstars',
@@ -28,7 +28,7 @@ export const MEDAL_IDS: readonly MedalId[] = Object.freeze([
   'grass', 'saltflats', 'badlands', 'barrows', 'impact', 'victory7', 'allstars7',
   'ace', 'topace', 'giant', 'untouchable', 'gunslinger', 'catapult',
   'offduty5', 'offduty10', 'sorties25', 'sorties100', 'triple',
-  'frontier1',
+  'frontier1', 'frontier2',
 ] as const);
 
 /** `command`: the Ground Command's ribbons (doc 222) — shown with the others, left out of the flight ladder's rating. */
@@ -124,4 +124,5 @@ export const MEDALS: Readonly<Record<MedalId, MedalDef>> = Object.freeze({
   sorties100: m('sorties100', 'dedication', 'Iron Pilot', 'For one hundred sorties flown. Always ready.', ['#3d4450', '#9aa3ad', '#3d4450'], 'disc', 'silver'),
   triple: m('triple', 'dedication', 'Triple Threat', 'For flying sorties in all three of the squadron’s jets.', ['#b23a3a', '#f2f2ee', '#262a31'], 'pin', 'silver'),
   frontier1: m('frontier1', 'command', 'Desert Frontier Ribbon', 'For making the desert world ready for its new owners.', ['#d9b77a', '#6a1a22', '#7ab8e8'], 'ribbon', 'bronze'),
+  frontier2: m('frontier2', 'command', 'Jungle Frontier Ribbon', 'For clearing the jungle world for its new owners.', ['#1f3a22', '#8a8a84', '#e0742a'], 'ribbon', 'bronze'),
 });

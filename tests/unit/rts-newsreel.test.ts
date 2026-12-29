@@ -91,6 +91,21 @@ describe('Which reel plays (doc 221)', () => {
   it('shelves the reels seen; the admin sees every one', () => {
     expect(shelfReels(freshCommand())).toEqual([]);
     expect(shelfReels(markReelSeen(freshCommand(), 'welcome'))).toEqual(['welcome']);
-    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert']);
+    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jungle']);
+  });
+
+  it('brings the jungle special edition with the win that first took the jungle, then its ribbon on Camp Patience (doc 227)', () => {
+    const jungle = MISSIONS.filter((m) => m.world === 2);
+    const won = starred(desert.length);
+    const upTo = (n: number): CommandSave => ({ ...won, stars: { ...won.stars, ...Object.fromEntries(jungle.slice(0, n).map((m) => [m.id, 2])) } });
+    expect(reelAfterMission(upTo(jungle.length - 1), upTo(jungle.length))).toBe('jungle');
+    expect(reelAfterMission(upTo(jungle.length), upTo(jungle.length))).toBeNull();
+    expect(reelAfterMission(upTo(2), upTo(3))).toBeNull();
+    expect(reelAfterMission(upTo(jungle.length - 1), markReelSeen(upTo(jungle.length), 'jungle'))).toBeNull();
+    expect(afterDebrief('jungle', { to: 'command', select: 'c2m6' })).toEqual({
+      to: 'newsreel', reel: 'jungle',
+      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase' } },
+    });
+    expect(REELS.jungle).toMatchObject({ issue: 'reel.special2', slogan: 'reel.slogan.jungle' });
   });
 });

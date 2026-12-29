@@ -1,5 +1,5 @@
 import { BUILDINGS } from '../../data/rts/match-kinds';
-import type { MatchMap } from '../../data/rts/match-map';
+import type { MatchMap, World } from '../../data/rts/match-map';
 import { explored, knownBuildings, sees, seesThing } from '../../game/rts/fog';
 import type { Building, Match } from '../../game/rts/match';
 import { MINIMAP, viewOf, worldToMinimap } from '../../game/rts/minimap';
@@ -7,9 +7,9 @@ import { GROUND_KINDS } from '../../game/rts/terrain-types';
 import { under } from './bridge-look';
 import type { Camera } from '../../game/rts/view';
 
-// The minimap (doc 142): ground with its plateaus, cliffs, canyons, rivers and bridges (doc 184), rocks, patches and
-// vents as explored, the fog, buildings and units of both sides (the
-// enemy's as seen or remembered), alerts and the camera's view, in the top right corner.
+// The minimap (doc 142): ground with its plateaus, cliffs, canyons, rivers and bridges (doc 184) in its world's tones,
+// the jungle's green, fires and burnt ground (doc 223), rocks, patches and vents as explored, the fog, buildings and
+// units of both sides (the enemy's as seen or remembered), alerts and the camera's view, in the top right corner.
 
 export interface Alert {
   x: number;
@@ -18,13 +18,23 @@ export interface Alert {
 }
 
 const ALERT_TIME = 3;
-const SAND = [168, 128, 84] as const;
-const ROCK = [92, 70, 48] as const;
-/** Ground tones (doc 184): low ground, plateau levels 1 and 2, cliff, ramp, canyon, river, ford, bridge. */
-const TONES: readonly (readonly number[])[] = [
-  SAND, [190, 150, 104], [210, 170, 124], [112, 84, 58], [180, 140, 94], [64, 48, 36], [58, 92, 86], [110, 130, 108],
-  [146, 108, 68],
-];
+type Rgb = readonly number[];
+/** The green, a fire and burnt ground (doc 223): tones 9–11. */
+const BRUSH: readonly Rgb[] = [[46, 84, 40], [214, 112, 40], [58, 48, 38]];
+/** Ground tones a world (docs 184, 224): low ground, plateau levels 1 and 2, cliff, ramp, canyon, river, ford, bridge;
+ * then the green's; and the rocks' (the jungle's trees). */
+const TONES: Readonly<Record<World, { ground: readonly Rgb[]; rock: Rgb }>> = {
+  desert: {
+    ground: [[168, 128, 84], [190, 150, 104], [210, 170, 124], [112, 84, 58], [180, 140, 94], [64, 48, 36], [58, 92, 86],
+      [110, 130, 108], [146, 108, 68], ...BRUSH],
+    rock: [92, 70, 48],
+  },
+  jungle: {
+    ground: [[98, 92, 58], [118, 112, 70], [136, 128, 82], [70, 62, 44], [112, 104, 66], [46, 40, 30], [52, 84, 82],
+      [92, 112, 92], [120, 96, 62], ...BRUSH],
+    rock: [30, 52, 30],
+  },
+};
 
 /** Each cell's index into TONES: its level on open ground, else what it is; a fallen bridge shows what lies under it. */
 function groundTones(m: Match): Uint8Array {
@@ -33,7 +43,8 @@ function groundTones(m: Match): Uint8Array {
   const kinds: Readonly<Record<string, number>> = { cliff: 3, ramp: 4, canyon: 5, river: 6, ford: 7, bridge: 8 };
   for (let i = 0; i < out.length; i++) {
     const kind = GROUND_KINDS[g.kind[i] ?? 0] ?? 'open';
-    out[i] = kind === 'open' ? Math.min(2, g.level[i] ?? 0) : (kinds[kind] ?? 0);
+    const brush = g.brush[i] ?? 0;
+    out[i] = kind !== 'open' ? (kinds[kind] ?? 0) : brush > 0 ? 8 + brush : Math.min(2, g.level[i] ?? 0);
   }
   for (const b of g.bridges) {
     if (b.up) continue;
@@ -73,10 +84,11 @@ export class Minimap {
       [d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]] = [(rgb[0] ?? 0) * k, (rgb[1] ?? 0) * k, (rgb[2] ?? 0) * k, 255];
     };
     const tones = groundTones(m);
+    const look = TONES[this.map.world ?? 'desert'];
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const k = !explored(m, 0, x, y) ? 0.12 : sees(m, 0, x, y) ? 1 : 0.55;
-        put(y * n + x, this.rock[y * n + x] ? ROCK : (TONES[tones[y * n + x] ?? 0] ?? SAND), k);
+        put(y * n + x, this.rock[y * n + x] ? look.rock : (look.ground[tones[y * n + x] ?? 0] ?? look.rock), k);
       }
     }
     for (const p of m.patches) if (p.amount > 0 && explored(m, 0, p.x, p.y)) put(p.cy * n + p.cx, [90, 220, 255], 1);

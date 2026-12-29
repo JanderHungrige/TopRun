@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION_IDS } from '../../src/data/rts/missions';
-import { briefingActions, firstSelected, NODE_R, NODES, nodeState, replacesPlay } from '../../src/game/command-map';
+import {
+  briefingActions, CAMPAIGN_WORLDS, firstSelected, NODE_R, NODES, nodeState, replacesPlay, worldMissions, worldOpen, worldSelected,
+} from '../../src/game/command-map';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
 
 // The COMMAND campaign map (doc 177): node states, the first selection, the briefing's buttons, the nodes' places.
@@ -10,12 +12,12 @@ const save = (stars: CommandSave['stars'], p: MissionPlay | null = null): Comman
 
 describe('the COMMAND map (doc 177)', () => {
   it('a fresh pilot sees mission 1 open and the rest locked', () => {
-    expect(MISSION_IDS.map((id) => nodeState(freshCommand(), id))).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(MISSION_IDS.map((id) => nodeState(freshCommand(), id))).toEqual(['open', ...Array<string>(11).fill('locked')]);
   });
 
   it('stars mark a mission done and open the next; a play marks its mission', () => {
     const c = save({ c1m1: 2, c1m2: 1 }, play('c1m3'));
-    expect(MISSION_IDS.map((id) => nodeState(c, id))).toEqual(['done', 'done', 'playing', 'locked', 'locked', 'locked']);
+    expect(worldMissions(1).map((id) => nodeState(c, id))).toEqual(['done', 'done', 'playing', 'locked', 'locked', 'locked']);
   });
 
   it('selects the route\'s open mission, else the one left half-way, else the next', () => {
@@ -36,16 +38,33 @@ describe('the COMMAND map (doc 177)', () => {
     expect(replacesPlay(freshCommand(), 'c1m1')).toBe(false);
   });
 
-  it('puts every node on the map, left of the briefing, none overlapping', () => {
-    const all = MISSION_IDS.map((id) => NODES[id]);
-    for (const p of all) {
-      expect(p.x - NODE_R).toBeGreaterThan(20);
-      expect(p.x + NODE_R).toBeLessThan(830);
-      expect(p.y - NODE_R).toBeGreaterThan(130);
-      expect(p.y + NODE_R + 30).toBeLessThan(700);
-    }
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(NODE_R * 3);
-    }
+  it('puts every node on the map, left of the briefing, none overlapping within its world', () => {
+    for (const world of CAMPAIGN_WORLDS) nodesOf(worldMissions(world));
+  });
+
+  it('opens a world\'s tab with its first mission and shows its mission on a tap (doc 226)', () => {
+    const desert = save({ c1m1: 3, c1m2: 3, c1m3: 2, c1m4: 1, c1m5: 1, c1m6: 1 });
+    expect(CAMPAIGN_WORLDS).toEqual([1, 2]);
+    expect([worldOpen(freshCommand(), 1), worldOpen(freshCommand(), 2), worldOpen(desert, 2)]).toEqual([true, false, true]);
+    expect(worldOpen(desert, 3)).toBe(false);
+    expect(worldSelected(freshCommand(), 2)).toBeNull();
+    expect(worldSelected(desert, 2)).toBe('c2m1');
+    expect(worldSelected(desert, 1)).toBe('c1m6');
+    expect(worldSelected({ ...desert, stars: { ...desert.stars, c2m1: 1 }, play: play('c2m2') }, 2)).toBe('c2m2');
+    expect(worldMissions(2)).toEqual(['c2m1', 'c2m2', 'c2m3', 'c2m4', 'c2m5', 'c2m6']);
   });
 });
+
+/** Every node of a world on the map, left of the briefing, none overlapping. */
+function nodesOf(ids: readonly MissionPlay['mission'][]): void {
+  const all = ids.map((id) => NODES[id]);
+  for (const p of all) {
+    expect(p.x - NODE_R).toBeGreaterThan(20);
+    expect(p.x + NODE_R).toBeLessThan(830);
+    expect(p.y - NODE_R).toBeGreaterThan(130);
+    expect(p.y + NODE_R + 30).toBeLessThan(700);
+  }
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(NODE_R * 3);
+  }
+}

@@ -5,11 +5,11 @@ import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 import type { Ground } from './terrain-types';
-import type { Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
 import type { Patch, Vent, Wreck } from './ground-things';
 import type { Beat } from './drums-types';
 
-export type { Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+export type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
 export type { Patch, Vent, Wreck, WreckLook } from './ground-things';
 export type { Beat } from './drums-types';
 export type { Brain, MatchOptions } from './match-options';
@@ -34,7 +34,8 @@ export type Order =
   | { type: 'retreat'; group: number; to: number }
   | { type: 'bridge'; bridge: number }
   | MinesOrder
-  | ChargeOrder;
+  | ChargeOrder
+  | BurnOrder;
 
 /** A fallen Steward waiting in a renewal gate (doc 163): its kind and the seconds until it steps out. */
 export interface Pod {
@@ -179,7 +180,10 @@ export type MatchEvent =
   | { type: 'flare'; side: Side; x0: number; y0: number; x: number; y: number }
   | { type: 'bridge'; side: Side; x: number; y: number; up: boolean }
   | { type: 'mine'; side: Side; x: number; y: number }
-  | { type: 'charge'; side: Side; x: number; y: number; blast: boolean };
+  | { type: 'charge'; side: Side; x: number; y: number; blast: boolean }
+  /** A cell of green catches fire, and burns out (doc 223); the side whose fire it is. */
+  | { type: 'fire'; side: Side; x: number; y: number }
+  | { type: 'burnt'; side: Side; x: number; y: number };
 
 export interface Group {
   x: number;

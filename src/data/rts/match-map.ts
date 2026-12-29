@@ -9,9 +9,14 @@ import { turnedTerrain } from './terrain-kit';
 // canyon on each side with a bridge across it, and sets a mesa in the middle, climbed by a ramp from each side; the two
 // edges stay open.
 
-/** The maps (docs 165, 174, 187): the wave-2 desert map, the salt pan, the campaign's landing zone, pass, vents and glass
- * desert, and the mesas. */
-export type MapId = 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats' | 'mesas';
+/** The maps (docs 165, 174, 187, 225): the wave-2 desert map, the salt pan, the campaign's landing zone, pass, vents and
+ * glass desert, the mesas, and the jungle's six. */
+export type MapId =
+  | 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats' | 'mesas'
+  | 'canopy' | 'firebreak' | 'delta' | 'hollow' | 'stilts' | 'heart';
+
+/** The world a map lies in: what it is drawn with (doc 224). */
+export type World = 'desert' | 'jungle';
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
@@ -26,6 +31,8 @@ export interface Terrain {
   fords: readonly CellRect[];
   /** `along`: the way across ('ns': north–south). */
   bridges: readonly { rect: CellRect; along: 'ns' | 'ew' }[];
+  /** The jungle's green (doc 223): open cells under thick undergrowth. */
+  thickets?: readonly CellRect[];
 }
 
 export interface PatchSpot {
@@ -36,6 +43,8 @@ export interface PatchSpot {
 
 export interface MatchMap {
   id: MapId;
+  /** The desert when absent. */
+  world?: World;
   /** The family that holds it (doc 165); a match made without one has the Swarm. */
   family?: Family;
   cells: number;

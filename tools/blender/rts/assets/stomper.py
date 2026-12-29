@@ -4,6 +4,7 @@ army plate and pistons, not the Warpack walker's welded scrap. Rendered once (no
 16 directions × 7 poses."""
 import math
 
+from kit import detail as D
 from kit import figure as F
 from kit import materials as M
 from kit import paint as P
@@ -61,7 +62,6 @@ def _hull(j, mat):
               rot=(math.radians(-80), 0, 0), verts=10)
     S.text('number', '04', (-0.49, 0.05, 0.24), 0.12, mat['stencil'], body,
            rot=(math.radians(90), math.radians(-10), math.radians(-90)))
-    S.cyl('antenna', 0.006, 0.6, (-0.25, -0.3, 0.9), mat['metal'], body, verts=6, bevel=0.0)
 
 
 def _weapons(j, mat):
@@ -81,6 +81,34 @@ def _weapons(j, mat):
                   rot=(R90, 0, 0), verts=10)
     S.box('pod_stripe', (0.35, 0.06, 0.02), (0, 0.0, 0.15), mat['hazard'], pods, bevel=0.0)
     return flash
+
+
+def _detail(j, mat):
+    """Doc 217's kit: hydraulic hoses down the legs, claws on the toes and mud on the feet; vision slits, bolted
+    plates, a searchlight, an ammo belt from its box to the cannon, soot on the stacks, rungs up the back, a pennant."""
+    k, body = D.materials((0.28, 0.55, 0.9)), j['body']
+    D.antenna('antenna', body, (-0.25, -0.3, 0.64), 0.6, k)
+    for side in (-1, 1):
+        S.box(f'slit{side}', (0.16, 0.02, 0.025), (side * 0.15, 0.48, 0.45), k['black'], body, bevel=0.0)
+        S.cyl(f'stack_soot{side}', 0.044, 0.05, (side * 0.22, -0.52, 0.68), k['soot'], body, verts=10, bevel=0.0)
+        D.bolts(f'side_bolt{side}', body, (side * 0.5, -0.3, 0.45), (0.0, 0.12, 0.0), 6, k['steel'],
+                rot=(0, R90, 0))
+        hip, knee, ankle = j[f'hip{side}'], j[f'knee{side}'], j[f'ankle{side}']
+        S.pipe(f'hip_hose{side}', [(side * 0.13, -0.12, -0.04), (side * 0.15, -0.18, -0.25), (side * 0.12, -0.15,
+                                    -THIGH + 0.04)], 0.016, k['rubber'], hip)
+        S.pipe(f'shin_hose{side}', [(side * 0.12, -0.12, -0.04), (side * 0.13, -0.16, -0.3), (side * 0.1, -0.12,
+                                     -SHIN + 0.05)], 0.014, k['rubber'], knee)
+        S.box(f'foot_mud{side}', (0.35, 0.53, 0.035), (0, 0.06, -0.088), k['mud'], ankle, bevel=0.01)
+        for t in (-1, 1):
+            S.box(f'claw{side}{t}', (0.06, 0.08, 0.04), (t * 0.11, 0.47, -0.08), k['steel'], ankle, bevel=0.008,
+                  rot=(math.radians(-20), 0, 0))
+    D.bolts('glacis_bolt', body, (-0.36, 0.5, 0.36), (0.08, 0.0, 0.0), 10, k['steel'], rot=(math.radians(-30), 0, 0))
+    S.cyl('searchlight', 0.06, 0.1, (-0.22, 0.2, 0.7), k['black'], body, rot=(R90, 0, 0), verts=14)
+    S.cyl('searchlight_lens', 0.05, 0.01, (-0.22, 0.255, 0.7), k['lamp'], body, rot=(R90, 0, 0), verts=14)
+    D.ammo_box('belt_box', body, (0.4, -0.3, 0.42), k, s=1.6)
+    S.pipe('ammo_belt', [(0.42, -0.2, 0.46), (0.52, -0.1, 0.42), (0.56, -0.04, 0.3)], 0.03, k['olive'], body)
+    for i in range(4):
+        S.box(f'rung{i}', (0.2, 0.025, 0.02), (0.0, -0.655, 0.32 + i * 0.07), k['steel'], body, bevel=0.0)
 
 
 def _materials():
@@ -103,6 +131,7 @@ def build():
     flash = _weapons(j, mat)
     for side in (-1, 1):
         _leg(j, side, mat)
+    _detail(j, mat)
     model = {'root': root, 'joints': j, 'flash': flash}
     pose(model, 'stand')
     return model
@@ -135,7 +164,7 @@ def pose(model, name):
     model['flash'].hide_render = name != 'act1'
 
 
-# 112 px a cell, not 128: the biggest army sheet keeps the match inside the download budget (doc 171); the game
-# scales it up by its pxPerCell, a little softer at high zoom.
+# 96 px a cell like the rest of the army since doc 217 (112 before, doc 171): the biggest army sheet keeps the match
+# inside the download budget; the game scales it up by its pxPerCell, a little softer at high zoom.
 SHEETS = [{'name': 'stomper', 'dirs': 16, 'poses': POSES, 'ortho': 2.9, 'target': (0.4, 0.15, 0.55), 'mask': True,
-           'samples': 48, 'preview_angle': 35.0, 'px': 112}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

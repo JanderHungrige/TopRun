@@ -3,6 +3,7 @@ green, ISO 7010 E003) on pack and helmet — never a red cross. 16 directions ×
 the signs are not tinted."""
 from kit import figure as F
 from kit import gear as G
+from kit import gear_detail as GD
 from kit import marks as K
 
 SET = 'army'
@@ -32,9 +33,10 @@ def build():
     aid = K.aid_materials()
     G.med_pack(j, mat, aid)
     G.med_kit(j, mat, aid)
+    GD.medic(j, mat, aid)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
 
 SHEETS = [{'name': 'medic', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

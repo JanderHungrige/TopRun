@@ -4,6 +4,7 @@ cylinders and an ammo rack, turning on its own. Five wear levels, neutral paint 
 +Y; the gun's pivot sits behind the hull's middle."""
 import math
 
+from kit import detail as D
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -34,17 +35,14 @@ def _chassis(root, paint, metal, rubber, level):
     return parts
 
 
-def _cab(root, paint, metal, glass, lamp):
+def _cab(root, paint, metal, glass):
     parts = [S.prism('cab', [(0.3, 0.27), (0.74, 0.27), (0.76, 0.42), (0.62, 0.62), (0.3, 0.64)], 0.72, (0, 0, 0),
                      paint, root, bevel=0.02),
              S.box('windshield', (0.6, 0.02, 0.1), (0, 0.685, 0.53), glass, root, rot=(math.radians(-50), 0, 0),
                    bevel=0.0),
              S.box('grille', (0.4, 0.02, 0.08), (0, 0.765, 0.34), metal, root, bevel=0.0),
-             S.box('roof_box', (0.22, 0.16, 0.06), (0.14, 0.42, 0.67), metal, root, bevel=0.008),
-             S.cyl('cab_antenna', 0.005, 0.45, (-0.3, 0.36, 0.86), metal, root, verts=6, bevel=0.0)]
+             S.box('roof_box', (0.22, 0.16, 0.06), (0.14, 0.42, 0.67), metal, root, bevel=0.008)]
     for side in (-1, 1):
-        parts.append(S.cyl(f'lamp{side}', 0.03, 0.03, (side * 0.28, 0.77, 0.4), lamp, root, rot=(math.radians(-80), 0, 0),
-                           verts=10))
         parts.append(S.box(f'mirror{side}', (0.03, 0.02, 0.06), (side * 0.4, 0.62, 0.5), metal, root, bevel=0.003))
     return parts
 
@@ -73,24 +71,67 @@ def _gun(troot, paint, metal, canvas, level):
     return parts
 
 
+def _hull_detail(root, paint, rubber, metal, level):
+    """Doc 217's kit on the chassis and cab: guarded headlights, a roof hatch, an antenna with its pennant, an exhaust
+    stack, folded outrigger jacks, a spare wheel, jerrycans, tools, a rolled camo net, hazard bands, mud and flaps."""
+    k = D.materials((0.28, 0.55, 0.9))
+    parts = D.hatch('cab_hatch', root, (-0.14, 0.48, 0.645), 0.08, paint, k)
+    parts += D.antenna('antenna', root, (-0.3, 0.36, 0.64), 0.45, k)
+    parts += D.exhaust('stack', root, (0.33, 0.3, 0.62), k, rot=(0.0, 0.0, 0.0), length=0.2)
+    parts += D.tarp_roll('net_roll', root, (0.0, 0.17, 0.44), 0.55, k, r=0.05)
+    parts += D.shovel('shovel', root, (-0.41, -0.3, 0.405), k) + D.pick('pick', root, (0.41, -0.32, 0.405), k)
+    parts += D.hazard('rear_band', root, (0.0, -0.76, 0.24), (0.56, 0.02, 0.05), 9, k)
+    for i, y in enumerate((-0.1, -0.42)):
+        parts += D.jerrycan(f'can{i}', root, (0.47, y, 0.4), k)
+    parts += [S.cyl('spare', 0.12, 0.06, (-0.47, -0.25, 0.4), rubber, root, rot=(0, R90, 0), verts=18, bevel=0.015),
+              S.cyl('spare_hub', 0.05, 0.065, (-0.47, -0.25, 0.4), metal, root, rot=(0, R90, 0), verts=10)]
+    for side in (-1, 1):
+        parts += D.headlight(f'lamp{side}', root, (side * 0.28, 0.77, 0.4), k)
+        parts += D.mud_flap(f'flap{side}', root, (side * 0.37, -0.66, 0.29), 0.14, 0.12, k)
+        parts.append(S.cyl(f'jack{side}', 0.025, 0.22, (side * 0.42, 0.18, 0.34), metal, root, verts=10))
+        parts.append(S.cyl(f'jack_pad{side}', 0.06, 0.02, (side * 0.42, 0.18, 0.23), metal, root, verts=14))
+        parts += D.streak(f'mud{side}', root, (side * 0.442, -0.25, 0.3), (0.12, 0.56), k['mud'], rot=(0, R90, 0))
+        parts += D.bolts(f'bed_bolt{side}', root, (side * 0.392, -0.7, 0.36), (0.0, 0.12, 0.0), 8, k['steel'],
+                         rot=(0, R90, 0))
+    for side in (-1, 1):
+        for i, y in enumerate((-0.5, -0.1, 0.48)):
+            parts.append(S.cyl(f'wheel_mud{side}{i}', 0.142, 0.07 + 0.006 * level, (side * 0.37, y, 0.14), k['mud'], root,
+                               rot=(0, R90, 0), verts=18, bevel=0.0))
+    return parts
+
+
+def _gun_detail(troot, paint):
+    """Doc 217's kit on the gun: a sight on the shield, handwheels, an ammo box and bolts on the shield."""
+    k, z, y0 = D.materials(), PIVOT_Z, PIVOT_Y
+    parts = D.periscope('gun_sight', troot, (-0.2, y0 + 0.24, z + 0.36), k)
+    parts += D.ammo_box('gun_ammo', troot, (0.2, y0 - 0.22, z + 0.07), k, rot_z=R90)
+    parts += D.bolts('shield_bolt', troot, (-0.21, y0 + 0.226, z + 0.3), (0.06, 0.0, 0.0), 8, k['steel'],
+                     rot=(math.radians(78), 0, 0))
+    for side in (-1, 1):
+        parts.append(S.cyl(f'handwheel{side}', 0.05, 0.015, (side * 0.19, y0 - 0.02, z + 0.14), k['steel'], troot,
+                           rot=(0, R90, 0), verts=12, bevel=0.0))
+    return parts
+
+
 def build(level=2):
     hroot = S.root('artillery')
     hroot.scale = (SCALE, SCALE, SCALE)
     M.set_reference(hroot)
     paint = P.unit_paint('art_paint', level)
     metal, rubber, canvas, glass = M.gun_metal(), M.rubber(), M.canvas(), M.glass()
-    lamp = M.light('art_lamp', (1.0, 0.85, 0.55), 3.0)
-    hull = _chassis(hroot, paint, metal, rubber, level) + _cab(hroot, paint, metal, glass, lamp)
+    hull = _chassis(hroot, paint, metal, rubber, level) + _cab(hroot, paint, metal, glass)
+    hull += _hull_detail(hroot, paint, rubber, metal, level)
     if level >= 2:
         hull += S.sandbag_row('bag', (-0.25, -0.62, 0.0), (0.125, 0.0, 0.0), 5, 0.43, canvas, hroot, size=0.07)
     troot = S.root('gun')
     troot.parent = hroot
-    return {'root': hroot, 'turret_root': troot, 'hull': hull, 'turret': _gun(troot, paint, metal, canvas, level)}
+    gun = _gun(troot, paint, metal, canvas, level) + _gun_detail(troot, paint)
+    return {'root': hroot, 'turret_root': troot, 'hull': hull, 'turret': gun}
 
 
 SHEETS = [
     {'name': 'artillery_hull', 'part': 'hull', 'dirs': 16, 'ortho': 3.0, 'target': (0.4, 0.1, 0.25),
-     'preview_angle': 35.0, 'mask': True},
+     'preview_angle': 35.0, 'mask': True, 'px': 96},
     {'name': 'artillery_gun', 'part': 'turret', 'dirs': 16, 'ortho': 3.0, 'target': (0.4, 0.1, 0.25),
-     'pivot': (0.0, PIVOT_Y * SCALE, PIVOT_Z * SCALE), 'mask': True},
+     'pivot': (0.0, PIVOT_Y * SCALE, PIVOT_Z * SCALE), 'mask': True, 'px': 96},
 ]

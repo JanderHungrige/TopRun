@@ -8,6 +8,7 @@ import math
 
 import bpy
 
+from kit import gear_wear as W
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -103,6 +104,8 @@ def build(name, accent=(0.9, 0.75, 0.1)):
     for side in (-1, 1):
         _leg(j, side, mat)
         _arm(j, side, mat)
+    mat.update(W.materials())
+    W.add(j, mat)  # the gear-and-wear kit (doc 217)
     return j, mat
 
 

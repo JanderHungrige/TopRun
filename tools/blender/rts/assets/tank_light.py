@@ -3,6 +3,7 @@
 over the hull's origin. Modelled about 1.34 cells long and scaled by SCALE (doc 121: units a little smaller)."""
 import math
 
+from kit import detail as D
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -32,7 +33,7 @@ def _tracks(root, paint, rubber, metal, level):
     return parts
 
 
-def _hull(root, paint, metal, canvas, lamp, stencil, level):
+def _hull(root, paint, metal, canvas, stencil, level):
     parts = [
         S.prism('lower_hull', [(-0.62, 0.08), (0.58, 0.08), (0.64, 0.2), (-0.62, 0.2)], 0.48, (0, 0, 0), paint, root),
         S.prism('upper_hull', [(-0.64, 0.2), (0.66, 0.2), (0.34, 0.37), (-0.6, 0.38)], 0.86, (0, 0, 0), paint, root,
@@ -42,13 +43,7 @@ def _hull(root, paint, metal, canvas, lamp, stencil, level):
     for i in range(6):
         parts.append(S.box(f'grille{i}', (0.46, 0.018, 0.012), (0.0, -0.53 + i * 0.045, 0.41), metal, root, bevel=0.0))
     for side in (-1, 1):
-        parts.append(S.cyl(f'exhaust{side}', 0.035, 0.12, (side * 0.22, -0.66, 0.3), metal, root,
-                           rot=(math.radians(90), 0.0, 0.0), verts=10))
-        if not (level == RUN_DOWN and side > 0):
-            parts.append(S.cyl(f'lamp{side}', 0.03, 0.03, (side * 0.3, 0.58, 0.3), lamp, root,
-                               rot=(math.radians(-70), 0.0, 0.0), verts=10))
         parts.append(S.box(f'stow{side}', (0.12, 0.34, 0.1), (side * 0.37, -0.36, 0.43), paint, root, bevel=0.01))
-        parts.append(S.box(f'can{side}', (0.08, 0.05, 0.13), (side * 0.12, -0.68, 0.3), paint, root, bevel=0.008))
     for i in range(4):
         parts.append(S.box(f'link{i}', (0.09, 0.03, 0.02), (-0.15 + i * 0.1, 0.5, 0.31), M.rubber(), root,
                            rot=(math.radians(-28), 0.0, 0.0), bevel=0.003))
@@ -82,7 +77,6 @@ def _turret(troot, paint, metal, level):
         S.box('periscope', (0.05, 0.04, 0.04), (0.09, 0.08, z + 0.23), metal, troot, bevel=0.004),
         S.box('basket', (0.4, 0.12, 0.08), (0.0, -0.36, z + 0.12), metal, troot, bevel=0.004),
         S.cyl('mg', 0.012, 0.22, (-0.1, 0.06, z + 0.3), metal, troot, rot=(math.radians(90), 0, 0), verts=6),
-        S.cyl('antenna', 0.005, 0.55, (0.18, -0.2, z + 0.48), metal, troot, verts=6, bevel=0.0),
     ]
     for side in (-1, 1):
         for i in range(3):
@@ -116,6 +110,36 @@ def _gear(hroot, troot, canvas, stencil, metal, level):
     return hull, turret
 
 
+def _detail(hroot, troot, paint, level):
+    """Doc 217's kit: tools on the deck, tow cables, guarded headlights, kit jerrycans and exhausts with soot at the
+    back, mud on the tracks and flaps, bolts, periscopes, grab rails, a pennant on the antenna, oil stains."""
+    k, z = D.materials((0.28, 0.55, 0.9)), PIVOT_Z
+    hull = D.shovel('shovel', hroot, (0.36, 0.12, 0.395), k) + D.pick('pick', hroot, (-0.36, 0.1, 0.395), k)
+    hull += D.bolts('glacis_bolt', hroot, (-0.3, 0.345, 0.378), (0.085, 0.0, 0.0), 8, k['steel'])
+    for side in (-1, 1):
+        x = side * 0.437
+        hull += D.tow_cable(f'cable{side}', hroot, [(x, -0.52, 0.33), (x, -0.12, 0.345), (x, 0.26, 0.33)], k)
+        if not (level == RUN_DOWN and side > 0):
+            hull += D.headlight(f'lamp{side}', hroot, (side * 0.3, 0.58, 0.3), k)
+        hull += D.jerrycan(f'can{side}', hroot, (side * 0.12, -0.675, 0.3), k, rot_z=math.radians(90))
+        hull += D.exhaust(f'exhaust{side}', hroot, (side * 0.27, -0.66, 0.24), k, length=0.08)
+        hull += D.mud_flap(f'flap{side}', hroot, (side * 0.335, -0.67, 0.27), 0.2, 0.1, k)
+        hull.append(S.box(f'mud{side}', (0.206, 1.22, 0.04 + 0.012 * level), (side * 0.335, 0.0, 0.03 + 0.006 * level),
+                          k['mud'], hroot, bevel=0.01))
+    hull += D.streak('oil0', hroot, (0.1, -0.36, 0.392), (0.06, 0.16), k['oil'])
+    hull += D.streak('soot0', hroot, (0.0, -0.645, 0.3), (0.3, 0.12), k['soot'], rot=(math.radians(90), 0.0, 0.0))
+    turret = D.periscope('scope_l', troot, (-0.16, 0.14, z + 0.215), k)
+    turret += D.periscope('scope_r', troot, (0.17, 0.1, z + 0.215), k, rot_z=math.radians(-25))
+    turret += D.bolts('mantlet_bolt', troot, (-0.075, 0.343, z + 0.155), (0.05, 0.0, 0.0), 4, k['steel'],
+                      rot=(math.radians(90), 0.0, 0.0))
+    for side in (-1, 1):
+        turret += D.rail(f'turret_rail{side}', [(side * 0.27, -0.22, z + 0.15), (side * 0.29, -0.2, z + 0.17),
+                                                (side * 0.29, 0.06, z + 0.17), (side * 0.27, 0.08, z + 0.15)], k['steel'], troot)
+    turret += D.antenna('antenna', troot, (0.18, -0.2, z + 0.21), 0.55, k)
+    turret += D.ammo_box('mg_ammo', troot, (-0.18, 0.04, z + 0.27), k, s=0.6)
+    return hull, turret
+
+
 def build(level=2):
     """The hull root (turns), the turret root (child of the hull, turns with it or alone) and their parts."""
     hroot = S.root('tank')
@@ -123,19 +147,20 @@ def build(level=2):
     M.set_reference(hroot)
     paint = P.unit_paint('tank_paint', level)
     metal, rubber, canvas = M.gun_metal(), M.rubber(), M.canvas()
-    lamp = M.light('lamp', (1.0, 0.85, 0.55), 3.0)
     stencil = M.plain('stencil', (0.78, 0.74, 0.62), rough=0.8)
-    hull = _tracks(hroot, paint, rubber, metal, level) + _hull(hroot, paint, metal, canvas, lamp, stencil, level)
+    hull = _tracks(hroot, paint, rubber, metal, level) + _hull(hroot, paint, metal, canvas, stencil, level)
     troot = S.root('turret')
     troot.parent = hroot
     turret = _turret(troot, paint, metal, level)
     gear_hull, gear_turret = _gear(hroot, troot, canvas, stencil, metal, level)
-    return {'root': hroot, 'turret_root': troot, 'hull': hull + gear_hull, 'turret': turret + gear_turret}
+    kit_hull, kit_turret = _detail(hroot, troot, paint, level)
+    return {'root': hroot, 'turret_root': troot, 'hull': hull + gear_hull + kit_hull,
+            'turret': turret + gear_turret + kit_turret}
 
 
 SHEETS = [
     {'name': 'tank_hull', 'part': 'hull', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25), 'preview_angle': 35.0,
-     'mask': True},
+     'mask': True, 'px': 96},
     {'name': 'tank_turret', 'part': 'turret', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25),
-     'pivot': (0.0, 0.0, PIVOT_Z * SCALE), 'mask': True},
+     'pivot': (0.0, 0.0, PIVOT_Z * SCALE), 'mask': True, 'px': 96},
 ]

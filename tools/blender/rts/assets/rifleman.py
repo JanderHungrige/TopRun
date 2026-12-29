@@ -2,6 +2,7 @@
 poses, camo-tinted armour and cloth."""
 from kit import figure as F
 from kit import gear as G
+from kit import gear_detail as GD
 from kit import materials as M
 
 SET = 'army'
@@ -36,9 +37,11 @@ def build():
     glint = M.light('scope_glint', (0.3, 1.0, 0.4), 4.0)
     G.carbine(j, mat, glint)
     G.small_pack(j, mat)
+    GD.carbine(j, mat)
+    GD.bedroll(j, mat)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
 
 SHEETS = [{'name': 'rifleman', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

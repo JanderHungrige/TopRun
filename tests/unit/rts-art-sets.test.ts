@@ -162,6 +162,16 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
+  it('renders the twelve older units, rebuilt in wave 20, at 96 px a cell too (doc 217)', () => {
+    const once = ['engineer', 'rifleman', 'squad_leader', 'rocket', 'medic', 'sniper', 'crawler', 'ambulance', 'stomper'];
+    const levelled = ['tank_hull', 'tank_turret', 'artillery_hull', 'artillery_gun', 'gunship'];
+    const ids = [...once, 'buggy_hull', 'buggy_gun', ...levelled.flatMap((s) => [0, 1, 2, 3, 4].map((w) => `${s}_w${w}`))];
+    for (const id of ids) {
+      const meta = JSON.parse(readFileSync(join(ROOT, `army/${id}.json`), 'utf8')) as { pxPerCell?: number };
+      expect(meta.pxPerCell, id).toBe(96);
+    }
+  });
+
   it("gives every flier a real shadow on the ground, not an empty sheet (doc 197)", () => {
     // shadow-only sheets rendered empty for a while (the catcher only bounced light): the frames were 3 × 3 px
     for (const id of ['army/gunship_shadow', 'army/lifter_shadow', 'army/strafer_shadow', 'hive/glider_shadow',

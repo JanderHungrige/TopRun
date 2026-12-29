@@ -4,6 +4,7 @@ pennant is a marking and is not tinted."""
 from assets import rifleman as R
 from kit import figure as F
 from kit import gear as G
+from kit import gear_detail as GD
 from kit import materials as M
 from kit import shapes as S
 
@@ -24,10 +25,13 @@ def build():
     glint = M.light('scope_glint', (0.3, 1.0, 0.4), 4.0)
     G.carbine(j, mat, glint)
     G.small_pack(j, mat)
+    GD.carbine(j, mat)
+    GD.bedroll(j, mat)
+    GD.map_case(j, mat)
     _pennant(j, mat)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
 
 SHEETS = [{'name': 'squad_leader', 'dirs': 16, 'poses': POSES, 'ortho': 2.0, 'target': (0.3, 0.12, 0.34),
-           'mask': True, 'samples': 48, 'preview_angle': 35.0}]
+           'mask': True, 'samples': 48, 'preview_angle': 35.0, 'px': 96}]

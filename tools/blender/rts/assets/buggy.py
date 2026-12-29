@@ -4,6 +4,7 @@ a gunner's MG on a ring in the middle, behind the driver, that turns on its own 
 import math
 
 from kit import figure as F
+from kit import detail as D
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -53,7 +54,6 @@ def _frame(root, paint, metal, lamp, flare_tip):
                            verts=10))
         parts.append(S.cyl(f'flare_tip{i}', 0.031, 0.02, (x, -0.37, 0.65), flare_tip, root,
                            rot=(math.radians(-30), 0, 0), verts=10))
-    parts.append(S.cyl('whip', 0.005, 0.6, (-0.2, -0.4, 1.05), metal, root, verts=6, bevel=0.0))
     return parts
 
 
@@ -81,6 +81,26 @@ def _gun(troot, paint, metal):
     ]
 
 
+def _detail(root, troot):
+    """Doc 217's kit: lamps on the roll cage, jerrycans on the back, sandbags on the floor, a shovel on the engine
+    lid, a pennant on the whip, mud on the tyres and up the sides; bolts on the gun shield."""
+    k = D.materials((0.28, 0.55, 0.9))
+    parts = D.antenna('whip', root, (-0.2, -0.28, 0.76), 0.6, k)
+    parts += D.shovel('shovel', root, (0.0, -0.42, 0.5), k)
+    parts += S.sandbag_row('floor_bag', (0.06, 0.3, 0.0), (0.0, 0.1, 0.0), 2, 0.35, k['canvas'], root, size=0.06)
+    for side in (-1, 1):
+        parts += D.headlight(f'cage_lamp{side}', root, (side * 0.12, 0.24, 0.762), k, s=0.8,
+                             rot=(math.radians(-60), 0, 0))
+        parts += D.jerrycan(f'can{side}', root, (side * 0.25, -0.47, 0.43), k)
+        parts += D.streak(f'side_mud{side}', root, (side * 0.212, 0.0, 0.22), (0.09, 0.9), k['mud'], rot=(0, R90, 0))
+        for i, y in enumerate((-0.38, 0.4)):
+            parts.append(S.cyl(f'tyre_mud{side}{i}', 0.173, 0.1, (side * 0.38, y, 0.17), k['mud'], root,
+                               rot=(0, R90, 0), verts=18, bevel=0.0))
+    gun = D.bolts('shield_bolt', troot, (-0.075, 0.117, PIVOT_Z + 0.29), (0.05, 0.0, 0.0), 4, k['steel'],
+                  rot=(R90, 0, 0))
+    return parts, gun
+
+
 def build():
     hroot = S.root('buggy')
     hroot.scale = (SCALE, SCALE, SCALE)
@@ -93,12 +113,13 @@ def build():
     hull = _wheels(hroot, M.rubber(), metal) + _frame(hroot, paint, metal, lamp, flare_tip) + driver
     troot = S.root('buggy_gun')
     troot.parent = hroot
-    return {'root': hroot, 'turret_root': troot, 'hull': hull, 'turret': _gun(troot, paint, metal)}
+    kit_hull, kit_gun = _detail(hroot, troot)
+    return {'root': hroot, 'turret_root': troot, 'hull': hull + kit_hull, 'turret': _gun(troot, paint, metal) + kit_gun}
 
 
 SHEETS = [
     {'name': 'buggy_hull', 'part': 'hull', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25), 'preview_angle': 35.0,
-     'mask': True},
+     'mask': True, 'px': 96},
     {'name': 'buggy_gun', 'part': 'turret', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25),
-     'pivot': (0.0, 0.0, PIVOT_Z * SCALE), 'mask': True},
+     'pivot': (0.0, 0.0, PIVOT_Z * SCALE), 'mask': True, 'px': 96},
 ]

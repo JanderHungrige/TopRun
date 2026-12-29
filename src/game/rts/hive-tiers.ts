@@ -7,12 +7,13 @@ import type { Price } from './match-cost';
 import { issue } from './match-orders';
 import { buildingsOf, countWithPlanned, countWithQueued, mainOf } from './brain-kit';
 import { extractorsOf, tapVent } from './brain-fuel';
+import { ANTI_ARMOUR, BROOD_MIX, swarmShare } from './swarm-mix';
 
-// The hive's climb (docs 136, 141): taps on the fuel vents, two evolutions, and the mix its nests train at each tier;
+// The hive's climb (docs 136, 141, 211): taps on the fuel vents, two evolutions, and the mix its nests train at each tier;
 // the tier steps are shared with the Warpacks' renown (doc 158).
 
 /** The difficulty's numbers for the climb (doc 141); the first tap waits until a nest is planned. */
-export type TierParams = Pick<HiveParams, 'tapsAt' | 'evolveAt' | 'glidersPer' | 'brutesPer' | 'bombardsPer'>;
+export type TierParams = Pick<HiveParams, 'tapsAt' | 'evolveAt' | 'glidersPer' | 'brutesPer' | 'bombardsPer' | 'mix'>;
 
 const SIDE = 1;
 const SAVE_BEFORE = 60; // seconds before an evolution is due the hive starts saving for it
@@ -53,15 +54,18 @@ export const reserve = (m: Match, p: TierParams): Price => tierReserve(m, p.evol
 
 export const evolve = (m: Match, p: TierParams): void => tierUp(m, p.evolveAt);
 
-/** The next fighter for a nest: the tier's big ones while they are fewer than their share, else warriors and
- * spitters by `ratio` (warriors for each spitter). */
+/** The next fighter for a nest: wave 18's anti-armour by its share (doc 211), the tier's big ones while they are fewer
+ * than their share, the rest of wave 18's eleven by theirs, else warriors and spitters by `ratio` (warriors for each
+ * spitter). */
 export function nestKind(m: Match, p: TierParams, ratio: number): UnitKind {
   const lv = m.levels[SIDE].evolution;
   const n = (k: UnitKind): number => countWithQueued(m, SIDE, k);
   const [warriors, spitters] = [n('warrior'), n('spitter')];
   const others = warriors + spitters;
+  const armour = swarmShare(m, p.mix, ANTI_ARMOUR);
+  if (armour) return armour;
   if (lv >= 2 && n('bombard') * p.bombardsPer < others) return 'bombard';
   if (lv >= 1 && n('brute') * p.brutesPer < others) return 'brute';
   if (lv >= 1 && n('glider') * p.glidersPer < others) return 'glider';
-  return warriors < (spitters + 1) * ratio ? 'warrior' : 'spitter';
+  return swarmShare(m, p.mix, BROOD_MIX) ?? (warriors < (spitters + 1) * ratio ? 'warrior' : 'spitter');
 }

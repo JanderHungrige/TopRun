@@ -70,6 +70,11 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   brute: creature('brute'),
   bombard: creature('bombard'),
   glider: { ...creature('glider'), shadow: 'hive/glider_shadow' },
+  // Wave 18's eleven (doc 212).
+  burster: creature('burster'), quill: creature('quill'), delver: creature('delver'), spinner: creature('spinner'),
+  nurse: creature('nurse'), borer: creature('borer'), maw: creature('maw'),
+  feeler: { ...creature('feeler'), shadow: 'hive/feeler_shadow' }, thorn: { ...creature('thorn'), shadow: 'hive/thorn_shadow' },
+  bearer: { ...creature('bearer'), shadow: 'hive/bearer_shadow' }, drifter: { ...creature('drifter'), shadow: 'hive/drifter_shadow' },
   scav: brute('scav'), brawler: brute('brawler'), lobber: brute('lobber'), sapper: brute('sapper'),
   ringleader: brute('ringleader'), walker: brute('walker'),
   kite: { ...brute('kite'), shadow: 'warpack/kite_shadow' },

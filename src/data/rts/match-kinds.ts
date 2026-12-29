@@ -46,7 +46,7 @@ export interface Weapon {
   /** Fire: cover gives its targets nothing (the flame team, doc 188). */
   burns?: boolean;
   /** For the scene's shot effects. */
-  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar';
+  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo';
 }
 
 export interface UnitStats {
@@ -92,8 +92,14 @@ export interface UnitStats {
   antiAir?: Weapon;
   /** Walks over low cover (doc 170). */
   stride?: boolean;
-  /** Figures of infantry it carries (the infantry carrier, doc 189). */
+  /** Figures of infantry it carries (the infantry carrier, doc 189; the transport helicopter, doc 193). */
   holds?: number;
+  /** Lays minefields (the minelayer, doc 195). */
+  lays?: boolean;
+  /** Its camouflage holds while it moves, and only enemy units close by give it away (the commando team, doc 196). */
+  sneaks?: boolean;
+  /** Plants demolition charges on enemy buildings (the commando team, doc 196). */
+  demolishes?: boolean;
 }
 
 export interface BuildingStats {
@@ -182,11 +188,11 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
   pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
-  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket', 'medic', 'sniper', 'flamer', 'mortar'], sight: 7 }),
-  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery', 'buggy', 'ambulance', 'carrier', 'flakTank', 'stomper'], sight: 7 }),
+  barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket', 'medic', 'sniper', 'flamer', 'mortar', 'commando'], sight: 7 }),
+  depot: ours({ cost: 200, time: 45, power: -3, hp: 1100, armour: 1, size: 3, trains: ['tank', 'artillery', 'buggy', 'ambulance', 'carrier', 'flakTank', 'minelayer', 'stomper'], sight: 7 }),
   armoury: ours({ cost: 150, time: 40, power: -2, hp: 900, armour: 1, size: 2 }),
   lab: ours({ cost: 150, fuel: 100, time: 50, power: -3, hp: 800, armour: 1, size: 2, sight: 7 }),
-  airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship'], sight: 8 }),
+  airfield: ours({ cost: 200, fuel: 150, time: 55, power: -3, hp: 1100, armour: 1, size: 3, trains: ['gunship', 'lifter', 'strafer'], sight: 8 }),
   fence: ours(lineOf(10, 4, 120, 0)),
   wall: ours(lineOf(30, 8, 600, 4)),
   gate: ours({ ...lineOf(40, 10, 600, 4), gate: true }),

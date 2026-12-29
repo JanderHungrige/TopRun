@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 14
-hash: 2c04f91a
+version: 15
+hash: 04a6d25d
 created: 2026-12-27
 ---
 
@@ -167,7 +167,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 12 | waves/ground-command-wave-12.md | Field works that look right: sandbag lines rebuilt from varied, worn, sagging bags with real ends and corners, in four variants so a long line never repeats; trenches dug deep with plank and corrugated revetments, duckboards, posts and a sandbag parapet, in variants; the bunker in four types, each with a camo net half draped over it; the camo net as a building that hides the commander's units standing still under it until an enemy comes close or they move or fire; their first shot from hiding opens an ambush. Goes live. | complete |
 | Wave 13 | waves/ground-command-wave-13.md | Height: plateaus with ramps, canyons crossed on bridges the pioneers blow and rebuild, rivers with slow fords; the low ground cannot see up; all six maps rebuilt and a seventh, the mesas; terrain rendered per map in Blender. Goes live. | complete |
 | Wave 14 | waves/ground-command-wave-14.md | New commander units I and the free skirmish: the flamethrower and mortar teams, the infantry carrier (carries a squad) and the flak tank, built at full detail on a shared gear-and-wear kit; a skirmish against any family on any of the seven maps, from the campaign map; the new units unlock over the desert missions. Goes live. | complete |
-| Wave 15 | — | New commander units II: the transport helicopter (carries squads over cliffs and canyons), the ground-attack plane from the airfield, the minelayer and its minefields, the commando team (hides, plants charges); the commander at 20 units. Goes live. | planned |
+| Wave 15 | waves/ground-command-wave-15.md | New commander units II: the transport helicopter (carries squads over cliffs and canyons), the ground-attack plane from the airfield, the minelayer and its minefields, the commando team (hides, plants charges); the commander at 20 units. Goes live. | complete |
 | Wave 16 | — | The Warpacks at 18 units: eleven new orc-like units with roles, counters, fliers and anti-air, brain use, full-detail art and balance. Goes live. | planned |
 | Wave 17 | — | The Stewards at 17 units: eleven new high-tech units, the same way. Goes live. | planned |
 | Wave 18 | — | The Swarm at 17 units: eleven new units, the same way. Goes live. | planned |

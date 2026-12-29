@@ -102,6 +102,11 @@ export const COUNTERS: readonly Counter[] = [
   hard('flakTank', 'kite', 'twin cannons into the scrap gliders'),
   hard('flakTank', 'skimmer', 'twin cannons into the light skimmers'),
   hard('flakTank', 'gunship', 'twin cannons with a bonus against a large flier that cannot shoot back'),
+  // Wave 15's specialists (doc 198).
+  hard('flakTank', 'strafer', 'twin cannons made for fliers, against a plane that has to come close to fire'),
+  soft('commando', 'rocket', 'quick carbines at close range against a slow reload'),
+  soft('sniper', 'commando', 'the long rifle picks off a two-figure team before its carbines reach'),
+  soft('flamer', 'commando', 'fire clears the two figures out of any cover'),
 ];
 
 /** Bands (doc 153): an unlisted pair's exchange at equal value, a counter's least exchange, a mirror's, and the

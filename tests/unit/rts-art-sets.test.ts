@@ -128,7 +128,7 @@ describe('RTS art sets (doc 145)', () => {
     // throw one of its own, and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
     // (doc 185). The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|skimmer.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
     for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
@@ -152,11 +152,21 @@ describe('RTS art sets (doc 145)', () => {
     expect(hasSheet('army/nope')).toBe(false);
   });
 
-  it('renders wave 14\'s units at 96 px a cell (doc 191)', () => {
-    const ids = ['army/flamer', 'army/mortar', 'army/carrier_hull', 'army/carrier_gun', 'army/flak_tank_hull', 'army/flak_tank_gun'];
+  it('renders wave 14\'s and 15\'s units at 96 px a cell (docs 191, 197)', () => {
+    const ids = ['army/flamer', 'army/mortar', 'army/carrier_hull', 'army/carrier_gun', 'army/flak_tank_hull', 'army/flak_tank_gun',
+      'army/commando', 'army/minelayer', 'army/lifter', 'army/lifter_shadow', 'army/strafer', 'army/strafer_shadow'];
     for (const id of ids) {
       const meta = JSON.parse(readFileSync(join(ROOT, `${id}.json`), 'utf8')) as { pxPerCell?: number };
       expect(meta.pxPerCell, id).toBe(96);
+    }
+  });
+
+  it("gives every flier a real shadow on the ground, not an empty sheet (doc 197)", () => {
+    // shadow-only sheets rendered empty for a while (the catcher only bounced light): the frames were 3 × 3 px
+    for (const id of ['army/gunship_shadow', 'army/lifter_shadow', 'army/strafer_shadow', 'hive/glider_shadow',
+      'warpack/kite_shadow', 'steward/skimmer_shadow']) {
+      const meta = JSON.parse(readFileSync(join(ROOT, `${id}.json`), 'utf8')) as { frames: { w: number; h: number }[] };
+      for (const f of meta.frames) expect(Math.min(f.w, f.h), id).toBeGreaterThan(20);
     }
   });
 

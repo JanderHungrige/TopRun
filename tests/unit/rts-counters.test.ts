@@ -7,11 +7,11 @@ import { matrix } from '../../src/game/rts/fight-lab';
 // The designed counters hold in the fight lab (docs 153, 158): at equal value a counter wins with an exchange of at least
 // 1.2 and every other pair where both can hit each other stays between 0.5 and 2; with twice the money, a soft
 // counter's loser turns the fight and a hard counter's does not. The new roles join (doc 172), and wave 14's
-// specialists (doc 192).
+// specialists (doc 192) and wave 15's (doc 198).
 
 const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship', 'stomper'];
 // specialists (doc 172): held only to their listed counters
-const SPECIALISTS: readonly UnitKind[] = ['sniper', 'buggy', 'flamer', 'mortar', 'carrier', 'flakTank'];
+const SPECIALISTS: readonly UnitKind[] = ['sniper', 'buggy', 'flamer', 'mortar', 'carrier', 'flakTank', 'strafer', 'commando'];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
 const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker'];
 // the caller is left out: its worth is the rift (doc 164)
@@ -50,8 +50,12 @@ describe('RTS counters (doc 153)', () => {
   }, 120_000);
 
   it('lets anti-air beat fliers that cannot answer it', () => {
+    const planes = [...matrix(['rifleman', 'rocket'], ['strafer']), ...matrix(['strafer'], ['rifleman', 'rocket'])];
     for (const [a, b] of [['rifleman', 'glider'], ['rocket', 'glider'], ['rifleman', 'gunship'], ['rocket', 'gunship']] as const) {
       expect(pairExchange(results, a, b), `${a}>${b}`).toBeGreaterThan(3);
+    }
+    for (const a of ['rifleman', 'rocket'] as const) {
+      expect(pairExchange(planes, a, 'strafer'), `${a}>strafer`).toBeGreaterThan(3);
     }
   });
 });

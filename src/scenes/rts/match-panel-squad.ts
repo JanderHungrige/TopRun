@@ -2,6 +2,7 @@ import { UNITS } from '../../data/rts/match-kinds';
 import type { Match, Unit } from '../../game/rts/match';
 import { flareWait } from '../../game/rts/recon';
 import { aboardOf, carries } from '../../game/rts/carrier';
+import { chargeWait } from '../../game/rts/charges';
 import type { Mode } from './match-place';
 import { refillPrice } from '../../game/rts/squad-orders';
 import { figureHp, figures, isSquad, rank, squadSize } from '../../game/rts/squads';
@@ -10,7 +11,8 @@ import { priceHint, type Spec } from './match-panel-tech';
 
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
 // buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169), the
-// pioneers' Bridge (doc 185), the infantry carrier's Unload (doc 189).
+// pioneers' Bridge (doc 185), the infantry carrier's Unload (doc 189), the minelayer's Mines (doc 195), the commando
+// team's Charge (doc 196).
 
 /** One unit's second line: health, and for a squad its figures, rank and whether it is being reinforced. */
 export function unitLine(u: Unit): string {
@@ -37,6 +39,21 @@ export function flareSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[]
 export function bridgeSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] {
   if (m.ground.bridges.length === 0 || !units.some((u) => u.kind === 'engineer')) return [];
   return [{ id: 'bridge', label: t('rts.m.bridge'), primary: mode.type === 'bridge' }];
+}
+
+/** Mines when the selection has a minelayer (doc 195): pressing it waits for a tap on the ground. */
+export function minesSpecs(units: readonly Unit[], mode: Mode): Spec[] {
+  if (!units.some((u) => UNITS[u.kind].lays)) return [];
+  return [{ id: 'mines', label: t('rts.m.mines'), primary: mode.type === 'mines' }];
+}
+
+/** Charge when the selection has a commando team (doc 196): pressing it waits for a tap on an enemy building; its wait
+ * in seconds while no charge is ready. */
+export function chargeSpecs(units: readonly Unit[], mode: Mode): Spec[] {
+  const wait = chargeWait(units);
+  if (wait === null) return [];
+  const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
+  return [{ id: 'charge', label: t('rts.m.charge'), hint, enabled: wait === 0, why: t('rts.m.chargeNone'), primary: mode.type === 'charge' }];
 }
 
 /** Unload when the selection has an infantry carrier (doc 189); open while one of them carries anyone. */

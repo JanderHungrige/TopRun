@@ -38,6 +38,8 @@ export function working(u: PoseUnit): boolean {
       return u.order.site > 0;
     case 'repair':
     case 'bridge':
+    case 'mines':
+    case 'charge':
       return true;
     case 'idle':
     case 'stop':

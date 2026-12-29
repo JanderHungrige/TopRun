@@ -53,6 +53,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t('rts.m.podsLost');
     case 'bridge':
       return t(e.up ? 'rts.m.bridgeUp' : 'rts.m.bridgeDown');
+    case 'charge':
+      return e.blast ? null : t('rts.m.chargeSet');
     case 'shot':
     case 'death':
     case 'trained':
@@ -62,6 +64,7 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'renewed':
     case 'healed':
     case 'flare':
+    case 'mine':
       return null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
@@ -79,12 +82,14 @@ export function watchCry(s: Session): void {
 }
 
 /** The shots with a sound of their own: a barrel blast, a Steward beam, a flame jet and a mortar launch (doc 191). */
-const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = { blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar' };
+const SHOT_SOUND: Partial<Record<Weapon['look'], SfxName>> = {
+  blast: 'barrel', beam: 'beam', flame: 'flame', mortar: 'mortar', salvo: 'rocket',
+};
 const shotSound = (look: Weapon['look']): SfxName | null => SHOT_SOUND[look] ?? null;
 
-/** The sound of an event (docs 159, 166, 191): the storm's roar wherever it is; where the commander sees them a
- * ringleader's fall, a barrel blast, the Stewards' beams, a flame jet, a mortar launch, rifts, renewals, broken shields
- * and lost pods. */
+/** The sound of an event (docs 159, 166, 191, 195, 196): the storm's roar wherever it is; where the commander sees them
+ * a ringleader's fall, a barrel blast, the Stewards' beams, a flame jet, a mortar launch, a plane's rocket salvo, rifts, renewals, broken
+ * shields, lost pods, a mine going off and a charge set and going off. */
 export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
   if (e.type === 'storm') return 'roar';
   if (!seen) return null;
@@ -103,6 +108,10 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
       return e.broke ? 'shieldBreak' : null;
     case 'bridge':
       return e.up ? null : 'barrel';
+    case 'mine':
+      return 'explosionSmall';
+    case 'charge':
+      return e.blast ? 'explosionLarge' : 'radioClick';
     default:
       return null;
   }
@@ -113,6 +122,7 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   const seen = shown(s.m, e);
   if (seen) s.fx.add(e);
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
+  if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
   const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)

@@ -161,12 +161,16 @@ function gunship(ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
   ctx.stroke();
 }
 
-/** The two machines without sprites, with their shadows. */
-export function drawMachine(ctx: CanvasRenderingContext2D, cam: Camera, kind: 'artillery' | 'gunship', x: number, y: number,
+/** The machines drawn in code until their sheets load, with their shadows: the artillery and the fliers (the lifter
+ * and the plane are drawn as the gunship). */
+export type TechMachine = 'artillery' | 'gunship' | 'lifter' | 'strafer';
+export const isTechMachine = (k: string): k is TechMachine => k === 'artillery' || k === 'gunship' || k === 'lifter' || k === 'strafer';
+
+export function drawMachine(ctx: CanvasRenderingContext2D, cam: Camera, kind: TechMachine, x: number, y: number,
   hull: number, turret: number, time: number): void {
   const g = worldToScreen(cam, x, y);
   const r = UNITS[kind].radius * px(cam);
-  ctx.fillStyle = kind === 'gunship' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.3)';
+  ctx.fillStyle = kind === 'artillery' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.2)';
   ctx.beginPath();
   ctx.ellipse(g.x, g.y, r * 1.1, r * 1.1 * DEPTH, 0, 0, Math.PI * 2);
   ctx.fill();

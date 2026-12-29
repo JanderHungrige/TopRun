@@ -1,6 +1,7 @@
 import { familyOfKind, type Family } from './families';
 import type { BuildingKind, UnitKind } from './match-kinds';
 import type { Wear } from './camo';
+import type { RotorLayout } from '../../render/rts/rotor-look';
 
 // Which Blender sheets draw what (doc 145). A sheet id is `<set>/<name>`: the files src/assets/rts/<set>/<name>.json
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
@@ -19,8 +20,8 @@ export interface UnitArt {
   wear: boolean;
   /** The sheets carry camo masks: drawn from a tinted copy. */
   tint: boolean;
-  /** A gunship's rotor is drawn in code over the body. */
-  rotor?: boolean;
+  /** A flier's rotors are drawn in code over the body (docs 147, 197): one, or two in tandem. */
+  rotor?: RotorLayout;
   /** A squad's leader, drawn in slot 0 (doc 152). */
   leader?: string;
 }
@@ -49,6 +50,7 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   sniper: figure('sniper'),
   flamer: figure('flamer'),
   mortar: figure('mortar'),
+  commando: figure('commando'),
   // The new vehicles are rendered once, with no wear levels: the download budget (doc 171).
   crawler: { body: 'army/crawler', wear: false, tint: true },
   buggy: { body: 'army/buggy_hull', turret: 'army/buggy_gun', wear: false, tint: true },
@@ -56,9 +58,12 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   stomper: { body: 'army/stomper', wear: false, tint: true },
   carrier: { body: 'army/carrier_hull', turret: 'army/carrier_gun', wear: false, tint: true },
   flakTank: { body: 'army/flak_tank_hull', turret: 'army/flak_tank_gun', wear: false, tint: true },
+  minelayer: { body: 'army/minelayer', wear: false, tint: true },
+  lifter: { body: 'army/lifter', shadow: 'army/lifter_shadow', wear: false, tint: true, rotor: 'tandem' },
+  strafer: { body: 'army/strafer', shadow: 'army/strafer_shadow', wear: false, tint: true },
   tank: { body: 'army/tank_hull', turret: 'army/tank_turret', wear: true, tint: true },
   artillery: { body: 'army/artillery_hull', turret: 'army/artillery_gun', wear: true, tint: true },
-  gunship: { body: 'army/gunship', shadow: 'army/gunship_shadow', wear: true, tint: true, rotor: true },
+  gunship: { body: 'army/gunship', shadow: 'army/gunship_shadow', wear: true, tint: true, rotor: 'single' },
   drone: creature('drone'),
   warrior: creature('warrior'),
   spitter: creature('spitter'),

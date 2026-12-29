@@ -1,13 +1,14 @@
 import { unit, UNARMED } from './kind-helpers';
 import type { UnitStats } from './match-kinds';
 
-// The commander's units (docs 123, 124, 130, 135, 152, 167–170, 188, 189): the first army, wave 10's new roles and
-// wave 14's. Start values, tuned in the fight lab and by the bot sweeps (docs 172, 192). The pioneer team keeps the engineer's id, so its art and every
+// The commander's units (docs 123, 124, 130, 135, 152, 167–170, 188, 189, 193–196): the first army, wave 10's new roles
+// and waves 14's and 15's. Start values, tuned in the fight lab and by the bot sweeps (docs 172, 192). The pioneer team keeps the engineer's id, so its art and every
 // older test still fit (doc 167).
 
 export type CommanderUnit =
-  | 'engineer' | 'crawler' | 'rifleman' | 'rocket' | 'medic' | 'sniper' | 'flamer' | 'mortar'
-  | 'tank' | 'artillery' | 'buggy' | 'ambulance' | 'carrier' | 'flakTank' | 'stomper' | 'gunship';
+  | 'engineer' | 'crawler' | 'rifleman' | 'rocket' | 'medic' | 'sniper' | 'flamer' | 'mortar' | 'commando'
+  | 'tank' | 'artillery' | 'buggy' | 'ambulance' | 'carrier' | 'flakTank' | 'minelayer' | 'stomper' | 'gunship' | 'lifter'
+  | 'strafer';
 
 export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   engineer: unit({
@@ -44,6 +45,11 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
     madeBy: 'barracks',
     weapon: { damage: 18, range: 9, minRange: 2.5, cooldown: 3, splash: 1.2, vsBuilding: 6, perLevel: 2, look: 'mortar' },
   }),
+  commando: unit({
+    side: 0, cost: 150, fuel: 75, time: 35, supply: 2, hp: 140, squad: 2, armour: 1, speed: 2.5, radius: 0.45, sight: 9,
+    madeBy: 'barracks', camo: true, sneaks: true, demolishes: true,
+    weapon: { damage: 6, range: 4.5, cooldown: 0.5, perLevel: 1, look: 'rifle' },
+  }),
   tank: unit({
     side: 0, cost: 150, fuel: 50, time: 30, supply: 3, hp: 200, armour: 2, speed: 1.8, radius: 0.5, sight: 9, madeBy: 'depot',
     weapon: { damage: 30, range: 6.5, cooldown: 1.8, splash: 0.6, perLevel: 3, look: 'cannon' }, vehicle: true, large: true,
@@ -70,6 +76,10 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
     weapon: { damage: 11, range: 8.5, cooldown: 0.45, splash: 0.6, vsLarge: 6, hits: 'air', perLevel: 2, look: 'flak' },
     vehicle: true, large: true,
   }),
+  minelayer: unit({
+    side: 0, cost: 100, fuel: 50, time: 25, supply: 2, hp: 260, armour: 2, speed: 2.6, radius: 0.55, sight: 8, madeBy: 'depot',
+    weapon: UNARMED, vehicle: true, large: true, lays: true,
+  }),
   stomper: unit({
     side: 0, cost: 300, fuel: 150, time: 55, supply: 6, hp: 700, armour: 4, speed: 1.5, radius: 0.7, sight: 9, madeBy: 'depot',
     weapon: { damage: 18, vsLarge: 12, range: 6.5, cooldown: 0.8, splash: 0.5, perLevel: 2, look: 'cannon' },
@@ -79,5 +89,14 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   gunship: unit({
     side: 0, cost: 200, fuel: 125, time: 45, supply: 4, hp: 220, armour: 1, speed: 3, radius: 0.6, sight: 10, madeBy: 'airfield',
     weapon: { damage: 9, range: 5, cooldown: 0.5, perLevel: 1, look: 'mg' }, vehicle: true, air: true, large: true,
+  }),
+  lifter: unit({
+    side: 0, cost: 150, fuel: 100, time: 35, supply: 3, hp: 260, armour: 1, speed: 3.4, radius: 0.7, sight: 9, madeBy: 'airfield',
+    weapon: UNARMED, vehicle: true, air: true, large: true, holds: 8,
+  }),
+  strafer: unit({
+    side: 0, cost: 200, fuel: 125, time: 40, supply: 4, hp: 200, armour: 1, speed: 4.2, radius: 0.6, sight: 9, madeBy: 'airfield',
+    weapon: { damage: 36, vsLarge: 30, vsBuilding: 20, range: 5, cooldown: 5, perLevel: 4, look: 'salvo' },
+    vehicle: true, air: true, large: true,
   }),
 };

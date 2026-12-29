@@ -21,6 +21,8 @@ export type Mode =
   | { type: 'attack' }
   | { type: 'flare' }
   | { type: 'bridge' }
+  | { type: 'mines' }
+  | { type: 'charge' }
   | { type: 'menu'; menu: Menu }
   | { type: 'place'; kind: BuildingKind; worker: number; at: Cell | null }
   | { type: 'line'; kind: BuildingKind; workers: number[]; from: Cell | null; to: Cell | null };

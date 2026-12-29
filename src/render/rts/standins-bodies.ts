@@ -4,7 +4,9 @@ import type { BuildingKind, UnitKind } from '../../data/rts/match-kinds';
 // Warpacks (doc 155) stand upright, ash-brown with bone-white heads; the Swarm are beetles; the Stewards (doc 160) tall,
 // violet-black with magenta.
 
-export type MachineKind = 'tank' | 'artillery' | 'gunship' | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank';
+export type MachineKind =
+  | 'tank' | 'artillery' | 'gunship' | 'lifter' | 'strafer' | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier'
+  | 'flakTank' | 'minelayer';
 export type FigureKind = Exclude<UnitKind, MachineKind>;
 
 interface Look {
@@ -23,6 +25,7 @@ export const BODY: Readonly<Record<FigureKind, Look>> = {
   sniper: { body: '#7a7150', head: '#4f4a33', size: 0.95 },
   flamer: { body: '#6b5a3a', head: '#e0702a', size: 1 },
   mortar: { body: '#5e6444', head: '#3c4230', size: 1 },
+  commando: { body: '#4a4c3a', head: '#2c2e24', size: 0.95 },
   brute: { body: '#5a2430', head: '#8c3a40', size: 1.1 },
   bombard: { body: '#4a3448', head: '#c9a24a', size: 1.05 },
   drone: { body: '#5a3b2a', head: '#8a5a3c', size: 0.85 },

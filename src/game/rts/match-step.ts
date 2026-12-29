@@ -20,6 +20,8 @@ import { stepRoles } from './roles';
 import { stepPods } from './stomper';
 import { stepBridgeWork, stepGround } from './bridges';
 import { carries, carrierOf, dropRiders, ride } from './carrier';
+import { stepLay, stepMines } from './mines';
+import { stepCharge, stepCharges } from './charges';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -70,6 +72,10 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepRetreat(m, u, o, DT);
     case 'bridge':
       return stepBridgeWork(m, u, o, DT);
+    case 'mines':
+      return stepLay(m, u, o, DT);
+    case 'charge':
+      return stepCharge(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
@@ -155,6 +161,8 @@ export function stepMatch(m: Match): void {
   separate(m, b);
   eject(m);
   ride(m);
+  stepMines(m); // after every unit has moved (doc 195)
+  stepCharges(m, DT);
   bury(m);
   judge(m);
   if (m.tick % 100 === 0) tidy(m);

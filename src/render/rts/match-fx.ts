@@ -3,15 +3,16 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 import { drawRoleFx, isRoleFx, ROLE_LIFE, roleFxOf, type RoleFx } from './roles-look';
 import { drawLightFx, isLightFx, LIGHT_LIFE, type LightFx } from './steward-look';
 import { drawFireFx, FIRE_LIFE, isFireFx, type FireFx } from './fire-look';
+import { drawPackFx, isPackFx, PACK_LIFE, type PackFx } from './pack-fx';
 
 // Shots and deaths in the match (docs 127, 129, 138, 152, 155), the Stewards' flashes (doc 166) and the new roles'
-// flares and heals (doc 171), wave 14's flame and mortar shell (doc 191): short-lived effects made from the match's
-// events, in world positions.
+// flares and heals (doc 171), wave 14's flame and mortar shell (doc 191), wave 16's Warpack shots (doc 202): short-lived
+// effects made from the match's events, in world positions.
 
 type ShotFx =
   | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
   | 'beam' | 'orb';
-type FxKind = ShotFx | LightFx | RoleFx | FireFx;
+type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx;
 
 interface Fx {
   kind: FxKind;
@@ -25,7 +26,7 @@ interface Fx {
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
-  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE,
+  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
@@ -90,6 +91,7 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
   if (isLightFx(f.kind)) return drawLightFx(ctx, f.kind, a.x, a.y, k, s);
   if (isRoleFx(f.kind)) return drawRoleFx(ctx, f.kind, a.x, a.y, b.x, b.y, k, s);
   if (isFireFx(f.kind)) return drawFireFx(ctx, f.kind, a.x, a.y, b.x, b.y, k, s);
+  if (isPackFx(f.kind)) return drawPackFx(ctx, f.kind, a.x, a.y, b.x, b.y, k, s);
   switch (f.kind) {
     case 'rifle':
       return line(ctx, a.x, a.y, b.x, b.y, 'rgba(255,230,140,0.9)', 1.5);
@@ -125,12 +127,16 @@ function drawOne(ctx: CanvasRenderingContext2D, cam: Camera, f: Fx): void {
     case 'pingAttack':
       return ring(ctx, a.x, a.y, s * (0.15 + 0.35 * k), f.kind === 'ping' ? `rgba(110,255,140,${1 - k})` : `rgba(255,90,90,${1 - k})`);
     case 'blast':
-      blob(ctx, a.x, a.y - s * 0.6 * k, s * (0.6 + 1.4 * k), `rgba(70,60,55,${0.7 * (1 - k)})`);
-      if (k < 0.4) blob(ctx, a.x, a.y, s * (0.5 + k * 1.5), `rgba(255,170,60,${0.9 * (1 - k / 0.4)})`);
-      return;
+      return blast(ctx, a.x, a.y, k, s);
     default:
       throw new Error(`unhandled: ${f.kind satisfies never}`);
   }
+}
+
+/** A barrel runner's blast: a cloud of smoke rising over a short burst of fire. */
+function blast(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, s: number): void {
+  blob(ctx, x, y - s * 0.6 * k, s * (0.6 + 1.4 * k), `rgba(70,60,55,${0.7 * (1 - k)})`);
+  if (k < 0.4) blob(ctx, x, y, s * (0.5 + k * 1.5), `rgba(255,170,60,${0.9 * (1 - k / 0.4)})`);
 }
 
 function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, w: number): void {

@@ -22,6 +22,8 @@ import { stepBridgeWork, stepGround } from './bridges';
 import { carries, carrierOf, dropRiders, ride } from './carrier';
 import { stepLay, stepMines } from './mines';
 import { stepCharge, stepCharges } from './charges';
+import { stepDrums } from './drums';
+import { stepSnares } from './snares';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -146,6 +148,8 @@ export function stepMatch(m: Match): void {
   const b = bucketsOf(m);
   b.fill(m.units);
   stepCry(m, b);
+  stepDrums(m);
+  stepSnares(m, DT);
   if (FAMILY[m.family].glows) {
     stepRifts(m, DT);
     stepRenewal(m, DT);

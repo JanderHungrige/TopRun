@@ -46,7 +46,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
     dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
-    charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0,
+    charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0, snared: 0, snaredBy: 0,
   };
   m.units.push(u);
   m.byId.set(u.id, u);
@@ -105,7 +105,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
-    ground: terrainOf(map), mines: [], charges: [],
+    ground: terrainOf(map), mines: [], charges: [], beats: [],
     allowed: opts.allowed ?? null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,

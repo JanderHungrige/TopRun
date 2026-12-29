@@ -171,3 +171,8 @@ Normal, Hard and Easy are unchanged.
 - Difficulty balance: the ends of the table above as tests (Easy is beaten by the steady bot inside 15 minutes; Brutal
   is not beaten inside 20; an undefended base lasts 8 minutes on Easy and falls inside 6 on Brutal).
 - The counter matrix test covers the new pairs.
+
+## Wave 16 (2026-12-29)
+The brain trains wave 16's eleven by shares of what they answer, keeps patchers and drummers behind the army, carries
+packs in haulers, sets skulkers in wait and raids with dust racers; world 1 brings them in by mission: doc 201. The
+bands above still hold (doc 203).

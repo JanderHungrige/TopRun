@@ -45,8 +45,11 @@ export interface Weapon {
   once?: boolean;
   /** Fire: cover gives its targets nothing (the flame team, doc 188). */
   burns?: boolean;
+  /** Seconds a hit holds a vehicle or a large unit at half speed (the harpooners, doc 199). */
+  snare?: number;
   /** For the scene's shot effects. */
-  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo';
+  look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo'
+    | 'slug' | 'harpoon' | 'bomb' | 'hurl';
 }
 
 export interface UnitStats {
@@ -100,6 +103,8 @@ export interface UnitStats {
   sneaks?: boolean;
   /** Plants demolition charges on enemy buildings (the commando team, doc 196). */
   demolishes?: boolean;
+  /** Beats a war drum: own units near it fire faster (the drummer, doc 199). */
+  drums?: boolean;
 }
 
 export interface BuildingStats {

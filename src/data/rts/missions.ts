@@ -1,5 +1,5 @@
 import type { Difficulty } from './difficulty';
-import type { PackParams } from './difficulty-packs';
+import { onlyMix, type PackParams } from './difficulty-packs';
 import type { StewardParams } from './difficulty-stewards';
 import type { Mission, MissionId, Unlock } from './mission-types';
 
@@ -9,15 +9,17 @@ import type { Mission, MissionId, Unlock } from './mission-types';
 /** A wave or a step that never comes. */
 const NEVER = 1e9;
 
-/** Mission 1: a few scavengers on half pay that never attack, scout, expand, rise in renown or fly. */
+/** Mission 1: a few scavengers on half pay that never attack, scout, expand, rise in renown or fly; none of wave 16's
+ * kinds (doc 201). */
 const sleepy = (p: PackParams): PackParams => ({
-  ...p, scavs: 4, firstPitScavs: 4, secondPitAt: NEVER, lootCrew: [0, 0, 0], income: p.income * 0.5, firstWave: NEVER, raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0, expandAt: null, renownAt: [], kitesPer: 99,
+  ...p, mix: onlyMix(p.mix, []), scavs: 4, firstPitScavs: 4, secondPitAt: NEVER, lootCrew: [0, 0, 0], income: p.income * 0.5, firstWave: NEVER, raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0, expandAt: null, renownAt: [], kitesPer: 99,
   walkersPer: 99, cryWave: false, fieldLoot: false, eager: false, afterEvolve: false,
 });
 
-/** Mission 2: early waves at half the usual gap; renown 1 after six minutes; no expanding, no kites, no walkers. */
+/** Mission 2: early waves at half the usual gap; renown 1 after six minutes; no expanding, no kites, no walkers; of
+ * wave 16's kinds pipe gunners and patchers (doc 201). */
 const waves = (p: PackParams): PackParams => ({
-  ...p, firstWave: 75, waveEvery: Math.round(p.waveEvery / 2), dare: 0, eager: false, expandAt: null, renownAt: [360],
+  ...p, mix: onlyMix(p.mix, ['gunner', 'patcher']), firstWave: 75, waveEvery: Math.round(p.waveEvery / 2), dare: 0, eager: false, expandAt: null, renownAt: [360],
   kitesPer: 99, walkersPer: 99, raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0,
 });
 
@@ -25,9 +27,10 @@ const waves = (p: PackParams): PackParams => ({
 const low = (d: Difficulty): boolean => d === 'easy' || d === 'normal';
 
 /** Mission 3: the usual waves a minute later, renown 1 at most (no walkers), no kites; on Easy and Normal the camp
- * mines 15 % less, since the player has no armoury, rockets or artillery yet (doc 179). */
+ * mines 15 % less, since the player has no armoury, rockets or artillery yet (doc 179); of wave 16's kinds gunners,
+ * patchers, harpooners and racers (doc 201). */
 const camp = (p: PackParams, d: Difficulty): PackParams => ({
-  ...p, firstWave: p.firstWave + 60, renownAt: p.renownAt.slice(0, 1), kitesPer: 99, walkersPer: 99,
+  ...p, mix: onlyMix(p.mix, ['gunner', 'patcher', 'harpooner', 'racer']), firstWave: p.firstWave + 60, renownAt: p.renownAt.slice(0, 1), kitesPer: 99, walkersPer: 99,
   income: low(d) ? p.income * 0.85 : p.income,
 });
 

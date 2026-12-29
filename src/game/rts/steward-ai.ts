@@ -10,7 +10,7 @@ import {
 } from './brain-kit';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
-import { newRaid, raid } from './hive-raids';
+import { flierRaid, newRaid, raid } from './hive-raids';
 import { tierReserve, tierUp } from './hive-tiers';
 import { newWaves, war } from './hive-war';
 import { pullBack, riftAtFront, spreadGlow } from './steward-ground';
@@ -92,7 +92,7 @@ export function stewardBrain(params: StewardParams | (() => StewardParams) = STE
     expand(m, p, tierReserve(m, p.ascendAt));
     troops(m, p);
     scout(m, p, intel);
-    raid(m, p, raids, waves.phase === 'home');
+    raid(m, flierRaid(m, p), raids, waves.phase === 'home');
     const busy = new Set([intel.scout, ...raids.ids]);
     pullBack(m, p, resting, armyOf(m, SIDE).filter((u) => !busy.has(u.id)));
     const army = armyOf(m, SIDE).filter((u) => !busy.has(u.id) && !resting.has(u.id));

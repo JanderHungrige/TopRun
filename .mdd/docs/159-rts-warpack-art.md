@@ -116,3 +116,6 @@ against the Warpacks.
 - The wreck sheet has four heaps, two rubbles and the tank, artillery, gunship and walker in 8 directions, with its
   shadow apart; Warpack sheets keep their shadows apart (not the kite's, which has a shadow sheet, nor portraits).
 - The storm roars wherever it is; the fall shout and the barrel blast sound only where seen.
+
+## Wave 16 (2026-12-29)
+The eleven new kinds' models, sheets, portraits, shots and sounds, the snare chain and the beat ring: doc 202.

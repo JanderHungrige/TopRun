@@ -11,22 +11,27 @@ import {
 } from './brain-kit';
 import { expand, expandSaving } from './hive-expand';
 import { estimate, newIntel, scout } from './hive-intel';
-import { newRaid, raid } from './hive-raids';
+import { flierRaid, newRaid, raid, type RaidSpec } from './hive-raids';
 import { tierReserve, tierUp } from './hive-tiers';
 import { newWaves, war, type WaveState } from './hive-war';
 import { crewSize, loot } from './pack-loot';
 import { hardPoints, pitKind, yardKind } from './pack-tiers';
+import { followerIds, support } from './pack-support';
 
 // The Warpacks' brain (doc 158): scavs mine and loot scrap, it digs pits and a yard, earns renown, trains its mix,
 // scouts, raids with kites, attacks in the hive's waves (doc 141) — also when its war cry is full, and with a third of
 // the packs against an open base with no army — and calls the storm when enough of it is at the front or the wave nears
-// the commander's HQ. It plays by the rules like the hive.
+// the commander's HQ. It plays by the rules like the hive. Wave 16 (doc 201): its eleven new kinds by their shares,
+// patchers and drummers that follow the army, haulers that carry packs, skulkers in wait, and dust racer raids.
 
 const THINK_EVERY = 20;
 const SIDE = 1;
 const FRONT = 7; // cells from a seen commander unit or building
 const NEAR_HQ = 10;
 const OPEN_BASE = 2; // walls and guns a base may have and still be open
+const RACER_RAID = 2; // dust racers in a raid
+
+const racerRaid = (p: PackParams): RaidSpec => ({ kind: 'racer', size: RACER_RAID, every: p.racerRaid });
 
 function economy(m: Match, p: PackParams): void {
   putIdleToWork(m, SIDE);
@@ -105,7 +110,7 @@ const weak = (m: Match, known: number): boolean => known === 0 && hardPoints(m) 
 export function packBrain(params: PackParams | (() => PackParams) = PACKS.normal): Brain {
   const get = typeof params === 'function' ? params : (): PackParams => params;
   const first = get();
-  const [waves, intel, raids] = [newWaves(first), newIntel(first), newRaid()];
+  const [waves, intel, raids, racers] = [newWaves(first), newIntel(first), newRaid(), newRaid()];
   return (m) => {
     if (m.tick % THINK_EVERY !== 7 || m.result) return;
     const p = get();
@@ -115,12 +120,14 @@ export function packBrain(params: PackParams | (() => PackParams) = PACKS.normal
     expand(m, p, tierReserve(m, p.renownAt));
     troops(m, p);
     scout(m, p, intel);
-    raid(m, p, raids, waves.phase === 'home');
-    const busy = new Set([intel.scout, ...raids.ids]);
+    raid(m, flierRaid(m, p), raids, waves.phase === 'home');
+    raid(m, racerRaid(p), racers, waves.phase === 'home');
+    const busy = new Set([intel.scout, ...raids.ids, ...racers.ids, ...followerIds(m)]);
     const army = armyOf(m, SIDE).filter((u) => !busy.has(u.id));
     if (p.cryWave && m.cry.level >= CRY_MAX && waves.phase === 'home') waves.next = Math.min(waves.next, m.time);
     const known = estimate(m, p, intel);
     war(m, weak(m, known) ? { ...p, minWave: Math.ceil(p.minWave / 3) } : p, waves, army, known);
     storm(m, p, waves, army);
+    support(m, waves);
   };
 }

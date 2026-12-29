@@ -6,6 +6,7 @@ import type { Match, Unit } from './match';
 import { laneOf, pathGrid } from './paths';
 import type { Buckets } from './spatial';
 import { stormPace } from './cry-state';
+import { snarePace } from './snares';
 import { FORD_PACE, kindAt } from './terrain';
 import { sinCos } from './det-trig';
 
@@ -59,7 +60,7 @@ function slide(m: Match, u: Unit, dx: number, dy: number): void {
 export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, scale = 1): void {
   const s = UNITS[u.kind];
   const want = angleOf(dx, dy);
-  const speed = s.speed * stormPace(m, u) * (!s.air && kindAt(m.ground, m.cells, u.x, u.y) === 'ford' ? FORD_PACE : 1);
+  const speed = s.speed * stormPace(m, u) * snarePace(u) * (!s.air && kindAt(m.ground, m.cells, u.x, u.y) === 'ford' ? FORD_PACE : 1);
   u.moving = true;
   if (!s.vehicle) {
     u.hull = turnToward(u.hull, want, BODY_TURN * dt);

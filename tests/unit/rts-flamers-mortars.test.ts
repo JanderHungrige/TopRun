@@ -8,6 +8,8 @@ import { issue } from '../../src/game/rts/match-orders';
 import { stepMatch } from '../../src/game/rts/match-step';
 import { locked } from '../../src/game/rts/match-tech';
 import { explosive } from '../../src/game/rts/glow-burn';
+import { soundOf } from '../../src/scenes/rts/match-events';
+import { FIRE_LIFE, isFireFx } from '../../src/render/rts/fire-look';
 
 // The flame team and the mortar team (doc 188): made at the barracks, the mortar only with an armoury; fire splashes
 // and ignores cover; the mortar lobs from far, cannot hit what stands close and breaks buildings. Set up in the open
@@ -91,5 +93,16 @@ describe('Mortar team (doc 188)', () => {
     issue(m, 0, { type: 'attack', ids: [mo.id], target: camp.id });
     run(m, 0.5);
     expect(hp - camp.hp).toBeGreaterThan(UNITS.mortar.weapon.damage * 2);
+  });
+});
+
+describe('Flame and mortar teams: look and sound (doc 191)', () => {
+  it('a flame jet and a mortar shot have an effect and a sound of their own where the commander sees them', () => {
+    for (const look of ['flame', 'mortar'] as const) {
+      const shot = { type: 'shot', side: 0, look, x0: 1, y0: 1, x1: 4, y1: 1, n: 2 } as const;
+      expect([soundOf(shot, true), soundOf(shot, false)]).toEqual([look, null]);
+      expect(isFireFx(look)).toBe(true);
+      expect(FIRE_LIFE[look]).toBeLessThan(2);
+    }
   });
 });

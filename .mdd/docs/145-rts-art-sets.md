@@ -81,7 +81,8 @@ The assets themselves are docs 146–150.
   is on the map (`sheetsOnMap`, `render/rts/match-art.ts`), vehicles in new paint. A wear level, or a kind nobody has
   trained yet, loads when it first shows. A sheet that fails to load is logged and stays on its stand-in.
 - Budget: the three sets download **≤ 12 MB** in all; decoded memory of a busy match is measured in the browser and
-  noted here.
+  noted here. Re-set to **≤ 16 MB** for what one match can load in doc 191 (wave 14): the sheets load lazily, one
+  when its kind first shows, and the content-hashed files stay in the browser's cache.
 - **Measured (2026-12-27, Mac, Chrome):**
   - the three sets are **9.6 MB** (army 4.6, hive 4.4, desert 0.6); none of it is in the production bundle while the
     match is a dev lab (wave 11 opens it);

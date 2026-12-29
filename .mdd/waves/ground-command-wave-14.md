@@ -3,11 +3,11 @@ id: ground-command-wave-14
 title: "Wave 14: Commander units I and the free skirmish"
 initiative: ground-command
 initiative_version: 14
-status: in_progress
+status: complete
 depends_on: ground-command-wave-13
 demo_state: "From the campaign map a SKIRMISH button opens a choice of the seven maps, the three enemy families and the four difficulties, and starts a match with the whole roster; in it (and in the campaign once unlocked) the flame team burns infantry out of cover, the mortar team lobs shells over cliffs at what its side sees, the infantry carrier drives a squad of up to five figures and lets it out where it is told, and the flak tank follows the army and shoots down fliers; all four are Blender-rendered on the shared gear-and-wear kit with portraits; the counter matrix holds their pairs; the four unlock over desert missions 2-5; all of it is live."
 created: 2026-12-29
-hash: 00000000
+hash: d2957de2
 ---
 
 # Wave 14: Commander units I and the free skirmish
@@ -36,11 +36,11 @@ On the live site (and the dev server before the merge):
 ## Features
 | Feature | Doc | Depends on | Status |
 |---------|-----|------------|--------|
-| Flame team and mortar team: rules | 188-rts-flamers-mortars | 152, 162, 169 | planned |
-| Infantry carrier and flak tank: rules, carrying | 189-rts-carrier-flak | 129, 152 | planned |
-| The free skirmish from the campaign map | 190-rts-skirmish | 176, 177 | planned |
-| Art: the gear-and-wear kit, four units, portraits, effects | 191-rts-units-1-art | 171, 186 | planned |
-| Counters, unlocks, bands | 192-rts-units-1-balance | 153, 172, 187 | planned |
+| Flame team and mortar team: rules | 188-rts-flamers-mortars | 152, 162, 169 | complete |
+| Infantry carrier and flak tank: rules, carrying | 189-rts-carrier-flak | 129, 152 | complete |
+| The free skirmish from the campaign map | 190-rts-skirmish | 176, 177 | complete |
+| Art: the gear-and-wear kit, four units, portraits, effects | 191-rts-units-1-art | 171, 186 | complete |
+| Counters, unlocks, bands | 192-rts-units-1-balance | 153, 172, 187 | complete |
 
 ## Order
 188 → 189 (rules and tests) → 192 (counters and unlocks) → 190 (the skirmish) → 191 (art, rendered in the background
@@ -55,3 +55,12 @@ while the rest settles) → in-game check → live.
   enemies have theirs (waves 16–18); until then the fight lab and the counter matrix check the new units on the real
   rules, and the bands stay comparable with wave 13's.
 - The download budget is re-set for the roster growth of waves 14–18 (doc 191).
+
+## Done (2026-12-29)
+All five docs complete. The four units are on the real rules with tests (docs 188, 189), measured in the fight lab
+(doc 192: the flame team beats riflemen, warriors and brawlers and loses to tanks; the mortar was tuned to 18 damage
+every 3 s with 1.2 cells of splash so it beats the lobbers it is meant for; the flak tank shreds every flier and
+cannot shoot the ground), unlocked over desert missions 2–5, and drawn in Blender at 96 px a cell with portraits, a
+flame jet, a lobbed shell and their sounds (doc 191). The skirmish opens from the campaign map on any of the seven
+maps against any family on any difficulty and is never saved (doc 190). The download budget is re-set to 16 MB for
+the roster of waves 14–18 (doc 191). Left for wave 19: the commander bot learning the new roster, the skirmish length.

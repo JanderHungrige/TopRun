@@ -43,13 +43,13 @@ export class CeremonyScene implements Scene {
   /** The world's stage (doc 75). */
   private readonly set: CeremonySet;
 
-  constructor(private readonly game: GameContext, private readonly medals: readonly MedalId[], private readonly then: Route) {
+  constructor(private readonly game: GameContext, private readonly medals: readonly MedalId[], private readonly then: Route, stage?: CeremonySet) {
     this.state = startCeremony(medals.length);
     this.earlier = earnedMedals(game.save, goldCount(game.save)).filter((id) => !medals.includes(id));
     const face = faceOf(game.profile);
     this.look = typeof face === 'string' ? PRESET_LOOKS[face] : face;
     this.base = pilotBase(this.look);
-    this.set = ceremonySet(game.home);
+    this.set = stage ?? ceremonySet(game.home);
     preloadStage(this.set);
     this.speech = new SpeechBox(game.audio, {
       portrait: { x: 52, y: 556, w: 92, h: 110 },

@@ -4,9 +4,11 @@ import { mainKind } from '../../data/rts/families';
 import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
 import { camoOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
+import { randomLight } from '../../game/base-light';
 import { majorLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
 import { dueCues, type Cue } from '../../game/rts/mission-cues';
+import { afterDebrief, reelAfterMission } from '../../game/rts/newsreel';
 import { missionStars, noteDifficulty } from '../../game/rts/objectives';
 import {
   advanceReplay, finishReplay, matchCheck, playOf, record, startMission, startReplay, tidy, type MissionLive, type Replay,
@@ -136,7 +138,11 @@ export class RtsMissionScene extends MatchCore {
     this.game.setSave({ ...this.game.save, command: after });
     this.endAt = this.time;
     const next = MISSIONS.find((x) => x.world === this.mission.world && x.number === this.mission.number + 1);
-    this.debrief = { stars, best: before.stars[this.mission.id] ?? 0, camo: camoOpened(before, after), next: next && missionOpen(after, next.id) ? next.id : null };
+    this.game.setBaseLight(randomLight(Math.random())); // Camp Promise's light moves on (doc 220)
+    this.debrief = {
+      stars, best: before.stars[this.mission.id] ?? 0, camo: camoOpened(before, after),
+      next: next && missionOpen(after, next.id) ? next.id : null, reel: reelAfterMission(before, after),
+    };
   }
 
   /** The mission so far goes into the save (doc 175). */
@@ -197,8 +203,8 @@ export class RtsMissionScene extends MatchCore {
     const d = this.shown;
     const b = d && debriefButtons(d, this.live.m.result === 'won').find((x) => hit(p, x));
     if (b?.id === 'retry') this.fresh();
-    if (b?.id === 'map') this.game.go({ to: 'command', select: this.mission.id });
-    if (b?.id === 'next' && d?.next) this.game.go({ to: 'command', select: d.next });
+    if (b?.id === 'map' && d) this.game.go(afterDebrief(d.reel, { to: 'command', select: this.mission.id }));
+    if (b?.id === 'next' && d?.next) this.game.go(afterDebrief(d.reel, { to: 'command', select: d.next }));
   }
 
   protected override extraTap(p: Tap): boolean {

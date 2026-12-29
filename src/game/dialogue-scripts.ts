@@ -136,6 +136,8 @@ export const ortegaLine = (key: LineKey, params?: Params): LineRef => ref('orteg
 /** Dr. Novak in the steppe lab (doc 107). */
 export const novakLine = (key: LineKey, params?: Params): LineRef => ref('novak', key, 'happy', 'none', params);
 export const docLine = (key: LineKey, params?: Params): LineRef => ref('doc', key, 'happy', 'none', params);
+/** Chet Holloway, the Frontier Reel's announcer (doc 221). */
+export const reelLine = (key: LineKey, params?: Params): LineRef => ref('reel', key, 'happy', 'none', params);
 
 export type ShooterEvent =
   | 'spool' | 'green' | 'notYet' | 'overspeed' | 'locked' | 'waitForIt' | 'go' | 'launch' | 'perfect' | 'good' | 'late'

@@ -76,7 +76,7 @@ export class CommandMapScene implements Scene {
     if (this.overlay === 'difficulty') return void input.taps.forEach((p) => this.chooseTap(p));
     if (this.overlay === 'camo') return void input.taps.forEach((p) => this.camoTap(p));
     if (this.overlay === 'skirmish') return this.skirmishInput();
-    if (input.pressed('back')) return this.game.go({ to: 'base' });
+    if (input.pressed('back')) return this.game.go({ to: 'commandBase' });
     if (input.pressed('left') || input.pressed('right')) this.step(input.pressed('left') ? -1 : 1);
     if (input.pressed('confirm')) this.act(briefingActions(this.command, this.selected)[0] ?? null);
     for (const p of input.taps) this.tap(p);
@@ -90,7 +90,7 @@ export class CommandMapScene implements Scene {
   }
 
   private tap(p: { x: number; y: number }): void {
-    if (hit(p, TOP_BUTTONS.back)) return this.game.go({ to: 'base' });
+    if (hit(p, TOP_BUTTONS.back)) return this.game.go({ to: 'commandBase' });
     if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
     if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
     if (hit(p, TOP_BUTTONS.skirmish)) return void (this.overlay = 'skirmish');

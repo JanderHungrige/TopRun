@@ -5,7 +5,7 @@ import {
 } from '../../src/game/ladder-stats';
 import { parseSubmission, takeWrite, WRITES_PER_MIN } from '../../src/game/ladder';
 import { RATING } from '../../src/game/rating';
-import { MEDAL_IDS } from '../../src/data/medals';
+import { MEDAL_IDS, MEDALS } from '../../src/data/medals';
 import { emptyRecord } from '../../src/game/service-record';
 import { minigameTiers, PLAYABLE } from '../../src/scenes/minigames/registry';
 import { pilotStats } from '../../src/scenes/pilot-rating';
@@ -92,7 +92,8 @@ describe('Ladder client side and write limit', () => {
   });
 
   it('counts the earned medals and the service-record kills (doc 24)', () => {
-    expect(MEDAL_IDS).toHaveLength(RATING.maxMedals);
+    // The Ground Command's ribbons (doc 222) are left out of the flight ladder's rating.
+    expect(MEDAL_IDS.filter((id) => MEDALS[id].group !== 'command')).toHaveLength(RATING.maxMedals);
     const save = { ...defaultSave(), record: { ...emptyRecord(), kills: 60, sorties: 25 } };
     expect(pilotStats(save)).toMatchObject({ kills: 60, medals: 2 });
     expect(pilotStats(defaultSave())).toMatchObject({ kills: 0, medals: 0 });

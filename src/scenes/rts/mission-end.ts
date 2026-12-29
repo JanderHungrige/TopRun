@@ -1,5 +1,6 @@
 import { CAMO_SCHEMES } from '../../data/rts/camo';
 import type { Mission, MissionId } from '../../data/rts/mission-types';
+import type { ReelId } from '../../data/rts/reels';
 import type { Match } from '../../game/rts/match';
 import { parSeconds, type Run } from '../../game/rts/objectives';
 import { t } from '../../i18n/i18n';
@@ -20,6 +21,8 @@ export interface Debrief {
   camo: string[];
   /** The mission after this one, when the win opened it. */
   next: MissionId | null;
+  /** The Frontier Reel this result brought (the desert won, doc 221); it plays before the map. */
+  reel: ReelId | null;
 }
 
 const BOX = { x: 290, y: 84, w: 700, h: 560 };

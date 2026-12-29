@@ -1,6 +1,6 @@
 import type { RankId } from '../data/ranks';
 import { ladderStats } from '../game/ladder-stats';
-import { earnedMedals } from '../game/medals';
+import { ratedMedals } from '../game/medals';
 import { pilotRating, rankFor, type RatingStats } from '../game/rating';
 import type { SaveData } from '../game/save';
 import { goldCount, minigameTiers } from './minigames/registry';
@@ -9,7 +9,7 @@ import { goldCount, minigameTiers } from './minigames/registry';
 // medals (doc 24) and the kills from the service record.
 
 export const pilotStats = (save: SaveData): RatingStats =>
-  ladderStats(save, minigameTiers(save), earnedMedals(save, goldCount(save)).length, save.record.kills);
+  ladderStats(save, minigameTiers(save), ratedMedals(save, goldCount(save)).length, save.record.kills);
 
 export function pilotStanding(save: SaveData): { rating: number; rank: RankId } {
   const rating = pilotRating(pilotStats(save));

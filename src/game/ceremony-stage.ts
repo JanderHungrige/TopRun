@@ -7,7 +7,8 @@ import type { Beat } from './ceremony';
 
 /** Where the ceremony is held (docs 75, 98): the carrier deck, a submarine pier (map 4), a battle-station hangar (map 5),
  *  the run-down jungle camp (map 6), the steppe field camp at golden hour (map 7, doc 110). */
-export type CeremonySet = 'deck' | 'pier' | 'hangar' | 'camp' | 'steppe';
+/** `field`: Camp Promise's parade ground, for the Ground Command's ribbons (doc 222) — no flight world's stage. */
+export type CeremonySet = 'deck' | 'pier' | 'hangar' | 'camp' | 'steppe' | 'field';
 const SET_OF: Readonly<Record<CampaignId, CeremonySet>> = {
   1: 'deck', 2: 'deck', 3: 'deck', 4: 'pier', 5: 'hangar', 6: 'camp', 7: 'steppe',
 };
@@ -23,6 +24,7 @@ export function stageOutfit(set: CeremonySet): StageOutfit {
     case 'hangar': return 'space';
     case 'camp': return 'jungle';
     case 'steppe': return 'steppe';
+    case 'field': return 'steppe';
     default: throw new Error(`unhandled: ${set satisfies never}`);
   }
 }

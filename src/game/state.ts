@@ -17,6 +17,8 @@ import type { MissionId } from '../data/rts/mission-types';
 import type { Difficulty } from '../data/rts/difficulty';
 import type { Family } from '../data/rts/families';
 import type { MapId } from '../data/rts/match-map';
+import type { ReelId } from '../data/rts/reels';
+import type { CeremonySet } from './ceremony-stage';
 
 /** NEW PILOT's unfinished form, kept while the avatar builder is open (doc 29): `pick` = chosen card (3 = own look). */
 export interface NewPilotDraft { callsign: string; look: AvatarLook | null; pick: number }
@@ -52,7 +54,8 @@ export type Route =
   | { to: 'offer'; id: MinigameId; isNew: boolean }
   | { to: 'minigame'; id: MinigameId; from: 'recRoom' | 'offer' }
   /** Medal ceremony (doc 25), then on to `then`. */
-  | { to: 'ceremony'; medals: MedalId[]; then: Route }
+  /** `stage` picks the set (doc 222: the Ground Command's at Camp Promise); without it the pilot's home base's. */
+  | { to: 'ceremony'; medals: MedalId[]; then: Route; stage?: CeremonySet }
   /** A world's celebration after its finale or from the hangar TV (doc 64). */
   | { to: 'celebration'; world: CampaignId; then: Route }
   /** Duke's welcome to a new world (doc 97). */
@@ -66,7 +69,10 @@ export type Route =
    * skirmish picked there (doc 190). */
   | { to: 'command'; select?: MissionId }
   | { to: 'commandMission'; mission: MissionId }
-  | { to: 'commandSkirmish'; map: MapId; family: Family; level: Difficulty };
+  | { to: 'commandSkirmish'; map: MapId; family: Family; level: Difficulty }
+  /** Camp Promise, the Ground Command's field base (doc 220), and a Frontier Reel played there or on its own (doc 221). */
+  | { to: 'commandBase' }
+  | { to: 'newsreel'; reel: ReelId; then: Route };
 
 export interface GameContext {
   /** The ACTIVE pilot's progress (doc 08). */

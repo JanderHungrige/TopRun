@@ -22,6 +22,7 @@ const TEXT_W = PANEL.w - 2 * PAD;
 const SIZE = 172;
 const GROUP_KEY: Readonly<Record<MedalGroup, UiKey>> = {
   campaign: 'cer.group.campaign', combat: 'cer.group.combat', offduty: 'cer.group.offduty', dedication: 'cer.group.dedication',
+  command: 'cer.group.command',
 };
 
 export interface CardView {

@@ -150,8 +150,10 @@ function ribbonBlock(ids: readonly MedalId[], c: ChestFrame): UniformSlot[] {
   return rows.flatMap((row, r) => ribbonRow(row, r, c.ribbonBottom - (rows.length - r) * (h + RIBBON_GAP) + RIBBON_GAP, c, w, h));
 }
 
-/** The rack for the earned medals (catalogue order). */
-export function uniformLayout(medals: readonly MedalId[], c: ChestFrame = LOCKER_CHEST): UniformLayout {
+/** The rack for the earned medals (catalogue order). The Ground Command's ribbons are not worn on the navy's dress
+ *  whites: they hang on Camp Promise's ribbon board (doc 222), and the rack is full at 35 ribbons. */
+export function uniformLayout(earned: readonly MedalId[], c: ChestFrame = LOCKER_CHEST): UniformLayout {
+  const medals = earned.filter((id) => MEDALS[id].group !== 'command');
   const ribbons = ribbonBlock(medals.filter((id) => MEDALS[id].look.shape === 'ribbon'), c);
   const hanging = medalBlock(medals.filter((id) => MEDALS[id].look.shape !== 'ribbon'), c);
   const wingsY = Math.round(hanging.top - c.wingsH);

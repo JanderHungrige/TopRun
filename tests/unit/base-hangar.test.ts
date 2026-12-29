@@ -53,7 +53,7 @@ describe('Hangar base areas', () => {
     expect(areaRoute('photos')).toEqual({ to: 'photoWall' });
     expect(areaRoute('jet')).toEqual({ to: 'hangar' });
     expect(areaRoute('ladder')).toEqual({ to: 'ladder' });
-    expect(areaRoute('command')).toEqual({ to: 'command' });
+    expect(areaRoute('command')).toEqual({ to: 'commandBase' });
     expect(areaRoute('chalk')).toEqual({ to: 'chalkboard' });
     expect(areaRoute('exit')).toEqual({ to: 'map' });
   });

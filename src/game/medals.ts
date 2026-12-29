@@ -1,6 +1,7 @@
-import { MEDAL_IDS, type MedalId } from '../data/medals';
+import { MEDAL_IDS, MEDALS, type MedalId } from '../data/medals';
 import { ALL_MISSIONS, campaignMissions } from '../data/missions';
 import type { CampaignId, TheaterId } from '../data/types';
+import { commandWorldWon } from './command-save';
 import type { SaveData } from './save';
 
 // Which medals a pilot has earned (docs 24, 62). Derived from the save, never stored. Pure.
@@ -51,7 +52,12 @@ const PERSONAL: Readonly<Partial<Record<MedalId, (r: SaveData['record'], golds: 
   triple: (r) => r.planesFlown.length >= 3,
 };
 
+/** The Ground Command's ribbons (doc 222): the world whose every mission has a star. */
+const COMMAND_MEDAL: Readonly<Partial<Record<MedalId, number>>> = { frontier1: 1 };
+
 function earned(id: MedalId, save: SaveData, golds: number): boolean {
+  const world = COMMAND_MEDAL[id];
+  if (world !== undefined) return commandWorldWon(save.command, world);
   const theater = THEATER_MEDAL[id];
   if (theater) return bossCleared(save.progress, theater);
   const map = MAP_MEDAL[id];
@@ -63,5 +69,8 @@ function earned(id: MedalId, save: SaveData, golds: number): boolean {
 export function earnedMedals(save: SaveData, golds: number): MedalId[] {
   return MEDAL_IDS.filter((id) => earned(id, save, golds));
 }
+
+/** The medals the flight ladder rates (doc 26): all but the Ground Command's ribbons, which have no place in it. */
+export const ratedMedals = (save: SaveData, golds: number): MedalId[] => earnedMedals(save, golds).filter((id) => MEDALS[id].group !== 'command');
 
 export const newMedals = (before: readonly MedalId[], after: readonly MedalId[]): MedalId[] => after.filter((id) => !before.includes(id));

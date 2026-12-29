@@ -2,6 +2,7 @@ import { CAMO_SCHEMES } from '../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
 import type { MissionId } from '../data/rts/mission-types';
 import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
+import { REEL_IDS, type ReelId } from '../data/rts/reels';
 import type { Command } from './rts/match-orders';
 import type { SaveData } from './save';
 
@@ -27,11 +28,13 @@ export interface CommandSave {
   stars: Partial<Record<MissionId, number>>;
   opened: boolean;
   play: MissionPlay | null;
+  /** The Frontier Reels seen (doc 221): each plays once by itself, then from Camp Promise's billboard. */
+  reels: ReelId[];
   /** The admin pilot's view (doc 47): every mission and camo open. Runtime only — never parsed, never stored. */
   admin?: boolean;
 }
 
-export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null });
+export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [] });
 
 /** The star total that opens each camo scheme (owner: three open, four by stars). */
 export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, olive: 0, steppe: 3, jungle: 6, urban: 10, winter: 14 };
@@ -61,6 +64,12 @@ export function nextMission(c: CommandSave): MissionId {
   const open = MISSION_IDS.filter((id) => missionOpen(c, id));
   return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? 'c1m1';
 }
+
+/** Every mission of the Ground Command's world `world` has a star: the world is won (docs 221, 222). */
+export const commandWorldWon = (c: CommandSave, world: number): boolean => {
+  const list = MISSIONS.filter((m) => m.world === world);
+  return list.length > 0 && list.every((m) => (c.stars[m.id] ?? 0) >= 1);
+};
 
 /** A finished mission: the best stars are kept, the play is over. */
 export function recordResult(c: CommandSave, id: MissionId, stars: number): CommandSave {
@@ -107,7 +116,8 @@ function parseStars(v: unknown): Partial<Record<MissionId, number>> {
 export function parseCommand(v: unknown): CommandSave {
   if (!isRecord(v)) return freshCommand();
   const stars = parseStars(v.stars);
-  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play) };
+  const reels = Array.isArray(v.reels) ? REEL_IDS.filter((r) => (v.reels as unknown[]).includes(r)) : [];
+  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play), reels };
   const camo = typeof v.camo === 'string' && CAMO_SCHEMES.some((s) => s.id === v.camo) ? v.camo : 'desert';
   return pickCamo(base, camo);
 }

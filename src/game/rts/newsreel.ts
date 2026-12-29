@@ -1,0 +1,62 @@
+import { REEL_IDS, REELS, type ReelId } from '../../data/rts/reels';
+import { commandWorldWon, type CommandSave } from '../command-save';
+import type { Route } from '../state';
+import { INTRO, introBeat, introNext, type IntroBeat } from '../intro';
+
+// The Frontier Reel's timing and bookkeeping (doc 221): a film leader counting down, then doc 97's four shots and the
+// card; a reel is due until seen and can be played again from Camp Promise's billboard. Pure.
+
+/** The film leader's length before the first shot (seconds). */
+export const LEADER = 2;
+export const REEL_LENGTH = LEADER + INTRO.length;
+
+export interface ReelBeat extends IntroBeat {
+  /** The leader's count (3, 2, 1) while it runs, else 0. */
+  count: number;
+}
+
+/** Where the reel is at `t`: during the leader shot 0 waits under black; then the intro's beats. */
+export function reelBeat(t: number): ReelBeat {
+  if (t < LEADER) {
+    const b = introBeat(0);
+    return { ...b, black: 0, line: false, count: 3 - Math.min(2, Math.floor((t / LEADER) * 3)) };
+  }
+  return { ...introBeat(t - LEADER), count: 0 };
+}
+
+/** ENTER / tap: out of the leader to the first shot, then as the intro (next shot, the card, the end). */
+export const reelNext = (t: number): number => (t < LEADER ? LEADER : LEADER + introNext(t - LEADER));
+
+export const reelSeen = (c: CommandSave, reel: ReelId): boolean => c.reels.includes(reel);
+
+/** The command save with the reel seen (the same save if it was). */
+export const markReelSeen = (c: CommandSave, reel: ReelId): CommandSave =>
+  c.reels.includes(reel) ? c : { ...c, reels: REEL_IDS.filter((r) => r === reel || c.reels.includes(r)) };
+
+/** Every desert mission has a star: the desert world is won. */
+export const desertWon = (c: CommandSave): boolean => commandWorldWon(c, 1);
+
+/** The reel a finished mission brings: the desert's special edition when this result first won the desert world. */
+export const reelAfterMission = (before: CommandSave, after: CommandSave): ReelId | null =>
+  !desertWon(before) && desertWon(after) && !reelSeen(after, 'desert') ? 'desert' : null;
+
+/** Where the window sits on a reel's shot, `u` of the way through its pan (eased). */
+export function reelCamera(reel: ReelId, shot: number, u: number): { x: number; y: number } {
+  const p = REELS[reel].pans[Math.max(0, Math.min(3, shot))] ?? REELS[reel].pans[0];
+  const k = Math.max(0, Math.min(1, u));
+  const e = k * k * (3 - 2 * k);
+  return { x: p[0] + (p[2] - p[0]) * e, y: p[1] + (p[3] - p[1]) * e };
+}
+
+/** The reels for the billboard's shelf: the ones seen, in order. */
+export const shelfReels = (c: CommandSave): ReelId[] => REEL_IDS.filter((r) => c.admin === true || reelSeen(c, r));
+
+/** Where the debrief's MAP / NEXT leads: straight on, or — after the win that took the desert — the special edition, the
+ *  ribbon ceremony on Camp Promise's parade ground and back to Camp Promise (docs 221, 222). */
+export const afterDebrief = (reel: ReelId | null, then: Route): Route =>
+  reel === 'desert'
+    ? { to: 'newsreel', reel, then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase' } } }
+    : then;
+
+/** The command post's way in: the welcome reel until it has been seen (doc 221). */
+export const reelDue = (c: CommandSave): ReelId | null => (reelSeen(c, 'welcome') ? null : 'welcome');

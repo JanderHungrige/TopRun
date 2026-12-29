@@ -70,7 +70,7 @@ describe('Warpacks (doc 155)', () => {
     const m = arena();
     m.minerals[1] = 1000;
     const scav = addUnit(m, 1, 'scav', 46, 20);
-    expect(issue(m, 1, { type: 'build', id: scav.id, kind: 'pit', cx: 50, cy: 18 })).toBeNull();
+    expect(issue(m, 1, { type: 'build', id: scav.id, kind: 'pit', cx: 44, cy: 21 })).toBeNull();
     run(m, 8);
     const pit = m.buildings.find((b) => b.kind === 'pit');
     if (!pit) throw new Error('no pit');

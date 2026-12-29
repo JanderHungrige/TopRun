@@ -71,10 +71,10 @@ describe('Fog of war: fighting what is seen (doc 139)', () => {
     const m = arena();
     const a = addUnit(m, 0, 'artillery', 30, 46);
     a.order = { type: 'stop' };
-    const nest = addBuilding(m, 1, 'nest', 29, 34, true);
+    const nest = addBuilding(m, 1, 'nest', 37, 37, true);
     run(m, 5);
     expect(nest.hp).toBe(800);
-    addUnit(m, 0, 'engineer', 30, 40);
+    addUnit(m, 0, 'engineer', 35, 42);
     run(m, 5);
     expect(nest.hp).toBeLessThan(800);
   });

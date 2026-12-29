@@ -47,7 +47,7 @@ describe('Bot match on Normal (doc 126)', () => {
   it('plays the same way every run', () => {
     const snap = (o: Outcome & { m: Match }) => [o.m.minerals, o.m.units.map((u) => [u.kind, u.x, u.y, u.hp])];
     expect(snap(match(1, BOT_STEADY, 240))).toEqual(snap(match(1, BOT_STEADY, 240)));
-  });
+  }, 20000); // two four-minute matches with the height's routes (doc 187)
 
   it('a commander who never builds an army loses within 8 minutes', () => {
     const o = match(1, BOT_PASSIVE);

@@ -1,5 +1,5 @@
 import { BUILDINGS, canHit, infantry, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
-import { seesThing } from './fog';
+import { giveAway, seesThing } from './fog';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
@@ -149,6 +149,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   const n = isUnit(by) ? figures(by) : 1;
   m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n });
   warn(m, t);
+  giveAway(m, by, t);
 }
 
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {

@@ -1,6 +1,7 @@
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { FAMILY } from '../../data/rts/families';
 import type { Building, Match } from './match';
+import { KIND } from './terrain';
 
 // The Stewards' glowing ground (doc 162): their finished beacons and shield spires spread it cell by cell, it withers
 // where no source reaches, burnt cells stay dark for a while (glow-burn.ts), and each lit cell pays light. Stepped once a
@@ -54,10 +55,12 @@ function reachOf(m: Match, list: readonly Building[]): Uint8Array {
   return reach;
 }
 
-/** Cells that cannot glow: blocked and under no building (rocks, patches, vents). */
+/** Cells that cannot glow: blocked and under no building (rocks, patches, vents, canyons, rivers). A cliff glows: the
+ * light runs over a plateau's rim and down its face (doc 187). */
 function bare(m: Match): Uint8Array {
   const n = m.cells;
   const out = Uint8Array.from(m.grid.blocked);
+  for (let i = 0; i < out.length; i++) if (m.ground.kind[i] === KIND.cliff) out[i] = 0;
   for (const b of m.buildings) for (let y = b.cy; y < b.cy + b.size; y++) for (let x = b.cx; x < b.cx + b.size; x++) out[y * n + x] = 0;
   return out;
 }

@@ -37,6 +37,7 @@ export function working(u: PoseUnit): boolean {
     case 'build':
       return u.order.site > 0;
     case 'repair':
+    case 'bridge':
       return true;
     case 'idle':
     case 'stop':

@@ -5,6 +5,7 @@ import type { MatchMap } from '../../data/rts/match-map';
 import { noLevels } from '../../data/rts/research';
 import { makeGrid } from './flow';
 import { seedGlow } from './glow';
+import { blockGround, terrainOf } from './terrain';
 
 // One Ground Command match (docs 123, 154): the state and the helpers every part of the simulation shares. stepMatch
 // (match-step.ts) advances it by one 20 Hz tick; issue (match-orders.ts) applies the orders of a player or a brain.
@@ -104,6 +105,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
+    ground: terrainOf(map),
     allowed: opts.allowed ?? null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,
@@ -111,6 +113,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
   for (const [x0, y0, x1, y1] of map.rocks) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;
   }
+  blockGround(m.ground, m.grid.blocked, m.cells);
   for (const p of map.patches) addPatch(m, p.cx, p.cy, p.amount);
   for (const v of map.vents) addVent(m, v.cx, v.cy);
   for (const h of map.heaps ?? []) addHeap(m, h.x, h.y, h.amount);

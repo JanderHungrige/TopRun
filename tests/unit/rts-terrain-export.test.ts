@@ -1,0 +1,52 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { CellRect, MatchMap } from '../../src/data/rts/match-map';
+import { MAPS, MAP_IDS } from '../../src/data/rts/maps';
+import { terrainOf } from '../../src/game/rts/terrain';
+import { GROUND_KINDS } from '../../src/game/rts/terrain-types';
+import { HILL } from './rts-terrain-kit';
+
+// The terrain art's input (doc 186): each map's per-cell ground, written from the game's own rules for Blender. Run with
+// RTS_WRITE=1 to write; otherwise the files must match the maps, so the art never drifts from the rules.
+
+const DIR = 'tools/blender/rts/maps';
+/** One letter a kind; a bridge's cells are written as what lies under it (canyon or river). */
+const LETTER: Record<string, string> = { open: '.', cliff: 'c', ramp: 'r', canyon: 'n', river: 'w', ford: 'f', bridge: 'b' };
+
+const inAny = (rects: readonly CellRect[], x: number, y: number): boolean =>
+  rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+
+export function exportOf(map: MatchMap): string {
+  const g = terrainOf(map);
+  const n = map.cells;
+  const t = map.terrain;
+  const kind: string[] = [];
+  const level: string[] = [];
+  for (let y = 0; y < n; y++) {
+    let k = '';
+    let l = '';
+    for (let x = 0; x < n; x++) {
+      const name = GROUND_KINDS[g.kind[y * n + x] ?? 0] ?? 'open';
+      k += name === 'bridge' ? (inAny(t?.canyons ?? [], x, y) ? 'n' : 'w') : (LETTER[name] ?? '.');
+      l += String(g.level[y * n + x] ?? 0);
+    }
+    kind.push(k);
+    level.push(l);
+  }
+  const rocks = map.rocks;
+  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks }, null, 1)}\n`;
+}
+
+const exported: [string, MatchMap][] = [['hill', HILL], ...MAP_IDS.filter((id) => MAPS[id].terrain).map((id): [string, MatchMap] => [id, MAPS[id]])];
+
+describe('Terrain export for the art (doc 186)', () => {
+  for (const [name, map] of exported) {
+    it(`${name}: the export matches the map`, () => {
+      const path = `${DIR}/${name}.json`;
+      const want = exportOf(map);
+      if (process.env.RTS_WRITE === '1') writeFileSync(path, want);
+      expect(existsSync(path), `${path} missing: run RTS_WRITE=1 npx vitest run tests/unit/rts-terrain-export.test.ts`).toBe(true);
+      expect(readFileSync(path, 'utf8')).toBe(want);
+    });
+  }
+});

@@ -62,8 +62,8 @@ describe('The commander bot plays the new roles (doc 172)', () => {
   it('a healer far from the army walks back to its middle; one at work stays', () => {
     const m = arena();
     many(m, 'rifleman', 3);
-    const far = addUnit(m, 0, 'ambulance', 40, 30);
-    const busy = addUnit(m, 0, 'medic', 40, 32);
+    const far = addUnit(m, 0, 'ambulance', 40, 36);
+    const busy = addUnit(m, 0, 'medic', 40, 38);
     busy.heals = 1;
     escortHealers(m);
     expect(far.order.type).toBe('move');

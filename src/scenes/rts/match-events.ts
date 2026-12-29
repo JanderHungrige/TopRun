@@ -51,6 +51,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t('rts.m.rift');
     case 'podsLost':
       return t('rts.m.podsLost');
+    case 'bridge':
+      return t(e.up ? 'rts.m.bridgeUp' : 'rts.m.bridgeDown');
     case 'shot':
     case 'death':
     case 'trained':
@@ -94,6 +96,8 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
       return e.type;
     case 'shield':
       return e.broke ? 'shieldBreak' : null;
+    case 'bridge':
+      return e.up ? null : 'barrel';
     default:
       return null;
   }

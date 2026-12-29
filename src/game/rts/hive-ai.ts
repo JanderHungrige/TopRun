@@ -5,7 +5,8 @@ import { priceOf, type Price } from './match-cost';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import {
-  armyOf, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, putIdleToWork, staging, unitsOf,
+  armyOf, BEHIND_FRONT, buildingsOf, buildNear, countWithPlanned, countWithQueued, growing, homeStaging, putIdleToWork,
+  unitsOf,
 } from './brain-kit';
 import { crewPumps } from './brain-fuel';
 import { expand, expandSaving } from './hive-expand';
@@ -45,7 +46,7 @@ function nests(m: Match, p: HiveParams): void {
     (have === 0 && drones >= p.firstNestDrones) ||
     (cap - used <= 4 && cap < 100 && !growing(m, SIDE, 'nest')) ||
     (m.time >= p.secondNestAt && have < 2);
-  if (want) buildNear(m, SIDE, 'nest', staging(m, SIDE, 5));
+  if (want) buildNear(m, SIDE, 'nest', homeStaging(m, SIDE, 5, BEHIND_FRONT));
 }
 
 /** Warriors for each spitter: more spitters when the commander leans on tanks (worth as much as its rifle squads). */
@@ -64,7 +65,7 @@ function troops(m: Match, p: HiveParams): void {
   const ratio = warriorsPerSpitter(m);
   const saved = reserve(m, p);
   const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
-  const front = staging(m, SIDE, 7);
+  const front = homeStaging(m, SIDE, 7);
   for (const nest of buildingsOf(m, SIDE, 'nest')) {
     if (!nest.done) continue;
     if (!nest.rally) issue(m, SIDE, { type: 'rally', id: nest.id, x: front.x, y: front.y, patch: 0 });

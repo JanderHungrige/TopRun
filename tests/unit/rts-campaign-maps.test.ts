@@ -3,6 +3,7 @@ import { FLATS_MAP, LANDING_MAP, PASS_MAP, VENTS_MAP } from '../../src/data/rts/
 import type { MatchMap } from '../../src/data/rts/match-map';
 import { flowField } from '../../src/game/rts/flow';
 import { makeMatch } from '../../src/game/rts/match';
+import { kindAt, terrainOf } from '../../src/game/rts/terrain';
 import { saltPatches } from '../../src/render/rts/salt-layer';
 
 // World 1's own maps (doc 174): free starts, nothing on rock, everything reachable, the pass's two gaps.
@@ -58,9 +59,12 @@ describe('campaign maps (doc 174)', () => {
     }
   });
 
-  it('the pass: the ridge row is rock everywhere but its two gaps', () => {
-    const gaps = [9, 10, 11, 12, 29, 30, 31, 32, 33, 34];
-    for (let x = 0; x < 64; x++) expect(rockAt(PASS_MAP, x, 33), `x ${x}`).toBe(!gaps.includes(x));
+  it('the pass: the canyon row is canyon everywhere but its west gap and the bridge in the middle (doc 187)', () => {
+    const g = terrainOf(PASS_MAP);
+    for (let x = 0; x < 64; x++) {
+      const want = x >= 9 && x <= 12 ? 'open' : x >= 30 && x <= 32 ? 'bridge' : 'canyon';
+      expect(kindAt(g, 64, x, 33), `x ${x}`).toBe(want);
+    }
     const n = PASS_MAP.starts;
     expect(n[1].cy).toBeLessThan(32);
     expect(n[0].cy).toBeGreaterThan(34);

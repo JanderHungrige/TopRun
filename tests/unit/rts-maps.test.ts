@@ -27,8 +27,9 @@ function turnedAboutMiddle(map: MatchMap, heaps: boolean): void {
 }
 
 describe('maps (doc 165)', () => {
-  it('holds the dunes, the salt pan and the campaign maps (doc 174), read from a URL parameter', () => {
-    expect(MAP_IDS).toEqual(['dunes', 'saltpan', 'landing', 'pass', 'vents', 'flats']);
+  it('holds the dunes, the salt pan, the campaign maps (doc 174) and the mesas (doc 187), read from a URL parameter', () => {
+    expect(MAP_IDS).toEqual(['dunes', 'saltpan', 'landing', 'pass', 'vents', 'flats', 'mesas']);
+    expect(MAPS.mesas.family).toBe('swarm');
     expect(mapFrom('pass')).toBe('pass');
     expect(MAPS.saltpan.family).toBe('steward');
     expect(MAPS.dunes.family).toBeUndefined();
@@ -37,9 +38,10 @@ describe('maps (doc 165)', () => {
     expect(mapFrom(null)).toBe('dunes');
   });
 
-  it('both maps are turned about their middle', () => {
+  it('the three skirmish maps are turned about their middle', () => {
     turnedAboutMiddle(MAPS.dunes, false);
     turnedAboutMiddle(MAPS.saltpan, true);
+    turnedAboutMiddle(MAPS.mesas, true);
   });
 
   it('on the salt pan both starts stand free and reach every patch, vent and each other', () => {
@@ -59,7 +61,7 @@ describe('maps (doc 165)', () => {
     }
   });
 
-  it('the river bed makes the way between the bases longer than the straight line', () => {
+  it('the river makes the way between the bases longer than the straight line', () => {
     const m = makeMatch(MAPS.saltpan, 1);
     const [hq, beacon] = [m.buildings[0]!, m.buildings[1]!];
     const f = flowField(m.grid, hq.x, hq.y + 2.5);

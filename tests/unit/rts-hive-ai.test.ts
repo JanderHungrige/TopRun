@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flowField } from '../../src/game/rts/flow';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { armyOf, buildingsOf, mainOf, unitsOf } from '../../src/game/rts/brain-kit';
 import { BOT_PASSIVE, commanderBot } from '../../src/game/rts/bot-commander';
@@ -56,10 +57,13 @@ describe('Hive AI on Normal (doc 125)', () => {
     const scout = addUnit(m, 0, 'rifleman', (hive?.x ?? 0) - 6, (hive?.y ?? 0) + 6);
     scout.hp = figureHp('rifleman'); // the last man of a squad
     issue(m, 0, { type: 'stop', ids: [scout.id] });
-    const before = armyOf(m, 1).map((u) => Math.hypot(u.x - scout.x, u.y - scout.y));
+    // the way on foot, not the straight line: on its plateau some come round by the ramp (doc 187)
+    const field = flowField(m.grid, scout.x, scout.y);
+    const way = (u: { x: number; y: number }): number => (field.dist[Math.floor(u.y) * field.w + Math.floor(u.x)] ?? 0) / 10;
+    const before = armyOf(m, 1).map(way);
     play(m, brains, 3);
     expect(scout.hp).toBeLessThanOrEqual(0);
-    const after = armyOf(m, 1).map((u) => Math.hypot(u.x - scout.x, u.y - scout.y));
+    const after = armyOf(m, 1).map(way);
     expect(after.length).toBeGreaterThan(0);
     expect(after.every((d, i) => d < 4 || d < (before[i] ?? 0))).toBe(true);
   });

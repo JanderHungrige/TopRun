@@ -18,6 +18,7 @@ import { stepRifts } from './rifts';
 import { gateFell, intoGate, stepRenewal } from './renewal';
 import { stepRoles } from './roles';
 import { stepPods } from './stomper';
+import { stepBridgeWork, stepGround } from './bridges';
 
 /** Ticks between the glow's and the shields' steps (doc 162): once a second. */
 export const GLOW_EVERY = 20;
@@ -66,6 +67,8 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepRepair(m, u, o, DT);
     case 'retreat':
       return stepRetreat(m, u, o, DT);
+    case 'bridge':
+      return stepBridgeWork(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
@@ -145,6 +148,7 @@ export function stepMatch(m: Match): void {
   }
   for (const u of m.units) if (u.hp > 0) stepUnit(m, u, b);
   stepRoles(m);
+  stepGround(m, DT);
   b.fill(m.units);
   separate(m, b);
   eject(m);

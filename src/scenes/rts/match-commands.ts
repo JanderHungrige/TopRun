@@ -1,6 +1,7 @@
 import { BASE_KINDS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
 import { armyIds } from '../../game/rts/control-groups';
+import { bridgeNear } from '../../game/rts/bridges';
 import { isUnit } from '../../game/rts/match';
 import { boxSelect, intentAt, sameKind } from '../../game/rts/match-intent';
 import { screenToWorld, type Point } from '../../game/rts/view';
@@ -8,6 +9,7 @@ import { panelButtons, PANEL_TOP } from './match-panel';
 import { placeTap, placing, startPlacing, type Mode } from './match-place';
 import { order, say, type Session } from './match-session';
 import type { Box } from './touch-camera';
+import { t } from '../../i18n/i18n';
 
 // The player's commands in the match (docs 127, 132, 143, 152): taps on the ground, boxes, the panel's buttons (by tap or
 // hotkey), and stepping back with Escape.
@@ -43,6 +45,7 @@ export function ground(s: Session, w: Point, alt: boolean): void {
     if (!alt) order(s, { type: 'flare', ids: s.selected, x: w.x, y: w.y });
     return;
   }
+  if (s.mode.type === 'bridge') return bridgeTap(s, w, alt);
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -59,6 +62,16 @@ export function ground(s: Session, w: Point, alt: boolean): void {
     default:
       throw new Error(`unhandled: ${intent satisfies never}`);
   }
+}
+
+/** A tap in Bridge mode: the pioneers go to blow or mend the bridge nearest it (doc 185). */
+function bridgeTap(s: Session, w: Point, alt: boolean): void {
+  s.mode = { type: 'normal' };
+  if (alt) return;
+  const i = bridgeNear(s.m, w.x, w.y);
+  if (i < 0) return say(s, t('rts.m.bridgeNone'));
+  order(s, { type: 'bridge', ids: s.selected, bridge: i });
+  s.fx.ping(w.x, w.y, s.m.ground.bridges[i]?.up ?? false);
 }
 
 export function boxed(s: Session, b: Box): void {
@@ -80,6 +93,7 @@ function cancel(s: Session): void {
 function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'attack') return mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
   if (id === 'flare') return mode.type === 'flare' ? { type: 'normal' } : { type: 'flare' };
+  if (id === 'bridge') return mode.type === 'bridge' ? { type: 'normal' } : { type: 'bridge' };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   return null;

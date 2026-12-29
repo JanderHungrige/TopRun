@@ -7,6 +7,7 @@ import { issue } from './match-orders';
 import { power } from './match-power';
 import { findSite } from './match-sites';
 import { locked } from './match-tech';
+import { alongRoute, levelReach, routeBetween } from './brain-route';
 
 // Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
 // workers mining, put up a building near a point). Brains only act through issue(), like a player.
@@ -61,14 +62,36 @@ export function putIdleToWork(m: Match, side: Side): void {
   }
 }
 
-/** A point `ahead` cells from the side's main building toward the enemy's. */
+/** A point `ahead` cells from the side's main building toward the enemy's: along the way on foot (doc 187), or, for a
+ * point behind the base (`ahead` below 0), straight back from where that way leaves. */
 export function staging(m: Match, side: Side, ahead: number): { x: number; y: number } {
   const home = mainOf(m, side);
   const foe = mainOf(m, other(side));
   if (!home) return { x: m.cells / 2, y: m.cells / 2 };
   if (!foe) return { x: home.x, y: home.y };
-  const d = Math.hypot(foe.x - home.x, foe.y - home.y) || 1;
-  return { x: home.x + ((foe.x - home.x) / d) * ahead, y: home.y + ((foe.y - home.y) / d) * ahead };
+  const route = routeBetween(m, home, foe);
+  const on = ahead >= 0 ? alongRoute(route, ahead) : null;
+  if (on) return on;
+  const toward = alongRoute(route, 6) ?? foe;
+  const d = Math.hypot(toward.x - home.x, toward.y - home.y) || 1;
+  return { x: home.x + ((toward.x - home.x) / d) * ahead, y: home.y + ((toward.y - home.y) / d) * ahead };
+}
+
+/** The ground level under a point (doc 184). */
+export const levelAt = (m: Match, p: { x: number; y: number }): number =>
+  m.ground.level[Math.floor(p.y) * m.cells + Math.floor(p.x)] ?? 0;
+
+/** Production stands this far behind the top of the main's ramp, where the defences go (doc 187). */
+export const BEHIND_FRONT = 3;
+
+/** Like staging, but never past the top of the main's own ramp, and `back` cells short of it: the army gathers and the
+ * defences stand at the top, production behind them (doc 187). On a main without a ramp this is staging. */
+export function homeStaging(m: Match, side: Side, ahead: number, back = 0): { x: number; y: number } {
+  const home = mainOf(m, side);
+  const foe = mainOf(m, other(side));
+  if (!home || !foe || ahead < 0) return staging(m, side, ahead);
+  const route = routeBetween(m, home, foe);
+  return alongRoute(route, Math.max(0, Math.min(ahead, levelReach(m, route) - back))) ?? staging(m, side, ahead);
 }
 
 /** Whether a builder is free for a new job: a pioneer team idle or mending (doc 167), a worker that does both while it
@@ -118,7 +141,10 @@ export function attackMove(m: Match, side: Side, units: readonly Unit[], x: numb
   if (fresh.length > 0) issue(m, side, { type: 'attackMove', ids: fresh.map((u) => u.id), x, y });
 }
 
-/** An army's strength: the supply its units draw. */
+/** The units not in a fight: a new order would drop a fighter's target until its next look round (doc 187). */
+export const unengaged = (units: readonly Unit[]): Unit[] =>
+  units.filter((u) => u.target === 0 || !(u.order.type === 'idle' || (u.order.type === 'move' && u.order.attack)));
+
 /** An army's strength: its supply, the unarmed (medics, doc 168) left out. */
 export const strengthOf = (units: readonly Unit[]): number =>
   units.reduce((n, u) => n + (UNITS[u.kind].weapon.hits === 'none' ? 0 : UNITS[u.kind].supply), 0);
@@ -138,6 +164,6 @@ export function spare(m: Match, side: Side): number {
 export function powerFor(m: Match, side: Side, kind: BuildingKind): boolean {
   const draw = -Math.min(0, BUILDINGS[kind].power);
   if (draw === 0 || spare(m, side) >= draw) return true;
-  if (!growing(m, side, 'generator')) buildNear(m, side, 'generator', staging(m, side, -2));
+  if (!growing(m, side, 'generator')) buildNear(m, side, 'generator', staging(m, side, -4));
   return false;
 }

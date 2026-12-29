@@ -100,6 +100,10 @@ and the footprints' tones. The jungle reuses the desert's wrecks and bridges (ru
   third of a cell high standing in the leaves, with their smoke), a burnt cell a `stumps_*` frame and a scorch mark in the ground
   marks (doc 122). Cells the commander has not explored are under the fog like everything else.
 - The minimap's tones (doc 223).
+- **Under the ground** (`MapArt.groundFill`): the match fills the screen with the world's ground tone before it lays the
+  ground tiles — the jungle a dark loam `#3f3325`, the desert the old brown `#6b4d2e`. What shows beyond the map's edge
+  and through the hairline where two 32-cell tiles meet is then the ground's own colour; on the dark jungle floor the
+  desert's brown showed as a light line down the map at cell 32 (found in wave 22's live check).
 - The budget (doc 145, 20 MB): a jungle match loads the army, the jungle set, the desert's wrecks and bridges, one
   family and its map's terrain.
 

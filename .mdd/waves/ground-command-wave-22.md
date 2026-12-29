@@ -7,7 +7,7 @@ status: complete
 depends_on: ground-command-wave-21
 demo_state: "On the live site the desert won opens the jungle tab: six jungle missions against the Swarm and the Warpacks on six jungle maps, where units hide and slow in the green, flame teams and incendiary shells burn it and the fire spreads; Camp Patience greets the commander, and winning the jungle plays its darker Frontier Reel and the Jungle Frontier Ribbon ceremony."
 created: 2026-12-29
-hash: e8cffe82
+hash: f9258682
 ---
 
 # Wave 22: World 2, the jungle
@@ -51,5 +51,7 @@ the ceremony on Couch (in the background) → the bot's balance pass → in-game
 - Found in the in-game check and fixed: the green planted in rows (a better cell hash, bushes strayed and sized),
   flames on burning bushes too small (`drawBushFire`), a tree on every blocked cell (one per crown now), Camp
   Patience's night tent glow (its own soft light).
-- Found in the live check and fixed (second deploy): the skirmish's camera started in the south-west on every map, so
-  on `heart` and `stilts` it opened on fog beside the base; every match now starts on the HQ (`startCamera`, doc 225).
+- Found in the live check and fixed (later deploys): the skirmish's camera started in the south-west on every map, so
+  on `heart` and `stilts` it opened on fog beside the base; every match now starts on the HQ, the view kept on the
+  map (`startCamera`, doc 225); and the desert's brown under the ground tiles showed as a light hairline down the
+  jungle at cell 32 (`groundFill`, doc 224).

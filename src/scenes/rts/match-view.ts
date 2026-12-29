@@ -66,9 +66,10 @@ function at(u: Unit, v: Pick<MatchView, 'alpha' | 'm'>): { x: number; y: number 
 }
 
 function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
-  ctx.fillStyle = '#6b4d2e';
+  const art = mapArt(v.m.map);
+  ctx.fillStyle = art.groundFill;
   ctx.fillRect(0, 0, 1280, 720);
-  const g = v.store.ready(mapArt(v.m.map).ground);
+  const g = v.store.ready(art.ground);
   if (!g) return;
   const [ax, ay] = g.manifest.anchorCell ?? [0, 32];
   const n = g.manifest.cells ?? 32;

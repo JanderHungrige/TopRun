@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BLOW_WORK, FUSE, MEND_COST, MEND_WORK } from '../../src/game/rts/bridges';
+import { BLOW_WORK, bridgeNear, FUSE, MEND_COST, MEND_WORK } from '../../src/game/rts/bridges';
 import { flowField, isOpen } from '../../src/game/rts/flow';
 import { addUnit } from '../../src/game/rts/match';
 import { issue } from '../../src/game/rts/match-orders';
+import { bridgeSpecs } from '../../src/scenes/rts/match-panel-squad';
 import { hill, run } from './rts-terrain-kit';
 
 // Bridges (doc 185): pioneers blow a bridge (4 s to set, 3 s fuse) and what stands on it falls; they rebuild it for
@@ -63,5 +64,16 @@ describe('Bridges (doc 185)', () => {
     expect(issue(m, 0, { type: 'bridge', ids: [team.id], bridge: 0 })).toBe('cost');
     m.minerals[0] = 1000;
     expect(issue(m, 0, { type: 'bridge', ids: [squad.id], bridge: 0 })).toBe('kind');
+  });
+
+  it('offers pioneers, and only them, a Bridge button; a tap finds the bridge it is on', () => {
+    const m = hill(false);
+    const team = addUnit(m, 0, 'engineer', 17.5, 13.5);
+    const squad = addUnit(m, 0, 'rifleman', 21.5, 13.5);
+    expect(bridgeSpecs(m, [team, squad], { type: 'normal' }).map((b) => b.id)).toEqual(['bridge']);
+    expect(bridgeSpecs(m, [team], { type: 'bridge' })[0]?.primary).toBe(true);
+    expect(bridgeSpecs(m, [squad], { type: 'normal' })).toEqual([]);
+    expect(bridgeNear(m, 21.5, 13.5)).toBe(0);
+    expect(bridgeNear(m, 2, 2)).toBe(-1);
   });
 });

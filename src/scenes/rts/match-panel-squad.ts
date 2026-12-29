@@ -8,7 +8,8 @@ import { t } from '../../i18n/i18n';
 import { priceHint, type Spec } from './match-panel-tech';
 
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
-// buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169).
+// buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169), the
+// pioneers' Bridge (doc 185).
 
 /** One unit's second line: health, and for a squad its figures, rank and whether it is being reinforced. */
 export function unitLine(u: Unit): string {
@@ -29,6 +30,12 @@ export function flareSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[]
   if (wait === null) return [];
   const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
   return [{ id: 'flare', label: t('rts.m.flare'), hint, enabled: wait === 0, why: t('rts.m.flareNone'), primary: mode.type === 'flare' }];
+}
+
+/** Bridge when the selection has pioneers and the map has bridges (doc 185): pressing it waits for a tap on one. */
+export function bridgeSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] {
+  if (m.ground.bridges.length === 0 || !units.some((u) => u.kind === 'engineer')) return [];
+  return [{ id: 'bridge', label: t('rts.m.bridge'), primary: mode.type === 'bridge' }];
 }
 
 /** Reinforce (for squads) and Retreat (for fighters) when the selection has any. */

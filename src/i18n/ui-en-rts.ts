@@ -199,7 +199,7 @@ export const UI_EN_RTS = {
   'rts.m.flareNone': 'Flare not ready yet',
   'rts.m.bridge': 'BRIDGE',
   'rts.m.bridgeHint': 'Tap a bridge: blow it up, or rebuild it ({cost} minerals)',
-  'rts.m.bridgeNone': 'No bridge on this map',
+  'rts.m.bridgeNone': 'No bridge there',
   'rts.m.bridgeDown': 'Bridge down!',
   'rts.m.bridgeUp': 'Bridge rebuilt',
   'rts.m.hidden': 'hidden',

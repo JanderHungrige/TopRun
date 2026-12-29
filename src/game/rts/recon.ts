@@ -5,7 +5,8 @@ import { isUnit, type Building, type Match, type Refusal, type Unit } from './ma
 // Recon (doc 169), pure: the scout buggy's flares that light the fog for a while, and the sniper team's camouflage —
 // hidden from the enemy once it has stood still and held its fire for a few seconds with no enemy close. A camo net
 // (doc 183) gives the same to every ground unit standing under it. The commando team (doc 196) hides on the move too,
-// and only enemy units within SNEAK_DETECT give it away.
+// and only enemy units within SNEAK_DETECT give it away. A Steward shroud's veil hides its side's ground units round it
+// as a net does, and a glimmer gives hidden enemies away from further off (docs 204, 205).
 
 export const FLARE_REACH = 14;
 export const FLARE_RADIUS = 7;
@@ -55,19 +56,42 @@ const unitNear = (m: Match, u: Unit, r: number): boolean =>
 const enemyNear = (m: Match, u: Unit, r: number): boolean =>
   unitNear(m, u, r) || m.buildings.some((b) => b.side !== u.side && b.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) - b.size / 2 <= r);
 
-/** Whether the enemy is close enough to give a hiding unit away: a commando only to units close by (doc 196). */
-const spottedBy = (m: Match, u: Unit): boolean =>
-  UNITS[u.kind].sneaks ? unitNear(m, u, SNEAK_DETECT) : enemyNear(m, u, DETECT);
+/** Whether an enemy detector (a Steward glimmer, doc 205) out in the open has the unit within its reach. */
+const detected = (m: Match, u: Unit): boolean =>
+  m.units.some((o) => {
+    const r = UNITS[o.kind].detects;
+    return r !== undefined && o.side !== u.side && o.hp > 0 && o.inside === 0 && Math.hypot(o.x - u.x, o.y - u.y) <= r;
+  });
 
-/** Whether a unit can hide now: camouflaged itself, or on the ground under its side's net. */
-const cloaked = (nets: readonly Building[], u: Unit): boolean =>
-  UNITS[u.kind].camo === true || (nets.length > 0 && underNet(nets, u));
+/** Whether the enemy is close enough to give a hiding unit away: a commando only to units close by (doc 196); a
+ * detector from further off (doc 205). */
+const spottedBy = (m: Match, u: Unit): boolean =>
+  (UNITS[u.kind].sneaks ? unitNear(m, u, SNEAK_DETECT) : enemyNear(m, u, DETECT)) || detected(m, u);
+
+/** The living shrouds out in the open (doc 204): their veils hide the ground units of their side round them. */
+const veilsOf = (m: Match): Unit[] => m.units.filter((u) => UNITS[u.kind].veil !== undefined && u.hp > 0 && u.inside === 0);
+
+function underVeil(veils: readonly Unit[], u: Unit): boolean {
+  if (UNITS[u.kind].air) return false;
+  return veils.some((v) => v.side === u.side && Math.hypot(v.x - u.x, v.y - u.y) <= (UNITS[v.kind].veil ?? 0));
+}
+
+/** What a unit may hide under besides its own camouflage: its side's nets (doc 183) and veils (doc 204). */
+interface Cover {
+  nets: readonly Building[];
+  veils: readonly Unit[];
+}
+const coverOf = (m: Match): Cover => ({ nets: netsOf(m), veils: veilsOf(m) });
+
+/** Whether a unit can hide now: camouflaged itself, or on the ground under its side's net or a shroud's veil. */
+const cloaked = (c: Cover, u: Unit): boolean =>
+  UNITS[u.kind].camo === true || (c.nets.length > 0 && underNet(c.nets, u)) || (c.veils.length > 0 && underVeil(c.veils, u));
 
 /** Works out which units are hidden now (with vision, every VISION_EVERY ticks). */
 export function markHidden(m: Match): void {
-  const nets = netsOf(m);
+  const cover = coverOf(m);
   for (const u of m.units) {
-    if (!cloaked(nets, u)) {
+    if (!cloaked(cover, u)) {
       u.hidden = false;
       continue;
     }
@@ -81,12 +105,12 @@ export function stepRecon(m: Match, dt: number): void {
     for (const f of m.flares) f.left -= dt;
     m.flares = m.flares.filter((f) => f.left > 0);
   }
-  const nets = netsOf(m);
+  const cover = coverOf(m);
   for (const u of m.units) {
     const s = UNITS[u.kind];
     if ((s.flare || s.demolishes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
     if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
-    if (!cloaked(nets, u)) continue;
+    if (!cloaked(cover, u)) continue;
     u.still = u.moving && !s.sneaks ? 0 : u.still + dt; // a commando's quiet counts on the move (doc 196)
     if (u.still === 0) u.hidden = false;
   }

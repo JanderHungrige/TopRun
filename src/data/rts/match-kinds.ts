@@ -47,9 +47,11 @@ export interface Weapon {
   burns?: boolean;
   /** Seconds a hit holds a vehicle or a large unit at half speed (the harpooners, doc 199). */
   snare?: number;
+  /** Enemy units a hit leaps on to, each the nearest to the last one hit, for half the damage (the luminary, doc 205). */
+  chain?: number;
   /** For the scene's shot effects. */
   look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo'
-    | 'slug' | 'harpoon' | 'bomb' | 'hurl';
+    | 'slug' | 'harpoon' | 'bomb' | 'hurl' | 'blade' | 'lance' | 'bind' | 'sear' | 'chain';
 }
 
 export interface UnitStats {
@@ -105,6 +107,12 @@ export interface UnitStats {
   demolishes?: boolean;
   /** Beats a war drum: own units near it fire faster (the drummer, doc 199). */
   drums?: boolean;
+  /** Cells round it in which own shields come back under fire (the weaver, doc 204). */
+  weave?: number;
+  /** Cells round it in which own ground units may hide as under a camo net (the shroud, doc 204). */
+  veil?: number;
+  /** Cells round it in which hidden enemy units are given away (the glimmer, doc 205). */
+  detects?: number;
 }
 
 export interface BuildingStats {

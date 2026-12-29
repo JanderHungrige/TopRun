@@ -34,8 +34,9 @@ SETS = {
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner',
                 'skulker', 'patcher', 'drummer', 'racer', 'rattler', 'hauler', 'blimp', 'hurler', 'camp', 'pit', 'yard',
                 'portraits_warpack'],
-    'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'beacon', 'chamber', 'spire', 'cradle',
-                'renewal', 'rift', 'portraits_steward'],
+    'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder',
+                'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
+                'cradle', 'renewal', 'rift', 'portraits_steward'],
     'desert': ['props', 'ground_desert', 'resources', 'wrecks', 'bridges'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))

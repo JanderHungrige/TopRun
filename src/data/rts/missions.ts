@@ -1,6 +1,6 @@
 import type { Difficulty } from './difficulty';
 import { onlyMix, type PackParams } from './difficulty-packs';
-import type { StewardParams } from './difficulty-stewards';
+import { onlyStewards, type StewardParams } from './difficulty-stewards';
 import type { Mission, MissionId, Unlock } from './mission-types';
 
 // World 1 of the COMMAND campaign (doc 173): six missions in the desert, the Warpacks in 1–4 and the Stewards in 5–6
@@ -37,7 +37,8 @@ const camp = (p: PackParams, d: Difficulty): PackParams => ({
 /** Mission 5: ascension 1 at most, no bulwarks, no renewal gate, no rifts; the first wave 90 s later, time to meet
  * the new enemy with the buggy first (doc 179). */
 const firstContact = (p: StewardParams): StewardParams => ({
-  ...p, ascendAt: p.ascendAt.slice(0, 1), bulwarksPer: 99, renewal: false, rifts: false, firstWave: p.firstWave + 90,
+  ...p, mix: onlyStewards(p.mix, ['duelist', 'glint']), ascendAt: p.ascendAt.slice(0, 1), bulwarksPer: 99, renewal: false,
+  rifts: false, firstWave: p.firstWave + 90,
 });
 
 const same = <T>(p: T): T => p;

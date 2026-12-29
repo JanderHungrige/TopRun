@@ -15,10 +15,12 @@ import { tierReserve, tierUp } from './hive-tiers';
 import { newWaves, war } from './hive-war';
 import { pullBack, riftAtFront, spreadGlow } from './steward-ground';
 import { chamberKind, cradleKind, wantsCradle } from './steward-mix';
+import { followerIds, STEWARD_KIT, support } from './pack-support';
 
 // The Stewards' brain (doc 164): gleaners mine, spires spread the glow until its light is enough, chambers, ascension,
 // the cradle and the renewal gate; it trains few, dear units, walks hurt ones back onto its glow, attacks in the
 // hive's waves (doc 141) and opens a rift at the front while a wave attacks. It plays by the rules like the others.
+// Wave 17's weavers, shrouds and glimmers follow the army, its ferries carry lancers and duelists (doc 206).
 
 const THINK_EVERY = 20;
 const SIDE = 1;
@@ -59,10 +61,24 @@ function trainAt(m: Match, b: Building, want: UnitKind, keep: Price, fallback: U
   if (kind && spare(m, priceOf(kind), keep)) issue(m, SIDE, { type: 'train', id: b.id, kind });
 }
 
+/** What it keeps back after ascension 1 for the cradle and the renewal gate it wants and has not placed yet, so wave
+ * 17's light-paid beings do not starve them (doc 206). */
+function buildSaving(m: Match, p: StewardParams): Price {
+  const out = { cost: 0, fuel: 0 };
+  if (m.levels[SIDE].ascension < 1) return out;
+  for (const [k, on] of [['cradle', wantsCradle(p)], ['renewal', p.renewal]] as const) {
+    if (!on || countWithPlanned(m, SIDE, k) > 0) continue;
+    const price = priceOf(k);
+    [out.cost, out.fuel] = [out.cost + price.cost, out.fuel + price.fuel];
+  }
+  return out;
+}
+
 function troops(m: Match, p: StewardParams): void {
   const short = countWithQueued(m, SIDE, 'gleaner') < p.gleaners;
   const saved = tierReserve(m, p.ascendAt);
-  const keep = { cost: saved.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel };
+  const build = buildSaving(m, p);
+  const keep = { cost: saved.cost + build.cost + expandSaving(m, p) + (short ? 50 : 0), fuel: saved.fuel + build.fuel };
   const front = homeStaging(m, SIDE, 6);
   for (const b of buildingsOf(m, SIDE)) {
     if (!b.done || (b.kind !== 'chamber' && b.kind !== 'cradle')) continue;
@@ -93,10 +109,11 @@ export function stewardBrain(params: StewardParams | (() => StewardParams) = STE
     troops(m, p);
     scout(m, p, intel);
     raid(m, flierRaid(m, p), raids, waves.phase === 'home');
-    const busy = new Set([intel.scout, ...raids.ids]);
+    const busy = new Set([intel.scout, ...raids.ids, ...followerIds(m, STEWARD_KIT)]);
     pullBack(m, p, resting, armyOf(m, SIDE).filter((u) => !busy.has(u.id)));
     const army = armyOf(m, SIDE).filter((u) => !busy.has(u.id) && !resting.has(u.id));
     war(m, p, waves, army, estimate(m, p, intel));
     if (waves.phase === 'attack') riftAtFront(m, p, army);
+    support(m, waves, STEWARD_KIT);
   };
 }

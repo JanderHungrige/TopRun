@@ -128,7 +128,7 @@ describe('RTS art sets (doc 145)', () => {
     // throw one of its own, and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
     // (doc 185). The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|glimmer.*|dart.*|ferry.*|sail.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
     for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);

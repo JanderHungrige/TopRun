@@ -7,18 +7,19 @@ import { matrix } from '../../src/game/rts/fight-lab';
 // The designed counters hold in the fight lab (docs 153, 158): at equal value a counter wins with an exchange of at least
 // 1.2 and every other pair where both can hit each other stays between 0.5 and 2; with twice the money, a soft
 // counter's loser turns the fight and a hard counter's does not. The new roles join (doc 172), and wave 14's
-// specialists (doc 192), wave 15's (doc 198) and wave 16's Warpacks (doc 203).
+// specialists (doc 192), wave 15's (doc 198), wave 16's Warpacks (doc 203) and wave 17's Stewards (doc 208).
 
 const OURS: readonly UnitKind[] = ['rifleman', 'rocket', 'tank', 'artillery', 'gunship', 'stomper'];
 // specialists (doc 172): held only to their listed counters
 const SPECIALISTS: readonly UnitKind[] = [
   'sniper', 'buggy', 'flamer', 'mortar', 'carrier', 'flakTank', 'strafer', 'commando',
   'torch', 'skulker', 'racer', 'rattler', 'hauler',
+  'glint', 'piercer', 'binder', 'dart', 'sail',
 ];
 const THEIRS: readonly UnitKind[] = ['warrior', 'spitter', 'glider', 'brute', 'bombard'];
 const PACKS: readonly UnitKind[] = ['brawler', 'lobber', 'ringleader', 'kite', 'walker', 'gunner', 'harpooner', 'blimp', 'hurler'];
 // the caller is left out: its worth is the rift (doc 164)
-const STEWARDS: readonly UnitKind[] = ['lancer', 'seer', 'skimmer', 'bulwark'];
+const STEWARDS: readonly UnitKind[] = ['lancer', 'seer', 'skimmer', 'bulwark', 'duelist', 'luminary'];
 
 
 describe('RTS counters (doc 153)', () => {

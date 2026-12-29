@@ -45,7 +45,10 @@ export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
   steward: {
     main: 'beacon', worker: 'gleaner', builds: ['chamber', 'spire', 'cradle', 'renewal', 'beacon'], tier: 'ascension',
     selfGrow: false, scavenges: false, cries: false, glows: true, flier: 'skimmer',
-    units: ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark'],
+    units: [
+      'gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder', 'weaver', 'shroud',
+      'glimmer', 'dart', 'ferry', 'sail', 'luminary',
+    ],
   },
 };
 

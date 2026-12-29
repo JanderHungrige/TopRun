@@ -51,6 +51,17 @@ export const BODY: Readonly<Record<FigureKind, Look>> = {
   caller: { body: '#24182e', head: '#ff3fbf', size: 1.4, upright: true },
   skimmer: { body: '#2b1f36', head: '#ff3fbf', size: 1.2 },
   bulwark: { body: '#22172b', head: '#ff3fbf', size: 1.5, upright: true },
+  duelist: { body: '#2b1d36', head: '#ff3fbf', size: 1.1, upright: true },
+  glint: { body: '#2b1d36', head: '#ff8fe0', size: 1.15, upright: true },
+  piercer: { body: '#24182e', head: '#ff3fbf', size: 1.25, upright: true },
+  binder: { body: '#2e2038', head: '#ff6fd0', size: 1.15, upright: true },
+  weaver: { body: '#2e2038', head: '#ffb0ea', size: 1.1, upright: true },
+  shroud: { body: '#160f1c', head: '#ff3fbf', size: 1.2, upright: true },
+  glimmer: { body: '#2b1f36', head: '#ffb0ea', size: 0.8 },
+  dart: { body: '#2b1f36', head: '#ff3fbf', size: 1 },
+  ferry: { body: '#22172b', head: '#ff3fbf', size: 1.5 },
+  sail: { body: '#1b1322', head: '#ff6fd0', size: 1.6 },
+  luminary: { body: '#22172b', head: '#ffe0f6', size: 1.7, upright: true },
 };
 
 type Faces = { top: string; front: string; edge: string };

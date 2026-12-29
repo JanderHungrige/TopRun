@@ -901,7 +901,7 @@
   }
  ],
  "dirs": 16,
- "pxPerCell": 128,
+ "pxPerCell": 128.0,
  "poses": [
   "stand",
   "walk0",

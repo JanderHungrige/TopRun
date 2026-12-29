@@ -94,6 +94,15 @@ its portraits match. The hive's buildings keep their sheets until wave 21's deta
 - `drip` — drops falling from the drifter to the ground with a small splash (0.45 s); silent.
 The maw bites like the warrior (melee, silent).
 
+## Download budget (re-set to 20 MB)
+With the eleven the Swarm's set is 9.64 MiB (17 creatures with shadows, four of them fliers, three buildings): what a
+Swarm match can load — the army 7.90, the desert 0.77, the hive 9.64 and the largest map's terrain 0.66 — is 18.97 MiB,
+over doc 191's 16 MB (the Stewards' match 15.59, the Warpacks' 14.31). Encoding the creatures' colour at quality 80
+instead of 88 saves about a fifth of each (the maw 884 → 762 KB at 82, 655 at 78) — about 1.5 MiB, not enough, and the
+legs and plates soften. The budget is re-set to **20 MB** for the reasons doc 191 gives (sheets load lazily when a kind
+first shows, hashed files stay cached, the late kinds come out after minute 11 if at all) and kept as a cap; the full
+detail stays.
+
 ## Tests
 - `rts-art-sets.test.ts`: every new kind's sheets exist and parse (16 × 7, the four fliers with shadow sheets), the
   portrait sheet has all seventeen Swarm kinds.

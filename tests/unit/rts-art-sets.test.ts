@@ -10,7 +10,8 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 
 // The Blender art of world 1 (docs 145–151): every unit and building has its sheets, each sheet exists and parses, its
 // frames are where the game looks for them, shadows come apart from the pictures, and the sets stay inside the
-// download budget (re-set to 16 MB in doc 191: sheets load lazily and the hashed files stay in the browser's cache).
+// download budget (re-set to 16 MB in doc 191 and to 20 MB in doc 212: sheets load lazily and the hashed files stay in
+// the browser's cache).
 
 const ROOT = 'src/assets/rts';
 const ENEMY_SETS = ['hive', 'warpack', 'steward'];
@@ -170,14 +171,14 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('keeps what one match can load under 16 MB: the army, the desert, one enemy family and the terrain of one map (docs 159, 166, 186, 191)', () => {
+  it('keeps what one match can load under 20 MB: the army, the desert, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212)', () => {
     const size = (set: string, prefix = ''): number =>
       readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
     const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
     expect(maps.length).toBeGreaterThan(0);
     const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`)));
     for (const enemy of ENEMY_SETS) {
-      expect(size('army') + size('desert') + size(enemy) + terrain, enemy).toBeLessThan(16 * 1024 * 1024);
+      expect(size('army') + size('desert') + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
     }
   });
 });

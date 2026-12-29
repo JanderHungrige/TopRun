@@ -48,9 +48,11 @@ function curve(ctx: CanvasRenderingContext2D, points: readonly number[], top: nu
 export function drawReport(ctx: CanvasRenderingContext2D, m: Match, x: number, y: number, w: number): void {
   const left = Math.round(w * 0.56);
   rows(m).forEach(([label, value], i) => {
-    const ly = y + 18 + i * 26;
+    const ly = y + 16 + i * 24;
     text(ctx, label, x, ly, { size: 14, color: COLORS.dim, maxWidth: left * 0.5 });
-    text(ctx, value, x + left * 0.52, ly, { size: 15, color: i === 4 ? COLORS.gold : COLORS.ink, maxWidth: left * 0.46 });
+    // the unit of the battle has the most to say: a line of its own below its label
+    if (i === 4) text(ctx, value, x, ly + 21, { size: 15, color: COLORS.gold, maxWidth: left - 8 });
+    else text(ctx, value, x + left * 0.52, ly, { size: 15, color: COLORS.ink, maxWidth: left * 0.46 });
   });
   const r = { x: x + left + 16, y: y + 28, w: w - left - 16, h: REPORT_H - 52 };
   text(ctx, t('rts.rep.curve'), r.x, y + 16, { size: 12, color: COLORS.dim, maxWidth: r.w });

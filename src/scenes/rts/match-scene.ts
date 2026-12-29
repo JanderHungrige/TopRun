@@ -75,7 +75,9 @@ export class MatchScene extends MatchCore {
     if (m.result !== 'won') return void (this.record = old === null ? null : { best: false, time: old });
     const { records, best } = noteWin(save.command.records, c, m.time);
     this.record = { best, time: recordOf(records, c) ?? m.time };
-    if (best) this.game.setSave({ ...save, command: { ...save.command, records } });
+    if (!best) return;
+    this.game.audio.play('record');
+    this.game.setSave({ ...save, command: { ...save.command, records } });
   }
 
   protected get level(): Difficulty {

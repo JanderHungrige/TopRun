@@ -75,7 +75,7 @@ export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number, m
   if (!m.result) return;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, END, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, END, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   const won = m.result === 'won';
   text(ctx, won ? t('rts.m.won') : t('rts.m.lost'), 640, END.y + 66, { size: 44, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
   const line = t('rts.m.summary', { time: clock(m.time), trained: m.stats.trained[0], lost: m.stats.lost[0] });

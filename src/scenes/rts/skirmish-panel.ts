@@ -87,7 +87,7 @@ function drawRecords(ctx: CanvasRenderingContext2D, c: SkirmishChoice, records: 
 export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoice, records: SkirmishRecords, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, BOX, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   text(ctx, t('rts.sk.title'), 640, BOX.y + 52, { size: 30, display: true, align: 'center', color: COLORS.gold, shadow: true });
   const head = { size: 15, color: COLORS.dim };
   text(ctx, t('rts.sk.map'), LEFT, 164, head);

@@ -60,7 +60,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, o: Overlay, current: 
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
   const box = o === 'choose' ? CHOOSE : MENU;
-  drawPanel(ctx, box, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, box, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   const title = o === 'choose' ? t('rts.m.choose') : t('rts.m.paused');
   text(ctx, title, 640, box.y + 50, { size: 30, display: true, align: 'center', color: COLORS.gold, shadow: true });
   const buttons = overlayButtons(o, current, quit);

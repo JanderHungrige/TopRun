@@ -49,7 +49,7 @@ function drawCard(ctx: CanvasRenderingContext2D, c: CommandSave, id: DoctrineId,
 }
 
 export function drawDoctrinePicker(ctx: CanvasRenderingContext2D, c: CommandSave, time: number): void {
-  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, BOX, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   text(ctx, mt(DOCTRINE_TEXT, 'title'), 640, BOX.y + 42, { size: 28, display: true, align: 'center', color: COLORS.gold, shadow: true });
   text(ctx, mt(DOCTRINE_TEXT, 'hint'), 640, BOX.y + 62, { size: 13, align: 'center', color: COLORS.dim });
   for (const b of doctrineButtons()) {

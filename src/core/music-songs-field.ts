@@ -31,7 +31,7 @@ const PATROL_TUNE: Section = {
 };
 const PATROL_REST: Section = {
   chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Asus', 'D'],
-  mix: { arp: 0.35, drone: 0.4, bass: 0.35, t: 0.35 },
+  mix: { arp: 0.55, drone: 0.5, bass: 0.5, t: 0.45 },
   arp: rep(8, '0.2.1.2.3.2.1.2.'),
   bass: rep(8, whole('r')),
   t: [...rep(7, ''), '........3.3.4.4.'],
@@ -83,7 +83,7 @@ const RAIN_TUNE = [
 ];
 const RAIN_WAIT: Section = {
   chords: ['Gm', 'Gm', 'Eb', 'Dsus', 'Gm', 'Cm', 'Dsus', 'Dm'],
-  mix: { drone: 0.5, t: 0.4, arp: 0.2, bass: 0.35 },
+  mix: { drone: 0.65, t: 0.55, arp: 0.3, bass: 0.45 },
   drone: rep(4, whole('r'), '-'.repeat(16)),
   t: [one('4'), '', '..........4.....', '', one('4'), '', '........4..4....', ''],
   arp: ['', '....3.......1...', '', '..........4.....', '', '......2.........', '', ''],
@@ -91,14 +91,14 @@ const RAIN_WAIT: Section = {
 };
 const RAIN_SONG: Section = {
   ...RAIN_WAIT,
-  mix: { drone: 0.5, t: 0.4, arp: 0.2, bass: 0.35, lead: 0.36, s: 0.22 },
+  mix: { drone: 0.65, t: 0.55, arp: 0.3, bass: 0.45, lead: 0.46, s: 0.3 },
   lead: RAIN_TUNE,
   s: ['', '', '........g.ggg.g.', '', '', '', '', ''],
 };
 /** The desert's bright tune comes to mind, an octave down and in its old major — and is not finished. */
 const RAIN_MEMORY: Section = {
   chords: ['G', 'G', 'C', 'D', 'Gm', 'Gm', 'Eb', 'Dsus'],
-  mix: { drone: 0.4, lead: 0.3, arp: 0.18, t: 0.35, bass: 0.3 },
+  mix: { drone: 0.55, lead: 0.42, arp: 0.26, t: 0.5, bass: 0.42 },
   drone: rep(4, whole('r'), '-'.repeat(16)),
   lead: ['D4 - G4 - B4 - - A4', 'G4 - - - D4 - - -', 'E4 - A4 - C5 - - .', '. . . . . . . .', ...rep(4, '')],
   arp: ['', '', '', '', '....0.2.1.......', '', '....2.....1.....', ''],
@@ -134,7 +134,7 @@ const GREEN_CRY: Section = {
 /** Only toms and a low pulse: something moves, nobody sees it. */
 const GREEN_HUSH: Section = {
   chords: ['D5', 'D5', 'D5', 'Eb', 'D5', 'D5', 'F', 'Eb'],
-  mix: { t: 0.7, bass: 0.6, drone: 0.5, arp: 0.25, s: 0.5 },
+  mix: { t: 0.9, bass: 0.8, drone: 0.65, arp: 0.35, s: 0.55 },
   t: ['4.......4...3...', '4.......4.4.....', '4.......4...3...', '4...4...4.4.3.2.'],
   bass: rep(8, 'r.......r.......'),
   drone: rep(4, whole('r'), '-'.repeat(16)),

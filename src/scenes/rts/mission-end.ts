@@ -66,7 +66,7 @@ function newsOf(d: Debrief): string[] {
 export function drawDebrief(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, run: Run, d: Debrief, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, BOX, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   drawHead(ctx, m, mission, d);
   let y = BOX.y + 180;
   for (const r of objectiveRows(m, mission, run)) {

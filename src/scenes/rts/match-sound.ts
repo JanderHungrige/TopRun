@@ -17,7 +17,7 @@ import type { Session } from './match-session';
 
 /** How loud a sound plays when it is not 0.8: the guns lie under everything else, for there are many of them. */
 const LOUD: Partial<Record<SfxName, number>> = {
-  rifle: 0.4, mgBurst: 0.42, slugs: 0.4, claw: 0.4, spit: 0.45, flakGun: 0.5, tankGun: 0.62, rocket: 0.55, flame: 0.5, beam: 0.6,
+  rifle: 0.62, mgBurst: 0.6, slugs: 0.62, claw: 0.6, spit: 0.6, flakGun: 0.7, tankGun: 0.66, rocket: 0.6, flame: 0.55, beam: 0.65,
   ready: 0.5, built: 0.65, baseAlarm: 0.7, promoted: 0.7, explosionSmall: 0.6,
 };
 /** Below this a shot is no longer told apart: the far rumble stands for it. */

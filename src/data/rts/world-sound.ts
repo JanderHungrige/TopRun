@@ -18,12 +18,12 @@ export interface WorldSound {
 }
 
 export const WORLD_SOUND: Readonly<Record<World, WorldSound>> = {
-  desert: { field: 'desertField', fight: 'desertFight', air: [{ sfx: 'wind', every: [5, 11], volume: 0.42 }] },
+  desert: { field: 'desertField', fight: 'desertFight', air: [{ sfx: 'wind', every: [5, 11], volume: 0.6 }] },
   jungle: {
     field: 'jungleField', fight: 'jungleFight',
     air: [
-      { sfx: 'insects', every: [1.8, 4.5], volume: 0.4 }, { sfx: 'drip', every: [2.5, 6], volume: 0.4 },
-      { sfx: 'bird', every: [9, 20], volume: 0.35 },
+      { sfx: 'insects', every: [1.8, 4.5], volume: 0.7 }, { sfx: 'drip', every: [2.5, 6], volume: 0.7 },
+      { sfx: 'bird', every: [9, 20], volume: 0.6 },
     ],
   },
 };

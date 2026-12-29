@@ -16,6 +16,7 @@ import { newWaves, war } from './hive-war';
 import { pullBack, riftAtFront, spreadGlow } from './steward-ground';
 import { chamberKind, cradleKinds, wantsCradle } from './steward-mix';
 import { followerIds, STEWARD_KIT, support } from './pack-support';
+import { fortify, newWatch } from './enemy-fortify';
 
 // The Stewards' brain (doc 164): gleaners mine, spires spread the glow until its light is enough, chambers, ascension,
 // the cradle and the renewal gate; it trains few, dear units, walks hurt ones back onto its glow, attacks in the
@@ -98,7 +99,7 @@ function troops(m: Match, p: StewardParams): void {
 export function stewardBrain(params: StewardParams | (() => StewardParams) = STEWARDS.normal): Brain {
   const get = typeof params === 'function' ? params : (): StewardParams => params;
   const first = get();
-  const [waves, intel, raids] = [newWaves(first), newIntel(first), newRaid()];
+  const [waves, intel, raids, watch] = [newWaves(first), newIntel(first), newRaid(), newWatch()];
   const resting = new Set<number>();
   return (m) => {
     if (m.tick % THINK_EVERY !== 7 || m.result) return;
@@ -107,6 +108,7 @@ export function stewardBrain(params: StewardParams | (() => StewardParams) = STE
     economy(m, p);
     spreadGlow(m, p);
     buildings(m, p);
+    fortify(m, p.guards, watch, tierReserve(m, p.ascendAt));
     expand(m, p, tierReserve(m, p.ascendAt));
     troops(m, p);
     scout(m, p, intel);

@@ -26,28 +26,31 @@ export interface FamilyKinds {
   glows: boolean;
   /** Its flier: scouts on Hard and Brutal, raids the commander's miners (doc 141). */
   flier: UnitKind;
+  /** Its two defences (doc 218): the gun against the ground, the gun against fliers. */
+  guards: { readonly ground: BuildingKind; readonly air: BuildingKind };
 }
 
 export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
   swarm: {
-    main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive'], tier: 'evolution', selfGrow: true, scavenges: false, cries: false, glows: false,
-    flier: 'glider',
+    main: 'hive', worker: 'drone', builds: ['nest', 'tap', 'hive', 'lasher', 'stalk'], tier: 'evolution', selfGrow: true,
+    scavenges: false, cries: false, glows: false, flier: 'glider', guards: { ground: 'lasher', air: 'stalk' },
     units: [
       'drone', 'warrior', 'spitter', 'glider', 'brute', 'bombard', 'burster', 'quill', 'delver', 'spinner', 'nurse', 'borer',
       'maw', 'feeler', 'thorn', 'bearer', 'drifter',
     ],
   },
   warpack: {
-    main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp'], tier: 'renown', selfGrow: false, scavenges: true, cries: true, glows: false,
-    flier: 'kite',
+    main: 'camp', worker: 'scav', builds: ['pit', 'yard', 'camp', 'redoubt', 'skyhook'], tier: 'renown', selfGrow: false,
+    scavenges: true, cries: true, glows: false, flier: 'kite', guards: { ground: 'redoubt', air: 'skyhook' },
     units: [
       'scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner', 'skulker',
       'patcher', 'drummer', 'racer', 'rattler', 'hauler', 'blimp', 'hurler',
     ],
   },
   steward: {
-    main: 'beacon', worker: 'gleaner', builds: ['chamber', 'spire', 'cradle', 'renewal', 'beacon'], tier: 'ascension',
-    selfGrow: false, scavenges: false, cries: false, glows: true, flier: 'skimmer',
+    main: 'beacon', worker: 'gleaner', builds: ['chamber', 'spire', 'cradle', 'renewal', 'beacon', 'ward', 'corona'],
+    tier: 'ascension', selfGrow: false, scavenges: false, cries: false, glows: true, flier: 'skimmer',
+    guards: { ground: 'ward', air: 'corona' },
     units: [
       'gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder', 'weaver', 'shroud',
       'glimmer', 'dart', 'ferry', 'sail', 'luminary',

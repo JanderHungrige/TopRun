@@ -96,3 +96,19 @@ def sheet(name, size, model, height=1.2):
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
     return [{'name': name, 'items': [('done', setup(False)), ('damaged', setup(True))]}]
+
+
+def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True):
+    """A Warpack gun (doc 218): like the army's turrets (kit/build.py B.turret) in scrap materials. The gun turns over a
+    still base, which catches its shadow; the gun sheet comes first because the base's items sheet clears the scene."""
+    def build():
+        base = S.root(name + '_base')
+        base.rotation_euler.z = math.pi
+        M.set_reference(base)
+        hull = base_model(base, materials())
+        gun = S.root(name + '_gun')
+        M.set_reference(gun)
+        return {'root': gun, 'hull': hull, 'turret': gun_model(gun, materials())}
+    gun_sheet = {'name': name + '_gun', 'part': 'turret', 'dirs': 16, 'ortho': gun_ortho, 'catcher': gun_catcher,
+                 'target': (0.25, 0.1, pivot_z), 'pivot': (0.0, 0.0, pivot_z), 'preview_angle': 35.0}
+    return build, [gun_sheet] + sheet(name, size, base_model, height)

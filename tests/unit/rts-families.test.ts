@@ -55,6 +55,6 @@ describe('Enemy families (doc 154)', () => {
       if (!f) continue;
       expect([...FAMILY[f].builds], kind).toContain(u.madeBy);
     }
-    expect(buildsOf({ family: 'warpack' }, 1)).toEqual(['pit', 'yard', 'camp']);
+    expect(buildsOf({ family: 'warpack' }, 1)).toEqual(['pit', 'yard', 'camp', 'redoubt', 'skyhook']);
   });
 });

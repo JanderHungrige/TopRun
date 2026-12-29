@@ -1,0 +1,28 @@
+{
+ "image": "lasher.webp",
+ "width": 656,
+ "height": 231,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 324,
+   "h": 231,
+   "ax": 114.6,
+   "ay": 155.0,
+   "name": "done"
+  },
+  {
+   "x": 324,
+   "y": 0,
+   "w": 332,
+   "h": 231,
+   "ax": 123.6,
+   "ay": 155.0,
+   "name": "damaged"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "lasher.shadow.webp"
+}

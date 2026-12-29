@@ -1,4 +1,5 @@
 import type { Difficulty, WaveParams } from './difficulty';
+import { GUARDS } from './guards';
 
 // The Warpacks on each difficulty (doc 158): the shared wave steps of the Swarm (doc 141), and the pack brain's own —
 // scavs, the loot crew, pits and the yard, renown, the mix, when it storms; wave 16's eleven by their shares (doc 201).
@@ -81,7 +82,7 @@ const NORMAL: PackParams = {
   stormFront: 8, smartStorm: true, mix: NORMAL_MIX, racerRaid: 150,
   firstWave: 360, waveEvery: 150, minWave: 6, waveGrow: 2, jitter: 20, dare: 0.9, defend: 14, expandAt: 720,
   scoutAt: 90, scoutEvery: 180, glideScout: false, eager: false, afterEvolve: true, raid: 0, raidEvery: 0, income: 1,
-  sees: false, patience: 120,
+  sees: false, patience: 120, guards: GUARDS.normal,
 };
 
 export const PACKS: Readonly<Record<Difficulty, PackParams>> = {
@@ -89,7 +90,7 @@ export const PACKS: Readonly<Record<Difficulty, PackParams>> = {
     ...NORMAL, scavs: 7, secondPitAt: 600, renownAt: [720], lootCrew: [2, 3, 3], fieldLoot: false, cryWave: false,
     leaderEvery: 6, leadersMax: 1, sapperPer: 8, sappersMax: 2, kitesPer: 8, walkersPer: 99, smartStorm: false,
     firstWave: 450, waveEvery: 200, minWave: 4, waveGrow: 1, jitter: 30, dare: 0, defend: 12, expandAt: null, scoutAt: 0,
-    scoutEvery: 0, afterEvolve: false, racerRaid: 0,
+    scoutEvery: 0, afterEvolve: false, racerRaid: 0, guards: GUARDS.easy,
     mix: {
       ...NORMAL_MIX, gunner: s(3, 3), patcher: s(6, 1), drummer: NEVER_SHARE, harpooner: s(3, 2), torch: s(6, 1),
       skulker: NEVER_SHARE, rattler: s(1, 1), hauler: NEVER_SHARE, racer: s(8, 1), hurler: NEVER_SHARE, blimp: NEVER_SHARE,
@@ -100,12 +101,12 @@ export const PACKS: Readonly<Record<Difficulty, PackParams>> = {
     ...NORMAL, scavs: 18, secondPitAt: 300, renownAt: [270, 510], lootCrew: [3, 6, 8], leaderEvery: 3, leadersMax: 3,
     sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 3, firstWave: 240, waveEvery: 130, minWave: 8, waveGrow: 2,
     jitter: 15, dare: 0.8, expandAt: 420, scoutEvery: 120, glideScout: true, raid: 4, raidEvery: 120, income: 1.3, patience: 180,
-    mix: HARD_MIX, racerRaid: 120,
+    mix: HARD_MIX, racerRaid: 120, guards: GUARDS.hard,
   },
   brutal: {
     ...NORMAL, scavs: 20, secondPitAt: 270, renownAt: [240, 480], lootCrew: [4, 6, 9], leaderEvery: 3, leadersMax: 3,
     sapperPer: 3, sappersMax: 6, kitesPer: 4, walkersPer: 4, firstWave: 210, waveEvery: 120, minWave: 8,
     jitter: 10, dare: 0.7, expandAt: 360, scoutEvery: 120, glideScout: true, eager: true, raid: 5, raidEvery: 120,
-    income: 1.8, waveGrow: 3, sees: true, patience: null, mix: HARD_MIX, racerRaid: 100,
+    income: 1.8, waveGrow: 3, sees: true, patience: null, mix: HARD_MIX, racerRaid: 100, guards: GUARDS.brutal,
   },
 };

@@ -1,27 +1,28 @@
 {
  "image": "tap.webp",
- "width": 580,
+ "width": 578,
  "height": 206,
  "frames": [
   {
    "x": 0,
    "y": 0,
-   "w": 290,
+   "w": 289,
    "h": 206,
-   "ax": 119.1,
+   "ax": 117.1,
    "ay": 132.6,
    "name": "done"
   },
   {
-   "x": 290,
+   "x": 289,
    "y": 0,
-   "w": 290,
+   "w": 289,
    "h": 206,
-   "ax": 119.1,
+   "ax": 117.1,
    "ay": 132.6,
    "name": "damaged"
   }
  ],
  "dirs": 1,
- "pxPerCell": 128
+ "pxPerCell": 128,
+ "shadow": "tap.shadow.webp"
 }

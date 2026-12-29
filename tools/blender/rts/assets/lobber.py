@@ -1,8 +1,13 @@
 """The lobbers (doc 159): three to a squad, throwing glowing charges. Goggles of scrap glass, a hide sling bag of
-charges at the hip, a charge glowing in the throwing hand. 16 directions × 8 poses."""
+charges at the hip, a charge glowing in the throwing hand. The detail pass (kit/pack_wear, doc 219): the pack's
+rivets, scars, charms, rags and slugs, the three slash marks on the back plate and the sling bag, a riveted shoulder
+plate, a rag tail knotted to the goggle band and a fuse cord coiled on the sling. 16 directions × 8 poses."""
+import math
+
 from kit import brute_figure as B
 from kit import figure as F
 from kit import materials as M
+from kit import pack_wear as W
 from kit import shapes as S
 
 SET = 'warpack'
@@ -23,10 +28,29 @@ def gear(j, mat):
     S.cyl('fuse', 0.012, 0.08, (0, 0.04, -0.01), mat['metal'], j['hand1'], verts=6)
 
 
+def _detail(j, mat):
+    W.add(j, mat)
+    chest, pelvis, head = j['chest'], j['pelvis'], j['head']
+    for k in range(3):  # the family's slash marks on the back plate and on the sling's outer face
+        S.box(f'back_slash{k}', (0.03, 0.016, 0.13), (-0.13 + k * 0.055, -0.276, 0.42), mat['bone'], chest,
+              rot=(0.0, 0.35, 0.0), bevel=0.0)
+        S.box(f'sling_slash{k}', (0.012, 0.028, 0.12), (0.371, 0.005 + k * 0.035, -0.07), mat['bone'], pelvis,
+              rot=(0.35, 0.0, 0.0), bevel=0.0)
+    for k, a in enumerate((2.4, 3.14, 3.9)):  # rivets round the left shoulder plate's rim
+        S.sphere(f'plate_rivet{k}', 0.018, (-0.03 + math.cos(a) * 0.115, math.sin(a) * 0.11, 0.082), mat['metal'],
+                 j['shoulder-1'], seg=6)
+    W.rag('band_tail', head, (0.03, -0.147, 0.12), mat, length=0.13, rot=(-0.25, 0.0, 0.0))
+    W.rag('band_tail2', head, (-0.02, -0.147, 0.12), mat, length=0.09, rot=(-0.15, 0.0, 0.2))
+    S.pipe('fuse_coil', [(0.3, -0.045, 0.02), (0.36, -0.045, -0.02), (0.3, -0.045, -0.06), (0.36, -0.045, -0.1)], 0.008,
+           mat['hide'], pelvis)
+    W.streak('sling_rust', pelvis, (0.33, 0.121, -0.1), (0.05, 0.008, 0.08), mat)
+
+
 def build():
     j, mat = B.build('lobber', B.SCALE * 0.94)
     B.pauldron(j, -1, mat, 0.75)
     gear(j, mat)
+    _detail(j, mat)
     pose({'joints': j}, 'stand')
     return {'root': j['root'], 'joints': j}
 
@@ -49,4 +73,4 @@ def pose(model, name):
 
 
 SHEETS = [{'name': 'lobber', 'dirs': 16, 'poses': POSES, 'ortho': 1.7, 'target': (0.3, 0.12, 0.3),
-           'samples': 48, 'preview_angle': 35.0}]
+           'samples': 48, 'preview_angle': 35.0, 'px': 96}]

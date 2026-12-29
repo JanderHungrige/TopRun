@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 20
-hash: 77ee9994
+version: 21
+hash: 7d8ecfeb
 created: 2026-12-27
 ---
 
@@ -151,6 +151,11 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   the match lengths; Hard ×1.4 (Warpacks ×1.3); the enemies' static defences go into wave 21.
 - Medals, a ceremony, music — wave 24; a free skirmish against the AI, from the campaign map — wave 14 (moved forward
   so the new units can be played as they come).
+- The story frame (owner, 2026-12-29, between waves 21 and 22): a conquest satire told by a cheerful propaganda
+  newsreel — Camp Promise, the Frontier Reel, a ribbon ceremony after each world won (docs 220–222, branch
+  `feat/ground-command-cinema`). Over the five worlds the mood grows darker, everything more run-down, the faith in
+  being right shaken (*"über die 5 welten … sollte die Stimmung düsterer werden"*); the desert is the bright start, each
+  later wave steps its world's base, reel and ribbon down a notch.
 
 ## Waves
 | Wave | File | Demo-state | Status |
@@ -175,8 +180,8 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 | Wave 18 | waves/ground-command-wave-18.md | The Swarm at 17 units: bursters (burst on contact), quills (ground anti-air), delvers (hide in the sand), spinners (the snare), nurses (heal), borers (anti-armour), the maw (feeds on what it bites), feelers (detect the hidden), thorns, bearers (carry six), drifters (acid from the air) — the brain grows them by shares; full-detail Blender art, the creature kit's cones put right; counters and bands hold. Goes live. | complete |
 | Wave 19 | waves/ground-command-wave-19.md | The full test: balance (bot matches on every difficulty, family and map, the counter matrix), fun and structure (pacing, decisions, choke points, match length 12–20 minutes on Normal) measured against what makes a good RTS; a report and the fixes. Goes live. | complete |
 | Wave 20 | waves/ground-command-wave-20.md | The detail pass, the commander: the twelve older units rebuilt on the gear-and-wear kit. Goes live. | complete |
-| Wave 21 | — | The detail pass, the enemies: the older Warpack, Steward and Swarm units rebuilt to the same standard; static defences for each family (a base must not fall the moment its army does, and the commander's siege units need targets — doc 216). Goes live. | planned |
-| Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them. | planned |
+| Wave 21 | waves/ground-command-wave-21.md | The enemies' static defences, two per family (doc 218), the hive buildings re-rendered, and the detail pass on the nineteen older enemy units (doc 219). Goes live. | complete |
+| Wave 22 | — | World 2, the jungle: ground, props, six missions, new units unlocked over them; its field base, Frontier Reel and ribbon one notch darker than the desert's (docs 220–222, the arc). | planned |
 | Wave 23 | — | World 3, the steppe: the same. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |

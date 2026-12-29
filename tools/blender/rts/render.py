@@ -34,7 +34,7 @@ SETS = {
                 'portraits_warpack'],
     'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'beacon', 'chamber', 'spire', 'cradle',
                 'renewal', 'rift', 'portraits_steward'],
-    'desert': ['props', 'ground_desert', 'resources', 'wrecks'],
+    'desert': ['props', 'ground_desert', 'resources', 'wrecks', 'bridges'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 

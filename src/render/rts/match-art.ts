@@ -4,14 +4,19 @@ import type { UnitKind } from '../../data/rts/match-kinds';
 import type { Match } from '../../game/rts/match';
 import { frameIndex } from './sheet';
 import type { SheetStore } from './sheet-store';
+import { BRIDGE_SHEET } from './bridge-look';
+import { terrainSheet } from './terrain-layer';
 
 // The match's art beyond single things (doc 145): the sheets to fetch when a match opens, and the portrait of the
 // selected kind in the bottom panel.
 
-/** The ground, rocks, resources, wrecks, the two sides' portraits and the sheets of everything on the map now (new paint
- * for vehicles). */
+/** The ground, the map's terrain and bridges, rocks, resources, wrecks, the two sides' portraits and the sheets of
+ * everything on the map now (new paint for vehicles). */
 export function sheetsOnMap(m: Match): string[] {
   const ids = new Set<string>([...Object.values(MAP_ART), PORTRAITS.army, PORTRAITS[m.family]]);
+  const terrain = terrainSheet(m);
+  if (terrain) ids.add(terrain);
+  if (m.ground.bridges.length) ids.add(BRIDGE_SHEET);
   for (const u of m.units) {
     const a = UNIT_ART[u.kind];
     ids.add(a.wear ? worn(a.body, 0) : a.body);

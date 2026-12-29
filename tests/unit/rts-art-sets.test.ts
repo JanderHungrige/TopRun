@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_ART, buildingSheets, hasSheet, MAP_ART, PORTRAITS, portraitSheet, UNIT_ART, unitSheets } from '../../src/data/rts/art';
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
+import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
 import { isSquad } from '../../src/game/rts/squads';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
@@ -124,21 +125,41 @@ describe('RTS art sets (doc 145)', () => {
 
   it('keeps the shadows of every army, Warpack, Steward and desert sheet apart from the picture (docs 151, 166)', () => {
     // Line pieces cast their shadows in code, fliers have their own shadow sheets, the tower's gun sits too high to
-    // throw one of its own, and the ground and the portraits have none. The hive keeps its baked shadows.
+    // throw one of its own, and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
+    // (doc 185). The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|skimmer.*|tower_gun|.*_portraits|ground_desert)$/.test(n);
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|kite.*|skimmer.*|tower_gun|.*_portraits|ground_desert|bridges)$/.test(n);
     for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
     }
   });
 
+  it('has a terrain sheet for every map, in 8 × 8-cell chunks with their shadows, and every bridge frame (doc 186)', () => {
+    for (const id of MAP_IDS) {
+      const m = manifest(`terrain/${id}`);
+      const meta = JSON.parse(readFileSync(join(ROOT, 'terrain', `${id}.json`), 'utf8')) as { chunk?: number; cells?: number };
+      expect(meta.chunk, id).toBe(8);
+      expect(meta.cells, id).toBe(MAPS[id].cells);
+      expect(m.shadow, id).toBe(`${id}.shadow.webp`);
+      expect(m.frames.every((f) => /^\d+,\d+$/.test(f.name ?? '')), id).toBe(true);
+    }
+    const bridges = manifest('desert/bridges');
+    for (const n of ['ns3', 'ns4', 'ew3', 'ew4']) for (const k of [n, `${n}_down`]) expect(frameIndex(bridges, k), k).toBeGreaterThanOrEqual(0);
+  });
+
   it('names no sheet that does not exist', () => {
     expect(hasSheet('army/nope')).toBe(false);
   });
 
-  it('keeps what one match loads under 12 MB: the army, the desert and one enemy family (docs 159, 166)', () => {
-    const size = (set: string): number => readdirSync(join(ROOT, set)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
-    for (const enemy of ENEMY_SETS) expect(size('army') + size('desert') + size(enemy), enemy).toBeLessThan(12 * 1024 * 1024);
+  it('keeps what one match loads under 12 MB: the army, the desert, one enemy family and the terrain of one map (docs 159, 166, 186)', () => {
+    const size = (set: string, prefix = ''): number =>
+      readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
+    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    expect(maps.length).toBeGreaterThan(0);
+    const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`)));
+    for (const enemy of ENEMY_SETS) {
+      expect(size('army') + size('desert') + size(enemy) + terrain, enemy).toBeLessThan(12 * 1024 * 1024);
+    }
   });
 });

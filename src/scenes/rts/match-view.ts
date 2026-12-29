@@ -18,6 +18,7 @@ import { figureSpots, spreadOf, type FallenFigures } from '../../render/rts/squa
 import { drawLineShadows } from '../../render/rts/line-shadows';
 import type { ShadowLayer } from '../../render/rts/shadow-layer';
 import type { SheetStore } from '../../render/rts/sheet-store';
+import { drawTerrain, drawTerrainShadow } from '../../render/rts/terrain-layer';
 import { buildingHeight, drawBuilding, drawFigure } from '../../render/rts/standins';
 import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
@@ -27,7 +28,7 @@ import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } f
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
 
-// Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166): desert, salt and glowing ground, footprints,
+// Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166, 186): desert, salt, the height terrain, glowing ground, footprints,
 // marks, every shadow in one layer, selection rings, then rocks, patches, vents, buildings and units sorted by ground
 // row (trenches first, fliers last), the fog, health bars, the building ghosts, shots, and the selection box.
 // Everything draws from its Blender sheet once that has loaded, from the stand-in until then. Enemies show only where the commander sees them; enemy buildings out of sight
@@ -168,6 +169,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
 function drawShadows(ctx: CanvasRenderingContext2D, v: MatchView, sc: BuildingScene, list: readonly Item[], buildings: readonly Building[]): void {
   const g = v.shadows.begin(ctx);
   if (!g) return;
+  drawTerrainShadow(g, v.store, v.m, v.cam);
   drawLineShadows(g, v.cam, buildings.filter((b) => b.side === 0), sc.grid, sc.cells);
   for (const it of list) it.shadow?.(g);
   v.shadows.finish(ctx, v.look);
@@ -247,6 +249,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   const buildings = drawnBuildings(v.m, v.cam);
   drawGround(ctx, v);
   v.salt.draw(ctx, v.cam);
+  drawTerrain(ctx, v.store, v.m, v.cam);
   v.glow.draw(ctx, v.m, v.cam);
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);

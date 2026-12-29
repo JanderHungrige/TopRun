@@ -64,12 +64,15 @@ describe('Free skirmish: every map against every family (doc 190)', () => {
     }
   });
 
-  it('starts the camera on the commander\'s base on every map, wherever the map puts it (docs 127, 225)', () => {
+  it('starts the camera on the commander\'s base on every map, wherever the map puts it, the view on the map (docs 127, 225)', () => {
     for (const map of MAP_IDS) {
       const m = makeMatch(MAPS[map], 1, { family: 'swarm' });
       const hq = m.buildings.find((b) => b.side === 0 && b.kind === mainKind(m, 0));
       const cam = startCamera(m);
       expect(Math.hypot(cam.x - (hq?.x ?? -99), cam.y - (hq?.y ?? -99)), map).toBeLessThan(9);
+      expect(cam.x, map).toBeGreaterThanOrEqual(10);
+      expect(cam.x, map).toBeLessThanOrEqual(m.cells - 10);
+      expect(cam.y, map).toBeLessThanOrEqual(m.cells - 8.7);
     }
   });
 });

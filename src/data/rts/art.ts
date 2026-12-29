@@ -146,16 +146,19 @@ export interface MapArt {
   blockerScale: number;
   sparse: boolean;
   filler: string | null;
+  /** The colour under the ground tiles: what shows beyond the map's edge and through the hairline where two tiles
+   * meet, so it is the ground's own mean tone (the desert's stays the old brown). */
+  groundFill: string;
 }
 
 export const WORLD_ART: Readonly<Record<World, MapArt>> = {
   desert: {
     ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
-    blockers: ['rock_a', 'rock_b', 'rock_c'], blockerScale: 0.8, sparse: false, filler: null,
+    blockers: ['rock_a', 'rock_b', 'rock_c'], blockerScale: 0.8, sparse: false, filler: null, groundFill: '#6b4d2e',
   },
   jungle: {
     ground: 'jungle/ground_jungle', props: 'jungle/props', resources: 'jungle/resources', wrecks: 'desert/wrecks',
-    blockers: ['tree_a', 'tree_b', 'tree_c'], blockerScale: 1, sparse: true, filler: 'rock_moss',
+    blockers: ['tree_a', 'tree_b', 'tree_c'], blockerScale: 1, sparse: true, filler: 'rock_moss', groundFill: '#3f3325',
   },
 };
 

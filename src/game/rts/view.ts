@@ -54,8 +54,12 @@ export function panBy(cam: Camera, dx: number, dy: number): Camera {
 }
 
 /** Where a match's camera starts: on the commander's HQ, a little south of it so the base fills the view — wherever the
- * map puts the base (docs 127, 225); the south-west if there is none. */
+ * map puts the base (docs 127, 225); the south-west if there is none. The view stays on the map (no ground beyond its
+ * edge), where the map is larger than the view. */
 export function startCamera(m: Match): Camera {
   const hq = m.buildings.find((b) => b.side === 0 && b.kind === mainKind(m, 0));
-  return clampCamera({ ...(hq ? { x: hq.x, y: hq.y + 3 } : { x: 11, y: 50 }), zoom: 1 }, m.cells);
+  const at = hq ? { x: hq.x, y: hq.y + 3 } : { x: 11, y: 50 };
+  const [hw, hh] = [LOGICAL_W / 2 / CELL_PX, LOGICAL_H / 2 / (CELL_PX * DEPTH)];
+  const inside = (v: number, half: number): number => (m.cells > 2 * half ? Math.min(m.cells - half, Math.max(half, v)) : v);
+  return clampCamera({ x: inside(at.x, hw), y: inside(at.y, hh), zoom: 1 }, m.cells);
 }

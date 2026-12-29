@@ -130,9 +130,31 @@ Step 3 (Ship a change):
   Verify:  `gh run watch --repo JanderHungrige/TopRun` green, then within ~1 min
            `ssh jan@159.195.148.193 'tail -n 3 /opt/toprun/deploy/.state/deploy.log'` shows `live: ghcr.io/janderhungrige/toprun@sha256:…`
 
+Step 3a (Merge from a clean checkout — how the Ground Command waves ship):
+  Action:  in a separate git worktree kept for merges: `git fetch origin && git checkout --detach origin/main &&
+           git merge --no-ff origin/<branch> -m "Merge <branch>: <what>"` (the Co-Authored-By line in the message),
+           check `git diff HEAD origin/<branch> --stat` is empty (main had nothing the branch lacks), then
+           `git push origin HEAD:main`. The working checkout never switches branch for a merge.
+  Verify:  `gh run watch <run id> --repo JanderHungrige/TopRun --exit-status`; then poll
+           `curl -s https://topgun.questenterprise.de/ | grep -q <new bundle name>` (the `index-*.js` name from the
+           local `npm run build`) every 20 s; it was live within a minute or two each time.
+
 Step 4 (Smoke test):
   Action:  `curl -fsS https://topgun.questenterprise.de/ | grep -q '<canvas id="game"'`
   Verify:  exit 0; open the page and start a mission.
+
+Step 5 (Live check of a Ground Command wave, in the browser pane, with the local ADMIN pilot only):
+  Action:  set the tab to 1024 × 768 and open the site; click one at a time (clicks sent together come too fast):
+           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → BASE (962, 626) → the command post (71, 607; the first
+           click selects, the next opens it, sometimes a third is needed) → the map table (483, 560) → the world's tab
+           (at y 162 in world order; the jungle's at x 203) → SKIRMISH (502, 118). The skirmish: maps row 1 at y 252 (Dunes 180 …
+           Mesas 851), row 2 at y 294 (Canopy 180, Firebreak 292, Delta 404, Hollow 516, Stilt town 628,
+           Jungle heart 739); enemy at y 390 (Warpacks 212, Stewards 388, Swarm 563); level at y 510 (Easy 196,
+           Normal 340, Hard 484, Brutal 628); START (814, 586). Leave by MENU (950, 118) → LEAVE (668, 452) and BACK
+           (64, 118); reset the tab to the desktop size.
+  Verify:  the camp of the newest world with its greeting, the world's tab and missions, a match on one of the new
+           maps starting on the HQ at 60 fps, no console errors, and LEAVE back on the map with ADMIN's progress kept.
+           A new world adds its row of maps below these; read the coordinates off a screenshot.
 
 ## Rollback Plan
 1. **Automatic:** a new image that is not healthy within 120 s is rolled back to

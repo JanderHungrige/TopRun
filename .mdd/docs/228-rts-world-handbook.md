@@ -1,0 +1,162 @@
+---
+id: 228-rts-world-handbook
+title: RTS World Handbook - How a Ground Command World Wave Is Built, Checked and Shipped (the Handover After Wave 22)
+edition: TopRun
+depends_on: [121-rts-art-pipeline, 179-rts-campaign-balance, 186-rts-terrain-art, 216-rts-full-test-report, 223-rts-thickets, 224-rts-jungle-art, 225-rts-jungle-maps, 226-rts-jungle-campaign, 227-rts-jungle-cinema]
+relates: [220-rts-field-base, 221-rts-newsreels, 222-rts-ribbon-ceremony]
+source_files:
+  - dev/rts/world-balance.probe.ts
+  - dev/mdd-rehash.py
+  - dev/fnlen.py
+  - tools/blender/rts/render.py
+  - tools/blender/rts/terrain_render.py
+  - dev/field-plates.py
+  - dev/reel-plates.py
+  - dev/ceremony-sets.py
+  - dev/inpaint-plate.py
+routes: []
+models: []
+test_files:
+  - tests/unit/rts-campaign-balance.test.ts
+  - tests/unit/rts-terrain-export.test.ts
+  - tests/unit/rts-art-sets.test.ts
+  - tests/unit/rts-skirmish.test.ts
+data_flow: reads-existing
+last_synced: 2026-12-29
+status: complete
+phase: all
+mdd_version: 11
+tags: [rts, handbook, handover, world-wave, balance-probe, blender, comfyui, live-check, deploy, ground-command]
+path: RTS/Handbook
+integration_contracts: []
+satisfies_contracts: []
+security_read_sites: []
+known_issues:
+  - "The probe's bot never uses a world's trick on purpose (it does not burn a firebreak), so a mission built on the trick reads harder for it than for a player; tune Hard and Brutal by the probe, but keep the order of the difficulties."
+  - "dev/fnlen.py is a rough line counter (it can miss a function whose header spans lines); the 300-line file rule is checked with wc -l."
+---
+
+# RTS World Handbook
+
+## Purpose
+Everything a new session — or a new model — needs to carry on with Ground Command from wave 23 without the
+conversation that built waves 1–22: where things stand, what a world wave consists of, the order that worked, the
+tools and their commands, the checks, how a wave ships and is checked live, the pitfalls wave 22 found, and the
+owner's decisions that still hold. The feature docs stay the source of truth for what each part does; this doc says
+how the next world is made.
+
+## Where things stand (2026-12-29)
+- **Waves 1–22 complete and live** on https://topgun.questenterprise.de/. Wave 22 (world 2, the jungle) shipped in
+  three deploys: the wave (`de651fc`), the camera start on the HQ (`fb38bcc`), the view kept on the map and each
+  world's tone under the ground (`55fbf65`); live bundle `index-CQD4T1lP.js`. Branch `feat/ground-command-wave-22`.
+- **Next: wave 23, world 3, the steppe** — the same five parts as the jungle (below). Then 24 winter, 25 the city and
+  the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
+- **Carried to wave 26:** a full turtle holds 40 minutes on Normal on most maps, the Warpacks' Hard band (doc 216);
+  the jungle's Hard and Brutal beyond mission 1 are for a good player (doc 226: Hard wins mission 1 and one of eight
+  after mission 2, Brutal mission 1; mission 2's softer Hard and Brutal measured by the probe only, not played by hand).
+
+## A world wave: five docs (the jungle as the template)
+| Part | The jungle's doc | What it holds |
+|---|---|---|
+| The world's own rule | 223 thickets | one mechanic that changes how the world plays, for every family, on the minimap, with its order and research (the jungle: the green hides, slows and burns; BURN; Incendiary Shells) |
+| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones |
+| The maps | 225 jungle maps | six maps with `world: '<id>'`, sizes, starts, patches; the skirmish's row |
+| The campaign | 226 jungle campaign | six missions (`c<world>m1–6`), unlocks, radio, the world's tab on the campaign map, the balance table |
+| The cinema | 227 jungle cinema | the world's camp (one notch darker), its Frontier Reel, its ribbon and the ceremony stage |
+Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's row, and the five lines in
+`.mdd/.startup.md`. All in English, both languages in the game (`ui-en`/`ui-de`, `lines-command-en`/`-de`).
+
+## The order that worked
+1. The five docs and the wave file first (draft), with the darkening notch decided up front (doc 227's *The notch*).
+2. The world's rule as pure functions in `src/game/rts/` with their tests; then the maps' data and the terrain
+   export (`RTS_WRITE=1 npx vitest run tests/unit/rts-terrain-export.test.ts` writes `tools/blender/rts/maps/*.json`).
+3. The Blender renders — long, so in a background agent while the missions are written; one render at a time.
+4. The missions, then the balance probe and the tunes (below), recorded in the campaign doc.
+5. The cinema pictures through Couch (slow machines: start early, run while other work goes on).
+6. In-game checks on the dev server, the full checks, the merge, the live check, the fixes it finds.
+
+## Tools
+### Blender (docs 121, 186, 224)
+- Sprite sheets: `blender --background --factory-startup --python tools/blender/rts/render.py -- <asset…> [--out DIR]`
+  (`--preview PNG` for one quick frame). A world's set is `assets/ground_<world>.py`, `props_<world>.py`,
+  `resources_<world>.py` registered in `render.py`; shared plants in `assets/kit/flora.py`, `flora_mats.py`.
+- Terrain: `blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--world …]`
+  → `src/assets/rts/terrain/<map>.{json,webp,shadow.webp}`. A new world adds its name to `--world`'s choices,
+  `terrain_mats.all_mats(world)`, a `terrain_mats_<world>.py` and `terrain_<world>.py`.
+- **One render at a time** — two at once run out of GPU memory. A map's terrain takes 1–8 minutes (the jungle's six
+  about half an hour in a row).
+- The packer's webp quality is per sheet (`q` in `kit/atlas.py`, `kit/sheets.py`; 88, the jungle's ground 66). The
+  art test (`rts-art-sets.test.ts`) holds every sheet's path and the 20 MB download budget.
+- A ground tile wraps on a torus: compare the mean step across its wrap edge with the step between neighbouring
+  columns (the jungle: 4.4 against 1.7, invisible in play). Set `groundFill` to the tile's mean tone.
+
+### Couch and ComfyUI (docs 33, 220–222, 227)
+Workflows in Couch's *Top Gun* folder, by title (each one's notes hold its node numbers and lessons):
+- *Top Gun pixel scene 16:9* — a new plate from a prompt (320 × 180, 48 colours).
+- *Top Gun pixel scene – frozen edit 16:9* — stage A keeps a plate's composition and changes what the prompt says;
+  Camp Patience is Camp Promise's day plate at a high denoise (the areas stay where the game's hit boxes are);
+  evening and night always from the frozen day plate, never chained.
+- *Top Gun pixel scene – inpaint 16:9* — one masked region (`dev/inpaint-plate.py` pastes it back).
+- *Top Gun ceremony crew salute (crop edit)* — node 1 the plate (`rts-reel/<file> [output]`), node 5 the crop's
+  x/y (384 × 144 on the 768 × 432 frame), node 26 the prompt, node 33 the seed, 37/38 the prefixes.
+The M1 holds the game's inputs and takes about 4 minutes an image; the GTX 1080 PC is faster. Local steps:
+`python3 -I dev/field-plates.py --world <w> <day> <evening> <night> src/assets/rts/field`, `dev/reel-plates.py`,
+`dev/ceremony-sets.py` (its `STAGES` table; it regenerates `src/data/ceremony-sets.ts` — never edit that by hand).
+Every frame: no text, logos, flags, insignia, blood or children; kids shown as adults; original faces only.
+
+### The balance probe (doc 179's method)
+`dev/rts/world-balance.probe.ts`: the steady commander bot plays each mission of a world on each level and seed.
+```bash
+cp dev/rts/world-balance.probe.ts tests/unit/zz-world-balance.test.ts
+RTS_WORLD=3 npx vitest run tests/unit/zz-world-balance.test.ts && cat reports/balance-world-3.txt
+```
+Then move the copy out of `tests/unit` (no probe stays there). `RTS_LEVELS`, `RTS_SEEDS`, `RTS_MISSIONS` narrow a run
+(a tune of one mission: `RTS_MISSIONS=c3m2 RTS_LEVELS=hard,brutal RTS_SEEDS=1,2,3,4`). Targets (doc 179): Easy and
+Normal won on every seed inside the par; Hard and Brutal for a good player; never Hard easier than Normal or Brutal
+easier than Hard. A whole world (six missions, four levels, two seeds) takes a little over two minutes; `rts-campaign-balance.test.ts` then guards the result.
+
+### In the browser (dev)
+`npm run dev`; `window.__toprun.go({ to: 'commandSkirmish', map, family, level })` opens a skirmish, `step(n)` runs
+frames in a background tab, `scene().inner.r.s.cam` moves the camera; Vite serves `await import('/src/….ts')` for
+probes in the page. After a reload the match may sit behind the Paused overlay: RESUME.
+
+## Checks before the merge
+- `npm test`, `npm run typecheck`, `npm run build`. The whole-match bot tests are slow; one timing out under load
+  (`rts-hold-the-base`) passes on a rerun. CI runs them about twice as slow as a Mac.
+- `python3 dev/fnlen.py <changed .ts>` prints nothing when every function is within 50 lines; `wc -l` ≤ 300.
+- Every variant of a line key carries the same `{placeholders}` (`i18n.test.ts`).
+- After editing a wave or the initiative: `cd .mdd && python3 ../dev/mdd-rehash.py waves/<wave>.md
+  initiatives/ground-command.md`.
+- Never commit `reports/`, `research_notes/`, `.claude/launch.json`, or a probe in `tests/unit`.
+
+## Shipping
+The owner's standing go-ahead: every finished wave goes live once the checks are green and the live check passes.
+Merge and deploy as in `.mdd/ops/deploy-toprun.md` (Step 3a merges from a clean detached checkout of `origin/main`;
+Step 5 is the live check with the local ADMIN pilot). The live check found two of wave 22's bugs; do it every time,
+on a map of the new world, not only on the first one.
+
+## Pitfalls wave 22 found (check each in every new world)
+- **Scatter in rows:** a weak hash repeated every few cells and the green stood like a plantation — the integer mix
+  plus stray and size spread in `thicket-look.ts`.
+- **Fire too small:** a building's fire at a bush's size is a spark — `drawBushFire` in `burning.ts`.
+- **A tree on every blocked cell:** a wall of crowns — `MapArt.sparse` and the `filler` prop.
+- **A re-made plate's night light:** Camp Promise's tent glow sat beside Camp Patience's tent — `tentGlow` per camp.
+- **The camera start:** the skirmish opened in the south-west, on fog where a map's base sits elsewhere, and later
+  over the map's edge — `startCamera` (on the HQ, the view on the map), tested on every map.
+- **The colour under the ground:** the desert's brown showed as a hairline where two jungle tiles meet —
+  `MapArt.groundFill`.
+- **Pure for the tests:** the tests run in node without `document`; anything a test needs (the camera start) lives in
+  a pure function, not in the session that builds the effects.
+- **Paths in `art.ts`** must match the sheets' folders (`'jungle/resources'`); the art test catches it.
+
+## The owner's decisions that hold for the remaining worlds
+- Darker world by world: everything more run-down, the faith in being right shaken; the desert was the bright start,
+  each world steps its camp, reel and ribbon down a notch (Promise → Patience → …). The jungle reel's last line
+  promises the steppe: "Wide open spaces — finally!"
+- No labels in the camp (*"Keine Beschriftung im Camp"*). Full detail from the start (*"Gleich voller
+  Detailgrad"*); new units come for the enemies too (*"Auch alle Gegner"*). Match length 12–20 minutes on Normal.
+  The content is designed in the wave (*"Du entwirfst sie"*); a report and its fixes go straight in (*"Bericht +
+  Fixes direkt"*).
+- Original names and looks only. Families: Warpacks ash-grey-brown, no green, no tusks; Stewards violet-black and
+  magenta with a floating ring; Swarm oxblood, bone, acid-green glow. Medics wear a green first-aid sign. Satire
+  without gore, real peoples, real symbols or historical terms.

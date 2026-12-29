@@ -1,8 +1,10 @@
 import type { CellRect, MatchMap, PatchSpot } from './match-map';
+import { terrain } from './terrain-kit';
 
 // World 1's own maps (doc 174), drawn for their mission's lesson and not mirrored: the landing zone (the tutorial), the
 // pass (the defence), the vents (fuel) and the glass desert (first contact with the Stewards). Starts are the main
-// building's top-left cell (3 × 3); the commander's workers stand west of the HQ, the enemy's east of its main.
+// building's top-left cell (3 × 3); the commander's workers stand west of the HQ, the enemy's east of its main. Wave 13
+// (doc 187) gives each its height terrain.
 
 type Spot = readonly [number, number];
 
@@ -11,12 +13,14 @@ const vents = (xs: readonly Spot[]): { cx: number; cy: number }[] => xs.map(([cx
 const heaps = (xs: readonly Spot[], amount: number): { x: number; y: number; amount: number }[] =>
   xs.map(([x, y]) => ({ x, y, amount }));
 
-/** Mission 1: small and open, the scavenger camp a short march away. */
+/** Mission 1: small and open, the scavenger camp a short march away; a low mesa in the middle with a ramp from the
+ * west and one from the east holds the middle field. */
 export const LANDING_MAP: MatchMap = {
   id: 'landing',
   family: 'warpack',
   cells: 48,
   rocks: [[14, 30, 16, 31], [20, 37, 21, 39], [28, 14, 30, 15], [30, 24, 31, 26], [12, 18, 13, 20], [36, 30, 38, 31], [6, 26, 8, 26]],
+  terrain: terrain({ plateaus: [{ rect: [19, 17, 28, 28], level: 1 }], ramps: [[19, 22, 19, 24], [28, 19, 28, 21]] }),
   patches: [
     ...spots([[3, 33], [2, 35], [2, 37], [2, 39], [3, 41], [5, 42], [7, 43], [9, 44]], 1500),
     ...spots([[22, 22], [23, 24], [25, 25], [24, 20]], 800),
@@ -29,14 +33,22 @@ export const LANDING_MAP: MatchMap = {
   minerals: 300,
 };
 
-/** Mission 2: a ridge right across the map; every wave comes through the west gap (x 9–12) or the middle one (29–34). */
-export const PASS_RIDGE: readonly CellRect[] = [[0, 32, 8, 34], [13, 32, 28, 34], [35, 32, 63, 34]];
+/** Mission 2: a canyon right across the map; every wave comes through the west gap (x 9–12) or over the bridge in the
+ * middle (x 30–32), which the commander's pioneers can blow (doc 185). Both bases sit on plateaus, each with a ramp
+ * toward the pass; the commander's has a second one east to the outer field. */
+export const PASS_CANYON: readonly CellRect[] = [[0, 32, 8, 34], [13, 32, 63, 34]];
 
 export const PASS_MAP: MatchMap = {
   id: 'pass',
   family: 'warpack',
   cells: 64,
-  rocks: [...PASS_RIDGE, [18, 31, 22, 31], [40, 35, 46, 35], [14, 44, 15, 46], [46, 44, 47, 45], [20, 14, 22, 15], [42, 18, 43, 20]],
+  rocks: [[18, 31, 22, 31], [40, 35, 46, 35], [6, 42, 7, 44], [46, 44, 47, 45], [7, 17, 9, 18], [42, 18, 43, 20]],
+  terrain: terrain({
+    plateaus: [{ rect: [12, 44, 40, 63], level: 1 }, { rect: [12, 0, 40, 18], level: 1 }],
+    ramps: [[29, 44, 31, 44], [40, 53, 40, 55], [29, 18, 31, 18]],
+    canyons: PASS_CANYON,
+    bridges: [{ rect: [30, 32, 32, 34], along: 'ns' }],
+  }),
   patches: [
     ...spots([[25, 49], [24, 51], [24, 53], [24, 55], [25, 57], [27, 58], [29, 59], [31, 59]], 1500),
     ...spots([[42, 52], [43, 54], [44, 56], [42, 57]], 1000),
@@ -49,43 +61,63 @@ export const PASS_MAP: MatchMap = {
   minerals: 200,
 };
 
-/** Mission 3: two vents at home, two out in the field, broken rock lines between the bases. */
+/** Mission 3: two vents at home, two out in the field. A canyon runs north–south on each side of the middle, open in
+ * its middle third and bridged near each end; both bases sit on plateaus, and the middle field on a mesa with a ramp
+ * from each side. */
 export const VENTS_MAP: MatchMap = {
   id: 'vents',
   family: 'warpack',
   cells: 64,
-  rocks: [
-    [20, 8, 21, 16], [20, 22, 21, 26], [20, 36, 21, 40], [20, 46, 21, 54], [40, 10, 41, 18], [40, 24, 41, 27],
-    [40, 35, 41, 38], [40, 44, 41, 52], [28, 4, 34, 5], [28, 58, 34, 59],
-  ],
+  rocks: [[28, 4, 34, 5], [28, 58, 34, 59]],
+  terrain: terrain({
+    plateaus: [{ rect: [0, 16, 15, 46], level: 1 }, { rect: [48, 16, 63, 46], level: 1 }, { rect: [26, 26, 37, 37], level: 1 }],
+    ramps: [[15, 40, 15, 42], [48, 21, 48, 23], [26, 31, 26, 32], [37, 31, 37, 32]],
+    canyons: [[19, 0, 21, 26], [19, 36, 21, 63], [42, 0, 44, 26], [42, 36, 44, 63]],
+    bridges: [
+      { rect: [19, 10, 21, 12], along: 'ew' }, { rect: [19, 50, 21, 52], along: 'ew' },
+      { rect: [42, 10, 44, 12], along: 'ew' }, { rect: [42, 50, 44, 52], along: 'ew' },
+    ],
+  }),
   patches: [
     ...spots([[2, 25], [1, 27], [1, 29], [1, 31], [1, 33], [2, 35], [4, 36], [6, 37]], 1500),
     ...spots([[28, 30], [29, 32], [31, 33], [33, 32], [34, 30]], 1000),
     ...spots([[60, 26], [61, 28], [61, 30], [61, 32], [61, 34], [60, 36], [58, 37]], 1500),
   ],
   vents: vents([[11, 25], [11, 36], [30, 20], [31, 42], [50, 25]]),
-  heaps: heaps([[30.5, 12.5], [33.5, 50.5], [47.5, 30.5]], 400),
+  heaps: heaps([[30.5, 12.5], [33.5, 50.5], [45.5, 29.5]], 400),
   starts: { 0: { cx: 6, cy: 30 }, 1: { cx: 54, cy: 31 } },
   workers: 5,
   minerals: 200,
 };
 
-/** Mission 5: the salt crust, rock banks on the diagonal, a contested field with a vent in the middle. */
+/** Mission 5: the salt crust, rocks on the diagonal, a contested field with a vent in the middle on a wide plateau
+ * with a ramp on each side. Both bases sit on plateaus; two stepped mesas in the empty corners rise two levels. */
 export const FLATS_MAP: MatchMap = {
   id: 'flats',
   family: 'steward',
   cells: 64,
   rocks: [
-    [16, 22, 18, 23], [22, 18, 23, 20], [36, 40, 38, 41], [42, 36, 43, 38], [26, 44, 28, 45], [44, 20, 45, 22],
+    [17, 28, 19, 29], [22, 18, 23, 20], [36, 44, 38, 45], [42, 36, 43, 38], [26, 44, 28, 45], [44, 20, 45, 22],
     [10, 34, 11, 36], [52, 26, 53, 28],
   ],
+  terrain: terrain({
+    plateaus: [
+      { rect: [0, 0, 20, 25], level: 1 }, { rect: [43, 39, 63, 63], level: 1 }, { rect: [24, 22, 39, 41], level: 1 },
+      { rect: [48, 3, 60, 15], level: 1 }, { rect: [52, 6, 57, 12], level: 2 },
+      { rect: [3, 48, 15, 60], level: 1 }, { rect: [6, 51, 11, 57], level: 2 },
+    ],
+    ramps: [
+      [20, 12, 20, 14], [43, 49, 43, 51], [30, 22, 32, 22], [31, 41, 33, 41], [24, 30, 24, 32], [39, 31, 39, 33],
+      [48, 8, 48, 10], [54, 12, 55, 12], [15, 53, 15, 55], [8, 51, 9, 51],
+    ],
+  }),
   patches: [
     ...spots([[3, 4], [2, 6], [2, 8], [2, 10], [2, 12], [3, 14], [5, 15], [7, 16]], 1500),
     ...spots([[30, 28], [31, 30], [33, 31], [35, 30], [34, 28]], 1000),
     ...spots([[59, 47], [60, 49], [60, 51], [60, 53], [60, 55], [59, 57], [57, 58]], 1500),
   ],
   vents: vents([[13, 4], [4, 19], [28, 33], [49, 58], [58, 42]]),
-  heaps: heaps([[24.5, 25.5], [39.5, 37.5]], 400),
+  heaps: heaps([[22.5, 26.5], [41.5, 37.5]], 400),
   starts: { 0: { cx: 7, cy: 8 }, 1: { cx: 53, cy: 51 } },
   workers: 5,
   minerals: 200,

@@ -37,14 +37,14 @@ describe('Enemy families (doc 154)', () => {
     w.minerals[1] = 1000;
     const scav = w.units.find((u) => u.side === 1);
     if (!scav) throw new Error('no scav');
-    expect(issue(w, 1, { type: 'build', id: scav.id, kind: 'nest', cx: 50, cy: 18 })).toBe('kind');
-    expect(issue(w, 1, { type: 'build', id: scav.id, kind: 'pit', cx: 50, cy: 18 })).toBeNull();
+    expect(issue(w, 1, { type: 'build', id: scav.id, kind: 'nest', cx: 44, cy: 21 })).toBe('kind');
+    expect(issue(w, 1, { type: 'build', id: scav.id, kind: 'pit', cx: 44, cy: 21 })).toBeNull();
     const s = makeMatch(SKIRMISH_MAP, 1);
     s.minerals[1] = 1000;
     const drone = s.units.find((u) => u.side === 1);
     if (!drone) throw new Error('no drone');
-    expect(issue(s, 1, { type: 'build', id: drone.id, kind: 'pit', cx: 50, cy: 18 })).toBe('kind');
-    expect(issue(s, 1, { type: 'build', id: drone.id, kind: 'nest', cx: 50, cy: 18 })).toBeNull();
+    expect(issue(s, 1, { type: 'build', id: drone.id, kind: 'pit', cx: 44, cy: 21 })).toBe('kind');
+    expect(issue(s, 1, { type: 'build', id: drone.id, kind: 'nest', cx: 44, cy: 21 })).toBeNull();
   });
 
   it('every enemy unit belongs to exactly one family, trained in a building that family builds', () => {

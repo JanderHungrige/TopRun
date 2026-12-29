@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import { MISSION_IDS } from '../../src/data/rts/missions';
 import {
   briefingActions, CAMPAIGN_WORLDS, firstSelected, NODE_R, NODES, nodeState, replacesPlay, worldMissions, worldOpen, worldSelected,
@@ -7,7 +8,7 @@ import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game
 
 // The COMMAND campaign map (doc 177): node states, the first selection, the briefing's buttons, the nodes' places.
 
-const play = (mission: MissionPlay['mission']): MissionPlay => ({ mission, seed: 3, difficulty: 'normal', log: [], tick: 400, check: 1 });
+const play = (mission: MissionPlay['mission']): MissionPlay => ({ rules: RULES_VERSION, mission, seed: 3, difficulty: 'normal', doctrine: null, log: [], tick: 400, check: 1 });
 const save = (stars: CommandSave['stars'], p: MissionPlay | null = null): CommandSave => ({ ...freshCommand(), stars, play: p });
 
 describe('the COMMAND map (doc 177)', () => {

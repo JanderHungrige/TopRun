@@ -16,11 +16,11 @@ describe('Warpack sounds (doc 159)', () => {
     expect(soundOf({ ...blast, look: 'charge' }, true)).toBeNull();
   });
 
-  it("sounds wave 16's heavy shots where seen: the bomb as a barrel blast, the hurl as a mortar; slugs and harpoons are silent (doc 202)", () => {
+  it("sounds wave 16's heavy shots where seen: the bomb as a barrel blast, the hurl as a mortar; slugs and harpoons clatter (docs 202, 233)", () => {
     const shot = { type: 'shot', side: 1, look: 'bomb', x0: 1, y0: 1, x1: 1, y1: 1, n: 1 } as const;
     expect([soundOf(shot, true), soundOf(shot, false)]).toEqual(['barrel', null]);
     expect(soundOf({ ...shot, look: 'hurl' }, true)).toBe('mortar');
-    expect([soundOf({ ...shot, look: 'slug' }, true), soundOf({ ...shot, look: 'harpoon' }, true)]).toEqual([null, null]);
+    expect([soundOf({ ...shot, look: 'slug' }, true), soundOf({ ...shot, look: 'harpoon' }, true)]).toEqual(['slugs', 'slugs']);
   });
 
   it('gives the roar and the blast a bass punch on the impact bus', () => {

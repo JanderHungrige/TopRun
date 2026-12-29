@@ -14,6 +14,8 @@ export const COLORS = Object.freeze({
   green: '#5be37d',
   cyan: '#5fd4ff',
   panel: 'rgba(9,16,26,0.86)',
+  /** A panel laid over other words: nothing shines through. */
+  sheet: 'rgba(9,14,22,0.97)',
   panelEdge: 'rgba(120,160,200,0.35)',
   hud: '#0b1622',
 });

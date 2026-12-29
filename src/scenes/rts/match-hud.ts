@@ -1,6 +1,7 @@
 import type { Match } from '../../game/rts/match';
 import { power, supply } from '../../game/rts/match-power';
 import { t } from '../../i18n/i18n';
+import { drawReport } from '../../render/rts/report-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
@@ -10,8 +11,8 @@ import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 export const HUD_BUTTONS = {
   menu: { id: 'menu', x: 1110, y: 8, w: 160, h: 40 },
   army: { id: 'army', x: 940, y: 8, w: 160, h: 40 },
-  again: { id: 'again', x: 540, y: 420, w: 200, h: 54 },
-  map: { id: 'map', x: 650, y: 420, w: 200, h: 54 },
+  again: { id: 'again', x: 540, y: 484, w: 200, h: 54 },
+  map: { id: 'map', x: 650, y: 484, w: 200, h: 54 },
 } as const;
 
 /** The end screen's buttons: AGAIN, and MAP beside it in a skirmish from the campaign map (doc 190). */
@@ -65,14 +66,24 @@ export function drawMessages(ctx: CanvasRenderingContext2D, list: readonly Messa
   });
 }
 
-export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number, map = false): void {
+const END = { x: 270, y: 130, w: 740, h: 430 } as const;
+
+/** What the end screen says of the records (doc 232): a new best, or the time to beat; null without records. */
+export interface EndRecord { best: boolean; time: number }
+
+export function drawEnd(ctx: CanvasRenderingContext2D, m: Match, time: number, map = false, record: EndRecord | null = null): void {
   if (!m.result) return;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, { x: 390, y: 220, w: 500, h: 280 }, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, END, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   const won = m.result === 'won';
-  text(ctx, won ? t('rts.m.won') : t('rts.m.lost'), 640, 310, { size: 48, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
+  text(ctx, won ? t('rts.m.won') : t('rts.m.lost'), 640, END.y + 66, { size: 44, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
   const line = t('rts.m.summary', { time: clock(m.time), trained: m.stats.trained[0], lost: m.stats.lost[0] });
-  text(ctx, line, 640, 370, { size: 17, align: 'center', color: COLORS.ink });
+  text(ctx, line, 640, END.y + 102, { size: 16, align: 'center', color: COLORS.ink });
+  if (record) {
+    const says = t(record.best ? 'rts.sk.record' : 'rts.sk.best', { time: clock(record.time) });
+    text(ctx, says, 640, END.y + 132, { size: 17, display: true, align: 'center', color: record.best ? COLORS.gold : COLORS.dim });
+  }
+  drawReport(ctx, m, END.x + 50, END.y + 152, END.w - 100);
   for (const b of endButtons(map)) drawButton(ctx, b, b.primary === true, time);
 }

@@ -98,6 +98,18 @@ min); Hard wins the teaching missions and 2 of 16 after them; Brutal none after 
 are the ones a child is meant to try again for: no squad lost in mission 1 on Hard, a bunker in mission 2 (it builds
 none), no vehicle lost in mission 3, the renewal gate in mission 6 (it goes straight for the beacon).
 
+**Since doc 229** (new reflexes, new tables, the full camps held back on Hard and Brutal, shorter pars; steady bot, two
+seeds; wins, minutes):
+
+| Mission | Easy | Normal | Hard | Brutal | casual bot: Normal | Hard |
+|---|---|---|---|---|---|---|
+| 1 | 2/2, 6.5 | 2/2, 6.5 | 2/2, 6.8 | 2/2, 7.1 | 2/2, 7.1 | 2/2, 7.5 |
+| 2 | 2/2, 10.0 | 2/2, 10.0 | 2/2, 10.0 | 2/2, 10.0 | 2/2, 10.0 | 2/2, 10.0 |
+| 3 | 2/2, 8.8 | 2/2, 9.2 | 2/2, 12.9 | 0/2, 7.0 | 2/2, 9.7–10.2 | 2/2, 20.8 |
+| 4 | 2/2, 9.2–9.5 | 2/2, 9.9–10.2 | 2/2, 15.9–19.5 | 0/2, 25.0–31.6 | 2/2, 12.1–12.3 | 1/2, 18.7–27.4 |
+| 5 | 2/2, 10.0–10.4 | 2/2, 15.8–16.1 | 2/2, 14.3–17.8 | 0/2, 7.1 | 2/2, 14.1 | 2/2, 17.6–21.8 |
+| 6 | 2/2, 9.8 | 2/2, 10.2–10.6 | 0/2, 22.7–24.5 | 0/2, 7.8 | 2/2, 16.2 | 0/2, 16.1–33.8 |
+
 ## Test plan (`tests/unit/rts-campaign-balance.test.ts`)
 1. For each world-1 mission, the steady bot wins seed 1 on Easy and on Normal inside the mission's par.
 2. The steady bot does not win the finale (c1m6) on Brutal.

@@ -2,13 +2,15 @@ import { mainKind } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Mission } from '../../data/rts/mission-types';
 import type { LineKey } from '../../i18n/lines-en';
+import { seesThing } from './fog';
+import { bledDry } from './hive-expand';
 import type { Match } from './match';
 import type { Run } from './objectives';
 import { hasGreen, inGreen } from './thickets';
 
 // The radio in a mission (docs 176, 226): which line is due now — the go line, an objective done, the enemy at the base,
 // the HQ hard hit, a hold's half time and last minute, a ringleader seen, the enemy coming out of the jungle's green,
-// the end. Each cue is said once (the run keeps
+// how the battle goes (doc 233), the end. Each cue is said once (the run keeps
 // them in `said`). Pure; the scene speaks what it returns.
 
 export interface Cue {
@@ -23,6 +25,8 @@ const CONTACT = 14;
 const SIGHTED = 12;
 /** An enemy in the green this close to the commander's units is called out (doc 226). */
 const OUT_OF_GREEN = 8;
+/** The share of its health below which the enemy's main counts as cracking. */
+const MAIN_HIT = 0.6;
 /** Checks that look over the map run every this many ticks. */
 const LOOK_EVERY = 10;
 
@@ -32,6 +36,20 @@ const holdOf = (mission: Mission): number | null => {
 };
 
 const near = (ax: number, ay: number, bx: number, by: number, r: number): boolean => (ax - bx) ** 2 + (ay - by) ** 2 <= r * r;
+
+/** Cues from how the battle goes (doc 233): the first enemy down, a building lost, an elite squad, the enemy's second
+ * base found, its main under fire. */
+function battleCues(m: Match, mission: Mission): Cue[] {
+  const out: Cue[] = [];
+  if (m.report.value[1] > 0) out.push({ id: 'first', speaker: 'ortega', key: 'cmd.first' });
+  if (m.report.razed[0] > 0) out.push({ id: 'razed', speaker: 'ortega', key: 'cmd.razed' });
+  if ((m.report.best?.rank ?? 0) >= 3) out.push({ id: 'elite', speaker: 'major', key: 'cmd.elite' });
+  if (bledDry(m)) out.push({ id: 'dry', speaker: 'major', key: 'cmd.dry' });
+  const mains = m.buildings.filter((b) => b.side === 1 && b.kind === mainKind(m, 1) && b.hp > 0 && seesThing(m, 0, b));
+  if (mains.length > 1) out.push({ id: 'second', speaker: 'ortega', key: 'cmd.second' });
+  if (holdOf(mission) === null && mains.some((b) => b.hp < BUILDINGS[b.kind].hp * MAIN_HIT)) out.push({ id: 'main', speaker: 'major', key: 'cmd.main' });
+  return out;
+}
 
 /** Cues that look over the map: the enemy near the HQ, the HQ hard hit, a ringleader near the player's units. */
 function lookCues(m: Match): Cue[] {
@@ -69,7 +87,7 @@ function candidates(m: Match, mission: Mission, run: Run): Cue[] {
   run.met.forEach((met, i) => {
     if (met && left) out.push({ id: `goal:${i}`, speaker: 'major', key: 'cmd.goal' });
   });
-  if (m.tick % LOOK_EVERY === 0) out.push(...lookCues(m));
+  if (m.tick % LOOK_EVERY === 0) out.push(...lookCues(m), ...battleCues(m, mission));
   out.push(...holdCues(m, mission));
   return out;
 }

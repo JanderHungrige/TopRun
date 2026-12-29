@@ -2,8 +2,11 @@ import { CAMO_SCHEMES } from '../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
 import type { MissionId } from '../data/rts/mission-types';
 import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
+import { RULES_VERSION } from '../data/rts/rules-version';
 import { REEL_IDS, type ReelId } from '../data/rts/reels';
+import { doctrineIdOf, DOCTRINES, type DoctrineId } from '../data/rts/doctrines';
 import type { Command } from './rts/match-orders';
+import { parseRecords, type SkirmishRecords } from './rts/skirmish-records';
 import type { SaveData } from './save';
 
 // The pilot's COMMAND campaign (doc 175): the difficulty picked at the world's start, the camo scheme, the best stars
@@ -13,9 +16,13 @@ import type { SaveData } from './save';
 export type PlayEntry = { t: number; c: Command } | { t: number; d: Difficulty };
 
 export interface MissionPlay {
+  /** The rules it was played under (doc 231): a play from other rules is dropped. */
+  rules: number;
   mission: MissionId;
   seed: number;
   difficulty: Difficulty;
+  /** The doctrine it was started with (doc 234). */
+  doctrine: DoctrineId | null;
   log: PlayEntry[];
   /** How far it was played, and a checksum of the match there (`matchCheck`). */
   tick: number;
@@ -25,16 +32,22 @@ export interface MissionPlay {
 export interface CommandSave {
   difficulty: Difficulty | null;
   camo: string;
+  /** The doctrine that goes on the next mission (doc 234). */
+  doctrine: DoctrineId | null;
   stars: Partial<Record<MissionId, number>>;
   opened: boolean;
   play: MissionPlay | null;
   /** The Frontier Reels seen (doc 221): each plays once by itself, then from Camp Promise's billboard. */
   reels: ReelId[];
+  /** The skirmish's best times (doc 232). */
+  records: SkirmishRecords;
   /** The admin pilot's view (doc 47): every mission and camo open. Runtime only — never parsed, never stored. */
   admin?: boolean;
 }
 
-export const freshCommand = (): CommandSave => ({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [] });
+export const freshCommand = (): CommandSave => ({
+  difficulty: null, camo: 'desert', doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {},
+});
 
 /** The star total that opens each camo scheme (owner: three open, four by stars). */
 export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, olive: 0, steppe: 3, jungle: 6, urban: 10, winter: 14 };
@@ -50,6 +63,18 @@ export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
 
 /** The scheme picked, when it is open; otherwise nothing changes. */
 export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id } : c);
+
+/** Whether the stars so far have opened a doctrine (doc 234). */
+export const doctrineOpen = (c: CommandSave, id: DoctrineId): boolean =>
+  c.admin === true || commandStars(c) >= (DOCTRINES.find((d) => d.id === id)?.stars ?? Infinity);
+
+/** The doctrines the stars between two saves opened (the debrief names them). */
+export const doctrinesOpened = (before: CommandSave, after: CommandSave): DoctrineId[] =>
+  DOCTRINES.map((d) => d.id).filter((id) => doctrineOpen(after, id) && !doctrineOpen(before, id));
+
+/** The doctrine picked, when it is open (null: none); otherwise nothing changes. */
+export const pickDoctrine = (c: CommandSave, id: DoctrineId | null): CommandSave =>
+  (id === null || doctrineOpen(c, id) ? { ...c, doctrine: id } : c);
 
 /** The desert's mission 1 is always open; a later world's first once the world before is won (doc 226); every other
  * one once the one before it has a star; every one for the admin. */
@@ -96,13 +121,14 @@ function parseEntry(v: unknown): PlayEntry | null {
 
 /** A saved play; any bad part drops it (the mission then starts again). */
 export function parsePlay(v: unknown): MissionPlay | null {
-  if (!isRecord(v) || !Array.isArray(v.log)) return null;
+  if (!isRecord(v) || !Array.isArray(v.log) || v.rules !== RULES_VERSION) return null;
   const mission = missionIdOf(v.mission);
   const difficulty = difficultyOf(v.difficulty);
   if (!mission || !difficulty || !isTick(v.seed) || !isTick(v.tick) || typeof v.check !== 'number') return null;
   const log = v.log.map(parseEntry);
   if (log.some((e) => e === null)) return null;
-  return { mission, seed: v.seed, difficulty, log: log as PlayEntry[], tick: v.tick, check: v.check };
+  const doctrine = doctrineIdOf(v.doctrine);
+  return { rules: RULES_VERSION, mission, seed: v.seed, difficulty, doctrine, log: log as PlayEntry[], tick: v.tick, check: v.check };
 }
 
 function parseStars(v: unknown): Partial<Record<MissionId, number>> {
@@ -119,7 +145,10 @@ export function parseCommand(v: unknown): CommandSave {
   if (!isRecord(v)) return freshCommand();
   const stars = parseStars(v.stars);
   const reels = Array.isArray(v.reels) ? REEL_IDS.filter((r) => (v.reels as unknown[]).includes(r)) : [];
-  const base: CommandSave = { difficulty: difficultyOf(v.difficulty), camo: 'desert', stars, opened: v.opened === true, play: parsePlay(v.play), reels };
+  const base: CommandSave = {
+    ...freshCommand(), difficulty: difficultyOf(v.difficulty), stars, opened: v.opened === true, play: parsePlay(v.play), reels,
+    records: parseRecords(v.records),
+  };
   const camo = typeof v.camo === 'string' && CAMO_SCHEMES.some((s) => s.id === v.camo) ? v.camo : 'desert';
-  return pickCamo(base, camo);
+  return pickDoctrine(pickCamo(base, camo), doctrineIdOf(v.doctrine));
 }

@@ -3,6 +3,7 @@ import { builderOf, mainKind, workerOf } from '../../data/rts/families';
 import { BUILDINGS, SITE_HP, UNITS, VENT_FUEL, VENT_SIZE, type BuildingKind, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
 import { noLevels } from '../../data/rts/research';
+import { newReport } from './field-report';
 import { makeGrid } from './flow';
 import { seedGlow } from './glow';
 import { blockGround, terrainOf } from './terrain';
@@ -43,9 +44,9 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
   const hull = side === 0 ? 0 : Math.PI;
   const u: Unit = {
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
-    order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, carry: 0, carryFuel: false,
+    order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, look: 0, breach: false, helping: false, post: null, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
-    dealt: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
+    dealt: 0, kills: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
     charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0, snared: 0, snaredBy: 0,
   };
   m.units.push(u);
@@ -99,14 +100,14 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     cells: map.cells, grid: makeGrid(map.cells, map.cells), tick: 0, time: 0, rng: createRng(seed), units: [],
     buildings: [], patches: [], vents: [], wrecks: [], byId: new Map(), minerals: [map.minerals, map.minerals], fuel: [0, 0],
     levels: [noLevels(), noLevels()], groups: new Map(),
-    fields: new Map(), nextId: 1, nextWreck: -1, nextGroup: 1, events: [], warned: [-99, -99],
-    stats: { trained: [0, 0], lost: [0, 0] }, result: null, cover: new Float32Array(map.cells * map.cells),
+    fields: new Map(), nextId: 1, nextWreck: -1, nextGroup: 1, events: [], warned: [-99, -99], warnedField: [-99, -99],
+    stats: { trained: [0, 0], lost: [0, 0] }, report: newReport(), result: null, cover: new Float32Array(map.cells * map.cells),
     share: [1, 1], lowPower: [false, false], fog: opts.fog ?? true, seen: cellsOf(map.cells),
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
-    ground: terrainOf(map), mines: [], charges: [], beats: [],
-    allowed: opts.allowed ?? null,
+    ground: terrainOf(map), mines: [], charges: [], calls: [], beats: [],
+    allowed: opts.allowed ?? null, doctrine: null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,
   };

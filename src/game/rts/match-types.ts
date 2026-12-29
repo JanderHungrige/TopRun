@@ -1,3 +1,4 @@
+import type { DoctrineId } from '../../data/rts/doctrines';
 import type { BuildingKind, Side, UnitKind, Weapon } from '../../data/rts/match-kinds';
 import type { Family } from '../../data/rts/families';
 import type { MapId } from '../../data/rts/match-map';
@@ -8,6 +9,8 @@ import type { Ground } from './terrain-types';
 import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
 import type { Patch, Vent, Wreck } from './ground-things';
 import type { Beat } from './drums-types';
+import type { Call } from './retarget';
+import type { FieldReport } from './field-report';
 
 export type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
 export type { Patch, Vent, Wreck, WreckLook } from './ground-things';
@@ -63,6 +66,13 @@ export interface Unit {
   cooldown: number;
   scan: number;
   hitBy: number;
+  /** Seconds to its next look for a better target; it breaks a wall that shuts it out; it answers a call for help
+   * (doc 230). */
+  look: number;
+  breach: boolean;
+  helping: boolean;
+  /** Where an idle unit stood before it went after something it found; it walks back there (doc 230). */
+  post: { x: number; y: number } | null;
   /** What a worker carries home, and whether it is fuel (doc 133). */
   carry: number;
   carryFuel: boolean;
@@ -84,6 +94,8 @@ export interface Unit {
   /** A squad's damage dealt (its rank), and its reinforcing (doc 152): off, wanted, or waiting for money (warned
    * once); the piece being refilled, its seconds left and its health. */
   dealt: number;
+  /** Enemies it finished off (doc 232). */
+  kills: number;
   reinforce: 'off' | 'want' | 'broke';
   refill: number;
   refillHp: number;
@@ -167,7 +179,10 @@ export type MatchEvent =
   | { type: 'supply'; side: Side }
   | { type: 'lowPower'; side: Side }
   | { type: 'refused'; side: Side; reason: Refusal }
-  | { type: 'attacked'; side: Side; x: number; y: number }
+  /** Hit at home (a building, a worker, near its main building) or only troops in the field (doc 231). */
+  | { type: 'attacked'; side: Side; x: number; y: number; base: boolean }
+  /** A squad reached a rank (doc 232). */
+  | { type: 'ranked'; side: Side; kind: UnitKind; x: number; y: number; rank: number }
   | { type: 'storm'; side: Side }
   | { type: 'broke'; side: Side; x: number; y: number; n: number }
   | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
@@ -217,9 +232,12 @@ export interface Match {
   nextWreck: number;
   nextGroup: number;
   events: MatchEvent[];
-  /** When each side was last told it is under attack. */
+  /** When each side was last told its base, and its troops in the field, are under attack. */
   warned: [number, number];
+  warnedField: [number, number];
   stats: { trained: [number, number]; lost: [number, number] };
+  /** The battle's record for the end screens (doc 232). */
+  report: FieldReport;
   result: 'won' | 'lost' | null;
   /** Cells where the commander's infantry has cover: the share of ranged damage it takes (doc 129; 0 = none). */
   cover: Float32Array;
@@ -253,12 +271,16 @@ export interface Match {
   /** Mines laid and charges burning (docs 195, 196). */
   mines: Mine[];
   charges: Charge[];
+  /** Who is being hurt, for idle friends to help (doc 230). */
+  calls: Call[];
   /** Where the drummers beat this tick (doc 199). */
   beats: Beat[];
   /** What side 0 may make in a campaign mission (doc 173); null in the skirmish. */
   allowed: ReadonlySet<Makeable> | null;
   /** What a mission brings in, tagged NEW in the panel (doc 176); empty in the skirmish. */
   fresh: ReadonlySet<Makeable>;
+  /** The commander's doctrine in a mission (doc 234); null in the skirmish. */
+  doctrine: DoctrineId | null;
   /** A campaign mission is won by its goals (doc 173), not by the enemy main falling; losing the HQ still loses. */
   byGoals: boolean;
 }

@@ -68,7 +68,7 @@ Start values, tuned in the fight lab (doc 164). Shield = the shield pool of doc 
 | seer | Seher | Seer | 150 | 75 | 36 | 3 | 80 | 60 | 0 | 1.8 | 11 | light orb 30, range 10 (min 3), 3.2 s, splash 1, +20 vs buildings | chamber | ascension 1 |
 | caller | Rufer | Caller | 150 | 100 | 40 | 4 | 150 | 150 | 1 | 2.2 | 9 | beam 10, range 5, 1.2 s, ground and air; opens rifts (doc 163) | chamber | ascension 1 |
 | skimmer | Schweber | Skimmer | 125 | 50 | 28 | 2 | 80 | 60 | 0 | 3.6 | 9 | beam 10, range 4, 1 s, ground and air, +4 vs buildings; flies | cradle | (cradle) |
-| bulwark | Schildriese | Bulwark | 250 | 175 | 50 | 6 | 300 | 400 | 2 | 1.4 | 9 | beam 40, range 7, 2.2 s, +20 vs large, +20 vs buildings | cradle | ascension 2 |
+| bulwark | Schildriese | Bulwark | 200 | 125 | 50 | 6 | 250 | 300 | 3 (2 until doc 229) | 1.4 | 9 | beam 30, range 7, 2.2 s, splash 0.5, +20 vs large, +20 vs buildings | cradle | ascension 2 |
 
 - Gleaners hover but are ground units; the caller and the bulwark are large (doc 135's bonuses hit them).
 - New weapon looks: `beam` (thin, instant) and `orb` (a slow glowing ball on a high arc, doc 166).

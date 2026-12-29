@@ -232,10 +232,10 @@ export function canHit(w: Weapon, air: boolean): boolean {
 export const gathers = (kind: UnitKind): boolean => UNITS[kind].worker && UNITS[kind].job !== 'build';
 export const builds = (kind: UnitKind): boolean => UNITS[kind].worker && UNITS[kind].job !== 'gather';
 
-/** Not a vehicle, not a flier, not large: what medics heal and snipers aim for (docs 168, 169). */
 /** A gatherer's load and mining time over an engineer's (doc 167). */
 export const haulOf = (kind: UnitKind): number => UNITS[kind].haul ?? 1;
 
+/** Not a vehicle, not a flier, not large: what medics heal and snipers aim for (docs 168, 169). */
 export const infantry = (kind: UnitKind): boolean => !UNITS[kind].vehicle && !UNITS[kind].air && !UNITS[kind].large;
 
 export const SUPPLY_MAX = 100;

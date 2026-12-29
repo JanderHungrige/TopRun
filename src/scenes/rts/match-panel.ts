@@ -6,9 +6,11 @@ import { FIELD_COST } from '../../game/rts/mines';
 import { aboard } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
 import { researchDone } from '../../game/rts/match-tech';
+import type { Met } from '../../game/rts/matchups';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { infoLines } from './match-panel-info';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
 import {
   bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, unitLine,
@@ -66,7 +68,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
     const base: Spec[] = [
       { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
       { id: 'stop', label: t('rts.m.stop') },
-      ...squadSpecs(units),
+      ...squadSpecs(m, units),
       ...flareSpecs(m, units, mode),
       ...bridgeSpecs(m, units, mode),
       ...carrierSpecs(m, units),
@@ -77,7 +79,8 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
   const b = things.find(isBuilding);
-  return b && b.side === 0 && b.done ? buildingButtons(m, b) : [];
+  if (!b || b.side !== 0) return [];
+  return b.done ? buildingButtons(m, b) : row([{ id: 'scrap', label: t('rts.m.scrap') }]); // doc 231
 }
 
 /** A building's second line: its site, what it trains, who is inside, or that it has no power. */
@@ -162,7 +165,7 @@ export type PortraitDrawer = (x: number, y: number, size: number) => boolean;
 const PORTRAIT = 80;
 
 export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: readonly number[], mode: Mode, time: number,
-  portrait?: PortraitDrawer): void {
+  met: Met, portrait?: PortraitDrawer): void {
   const things = selectedThings(m, ids);
   const hint = hintOf(m, mode);
   if (things.length === 0 && !hint) return;
@@ -173,8 +176,10 @@ export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: rea
   lines.forEach((l, i) => {
     text(ctx, l, x, TOP + 30 + i * 26, { size: i === 0 ? 18 : 15, color: i === 0 ? COLORS.gold : COLORS.ink, maxWidth: 434 - x });
   });
+  const info = hint ? [] : infoLines(m, things, met); // what beats what (doc 231)
+  info.forEach((l, i) => text(ctx, l, x, TOP + 90 - (info.length - 1 - i) * 16, { size: 12, color: COLORS.cyan, maxWidth: 434 - x }));
   const p = progressOf(m, things);
-  if (p !== null) drawBar(ctx, { x, y: TOP + 72, w: 424 - x, h: 8 }, p, COLORS.gold);
+  if (p !== null) drawBar(ctx, { x, y: TOP + 66, w: 424 - x, h: 8 }, p, COLORS.gold);
   panelButtons(m, ids, mode).forEach((b, i) => {
     drawButton(ctx, b, false, time);
     const key = hotkeyLabel(i);

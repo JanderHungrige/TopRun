@@ -2,7 +2,7 @@ import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
-import { camoOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
+import { camoOpened, doctrinesOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
 import { randomLight } from '../../game/base-light';
 import { majorLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
@@ -33,6 +33,9 @@ const SAVE_EVERY = 1200;
 /** Seconds the last radio line plays over the field before the debrief (doc 176). */
 const DEBRIEF_AFTER = 2.5;
 
+/** Seconds between two words about an attack beaten off. */
+const PRAISE_EVERY = 150;
+
 const newSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
 
 export class RtsMissionScene extends MatchCore {
@@ -48,6 +51,8 @@ export class RtsMissionScene extends MatchCore {
   /** When the mission was decided: the radio's last line plays over the field before the debrief comes up. */
   private endAt = 0;
   private savedAt = 0;
+  /** When Ortega last praised a held attack. */
+  private praisedAt = -Infinity;
 
   constructor(game: GameContext, private readonly mission: Mission) {
     const c = game.save.command;
@@ -55,7 +60,7 @@ export class RtsMissionScene extends MatchCore {
     const replay = play ? startReplay(play) : null;
     const seed = play?.seed ?? newSeed();
     const start = play?.difficulty ?? c.difficulty ?? 'normal';
-    const live = replay?.live ?? startMission(mission, seed, start);
+    const live = replay?.live ?? startMission(mission, seed, start, c.doctrine);
     super(game, mission.map, mission.enemy.family, live.m, live.brains);
     [this.live, this.seed, this.start, this.replay] = [live, seed, start, replay];
     this.radio = new SpeechBox(game.audio, RADIO_LAYOUT, 'major', pilotContext(game));
@@ -77,7 +82,7 @@ export class RtsMissionScene extends MatchCore {
   private fresh(): void {
     this.seed = newSeed();
     this.start = this.game.save.command.difficulty ?? this.live.level.d;
-    this.live = startMission(this.mission, this.seed, this.start);
+    this.live = startMission(this.mission, this.seed, this.start, this.game.save.command.doctrine);
     this.r = this.round(this.live.m, this.live.brains);
     [this.log, this.replay, this.debrief, this.overlay, this.acc, this.savedAt, this.endAt] = [[], null, null, null, 0, 0, 0];
     this.wire();
@@ -124,6 +129,14 @@ export class RtsMissionScene extends MatchCore {
     this.radio.say(line, c.id === 'won' || c.id === 'lost');
   }
 
+  /** An attack thrown back: Ortega says so, unless she did a short while ago (doc 233). */
+  protected override repelled(down: number): void {
+    super.repelled(down);
+    if (this.time - this.praisedAt < PRAISE_EVERY) return;
+    this.praisedAt = this.time;
+    this.radio.say(ortegaLine('cmd.repelled', { n: down }));
+  }
+
   /** The mission is decided: the stars go into the save, the debrief opens. */
   private finish(): void {
     if (this.debrief) return;
@@ -136,7 +149,7 @@ export class RtsMissionScene extends MatchCore {
     const next = MISSIONS.find((x) => x.world === this.mission.world && x.number === this.mission.number + 1);
     this.game.setBaseLight(randomLight(Math.random())); // Camp Promise's light moves on (doc 220)
     this.debrief = {
-      stars, best: before.stars[this.mission.id] ?? 0, camo: camoOpened(before, after),
+      stars, best: before.stars[this.mission.id] ?? 0, camo: camoOpened(before, after), doctrines: doctrinesOpened(before, after),
       next: next && missionOpen(after, next.id) ? next.id : null, reel: reelAfterMission(before, after),
     };
   }

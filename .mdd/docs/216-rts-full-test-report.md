@@ -34,7 +34,7 @@ integration_contracts: []
 satisfies_contracts: []
 security_read_sites: []
 known_issues:
-  - A full turtle holds 40 minutes on Normal on 11 of 21 family and map pairs (wave 21, 26)
+  - A full turtle holds 40 minutes on Normal on 11 of 21 family and map pairs (wave 21, 26) — since doc 229 the enemy bleeds dry against it and the match can be ended
   - The commander bot never trains the mortar, commando, artillery, buggy, Stomper, gunship, lifter or strafer (wave 26)
 ---
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import { BOT_PASSIVE, BOT_TURTLE, commanderBot, type BotParams } from '../../src/game/rts/bot-commander';
 import { hiveBrain } from '../../src/game/rts/hive-ai';
+import { bledDry } from '../../src/game/rts/hive-expand';
 import { makeMatch, type Match } from '../../src/game/rts/match';
 import { tickMatch } from '../../src/game/rts/match-step';
 
@@ -31,16 +32,16 @@ function play(bot: BotParams, minutes: number): Played {
 }
 
 describe('Hold the base (docs 131, 137)', () => {
-  it('a base with defences and no army holds out more than twice as long as one without, and falls to the third tier', () => {
+  it('a base with defences and no army holds out more than twice as long as one without, and is decided: it falls, or it bleeds the hive dry (doc 229)', () => {
     const passive = play(BOT_PASSIVE, 20);
     const turtle = play(BOT_TURTLE, 40);
     expect(passive.m.result).toBe('lost');
     expect(passive.m.time).toBeLessThan(8 * 60);
     expect(turtle.m.time).toBeGreaterThan(passive.m.time * 2);
     expect(turtle.at10).toBeGreaterThanOrEqual(5);
-    expect(turtle.m.result).toBe('lost');
     expect(turtle.m.time / 60).toBeGreaterThan(turtle.evolved);
-  }, 30000);
+    expect(turtle.m.result === 'lost' || bledDry(turtle.m)).toBe(true);
+  }, 40000);
 
   it('the hive brings gliders once it has evolved, from minute 7', () => {
     const { gliders } = play(BOT_TURTLE, 10);

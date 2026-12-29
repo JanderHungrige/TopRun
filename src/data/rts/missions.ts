@@ -29,11 +29,11 @@ const waves = (p: PackParams): PackParams => ({
 const low = (d: Difficulty): boolean => d === 'easy' || d === 'normal';
 
 /** Mission 3: the usual waves a minute later, renown 1 at most (no walkers), no kites; on Easy and Normal the camp
- * mines 15 % less, since the player has no armoury, rockets or artillery yet (doc 179); of wave 16's kinds gunners,
- * patchers, harpooners and racers (doc 201). */
+ * mines 5 % less than its table (15 % before doc 229 took a tenth off the table itself), since the player has no
+ * armoury, rockets or artillery yet (doc 179); of wave 16's kinds gunners, patchers, harpooners and racers (doc 201). */
 const camp = (p: PackParams, d: Difficulty): PackParams => ({
   ...p, mix: onlyMix(p.mix, ['gunner', 'patcher', 'harpooner', 'racer']), firstWave: p.firstWave + 60, renownAt: p.renownAt.slice(0, 1), kitesPer: 99, walkersPer: 99,
-  income: low(d) ? p.income * 0.85 : p.income,
+  income: low(d) ? p.income * 0.95 : p.income,
 });
 
 /** Mission 5: ascension 1 at most, no bulwarks, no renewal gate, no rifts; the first wave 90 s later, time to meet
@@ -43,7 +43,10 @@ const firstContact = (p: StewardParams): StewardParams => ({
   rifts: false, firstWave: p.firstWave + 90,
 });
 
-const same = <T>(p: T): T => p;
+/** Missions 4 and 6, the full camps: on Hard and Brutal the first wave comes a minute later and they mine 15 % less —
+ * the commander's tech starts from nothing, theirs does not (doc 229). */
+const fullCamp = <T extends PackParams | StewardParams>(p: T, d: Difficulty): T =>
+  (low(d) ? p : { ...p, firstWave: p.firstWave + 60, income: p.income * 0.85 });
 
 const DESERT_MISSIONS: readonly Mission[] = [
   {
@@ -56,12 +59,12 @@ const DESERT_MISSIONS: readonly Mission[] = [
       { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.c1m1.g4' },
     ],
     bonus: [{ type: 'noLoss', what: 'squads', text: 'rts.c.c1m1.b1' }, { type: 'within', text: 'rts.c.within' }],
-    par: 15 * 60, name: 'rts.c.c1m1.name', brief: 'rts.c.c1m1.brief',
+    par: 12 * 60, name: 'rts.c.c1m1.name', brief: 'rts.c.c1m1.brief',
   },
   {
     id: 'c1m2', world: 1, number: 2, map: 'pass', enemy: { family: 'warpack', tune: waves },
     start: {
-      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }],
+      minerals: 600, buildings: [{ kind: 'barracks', cx: 34, cy: 49 }, { kind: 'quarters', cx: 35, cy: 54 }],
       units: [{ kind: 'rifleman', x: 33, y: 47.5 }, { kind: 'rifleman', x: 35.5, y: 47.5 }],
     },
     unlocks: ['fence', 'wall', 'gate', 'trench', 'mg', 'bunker', 'medic', 'flamer'],
@@ -78,17 +81,17 @@ const DESERT_MISSIONS: readonly Mission[] = [
       { type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' },
     ],
     bonus: [{ type: 'noLoss', what: 'vehicles', text: 'rts.c.c1m3.b1' }, { type: 'within', text: 'rts.c.within' }],
-    par: 22 * 60, name: 'rts.c.c1m3.name', brief: 'rts.c.c1m3.brief',
+    par: 17 * 60, name: 'rts.c.c1m3.name', brief: 'rts.c.c1m3.brief',
   },
   {
-    id: 'c1m4', world: 1, number: 4, map: 'dunes', enemy: { family: 'warpack', tune: same }, start: {},
+    id: 'c1m4', world: 1, number: 4, map: 'dunes', enemy: { family: 'warpack', tune: fullCamp }, start: {},
     unlocks: [
       'armoury', 'lab', 'tower', 'flak', 'rocket', 'artillery', 'infantryWeapons', 'infantryArmour', 'vehicleWeapons',
       'vehicleArmour', 'ballistics', 'mortar',
     ],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.camp' }],
     bonus: [{ type: 'kill', kind: 'ringleader', count: 2, text: 'rts.c.c1m4.b1' }, { type: 'within', text: 'rts.c.within' }],
-    par: 25 * 60, name: 'rts.c.c1m4.name', brief: 'rts.c.c1m4.brief',
+    par: 21 * 60, name: 'rts.c.c1m4.name', brief: 'rts.c.c1m4.brief',
   },
   {
     id: 'c1m5', world: 1, number: 5, map: 'flats', enemy: { family: 'steward', tune: firstContact }, start: {},
@@ -98,11 +101,11 @@ const DESERT_MISSIONS: readonly Mission[] = [
     par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',
   },
   {
-    id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: same }, start: {},
+    id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: fullCamp }, start: {},
     unlocks: ['airfield', 'stomper', 'gunship', 'lifter', 'strafer', 'fusion'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'renewal', count: 1, text: 'rts.c.c1m6.b1' }, { type: 'within', text: 'rts.c.within' }],
-    par: 30 * 60, name: 'rts.c.c1m6.name', brief: 'rts.c.c1m6.brief',
+    par: 25 * 60, name: 'rts.c.c1m6.name', brief: 'rts.c.c1m6.brief',
   },
 ];
 

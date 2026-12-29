@@ -3,6 +3,7 @@ import { FAMILY } from '../../data/rts/families';
 import { other, type Match, type Unit } from './match';
 import { attackMove, homeStaging, levelAt, mainOf, staging, strengthOf, threat, unengaged } from './brain-kit';
 import { knownDefences } from './wave-intel';
+import { bledDry } from './hive-expand';
 import { siege } from './wave-siege';
 
 // An enemy family's waves (docs 125, 141, 158): it grows at home, musters half-way, attacks the commander's HQ, falls back when the
@@ -50,13 +51,13 @@ function uphill(m: Match): boolean {
 
 /** A due wave goes when it is big and strong enough — or, against a base too well held for that, once it has waited
  * its difficulty's patience with at least its first wave's size: it waits to be stronger, not for ever (Brutal does,
- * doc 216). */
+ * doc 216). Bled dry it goes with whatever it has: the last storm (doc 229). */
 function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[], known: number): void {
   const against = (known + knownDefences(m)) * p.dare * (uphill(m) ? UPHILL : 1);
   const ready = army.length >= p.minWave + s.sent * p.waveGrow && strengthOf(army) >= against;
   if (s.due < 0) s.due = m.time;
   const tired = p.patience !== null && m.time - s.due >= p.patience && army.length >= p.minWave;
-  if (!ready && !tired) {
+  if (!ready && !tired && !(army.length > 0 && bledDry(m))) {
     s.next = m.time + RETRY;
     return;
   }

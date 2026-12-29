@@ -1,7 +1,7 @@
 import { buildsOf } from '../../data/rts/families';
 import { BUILDINGS, builds, UNITS, type BuildingKind, type Side } from '../../data/rts/match-kinds';
 import type { ResearchKind } from '../../data/rts/research';
-import { addBuilding, isBuilding, isUnit, type Building, type Match, type Refusal, type Unit } from './match';
+import { addBuilding, isBuilding, isUnit, setCells, type Building, type Match, type Refusal, type Unit } from './match';
 import { lack, pay, priceOf } from './match-cost';
 import { canEnter } from './match-defence';
 import { own, ownBuilding, reset } from './match-orders-kit';
@@ -74,5 +74,21 @@ export function stopResearch(m: Match, side: Side, id: number): Refusal | null {
   const b = ownBuilding(m, side, id);
   if (!b || b.research === null) return 'kind';
   cancelResearch(m, b);
+  return null;
+}
+
+/** The share of a site's price that comes back when it is taken down (doc 231). */
+export const SITE_REFUND = 0.75;
+
+/** Takes an unfinished building down: the ground is free again, its crew stops, most of the price comes back. */
+export function scrap(m: Match, side: Side, id: number): Refusal | null {
+  const b = ownBuilding(m, side, id);
+  if (!b || b.done) return 'kind';
+  for (const u of m.units) if (u.order.type === 'build' && u.order.site === id) reset(m, u);
+  m.byId.delete(id);
+  m.buildings = m.buildings.filter((x) => x !== b);
+  const s = BUILDINGS[b.kind];
+  if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its pump
+  pay(m, side, priceOf(b.kind), -SITE_REFUND);
   return null;
 }

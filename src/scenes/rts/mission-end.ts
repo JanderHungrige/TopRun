@@ -1,12 +1,17 @@
 import { CAMO_SCHEMES } from '../../data/rts/camo';
+import type { DoctrineId } from '../../data/rts/doctrines';
 import type { Mission, MissionId } from '../../data/rts/mission-types';
 import type { ReelId } from '../../data/rts/reels';
 import type { Match } from '../../game/rts/match';
 import { parSeconds, type Run } from '../../game/rts/objectives';
+import { DOCTRINE_TEXT } from '../../i18n/doctrines';
 import { t } from '../../i18n/i18n';
+import { mt } from '../../i18n/minigame-text';
 import { drawStars } from '../../render/photos/polaroid';
+import { drawReport, REPORT_H } from '../../render/rts/report-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { doctrineName } from './doctrine-panel';
 import { clock } from './match-hud';
 import { drawRow, objectiveRows } from './mission-hud';
 
@@ -19,14 +24,16 @@ export interface Debrief {
   best: number;
   /** Camo schemes the new stars opened. */
   camo: string[];
+  /** Doctrines they opened (doc 234). */
+  doctrines: DoctrineId[];
   /** The mission after this one, when the win opened it. */
   next: MissionId | null;
   /** The Frontier Reel this result brought (the desert won, doc 221); it plays before the map. */
   reel: ReelId | null;
 }
 
-const BOX = { x: 290, y: 84, w: 700, h: 560 };
-const STAR_SIZE = 46;
+const BOX = { x: 270, y: 30, w: 740, h: 660 };
+const STAR_SIZE = 44;
 
 /** NEXT MISSION (after a win, when there is one), RETRY and CAMPAIGN, centred under the panel's text. */
 export function debriefButtons(d: Debrief, won: boolean): Button[] {
@@ -43,31 +50,33 @@ export function debriefButtons(d: Debrief, won: boolean): Button[] {
 
 function drawHead(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, d: Debrief): void {
   const won = m.result === 'won';
-  text(ctx, won ? t('rts.c.won') : t('rts.c.lost'), 640, BOX.y + 56, { size: 38, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
-  text(ctx, t(mission.name), 640, BOX.y + 92, { size: 20, align: 'center', color: COLORS.ink });
+  text(ctx, won ? t('rts.c.won') : t('rts.c.lost'), 640, BOX.y + 48, { size: 36, display: true, align: 'center', color: won ? COLORS.gold : COLORS.red, shadow: true });
+  text(ctx, t(mission.name), 640, BOX.y + 78, { size: 19, align: 'center', color: COLORS.ink });
   const sw = measure(ctx, '★★★', STAR_SIZE);
-  drawStars(ctx, d.stars, 640 - sw / 2, BOX.y + 148, STAR_SIZE, COLORS.gold, 'rgba(200,190,170,0.45)');
-  if (d.best > d.stars) text(ctx, t('rts.c.best', { n: d.best }), 640, BOX.y + 176, { size: 14, align: 'center', color: COLORS.dim });
+  drawStars(ctx, d.stars, 640 - sw / 2, BOX.y + 126, STAR_SIZE, COLORS.gold, 'rgba(200,190,170,0.45)');
+  if (d.best > d.stars) text(ctx, t('rts.c.best', { n: d.best }), 640, BOX.y + 150, { size: 14, align: 'center', color: COLORS.dim });
+}
+
+/** What the new stars opened: camo schemes and doctrines, camo in one line when there are many. */
+function newsOf(d: Debrief): string[] {
+  const camo = CAMO_SCHEMES.filter((s) => d.camo.includes(s.id)).map((s) => t('rts.c.camoNew', { name: t(s.label) }));
+  return [...camo, ...d.doctrines.map((id) => mt(DOCTRINE_TEXT, 'opened', { name: doctrineName(id) }))].slice(0, 3);
 }
 
 export function drawDebrief(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, run: Run, d: Debrief, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, BOX, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   drawHead(ctx, m, mission, d);
-  let y = BOX.y + 214;
+  let y = BOX.y + 180;
   for (const r of objectiveRows(m, mission, run)) {
-    drawRow(ctx, { ...r, extra: '' }, BOX.x + 90, y, BOX.w - 180, 16);
-    y += 28;
+    drawRow(ctx, { ...r, extra: '' }, BOX.x + 110, y, BOX.w - 220, 15);
+    y += 24;
   }
+  drawReport(ctx, m, BOX.x + 50, BOX.y + 336, BOX.w - 100);
   const line = t('rts.c.time', { time: clock(m.time), par: clock(parSeconds(mission, run.hardest)) });
-  text(ctx, line, 640, y + 14, { size: 16, align: 'center', color: COLORS.cyan });
-  for (const id of d.camo) {
-    const s = CAMO_SCHEMES.find((x) => x.id === id);
-    if (!s) continue;
-    y += 28;
-    text(ctx, t('rts.c.camoNew', { name: t(s.label) }), 640, y + 14, { size: 16, align: 'center', color: COLORS.gold });
-  }
+  text(ctx, line, 640, y + 6, { size: 15, align: 'center', color: COLORS.cyan });
+  newsOf(d).forEach((l, i) => text(ctx, l, 640, BOX.y + 336 + REPORT_H + 24 * (i + 1), { size: 16, align: 'center', color: COLORS.gold }));
   for (const b of debriefButtons(d, m.result === 'won')) drawButton(ctx, b, b.primary === true, time);
 }
 

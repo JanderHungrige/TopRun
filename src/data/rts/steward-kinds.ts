@@ -91,7 +91,7 @@ export const STEWARD_UNITS: Readonly<Record<StewardUnit, UnitStats>> = {
     weapon: beam(10, 4, 1, { hits: 'both', vsBuilding: 4 }), madeBy: 'cradle', air: true,
   }),
   bulwark: unit({
-    side: 1, cost: 200, fuel: 125, time: 50, supply: 6, hp: 250, shield: 300, armour: 2, speed: 1.4, radius: 0.8, sight: 9,
+    side: 1, cost: 200, fuel: 125, time: 50, supply: 6, hp: 250, shield: 300, armour: 3, speed: 1.4, radius: 0.8, sight: 9,
     weapon: beam(30, 7, 2.2, { splash: 0.5, vsLarge: 20, vsBuilding: 20 }), madeBy: 'cradle', large: true,
   }),
   ...CHAMBER_TWO,

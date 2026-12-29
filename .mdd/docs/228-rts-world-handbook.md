@@ -49,17 +49,21 @@ how the next world is made.
 - **Waves 1–22 complete and live** on https://topgun.questenterprise.de/. Wave 22 (world 2, the jungle) shipped in
   three deploys: the wave (`de651fc`), the camera start on the HQ (`fb38bcc`), the view kept on the map and each
   world's tone under the ground (`55fbf65`); live bundle `index-CQD4T1lP.js`. Branch `feat/ground-command-wave-22`.
+- **Wave 22b, the second full test, complete** (docs 229–234; branch `feat/ground-command-full-test-2`): units that
+  turn on their attacker and help each other, sites that can be cancelled, matchups on the panel, attacks beaten off,
+  the debrief and skirmish records, battlefield sound and music, doctrines, an enemy that bleeds dry, balance on every
+  level. A new world inherits all of it and brings its own soil, songs, air and answers (pitfalls below).
 - **Next: wave 23, world 3, the steppe** — the same five parts as the jungle (below). Then 24 winter, 25 the city and
   the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
-- **Carried to wave 26:** a full turtle holds 40 minutes on Normal on most maps, the Warpacks' Hard band (doc 216);
-  the jungle's Hard and Brutal beyond mission 1 are for a good player (doc 226: Hard wins mission 1 and one of eight
-  after mission 2, Brutal mission 1; mission 2's softer Hard and Brutal measured by the probe only, not played by hand).
+- **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
+  the campaign's Brutal beyond the second mission is for a very good player (docs 179, 226, 229; measured by the bots,
+  not played by hand).
 
 ## A world wave: five docs (the jungle as the template)
 | Part | The jungle's doc | What it holds |
 |---|---|---|
 | The world's own rule | 223 thickets | one mechanic that changes how the world plays, for every family, on the minimap, with its order and research (the jungle: the green hides, slows and burns; BURN; Incendiary Shells) |
-| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones |
+| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones; `WorldLook.soil`, the colour the units' and buildings' sand skirts are turned to (`resoil.ts`, doc 229: the desert `null`, the jungle `[0.56, 0.55, 0.5]`) |
 | The maps | 225 jungle maps | six maps with `world: '<id>'`, sizes, starts, patches; the skirmish's row |
 | The campaign | 226 jungle campaign | six missions (`c<world>m1–6`), unlocks, radio, the world's tab on the campaign map, the balance table |
 | The cinema | 227 jungle cinema | the world's camp (one notch darker), its Frontier Reel, its ribbon and the ceremony stage |
@@ -125,6 +129,8 @@ probes in the page. After a reload the match may sit behind the Paused overlay: 
   (`rts-hold-the-base`) passes on a rerun. CI runs them about twice as slow as a Mac.
 - `python3 dev/fnlen.py <changed .ts>` prints nothing when every function is within 50 lines; `wc -l` ≤ 300.
 - Every variant of a line key carries the same `{placeholders}` (`i18n.test.ts`).
+- Any change to the simulation or its tables raises `RULES_VERSION` (`src/data/rts/rules-version.ts`, doc 231): a
+  mission left half-way under other rules starts anew instead of replaying into nonsense.
 - After editing a wave or the initiative: `cd .mdd && python3 ../dev/mdd-rehash.py waves/<wave>.md
   initiatives/ground-command.md`.
 - Never commit `reports/`, `research_notes/`, `.claude/launch.json`, or a probe in `tests/unit`.
@@ -145,6 +151,10 @@ on a map of the new world, not only on the first one.
   over the map's edge — `startCamera` (on the HQ, the view on the map), tested on every map.
 - **The colour under the ground:** the desert's brown showed as a hairline where two jungle tiles meet —
   `MapArt.groundFill`.
+- **The desert under everything:** the sprites carry a skirt of desert sand — set the world's `soil`, and look at a
+  tank, a bunker and the footprints on the new ground (the footprint cache is keyed by its colour, doc 229).
+- **The ears:** a world needs its field and battle songs (`music-songs-field.ts`), its air (`world-sound.ts`) and its
+  pool of answers from the troops (`src/i18n/barks.ts`), each a notch darker (doc 233).
 - **Pure for the tests:** the tests run in node without `document`; anything a test needs (the camera start) lives in
   a pure function, not in the session that builds the effects.
 - **Paths in `art.ts`** must match the sheets' folders (`'jungle/resources'`); the art test catches it.

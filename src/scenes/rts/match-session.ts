@@ -1,8 +1,9 @@
 import type { Match } from '../../game/rts/match';
 import { newGroups, type Groups } from '../../game/rts/control-groups';
+import type { Met } from '../../game/rts/matchups';
 import type { Refusal } from '../../game/rts/match';
 import { issue, type Command } from '../../game/rts/match-orders';
-import { clampCamera, startCamera, type Camera, type Point } from '../../game/rts/view';
+import { clampCamera, screenToWorld, startCamera, type Camera, type Point } from '../../game/rts/view';
 import type { UiKey } from '../../i18n/ui-en';
 import { t } from '../../i18n/i18n';
 import { GroundMarks } from '../../render/rts/ground-marks';
@@ -36,6 +37,12 @@ export interface Session {
   lastGroup: { n: number; time: number };
   /** The player was told the war cry is rising (doc 156), until it sinks again. */
   cryWarned: boolean;
+  /** The player was told the enemy has bled dry (doc 229). */
+  dryTold: boolean;
+  /** Orders given so far: the troops answer each (doc 233). */
+  orders: number;
+  /** The enemy fighters met so far, for the panel's advice (doc 231). */
+  met: Met;
   /** A campaign mission logs each order and plays it as logged (doc 176). */
   log?: (c: Command) => Command;
 }
@@ -44,7 +51,7 @@ export interface Session {
 export const newSession = (m: Match, time: number): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
   marks: new GroundMarks(m.cells), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
-  cryWarned: false,
+  cryWarned: false, dryTold: false, orders: 0, met: new Map(),
 });
 
 export function say(s: Session, text: string): void {
@@ -57,10 +64,18 @@ export const refusalText = (r: Refusal): string => t(REFUSAL_KEY[r]);
 export function order(s: Session, c: Command): void {
   const refused = issue(s.m, 0, s.log ? s.log(c) : c);
   if (refused) say(s, refusalText(refused));
+  else s.orders += 1;
 }
 
 export function moveCam(s: Session, fn: (c: Camera) => Camera): void {
   s.cam = clampCamera(fn(s.cam), s.m.cells);
+}
+
+/** Whether a world point is on the screen now, clear of the top bar and the panel. */
+export function onScreen(s: Session, x: number, y: number): boolean {
+  const a = screenToWorld(s.cam, 0, 56);
+  const z = screenToWorld(s.cam, 1280, 620);
+  return x >= a.x && x <= z.x && y >= a.y && y <= z.y;
 }
 
 /** Centres the camera on a world point. */

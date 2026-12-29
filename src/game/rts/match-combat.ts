@@ -1,10 +1,11 @@
+import { mainKind } from '../../data/rts/families';
 import { BUILDINGS, canHit, infantry, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
 import { giveAway, seesThing } from './fog';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
 import { laneOf } from './paths';
-import { edgeDist, gap, rectDist, type Body } from './match-sites';
+import { edgeDist, rectDist } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
 import { dealtScale, figures, splashShare, takenScale } from './squads';
@@ -16,6 +17,9 @@ import { AMBUSH_FOR, ambushScale } from './recon';
 import { drumPace } from './drums';
 import { snareHit } from './snares';
 import { CHAIN_SHARE, chainHits } from './chain';
+import { earn } from './field-report';
+import { callHelp, HELP, helpFor, lookAgain, relook } from './retarget';
+import { bodyOf, inSight, isAir, lookFor } from './targeting';
 
 // Fighting in a match (docs 124, 129, 130, 139, 152, 155): looking for targets (only those the side sees), chasing, firing,
 // damage, cover, breaking through walls. Shots hit at once; the dead are buried at the end of the tick (match-step.ts).
@@ -25,48 +29,12 @@ import { CHAIN_SHARE, chainHits } from './chain';
 const SCAN_EVERY = 0.25;
 const LEASH = 2; // a found target further than sight + this is let go
 const WARN_EVERY = 10;
+const HOME = 14; // cells from the main building that count as the base (doc 231)
 const BREACH = 4; // a walled-in unit looks this far beyond its sight for a wall to break
+const OFF_POST = 1.5; // cells from its post an idle unit walks back from (doc 230)
 const TOUCH = 0.75; // cells from a building's edge to the middle of a cell next to it
 
-export const isAir = (t: Target): boolean => isUnit(t) && UNITS[t.kind].air;
-
-/** A building that fights: armed, or a bunker with someone inside. */
-export function armed(m: Match, b: Building): boolean {
-  const s = BUILDINGS[b.kind];
-  return s.weapon !== undefined || (s.holds !== undefined && m.units.some((u) => u.inside === b.id));
-}
-
-/** Fighters (and armed buildings) come first, then workers, then buildings, then walls; nearest within each. A gun
- * made for buildings (a glider's) takes buildings first; a barrel charge (doc 155) walls, bunkers and armed buildings; a
- * burster (doc 209) goes for fighters like any other. */
-function tier(m: Match, t: Target, w: Weapon): number {
-  if (w.once && w.vsBuilding) return isUnit(t) ? 2 : BUILDINGS[t.kind].line || BUILDINGS[t.kind].holds || armed(m, t) ? 0 : 1;
-  if (isUnit(t)) return (UNITS[t.kind].worker ? 1 : 0) + (w.vsBuilding ? 1 : 0);
-  if (BUILDINGS[t.kind].line) return 3;
-  return armed(m, t) || w.vsBuilding ? 0 : 2;
-}
-
-/** Whether a side may keep fighting a target: a unit while it is seen, a building while it stands (doc 139). */
-export const inSight = (m: Match, side: Side, t: Target): boolean => !isUnit(t) || seesThing(m, side, t);
-
-/** The best enemy target a gun can hit within `reach` of its body, among those the side sees. */
-export function lookFor(m: Match, side: Side, body: Body, w: Weapon, reach: number, buckets: Buckets): Target | null {
-  let best: Target | null = null;
-  let bestKey = Infinity;
-  const consider = (t: Target): void => {
-    if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t)) || !seesThing(m, side, t)) return;
-    if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable) return;
-    const d = gap(body, t);
-    if (d > reach || (w.minRange && d < w.minRange)) return;
-    const key = tier(m, t, w) * 1000 + d;
-    if (key < bestKey) [best, bestKey] = [t, key];
-  };
-  buckets.near(body.x, body.y, reach + (body.rect ? body.rect.size : 1) + 1, consider);
-  if (canHit(w, false)) for (const b of m.buildings) if (b.side !== side) consider(b);
-  return best;
-}
-
-export const bodyOf = (u: Unit): Body => ({ x: u.x, y: u.y, r: UNITS[u.kind].radius });
+export { armed, bodyOf, inSight, isAir, lookFor } from './targeting';
 
 /** Whether a unit looks for fights on its own now, and how far (0 = it does not). */
 function lookReach(m: Match, u: Unit): number {
@@ -76,6 +44,13 @@ function lookReach(m: Match, u: Unit): number {
   if (s.worker) return 0;
   if (o.type === 'idle' || o.type === 'attack' || (o.type === 'move' && o.attack)) return Math.max(s.sight, s.weapon.range);
   return 0;
+}
+
+/** An idle unit remembers its post when it goes after something, and walks back once there is nothing left (doc 230). */
+function keepPost(m: Match, u: Unit): void {
+  if (u.order.type !== 'idle') return;
+  if (u.target) u.post ??= u.home ? { x: u.sx, y: u.sy } : { x: u.x, y: u.y };
+  else if (u.post && Math.hypot(u.post.x - u.x, u.post.y - u.y) > OFF_POST) orderGroup(m, [u], u.post.x, u.post.y, true);
 }
 
 function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
@@ -97,13 +72,26 @@ function pickTarget(m: Match, u: Unit, buckets: Buckets, dt: number): void {
   u.scan = SCAN_EVERY;
   const reach = lookReach(m, u);
   const t = reach > 0 ? lookFor(m, u.side, bodyOf(u), w, reach, buckets) : null;
-  if (t && !(UNITS[u.kind].sneaks && isBuilding(t))) [u.target, u.chosen] = [t.id, false]; // a commando keeps quiet (doc 196)
+  if (t && !(UNITS[u.kind].sneaks && isBuilding(t))) return void ([u.target, u.chosen] = [t.id, false]); // a commando keeps quiet (doc 196)
+  const call = reach > 0 && !w.once ? helpFor(m, u, (x) => canHit(w, isAir(x))) : null; // doc 230
+  if (call) [u.target, u.chosen, u.helping] = [call.id, false, true];
 }
 
+/** Whether a hit on this thing is a hit on its side's base: a building, a worker, or anything near its main building. */
+function atHome(m: Match, t: Target): boolean {
+  if (isBuilding(t) || UNITS[t.kind].worker) return true;
+  const main = mainKind(m, t.side);
+  return m.buildings.some((b) => b.side === t.side && b.kind === main && Math.hypot(b.x - t.x, b.y - t.y) < HOME);
+}
+
+/** Tells a side it is under attack: its base and its troops in the field each at most every WARN_EVERY (doc 231). */
 function warn(m: Match, t: Target): void {
-  if (m.time - m.warned[t.side] < WARN_EVERY) return;
-  m.warned[t.side] = m.time;
-  m.events.push({ type: 'attacked', side: t.side, x: t.x, y: t.y });
+  if (m.time - Math.min(m.warned[t.side], m.warnedField[t.side]) < WARN_EVERY) return;
+  const base = atHome(m, t);
+  const last = base ? m.warned : m.warnedField;
+  if (m.time - last[t.side] < WARN_EVERY) return;
+  last[t.side] = m.time;
+  m.events.push({ type: 'attacked', side: t.side, x: t.x, y: t.y, base });
 }
 
 /** What one hit does to a target: damage (with its bonuses) times `share`, minus armour (with research), never below
@@ -123,11 +111,12 @@ export function coverOf(m: Match, w: Weapon, t: Target): number {
 
 /** A hit of `w` at `share` (cover, splash) times `scale` (the shooter's rank and storm, the splash share) on a target,
  * after its own rank and retreat: on its shield first, unarmoured (doc 161), else armoured; what it took. */
-function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number): number {
+function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number, by?: Unit | Building): number {
   const k = scale * (isUnit(t) ? takenScale(t) : 1);
   t.calm = 0;
   if (t.shield > 0) return soak(m, t, rawFor(w, t, share) * k);
   const d = hitFor(m, w, t, share) * k;
+  if (by && isUnit(by) && t.hp > 0 && t.hp <= d) by.kills += 1; // doc 232
   t.hp -= d;
   return d;
 }
@@ -141,13 +130,13 @@ export function blastAt(m: Match, side: Side, w: Weapon, x: number, y: number, r
 }
 
 /** Half damage to the target's enemies standing close round it (those the weapon can hit); what it did. */
-function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buckets: Buckets): number {
+function splash(m: Match, by: Unit | Building, w: Weapon, t: Target, scale: number, buckets: Buckets): number {
   const r = w.splash ?? 0;
   let done = 0;
   buckets.near(t.x, t.y, r + 1, (o) => {
-    if (o === t || o.side === side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
+    if (o === t || o.side === by.side || o.hp <= 0 || o.inside !== 0 || !canHit(w, UNITS[o.kind].air)) return;
     if (Math.hypot(o.x - t.x, o.y - t.y) - UNITS[o.kind].radius > r) return;
-    done += hurt(m, o, w, 0.5 * coverOf(m, w, o), scale * splashShare(w, o));
+    done += hurt(m, o, w, 0.5 * coverOf(m, w, o), scale * splashShare(w, o), by);
   });
   return done;
 }
@@ -155,14 +144,15 @@ function splash(m: Match, side: number, w: Weapon, t: Target, scale: number, buc
 /** One shot (a squad's volley) by `by`, a unit or a building, for the target to answer. */
 export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, buckets: Buckets): void {
   const scale = isUnit(by) ? dealtScale(by) * cryDamage(m, by) * ambushScale(by) : 1;
-  let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1));
-  if (w.splash) done += splash(m, by.side, w, t, scale, buckets);
+  let done = hurt(m, t, w, coverOf(m, w, t), scale * (isUnit(t) ? splashShare(w, t) : 1), by);
+  if (w.splash) done += splash(m, by, w, t, scale, buckets);
   if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   igniteHit(m, by.side, w, t.x, t.y); // and flame the jungle's green (doc 223)
-  if (isUnit(by)) by.dealt += done;
+  if (isUnit(by)) earn(m, by, done);
   if (w.feeds && isUnit(by)) by.hp = Math.min(UNITS[by.kind].hp, by.hp + done * w.feeds); // the maw feeds (doc 209)
   if (isUnit(t)) t.hitBy = by.id;
+  callHelp(m, t, by.id);
   if (isUnit(t) && isUnit(by)) snareHit(w, by, t); // a harpoon holds a vehicle (doc 199)
   const n = isUnit(by) ? figures(by) : 1;
   m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n });
@@ -175,7 +165,7 @@ function leap(m: Match, by: Unit | Building, w: Weapon, first: Unit, scale: numb
   let done = 0;
   let last = first;
   for (const o of chainHits(m, by.side, w, first)) {
-    done += hurt(m, o, w, CHAIN_SHARE * coverOf(m, w, o), scale);
+    done += hurt(m, o, w, CHAIN_SHARE * coverOf(m, w, o), scale, by);
     o.hitBy = by.id;
     m.events.push({ type: 'shot', side: by.side, look: w.look, x0: last.x, y0: last.y, x1: o.x, y1: o.y, n: 1 });
     last = o;
@@ -198,6 +188,8 @@ export function letGo(u: Unit): void {
   u.best = Infinity;
   u.stuck = 0;
   u.home = false;
+  u.breach = false;
+  u.helping = false;
 }
 
 /** For a ground unit that cannot reach its target: the nearest enemy building that shuts it out (doc 129). Shut out
@@ -250,12 +242,16 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
   let t = u.target ? targetOf(m, u.target) : null;
   if (u.target && t && t.side !== u.side && !inSight(m, u.side, t)) lost(m, u, t);
   else if (u.target && (!t || t.side === u.side)) letGo(u);
-  if (!u.target) pickTarget(m, u, buckets, dt);
+  if (!u.target) {
+    pickTarget(m, u, buckets, dt);
+    keepPost(m, u);
+  }
   t = u.target ? targetOf(m, u.target) : null;
-  if (!t) return lookReach(m, u) > 0 && burnNearby(m, u, weaponOf(m, u.side, u.kind)); // doc 162
+  const w = weaponOf(m, u.side, u.kind);
+  if (!t) return lookReach(m, u) > 0 && burnNearby(m, u, w); // doc 162
+  if (!u.chosen && !w.once && relook(u, dt)) t = lookAgain(m, u, t, w, buckets); // doc 230
   const d = edgeDist(u, t);
   const aim = angleOf(t.x - u.x, t.y - u.y);
-  const w = weaponOf(m, u.side, u.kind);
   if (w.minRange && d < w.minRange) return tooClose(u); // bodies that touch have a gap below 0
   if (d <= w.range && (isUnit(t) || seesThing(m, u.side, t))) { // a building in the fog is closed in on (doc 169)
     if (s.vehicle) u.turret = turnToward(u.turret, aim, TURRET_SPEED * dt);
@@ -263,13 +259,13 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
     if (u.cooldown <= 0) fire(m, u, w, t, buckets);
     return true;
   }
-  if (u.order.type === 'stop' || (!u.chosen && d > s.sight + LEASH)) {
+  if (u.order.type === 'stop' || (!u.chosen && d > s.sight + LEASH + (u.helping ? HELP : 0))) {
     letGo(u);
     return false;
   }
   const wall = shutOut(u, d, dt) ? breachFor(m, u, t) : null;
   if (wall && wall !== t) {
-    [u.target, u.chosen, u.best, u.stuck] = [wall.id, false, Infinity, 0];
+    [u.target, u.chosen, u.best, u.stuck, u.breach] = [wall.id, false, Infinity, 0, true];
     return true;
   }
   if (s.vehicle) u.turret = turnToward(u.turret, aim, TURRET_SPEED * dt);

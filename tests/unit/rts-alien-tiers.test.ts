@@ -74,7 +74,7 @@ describe('Alien tiers (doc 136)', () => {
     const m = makeMatch(SKIRMISH_MAP, 2);
     const brains = [commanderBot({ ...BOT_PASSIVE, fortify: 2 }), hiveBrain()];
     const seen = new Set<string>();
-    while (!m.result && m.time < 15 * 60) {
+    while (!m.result && m.time < 18 * 60) {
       tickMatch(m, brains);
       for (const e of m.events) if (e.type === 'trained' && e.side === 1) seen.add(e.kind);
     }

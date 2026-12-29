@@ -63,7 +63,7 @@ function paint(g: CanvasRenderingContext2D, w: number, h: number, reach: number,
 
 /** The decal for a w × h footprint (cached), or null where canvases are missing. */
 export function footDecal(w: number, h: number, reach: number, look: WorldLook, faint = 1): HTMLCanvasElement | null {
-  const key = `${w}x${h}@${reach}/${faint}`;
+  const key = `${w}x${h}@${reach}/${faint}/${look.foot.join()}`; // each world has its own
   const have = decals.get(key);
   if (have) return have;
   if (typeof document === 'undefined') return null;

@@ -118,6 +118,9 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   redoubt: { ...camp('redoubt'), gun: 'warpack/redoubt_gun' }, skyhook: { ...camp('skyhook'), gun: 'warpack/skyhook_gun' },
 };
 
+/** A soil as its share of each channel of the desert's sand (render/rts/resoil.ts). */
+export type Soil = readonly [number, number, number];
+
 /** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */
 export interface WorldLook {
   shadow: readonly [number, number, number];
@@ -126,11 +129,13 @@ export interface WorldLook {
   foot: readonly [number, number, number];
   /** The pale dust rim round a footprint. */
   rim: readonly [number, number, number];
+  /** What the sand baked into the building sheets becomes here (doc 229); null: it stays sand. */
+  soil: Soil | null;
 }
 
 export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
-  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128] },
-  jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], rim: [92, 104, 60] }, // doc 224
+  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128], soil: null },
+  jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], rim: [92, 104, 60], soil: [0.56, 0.55, 0.5] }, // doc 224
 };
 
 /** A world's sheets that are not a unit's or a building's (docs 145, 224), the frames standing over a map's blocked

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import {
   camoOpen, camoOpened, cloudCopy, commandStars, freshCommand, missionOpen, nextMission, parseCommand, parsePlay, pickCamo,
   recordResult, type CommandSave, type MissionPlay,
@@ -8,21 +9,21 @@ import { defaultSave, parseSave } from '../../src/game/save';
 // The pilot's COMMAND progress (doc 175): parsing, opening missions and camo by stars, the play, the cloud copy.
 
 const play: MissionPlay = {
-  mission: 'c1m2', seed: 7, difficulty: 'easy', tick: 1200, check: -42,
+  rules: RULES_VERSION, mission: 'c1m2', seed: 7, difficulty: 'easy', doctrine: null, tick: 1200, check: -42,
   log: [{ t: 3, c: { type: 'stop', ids: [4] } }, { t: 90, d: 'hard' }],
 };
 const withStars = (stars: CommandSave['stars']): CommandSave => ({ ...freshCommand(), stars });
 
 describe('the COMMAND save (doc 175)', () => {
   it('a fresh pilot has no difficulty, the desert camo, no stars, no play', () => {
-    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', stars: {}, opened: false, play: null, reels: [] });
+    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {} });
   });
 
   it('parses junk, missing and partial fields to defaults, keeps what is good', () => {
     expect(parseCommand(undefined)).toEqual(freshCommand());
     expect(parseCommand('x')).toEqual(freshCommand());
     const c = parseCommand({ difficulty: 'hard', camo: 'nope', stars: { c1m1: 3, c1m2: 9, c1m3: 0, x: 2 }, opened: true, play: 4 });
-    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', stars: { c1m1: 3 }, opened: true, play: null, reels: [] });
+    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', doctrine: null, stars: { c1m1: 3 }, opened: true, play: null, reels: [], records: {} });
     expect(parseCommand({ difficulty: 'mega' }).difficulty).toBeNull();
   });
 

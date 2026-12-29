@@ -1,12 +1,14 @@
-import { DIFFICULTIES } from '../../data/rts/difficulty';
+import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
 import { MAP_IDS, MAPS } from '../../data/rts/maps';
 import type { MapId, World } from '../../data/rts/match-map';
 import { SKIRMISH_FAMILIES, type SkirmishChoice } from '../../game/rts/skirmish';
+import { beaten, medalOf, recordOf, type SkirmishRecords } from '../../game/rts/skirmish-records';
 import { t } from '../../i18n/i18n';
 import type { UiKey } from '../../i18n/ui-en';
 import { COLORS, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
+import { clock } from './match-hud';
 import { difficultyName, levelLine } from './match-menu';
 
 // The free skirmish's panel over the campaign map (doc 190): the maps in a row a world (doc 225) with the picked one's
@@ -61,10 +63,31 @@ export function pickFrom(c: SkirmishChoice, id: string): SkirmishChoice {
   return { map: map ?? c.map, family: family ?? c.family, level: level ?? c.level };
 }
 
-export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoice, time: number): void {
+const MEDAL: Readonly<Record<Difficulty, { glyph: string; color: string }>> = {
+  easy: { glyph: '●', color: '#c98a55' }, normal: { glyph: '●', color: '#cfd6dd' }, hard: { glyph: '●', color: COLORS.gold },
+  brutal: { glyph: '★', color: '#ff5d6c' },
+};
+
+/** The records of this choice (doc 232): a medal on each map and enemy for the hardest difficulty beaten, the time to
+ * beat, and how many pairs are beaten. */
+function drawRecords(ctx: CanvasRenderingContext2D, c: SkirmishChoice, records: SkirmishRecords): void {
+  const medal = (d: Difficulty | null, b: Button | undefined): void => {
+    if (d && b) text(ctx, MEDAL[d].glyph, b.x + b.w - 8, b.y + 16, { size: 13, align: 'right', color: MEDAL[d].color, shadow: true });
+  };
+  const buttons = skirmishButtons(c);
+  for (const id of MAP_IDS) medal(medalOf(records, id, c.family), buttons.find((b) => b.id === `map:${id}`));
+  for (const f of SKIRMISH_FAMILIES) medal(medalOf(records, c.map, f), buttons.find((b) => b.id === `fam:${f}`));
+  const best = recordOf(records, c);
+  const line = best === null ? t('rts.sk.noBest') : t('rts.sk.best', { time: clock(best) });
+  text(ctx, line, 1120, 524, { size: 16, align: 'right', color: best === null ? COLORS.dim : COLORS.gold, maxWidth: 220 });
+  const { n, of } = beaten(records);
+  text(ctx, t('rts.sk.medals', { n, of }), 1120, BOX.y + 52, { size: 14, align: 'right', color: COLORS.dim });
+}
+
+export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoice, records: SkirmishRecords, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, BOX, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, BOX, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   text(ctx, t('rts.sk.title'), 640, BOX.y + 52, { size: 30, display: true, align: 'center', color: COLORS.gold, shadow: true });
   const head = { size: 15, color: COLORS.dim };
   text(ctx, t('rts.sk.map'), LEFT, 164, head);
@@ -76,4 +99,5 @@ export function drawSkirmishPanel(ctx: CanvasRenderingContext2D, c: SkirmishChoi
   text(ctx, levelLine(c.family, c.level), LEFT, 432, { size: 16, color: COLORS.ink, maxWidth: 960 });
   text(ctx, t('rts.sk.open'), 640, 622, { size: 13, align: 'center', color: COLORS.dim, maxWidth: 520 });
   for (const b of skirmishButtons(c)) drawButton(ctx, b, b.primary === true, time);
+  drawRecords(ctx, c, records);
 }

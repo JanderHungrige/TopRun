@@ -61,16 +61,16 @@ worlds' order and the campaign map's second world.
 ## The missions (`src/data/rts/missions-jungle.ts`)
 | # | Mission | Map | Enemy, tamed | Unlocks | Goals | Bonus |
 |---|---|---|---|---|---|---|
-| 1 | *Under the Canopy* / *Unter dem Blätterdach* | canopy | the Swarm never attacks (no waves, scouts, raids, expansion or evolution), half its pay; it trains drones, warriors and spitters (the brain's parameters cannot leave the spitters out) | HQ, generator, quarters, pump, barracks, depot, sandbags, fence, wall, gate, trench, MG nest, bunker; crawler, pioneers, riflemen, medics, flame team, scout buggy, sniper team | burn 12 cells of green; destroy the hive | lose no squad; within par |
-| 2 | *Firebreak* / *Brandschneise* | firebreak | timed waves every half the usual gap from 75 s, growing; evolution 1 after 6 min; no expansion, no raids | camo net, mortar team, minelayer | hold for 10 minutes | burn 40 cells of green; lose no building |
-| 3 | *Brown Water* / *Braunes Wasser* (the brief: a relief convoy is stuck in the delta) | delta | the usual waves a minute later, evolution 1 only; on Easy and Normal it mines 15 % less | tank, ambulance, infantry carrier | destroy 2 nests; destroy the hive | lose no vehicle; within par |
-| 4 | *The Hollow* / *Die Senke* | hollow | the full Swarm brain | armoury, lab, tower, flak; rocket team, artillery, commando; weapons and armour research, ballistics, **Incendiary Shells** | destroy the hive | kill 2 Crushers (`brute`; a maw would be the bonus, but on Easy the Swarm never builds one, `NEVER_SHARE`) ; within par |
-| 5 | *Stilt Town* / *Pfahldorf* | stilts | the Warpacks at renown 1 at most, no walkers; the first wave a minute later | airfield; gunship, transport helicopter, flak tank | destroy the camp | destroy 2 pits; within par |
-| 6 | *The Heart* / *Das Herz* | heart | the full Warpack brain | Stomper, ground-attack plane, fusion | destroy the camp | burn 60 cells of green; within par |
+| 1 | *Under the Canopy* / *Unter dem Blätterdach* | canopy | the Swarm never attacks (no waves, scouts, raids, expansion or evolution), four fifths of its pay (doc 229; half before); it trains drones, warriors and spitters (the brain's parameters cannot leave the spitters out) | HQ, generator, quarters, pump, barracks, depot, sandbags, fence, wall, gate, trench, MG nest, bunker; crawler, pioneers, riflemen, medics, flame team, scout buggy, sniper team | burn 12 cells of green; destroy the hive | lose no squad; within par |
+| 2 | *Firebreak* / *Brandschneise* | firebreak | timed waves every half the usual gap from 75 s, growing; evolution 1 after 6 min; no expansion, no raids; on Easy and Normal growing by two and 5 % less mining than the table (doc 229) | camo net, mortar team, minelayer | hold for 10 minutes | burn 40 cells of green; lose no building |
+| 3 | *Brown Water* / *Braunes Wasser* (the brief: a relief convoy is stuck in the delta) | delta | the usual waves a minute later, evolution 1 only; on Easy and Normal it mines 5 % less than its table (doc 229) | tank, ambulance, infantry carrier | destroy 2 nests; destroy the hive | lose no vehicle; within par |
+| 4 | *The Hollow* / *Die Senke* | hollow | the full Swarm brain; on Hard and Brutal the first wave 90 s later and 15 % less mining (doc 229) | armoury, lab, tower, flak; rocket team, artillery, commando; weapons and armour research, ballistics, **Incendiary Shells** | destroy the hive | kill 2 Crushers (`brute`; a maw would be the bonus, but on Easy the Swarm never builds one, `NEVER_SHARE`) ; within par |
+| 5 | *Stilt Town* / *Pfahldorf* | stilts | the Warpacks at renown 1 at most, no walkers; the first wave a minute later, on Hard and Brutal two (doc 229) | airfield; gunship, transport helicopter, flak tank | destroy the camp | destroy 2 pits; within par |
+| 6 | *The Heart* / *Das Herz* | heart | the full Warpack brain; the first wave 90 s later, on Easy and Normal two minutes and a fifth less mining (doc 229) | Stomper, ground-attack plane, fusion | destroy the camp | burn 60 cells of green; within par |
 
 Starts: mission 1 a barracks standing, two rifle squads, a flame team and a scout buggy, 400 minerals; mission 2 a
 barracks and a depot standing, two rifle squads and a flame team, 600 minerals; missions 3–6 the map's start. Pars on
-Normal: 15, 10 (the hold), 24, 26, 26, 30 minutes.
+Normal: 13, 10 (the hold), 19, 23, 21, 21 minutes (doc 229; before 15, 10, 24, 26, 26, 30).
 
 ## The burn objective
 `{ type: 'burn', count }`: met once the commander's fires have burnt that many cells of green (counted from `burnt`
@@ -129,6 +129,18 @@ waves growing by two — Hard 2/4, Brutal 0/4 (lost at 8.8–9.1); Easy and Norm
 Every other target holds: Easy and Normal 24 of 24 inside the par (the slowest, mission 6 on Normal, 14 of 30 min);
 Hard wins mission 1 and one of eight after mission 2; Brutal wins mission 1. Doc 179's test now covers both worlds
 (`rts-campaign-balance.test.ts` walks every mission id).
+
+**Since doc 229** (new reflexes, new tables, the full camps held back on Hard and Brutal, shorter pars; steady bot, two
+seeds; wins, minutes):
+
+| Mission | Easy | Normal | Hard | Brutal | casual bot: Normal | Hard |
+|---|---|---|---|---|---|---|
+| 1 | 2/2, 8.0–8.3 | 2/2, 8.1–8.4 | 2/2, 8.2–8.8 | 2/2, 4.8 | 2/2, 9.1 | 2/2, 9.2 |
+| 2 | 2/2, 10.0 | 2/2, 10.0 | 2/2, 10.0 | 1/2, 8.6–10.0 | 2/2, 10.0 | 2/2, 10.0 |
+| 3 | 2/2, 8.5 | 2/2, 11.2 | 2/2, 10.4 | 0/2, 8.3 | 2/2, 11.4–11.7 | 2/2, 12.2–18.6 |
+| 4 | 2/2, 9.7 | 2/2, 10.7 | 2/2, 10.2–10.6 | 0/2, 7.4 | 2/2, 13.2–14.7 | 2/2, 11.9–12.5 |
+| 5 | 2/2, 11.0 | 2/2, 9.8 | 2/2, 11.9 | 0/2, 6.6 | 2/2, 11.1 | 0/2, 8.3 |
+| 6 | 2/2, 9.6 | 2/2, 9.6 | 2/2, 11.7–12.2 | 0/2, 6.0 | 2/2, 11.1 | 0/2, 7.4 |
 
 ## Tests
 - `rts-jungle-missions.test.ts`: six missions in order with world 2, each on its map with the map's family; two bonus

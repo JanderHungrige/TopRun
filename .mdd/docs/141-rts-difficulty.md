@@ -41,19 +41,21 @@ better, not just bigger — it scouts, expands, times its attacks and raids — 
 ## The four hives
 | | Easy | Normal | Hard | Brutal |
 |---|---|---|---|---|
-| first wave | 7:30 | 5:00 | 4:00 | 3:30 |
-| between waves | 200 s | 150 s | 130 s | 120 s |
-| smallest wave / grows by | 6 / 2 | 10 / 3 | 10 / 4 | 8 / 4 |
+| first wave | 8:00 | 5:00 | 4:45 (Warpacks 5:00, Stewards 5:30) | 3:30 |
+| between waves | 210 s | 150 s (Warpacks 165) | 130 s | 120 s |
+| smallest wave / grows by | 5 / 2 | 9 / 2 (Warpacks 5 / 2) | 8 / 5 (Warpacks and Stewards 6 / 3) | 8 / 4 |
 | dares to attack with (share of the commander's known army) | always | 0.9 | 0.8 | 0.7 |
-| drones | 9 | 14 | 18 | 20 |
+| drones | 9 | 14 | 17 | 20 |
 | taps | 4:00 | 0:00, 5:00 | 0:00, 4:00 | 0:00, 3:30 |
-| evolves | 12:00 (once) | 5:00, 11:00 | 4:30, 9:30 | 4:00, 8:00 |
+| evolves | 12:00 (once) | 5:40, 11:30 | 4:30, 9:30 | 4:00, 8:00 |
 | second hive | never | 12:00 | 7:00 | 6:00 |
 | scouts | never | a drone at 1:30, then every 3 min | a drone at 1:30, then every 2 min (a glider once it has one) | sees through the fog |
 | times its attacks | by the clock | by the clock, and straight after evolving | by the clock, and straight after evolving | whenever it is strong enough (at most once a minute), and after evolving |
 | glider raids on the miners | — | — | 4 gliders every 2 min | 5 gliders every 2 min |
-| mining | ×1 | ×1 | ×1.4 (Warpacks ×1.3) | ×1.6 (Warpacks ×1.8) |
+| mining (doc 229) | ×0.85 (Warpacks and Stewards ×0.9) | ×0.9 | ×1.3 (Warpacks ×1.25, Stewards ×1.35) | ×1.6 (Warpacks ×1.8) |
 | a due wave not strong enough goes anyway after | — (never waits) | 2 min | 3 min | never: it waits (doc 216) |
+| further hives when its fields run dry, on its own side only (doc 229) | — | yes | yes | yes |
+| bled dry (no fields, under 200 minerals) | storms with all it has (doc 229) | the same | the same | the same |
 
 The numbers are doc 144's measured ones (the first tables made Easy's late first wave its biggest, Normal too hard
 for the steady bot with fog, and Hard easier than Normal with small eager waves).

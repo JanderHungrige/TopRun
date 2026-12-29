@@ -45,7 +45,7 @@ function drawBrief(ctx: CanvasRenderingContext2D, brief: string, y0: number): nu
   const beside = narrow.slice(0, 3);
   const rest = narrow.length > 3 ? wrap(ctx, brief.split(/\s+/).slice(beside.join(' ').split(/\s+/).length).join(' '), WIDTH, size) : [];
   beside.forEach((l, i) => text(ctx, l, IN + 100, y0 + 46 + i * 19, { size, color: COLORS.ink }));
-  const top = Math.max(y0 + 112, y0 + 46 + beside.length * 19);
+  const top = Math.max(y0 + 128, y0 + 46 + beside.length * 19);
   rest.forEach((l, i) => text(ctx, l, IN, top + i * 19, { size, color: COLORS.ink }));
   return top + rest.length * 19;
 }
@@ -67,7 +67,8 @@ function drawFooter(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, l
     const list = m.unlocks.map(unlockName).join(', ');
     for (const l of wrap(ctx, t('rts.c.newUnits', { list }), WIDTH, 14)) text(ctx, l, IN, (y += 19), { size: 14, color: COLORS.gold });
   }
-  text(ctx, t('rts.c.par', { time: clock(parSeconds(m, level)), name: difficultyName(level) }), IN, (y += 26), { size: 14, color: COLORS.cyan });
+  // a hold ends when it ends: its time is only shown where a bonus counts it
+  if (m.bonus.some((b) => b.type === 'within')) text(ctx, t('rts.c.par', { time: clock(parSeconds(m, level)), name: difficultyName(level) }), IN, (y += 26), { size: 14, color: COLORS.cyan });
   const left = c.play && replacesPlay(c, m.id) ? MISSIONS.find((x) => x.id === c.play?.mission) : null;
   if (left) text(ctx, t('rts.c.replaces', { name: t(left.name) }), IN, BRIEF.y + BRIEF.h - 78, { size: 13, color: COLORS.amber, maxWidth: WIDTH });
 }
@@ -93,10 +94,10 @@ const SW = 100;
 const SW_GAP = 16;
 const SW_Y = 262;
 
-/** The camo picker's swatches (`camo:<id>`) and DONE. */
 /** The schemes in the order they open: the three open ones, then by the stars each needs. */
 const BY_STARS = [...CAMO_SCHEMES].sort((a, b) => (CAMO_AT[a.id] ?? 0) - (CAMO_AT[b.id] ?? 0));
 
+/** The camo picker's swatches (`camo:<id>`) and DONE. */
 export function camoButtons(): Button[] {
   const x0 = 640 - (BY_STARS.length * SW + (BY_STARS.length - 1) * SW_GAP) / 2;
   const swatches = BY_STARS.map((s, i) => ({ id: `camo:${s.id}`, label: '', x: x0 + i * (SW + SW_GAP), y: SW_Y, w: SW, h: SW }));
@@ -132,7 +133,7 @@ function swatch(ctx: CanvasRenderingContext2D, s: CamoScheme, r: { x: number; y:
 export function drawCamoPicker(ctx: CanvasRenderingContext2D, c: CommandSave, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, 1280, 720);
-  drawPanel(ctx, { x: 200, y: 170, w: 880, h: 380 }, { fill: COLORS.panel, edge: COLORS.panelEdge });
+  drawPanel(ctx, { x: 200, y: 170, w: 880, h: 380 }, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   text(ctx, t('rts.c.camoTitle'), 640, 224, { size: 28, display: true, align: 'center', color: COLORS.gold, shadow: true });
   for (const b of camoButtons()) {
     const s = CAMO_SCHEMES.find((x) => `camo:${x.id}` === b.id);

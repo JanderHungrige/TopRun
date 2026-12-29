@@ -122,7 +122,7 @@ export function orderGroup(m: Match, units: readonly Unit[], x: number, y: numbe
   const group = m.nextGroup++;
   units.forEach((u, i) => {
     const slot = slots[pick[i] ?? -1] ?? goal;
-    Object.assign(u, { sx: slot.x, sy: slot.y, back: false, best: Infinity, stuck: 0, home: false });
+    Object.assign(u, { sx: slot.x, sy: slot.y, back: false, best: Infinity, stuck: 0, home: false, post: null });
     u.order = { type: 'move', group, attack };
   });
   m.groups.set(group, { ...goal, field, speed: Math.min(...units.map((u) => UNITS[u.kind].speed)) });

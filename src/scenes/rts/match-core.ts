@@ -5,8 +5,11 @@ import type { Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
 import { MAPS } from '../../data/rts/maps';
 import type { MapId } from '../../data/rts/match-map';
+import { newAssault, watchAssault, type Assault } from '../../game/rts/assault';
 import type { KeyAction } from '../../game/rts/control-groups';
+import { seesThing } from '../../game/rts/fog';
 import { DT, type Brain, type Match } from '../../game/rts/match';
+import { noteMet } from '../../game/rts/matchups';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
 import { RADIAL_SLOW } from '../../game/rts/radial';
 import { duePrints } from '../../game/rts/tracks';
@@ -21,9 +24,10 @@ import { ShadowLayer } from '../../render/rts/shadow-layer';
 import { SheetStore } from '../../render/rts/sheet-store';
 import { FallenFigures } from '../../render/rts/squad-figures';
 import { drawCryMeter, drawStormBanner } from '../../render/rts/war-cry-look';
+import { t } from '../../i18n/i18n';
 import { hit } from '../../ui/widgets';
 import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBack } from './match-commands';
-import { onMatchEvent, stompDue, watchCry } from './match-events';
+import { onMatchEvent, stompDue, watchCry, watchDry } from './match-events';
 import { drawGroups, groupKey, groupTap } from './match-groups';
 import { drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
 import { MatchKeys } from './match-keys';
@@ -31,7 +35,8 @@ import { difficultyName, type Overlay } from './match-menu';
 import { drawMatchPanel, panelButtons, PANEL_TOP } from './match-panel';
 import { ghostsOf, placing } from './match-place';
 import { drawRadial, openRadial, radialTap, type Radial } from './match-radial';
-import { lookAt, moveCam, newSession, type Session } from './match-session';
+import { lookAt, moveCam, newSession, say, type Session } from './match-session';
+import { FieldSound } from './match-sound';
 import { drawMatchWorld } from './match-view';
 import { TouchCamera, type Tap } from './touch-camera';
 
@@ -40,6 +45,7 @@ import { TouchCamera, type Tap } from './touch-camera';
 // war; the minimap, control groups and hotkeys move about. The skirmish and the campaign mission build on it.
 
 const KEY_PAN = 520;
+const MET_EVERY = 20; // ticks between two looks at what the enemy fields (doc 231)
 const MAX_TICKS = 5; // per frame, so a stall never runs away
 
 /** One match and what belongs to it alone. */
@@ -49,6 +55,9 @@ export interface Round {
   prints: Map<number, Point>;
   /** When the last Stomper footfall sounded (doc 171). */
   stomp: { last: number };
+  /** An attack on the base under way (doc 232). */
+  assault: Assault;
+  sound: FieldSound;
   fog: FogLayer;
   glow: GlowLayer;
   salt: SaltLayer;
@@ -56,7 +65,7 @@ export interface Round {
 }
 
 export abstract class MatchCore implements Scene {
-  protected readonly store = new SheetStore();
+  protected readonly store: SheetStore;
   private readonly shadows = new ShadowLayer();
   private readonly fallen = new FallenFigures();
   protected overlay: Overlay = null;
@@ -70,6 +79,7 @@ export abstract class MatchCore implements Scene {
   private readonly keys = new MatchKeys();
 
   constructor(protected readonly game: GameContext, protected readonly map: MapId, protected readonly family: Family, m: Match, brains: Brain[]) {
+    this.store = new SheetStore(worldLook(map).soil);
     this.r = this.round(m, brains);
     const canvas = document.getElementById('game');
     const grab = (p: Point): boolean => this.grab(p);
@@ -117,7 +127,9 @@ export abstract class MatchCore implements Scene {
     this.store.want(sheetsOnMap(m));
     const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
     const minimap = new Minimap(MAPS[this.map]);
-    return { s: newSession(m, this.time), brains, prints: new Map(), stomp: { last: -Infinity }, ...layers, minimap };
+    const s = newSession(m, this.time);
+    const sound = new FieldSound(this.game, s);
+    return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, ...layers, minimap };
   }
 
   /** A press on the minimap moves the camera there while it lasts. */
@@ -138,6 +150,7 @@ export abstract class MatchCore implements Scene {
     for (const box of this.touch?.takeBoxes() ?? []) if (!this.overlay) boxed(this.r.s, box);
     if (this.overlay || this.r.s.m.result) this.radial = null;
     if (!this.r.s.m.result && !this.overlay) this.tick(dt);
+    if (!this.covered()) this.r.sound.update(dt, this.overlay !== null);
   }
 
   private tick(dt: number): void {
@@ -146,11 +159,12 @@ export abstract class MatchCore implements Scene {
     while (this.acc >= DT && !s.m.result) {
       this.acc -= DT;
       this.stepOnce();
-      for (const e of s.m.events) {
-        const sound = onMatchEvent(s, e);
-        if (sound) this.game.audio.play(sound, { volume: 0.8 });
-      }
+      for (const e of s.m.events) this.r.sound.hear(e, onMatchEvent(s, e));
+      const down = watchAssault(this.r.assault, s.m);
+      if (down !== null) this.repelled(down);
       watchCry(s);
+      watchDry(s);
+      if (s.m.tick % MET_EVERY === 0) noteMet(s.met, s.m.units.filter((u) => u.side === 1 && seesThing(s.m, 0, u)).map((u) => u.kind));
       if (stompDue(s.m, stomp.last)) {
         stomp.last = s.m.time;
         this.game.audio.play('stomp', { volume: 0.5 });
@@ -160,6 +174,12 @@ export abstract class MatchCore implements Scene {
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
     s.fx.update(dt);
     s.marks.update(dt);
+  }
+
+  /** An attack on the base was thrown back (doc 232). */
+  protected repelled(down: number): void {
+    this.game.audio.play('repelled', { volume: 0.7 });
+    say(this.r.s, t('rts.m.repelled', { n: down }));
   }
 
   private key(a: KeyAction): void {
@@ -229,6 +249,7 @@ export abstract class MatchCore implements Scene {
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen,
     });
+    this.r.sound.draw(ctx);
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.level));
     drawGroups(ctx, s);
     minimap.draw(ctx, m, cam, s.alerts, m.time);
@@ -236,7 +257,7 @@ export abstract class MatchCore implements Scene {
     drawStormBanner(ctx, m);
     drawMessages(ctx, s.messages, this.time);
     this.drawExtras(ctx);
-    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
+    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, s.met, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
     if (this.radial) drawRadial(ctx, this.radial, this.time);
     this.drawTop(ctx);
   }

@@ -32,7 +32,8 @@ describe('Hive AI on Normal (doc 125)', () => {
       if (m.minerals[1] < 0 || m.fuel[1] < 0 || used > cap) broke = true;
     });
     expect(broke).toBe(false);
-    expect(unitsOf(m, 1, 'drone').length).toBe(dronesWanted(m, HIVE_NORMAL.drones));
+    // since doc 229 it mines a tenth less: the last drone may still be growing
+    expect(unitsOf(m, 1, 'drone').length).toBeGreaterThanOrEqual(dronesWanted(m, HIVE_NORMAL.drones) - 1);
     expect(dronesWanted(m, HIVE_NORMAL.drones)).toBeGreaterThan(HIVE_NORMAL.drones);
     expect(buildingsOf(m, 1, 'nest').length).toBeGreaterThanOrEqual(1);
     expect(armyOf(m, 1).length).toBeGreaterThanOrEqual(HIVE_NORMAL.minWave);

@@ -8,6 +8,7 @@ source_files:
   - src/game/rts/critters.ts
   - src/data/rts/critters.ts
   - src/render/rts/critter-look.ts
+  - src/render/rts/standins-tech.ts
   - src/game/rts/land-life.ts
   - src/render/rts/land-look.ts
   - src/scenes/rts/match-core.ts
@@ -47,6 +48,13 @@ Drawn in code, a few pixels each, never in the way and never a target:
   that burst out of the green when somebody comes through or something blows up, rings on the water.
 They keep to ground the commander sees, run from units and shots, and come back when it is quiet. `critters.ts` moves them from
 its own random numbers and only reads the match, so replays and saves are untouched. At most forty at a time near the view.
+
+Birds have spread feathers and a fanned tail, butterflies two pairs of round wings, the tumbleweed is bent twigs: at this size the
+outline is all there is, and plain triangles read as playing-card diamonds.
+
+## Gas over the vents
+The fuel vents' steam is soft puffs that rise, widen and drift (`drawSteam`); it was three hard-edged discs, which stood out on
+the new ground.
 
 ## Checks
 - `rts-critters.test.ts`: the cap, flight from a unit, birds up at a blast, nothing in the match changes.

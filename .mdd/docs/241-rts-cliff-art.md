@@ -74,7 +74,9 @@ A ramp falls to open ground a level lower and starts from open ground on top; wh
   and the rock's own shade is in its picture already.
 
 ## No hairlines
-- The game draws ground tiles and chunks with their edges on whole device pixels (`Sheet.drawTile`, `snapped`).
+- The game draws ground tiles and chunks with their edges on whole device pixels, and a tile that reaches its neighbour ends
+  exactly where that one starts (`Sheet.drawTile`, `onPixel`): a picture is a whole number of pixels, its cells are not, and the
+  part of a pixel left over showed as a line across the map.
 - Every chunk lies in the sheet with a border of eight of its own edge pixels (`pack(bleed=8)`): the lossy colour mixed the
   black gap beside it into its edge.
 
@@ -87,5 +89,6 @@ The ripples of the ground tile stood as ruled lines from edge to edge. They now 
 sand between; the tile still repeats every 32 cells without a seam.
 
 ## Checks
+- `rts-land-look.test.ts`: tiles laid edge to edge share their device pixel at every zoom and screen scale.
 - `rts-art-sets.test.ts`: every map has its terrain sheet; download and memory stay inside their budgets.
 - Looked at in the game: every map once, both worlds at both zooms.

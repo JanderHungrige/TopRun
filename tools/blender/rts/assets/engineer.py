@@ -26,7 +26,9 @@ STRIKE = {  # bent over the work, the tool down on it
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, CARRY, CARRY, STRIKE)
+    elif name.startswith('walk'):
         p = F.walk(int(name[4]), CARRY, swing=True)
         p['shoulder1'] = (p['shoulder1'][0] * 0.5 + 10, 0, 6)
         p['elbow1'] = (40, 0, 0)
@@ -52,3 +54,4 @@ def build():
 
 SHEETS = [{'name': 'engineer', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

@@ -29,4 +29,4 @@ def model(r, mat):
     return parts
 
 
-SHEETS = L.hall_sheet('beacon', 3, model, height=2.4)
+SHEETS = L.hall_sheet('beacon', 3, model, height=2.4, sisters=1)

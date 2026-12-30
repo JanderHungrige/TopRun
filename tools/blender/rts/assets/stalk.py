@@ -58,4 +58,4 @@ def model(r, mat):
     return parts
 
 
-SHEETS = G.sheet('stalk', 2, model, height=1.9)
+SHEETS = G.sheet('stalk', 2, model, height=1.9, sisters=1)

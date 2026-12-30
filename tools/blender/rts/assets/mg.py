@@ -1,15 +1,17 @@
-"""The MG nest (docs 149, 237), 2 × 2, in four looks: a ring of sandbags; a horseshoe of crates, tyres and bags under a rag of
-netting; a breastwork of logs and earth; baskets of stones. Inside: duckboards, ammunition, a mug gone cold. A heavy machine
-gun on a tripod with a gunner and a loader turns in 16 directions (mg_gun). Built for the camera in the south (-y)."""
+"""The MG nest (docs 149, 237, 255), 2 × 2, in four looks: a ring of sandbags; a bank of crates, tyres and bags under a
+rag of canvas; a breastwork of logs and earth; baskets of stones. We stand behind our own guns: the wall lies in front of
+the gun (north, +y), the open back with the boards, the ammunition and a mug gone cold towards the camera. A heavy machine
+gun on a tripod with a gunner and a loader turns in 16 directions and aims over the wall (mg_gun)."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import crew
 from kit import dress as D
+from kit import sacks as K
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 PIVOT_Z = 0.3
@@ -17,45 +19,50 @@ R90 = math.radians(90)
 
 
 def _arc(a0, a1, radius, n=12, squash=1.0):
-    """Points along a ring from a0 to a1 (degrees; -90 is towards the camera)."""
+    """Points along a ring from a0 to a1 (degrees; 90 is ahead, away from the camera)."""
     return [(math.cos(math.radians(a0 + (a1 - a0) * i / n)) * radius, math.sin(math.radians(a0 + (a1 - a0) * i / n)) * radius * squash) for i in range(n + 1)]
 
 
 def _inside(r, m, rnd):
-    """What lies about in every nest: boards, open ammunition, spent cases, a mug, a can."""
-    parts = C.put(r, m, C.planks, 0.02, -0.1, rnd.uniform(-0.1, 0.1), 1.0, n=9, length=0.7) + C.put(r, m, C.crate_open, -0.32, 0.26, 0.3, 0.6) + C.put(r, m, C.crate, 0.3, 0.32, -0.3, 0.75)
-    for _ in range(26):
-        a, d = rnd.uniform(-0.6, 1.4), rnd.uniform(0.14, 0.42)
-        parts.append(S.cyl('case', 0.006, 0.03, (math.cos(a) * d, math.sin(a) * d - 0.1, 0.045), m['yellow'], r, rot=(R90, 0, rnd.uniform(0, 3)), verts=6, bevel=0.0))
-    return parts + [S.cyl('mug', 0.018, 0.035, (0.4, 0.02, 0.05), m['blue'], r, verts=10, bevel=0.0)] + C.put(r, m, C.jerrycans, -0.42, 0.0, R90, 0.7, n=1)
+    """What stands behind the gun in every nest: boards, open ammunition and more of it in crates, spent cases, a mug, a can."""
+    parts = C.put(r, m, C.planks, 0.02, -0.12, rnd.uniform(-0.1, 0.1), 1.0, n=9, length=0.7) + C.put(r, m, C.planks, 0.05, -0.68, R90 + rnd.uniform(-0.12, 0.12), 0.8, n=5, length=0.42)
+    parts += C.put(r, m, C.crate_open, -0.44, -0.42, 0.35, 0.85) + C.put(r, m, C.crate_open, 0.46, -0.36, -0.4, 0.75) + C.put(r, m, C.crates, -0.66, -0.72, 0.25, 0.72, n=3)
+    for _ in range(34):
+        a, d = rnd.uniform(-1.2, 1.4), rnd.uniform(0.14, 0.46)
+        parts.append(S.cyl('case', 0.007, 0.034, (math.cos(a) * d, math.sin(a) * d - 0.12, 0.045), m['yellow'], r, rot=(R90, 0, rnd.uniform(0, 3)), verts=6, bevel=0.0))
+    return parts + [S.cyl('mug', 0.018, 0.035, (0.3, -0.46, 0.02), m['blue'], r, verts=10, bevel=0.0)]
+
+
+def _rag(r, m, x0, x1, y, top):
+    """Canvas thrown over the wall where the gun rests."""
+    return [L._cloth('rag', ((x0, y - 0.12, top - 0.05), (x1, y - 0.1, top - 0.04), (x1 + 0.05, y + 0.14, top - 0.07), (x0 - 0.04, y + 0.12, top - 0.08)), m['tarp'], r, sag=-0.03, cuts=8)]
 
 
 def _ring(r, m, rnd):
-    parts = D.bags(r, m, rnd, _arc(-248, 62, 0.68), rows=4, size=0.115) + D.bags(r, m, rnd, _arc(-215, 30, 0.8), rows=2, size=0.115)
-    parts += C.put(r, m, L.tools, 0.82, 0.42, 0.4, 0.75) + C.put(r, m, C.crates, -0.72, 0.62, 0.6, 0.62, n=3) + C.put(r, m, C.sacks, 0.28, 0.82, 0.2, 0.62)
-    return parts + [L._cloth('rag', ((-0.55, -0.62, 0.36), (-0.15, -0.76, 0.37), (-0.1, -0.88, 0.14), (-0.62, -0.74, 0.12)), m['tarp'], r, sag=-0.02, cuts=8)]
+    parts = K.wall(r, m['burlap'], rnd, _arc(-12, 192, 0.7), 5) + K.wall(r, m['burlap'], rnd, _arc(22, 158, 0.82), 2)
+    parts += K.wall(r, m['burlap'], rnd, _arc(-44, -14, 0.72, 4), 2) + K.wall(r, m['burlap'], rnd, _arc(194, 214, 0.72, 4), 2)
+    return parts + _rag(r, m, 0.16, 0.5, 0.62, 0.38) + C.put(r, m, L.tools, 0.8, -0.6, 0.4, 0.75) + C.put(r, m, C.jerrycans, 0.62, -0.72, 0.3, 0.75, n=2)
 
 
 def _horseshoe(r, m, rnd):
-    parts = D.bags(r, m, rnd, _arc(-205, -128, 0.7), rows=4, size=0.115) + D.bags(r, m, rnd, _arc(-62, 22, 0.7), rows=4, size=0.115) + D.bags(r, m, rnd, _arc(-128, -62, 0.7), rows=2, size=0.115)
-    for i, x in enumerate((-0.2, 0.06, 0.3)):
-        parts += C.put(r, m, C.crate, x, -0.8 + 0.03 * i, rnd.uniform(-0.15, 0.15), 1.0, mat=('olive', 'wood', 'sand')[i])
-    parts += C.put(r, m, C.tyres, 0.74, -0.42, 0.3, 0.8) + C.put(r, m, C.drum, -0.82, -0.36, mat='rust') + C.put(r, m, C.drum, -0.84, 0.1, 0.2, mat='blue', lying=True)
-    parts += D.posts(r, m, [(-0.68, 0.62, 0.75), (0.7, 0.6, 0.7)], rad=0.018) + [L._cloth('net_rag', ((-0.7, 0.62, 0.74), (0.72, 0.6, 0.69), (0.5, 0.22, 0.6), (-0.42, 0.26, 0.63)), m['tarp'], r, sag=0.06, cuts=14)]
-    return parts + [S.pipe('guy_net', [(s * 0.7, 0.61, 0.72), (s * 0.86, 0.9, 0.0)], 0.005, m['rope'], r) for s in (-1, 1)] + C.put(r, m, L.signpost, 0.88, 0.5, 0.4, 0.75)
+    parts = K.wall(r, m['burlap'], rnd, _arc(-16, 58, 0.72), 5) + K.wall(r, m['burlap'], rnd, _arc(122, 196, 0.72), 5)
+    for i, x in enumerate((-0.27, 0.0, 0.27)):
+        parts += C.put(r, m, C.crate, x, 0.66 + 0.02 * i, rnd.uniform(-0.12, 0.12), 1.05, mat=('olive', 'wood', 'sand')[i]) + C.put(r, m, C.crate, x * 0.9, 0.67, rnd.uniform(-0.12, 0.12), 0.9, z=0.165, mat=('sand', 'olive', 'wood')[i])
+    parts += K.wall(r, m['burlap'], rnd, [(-0.36, 0.52), (0.36, 0.52)], 1) + C.put(r, m, C.tyres, 0.84, 0.0, 0.3, 0.8) + C.put(r, m, C.drum, -0.86, 0.04, mat='rust') + C.put(r, m, C.drum, 0.76, -0.62, 0.9, mat='blue', lying=True)
+    return parts + _rag(r, m, -0.5, -0.14, 0.62, 0.4) + C.put(r, m, L.signpost, -0.9, -0.44, 0.4, 0.75)
 
 
 def _logs(r, m, rnd):
-    """Logs laid between stakes, earth heaped against them."""
+    """Logs laid between stakes, earth heaped against them outside."""
     parts = []
-    for k, (a, b) in enumerate((((-0.74, 0.3), (-0.66, -0.46)), ((-0.7, -0.44), (0.0, -0.74)), ((-0.04, -0.74), (0.68, -0.46)), ((0.66, -0.48), (0.76, 0.28)))):
+    for k, (a, b) in enumerate((((-0.76, -0.36), (-0.68, 0.44)), ((-0.72, 0.42), (0.0, 0.7)), ((-0.04, 0.7), (0.7, 0.44)), ((0.68, 0.46), (0.78, -0.34)))):
         length, turn = math.hypot(b[0] - a[0], b[1] - a[1]) + 0.12, math.atan2(b[1] - a[1], b[0] - a[0])
         for i in range(4):
-            parts.append(S.cyl('log', 0.05 + rnd.uniform(-0.006, 0.008), length * rnd.uniform(0.94, 1.06), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.05 + i * 0.09), m['wood' if (i + k) % 3 else 'plank'], r, rot=(0, R90, turn + rnd.uniform(-0.03, 0.03)), verts=10))
+            parts.append(S.cyl('log', 0.05 + rnd.uniform(-0.006, 0.008), length * rnd.uniform(0.94, 1.06), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.05 + i * 0.085), m['wood' if (i + k) % 3 else 'plank'], r, rot=(0, R90, turn + rnd.uniform(-0.03, 0.03)), verts=10))
         for t in (0.2, 0.8):
-            parts.append(S.cyl('stake', 0.024, 0.46, (a[0] + (b[0] - a[0]) * t * 1.02 + math.sin(turn) * 0.07, a[1] + (b[1] - a[1]) * t - math.cos(turn) * 0.07, 0.21), m['wood'], r, verts=8, rot=(rnd.uniform(-0.06, 0.06), rnd.uniform(-0.06, 0.06), 0)))
-    parts += D.bags(r, m, rnd, [(-0.6, -0.56), (0.0, -0.8), (0.6, -0.56)], rows=1, size=0.11, z=0.36) + D.bags(r, m, rnd, [(-0.72, -0.62), (0.0, -0.95), (0.7, -0.62)], rows=1, size=0.12)
-    return parts + C.put(r, m, L.timber, 0.55, 0.72, 0.2, 0.7) + C.put(r, m, L.tools, -0.86, 0.5, 0.4, 0.75) + C.put(r, m, C.crates, -0.35, 0.78, 0.1, 0.6, n=2) + C.put(r, m, C.bucket, 0.88, 0.42)
+            parts.append(S.cyl('stake', 0.024, 0.42, (a[0] + (b[0] - a[0]) * t * 1.02 + math.sin(turn) * 0.07, a[1] + (b[1] - a[1]) * t - math.cos(turn) * 0.07, 0.2), m['wood'], r, verts=8, rot=(rnd.uniform(-0.06, 0.06), rnd.uniform(-0.06, 0.06), 0)))
+    parts += K.wall(r, m['burlap'], rnd, [(-0.62, 0.5), (0.0, 0.74), (0.62, 0.5)], 1, z=0.32) + K.wall(r, m['burlap'], rnd, [(-0.78, 0.56), (0.0, 0.9), (0.76, 0.56)], 2)
+    return parts + C.put(r, m, L.timber, 0.66, -0.7, 0.2, 0.65) + C.put(r, m, L.tools, -0.9, -0.52, 0.4, 0.75) + C.put(r, m, C.bucket, 0.36, -0.7)
 
 
 def _gabion(o, m, rnd):
@@ -75,15 +82,16 @@ def _gabion(o, m, rnd):
 
 def _baskets(r, m, rnd):
     parts = []
-    for a in (-190, -157, -123, -90, -57, -23, 10):
-        x, y = math.cos(math.radians(a)) * 0.74, math.sin(math.radians(a)) * 0.74
+    for a in (190, 157, 123, 90, 57, 23, -10):
+        x, y = math.cos(math.radians(a)) * 0.75, math.sin(math.radians(a)) * 0.75
         parts += C.put(r, m, _gabion, x, y, math.radians(a) + R90 + rnd.uniform(-0.12, 0.12), rnd.uniform(0.94, 1.04))
-    parts += D.bags(r, m, rnd, _arc(-150, -30, 0.72), rows=1, size=0.1, z=0.33) + C.put(r, m, C.sacks, -0.5, 0.72, 0.3, 0.75) + C.put(r, m, L.barrow, 0.6, 0.66, 0.9, 0.8) + C.put(r, m, L.scrap, 0.1, 0.86, s=0.7, n=6)
-    return parts + D.aerials(r, m, -0.7, 0.3, 0.0, rnd, 2)
+    parts += K.wall(r, m['burlap'], rnd, _arc(30, 150, 0.73), 1, z=0.31) + C.put(r, m, C.sacks, 0.74, -0.56, 0.3, 0.75) + C.put(r, m, L.barrow, 0.42, -0.78, 0.9, 0.75)
+    return parts + D.aerials(r, m, -0.86, -0.3, 0.0, rnd, 2)
 
 
 def base(r, m, v):
-    rnd = random.Random(171 + v)
+    rnd = twin.rng(171 + v)
+    m['burlap'] = K.burlap()
     return _inside(r, m, rnd) + (_ring, _horseshoe, _logs, _baskets)[v](r, m, rnd)
 
 
@@ -110,4 +118,4 @@ def gun(r, mat):
     return parts
 
 
-build, SHEETS = B.turret('mg', 2, base, gun, PIVOT_Z, 0.5, gun_ortho=2.2, variants=4)
+build, SHEETS = B.turret('mg', 2, base, gun, PIVOT_Z, 0.5, gun_ortho=2.2, looks=4)

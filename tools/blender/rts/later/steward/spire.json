@@ -1,0 +1,46 @@
+{
+ "image": "spire.webp",
+ "width": 1127,
+ "height": 242,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 297,
+   "h": 218,
+   "ax": 78.1,
+   "ay": 178.0,
+   "name": "done"
+  },
+  {
+   "x": 297,
+   "y": 0,
+   "w": 270,
+   "h": 242,
+   "ax": 78.1,
+   "ay": 202.0,
+   "name": "damaged"
+  },
+  {
+   "x": 567,
+   "y": 0,
+   "w": 287,
+   "h": 218,
+   "ax": 71.1,
+   "ay": 178.0,
+   "name": "done_v1"
+  },
+  {
+   "x": 854,
+   "y": 0,
+   "w": 273,
+   "h": 191,
+   "ax": 71.1,
+   "ay": 147.0,
+   "name": "damaged_v1"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "spire.shadow.webp"
+}

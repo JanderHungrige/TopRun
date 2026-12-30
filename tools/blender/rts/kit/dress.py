@@ -6,6 +6,7 @@ import math
 from kit import camp_life as L
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 R90 = math.radians(90)
 
@@ -64,6 +65,7 @@ def door(r, m, x, y, w=0.2, h=0.36, mat='steel', tilt=0.0, lamp=True, open_=Fals
 
 
 def window(r, m, x, y, z, w=0.16, h=0.1, lit=True, tilt=0.0, shutter=False):
+    lit, shutter = lit != twin.flip(x, y, z), shutter != twin.flip(x, y, z + 1.0, 0.25)
     parts = [S.box('win_frame', (w + 0.03, 0.02, h + 0.03), (x, y, z), m['wood'], r, bevel=0.0, rot=(-tilt, 0, 0)),
              S.box('win_pane', (w, 0.02, h), (x, y + 0.008, z), m['lamp' if lit else 'black'], r, bevel=0.0, rot=(-tilt, 0, 0)),
              S.box('win_bar', (0.01, 0.024, h), (x, y + 0.01, z), m['wood'], r, bevel=0.0, rot=(-tilt, 0, 0))]

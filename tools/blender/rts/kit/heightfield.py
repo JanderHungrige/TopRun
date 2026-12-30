@@ -28,11 +28,13 @@ BEDS = ((0.0, 0.0), (0.3, 0.37), (0.41, 0.42), (0.68, 0.76), (0.79, 0.8), (1.0, 
 AWAY = ((0.0, 0.0), (0.35, 0.1), (0.62, 0.3), (0.72, 0.66), (0.86, 0.9), (1.0, 1.0))  # an edge facing north: a scarp
 
 
-def load(path):
+def load(path, rim=False):
+    """A map's export with its kind and level grids: its own cells, or with `rim` the cells beyond its edge too."""
     with open(path) as f:
         d = json.load(f)
-    kind = np.array([list(r) for r in d['kind']])
-    level = np.array([[int(c) for c in r] for r in d['level']])
+    grid = d['rim'] if rim else d
+    kind = np.array([list(r) for r in grid['kind']])
+    level = np.array([[int(c) for c in r] for r in grid['level']])
     return d, kind, level
 
 
@@ -46,14 +48,17 @@ def _climb(t, table):
 
 
 class Land:
-    """The fields the walls share: a coarse and a fine block pattern and two noises."""
+    """The fields the walls share: a coarse and a fine block pattern and two noises. `rim`: how many of the grid's cells
+    on every side lie beyond the map (doc 254); the patterns are read at the map's own coordinates (mx, my), so a wall
+    that runs over the map's edge goes on without a seam."""
 
-    def __init__(self, n):
+    def __init__(self, n, rim=0):
         self.gx, self.gy = sample_grid(n)
-        self.big, self.big2, self.crack, self.lean = F.blocks(self.gx, self.gy, 0.85, 31)
-        self.small, self.small2, self.crack2, self.lean2 = F.blocks(self.gx, self.gy, 0.34, 32)
-        self.slow = F.noise(self.gx, self.gy, (0.35, 0.8, 1.7), 33)
-        self.fine = F.noise(self.gx, self.gy, (3.0, 6.5, 13.0), 36)
+        self.mx, self.my = self.gx - rim, self.gy - rim
+        self.big, self.big2, self.crack, self.lean = F.blocks(self.mx, self.my, 0.85, 31)
+        self.small, self.small2, self.crack2, self.lean2 = F.blocks(self.mx, self.my, 0.34, 32)
+        self.slow = F.noise(self.mx, self.my, (0.35, 0.8, 1.7), 33)
+        self.fine = F.noise(self.mx, self.my, (3.0, 6.5, 13.0), 36)
         self.push = (0.42 * (self.big - 0.5) + 0.45 * self.lean + 0.16 * (self.small - 0.5) + 0.24 * self.lean2
                      + 0.14 * self.slow + 0.03 * self.fine)
         self.push = F.blur(self.push, 0.055 * S)  # worn edges: a break takes a few samples, not one
@@ -83,7 +88,7 @@ def _plateau(land, z, masks, cells, lv):
     notch = -0.1 * (1 - F.step(land.crack, 0.0, 0.07)) * F.step(t, 0.05, 0.3) * (1 - F.step(d, 1.2, 1.6))
     fan = np.clip(0.55 + 0.9 * land.slow - 0.5 * (land.big - 0.5), 0.08, 1.1) * (1 - 0.45 * away)
     skirt = F.step(d, -0.95 * fan, 0.12)
-    scree, sv = F.stones(land.gx, land.gy, 0.13, 40 + lv, 0.7)
+    scree, sv = F.stones(land.mx, land.my, 0.13, 40 + lv, 0.7)
     low = (1 - F.step(d, 0.1, 0.4)) * skirt
     z += H * wall + rim + notch + low * (0.17 * skirt + 0.6 * scree)
     on = np.clip((d + 0.8 * fan + 0.25 * land.fine) / 0.1, 0, 1) * np.clip((1.5 - d + 0.55 * land.fine + 0.3 * land.slow) / 0.14, 0, 1)
@@ -156,7 +161,8 @@ def _ramp_axes(r, gx, gy):
 
 
 def _ruts(land, r):
-    """Wheel ruts up a ramp: a pair a lane, wandering, worn in here and blown over there (0 .. 1)."""
+    """Wheel ruts up a ramp: a pair a lane, wandering, worn in here and mostly blown over (0 .. 1). Faint: as dark lines that
+    stop where the ramp does they looked like strokes of a pen (doc 254)."""
     x0, y0, x1, y1 = r['box']
     u = land.gx - (x0 + x1 + 1) / 2 if r['way'] in ('s', 'n') else land.gy - (y0 + y1 + 1) / 2
     wide = (x1 - x0 if r['way'] in ('s', 'n') else y1 - y0) + 1
@@ -165,8 +171,8 @@ def _ruts(land, r):
     for k in range(lanes):
         mid = (k - (lanes - 1) / 2) * wide / lanes * 0.72
         for wheel in (-0.24, 0.24):
-            out = np.maximum(out, np.exp(-((u - mid - wheel + 0.45 * land.slow) / 0.085) ** 2))
-    return out * F.step(land.fine + 0.6 * land.slow, -0.7, 0.2)
+            out = np.maximum(out, np.exp(-((u - mid - wheel + 0.45 * land.slow + 0.06 * land.fine) / 0.13) ** 2))
+    return out * F.step(land.fine + 0.9 * land.slow, -0.2, 0.9)
 
 
 def _ramp(land, z, masks, r):
@@ -180,7 +186,7 @@ def _ramp(land, z, masks, r):
     lo = H * (r['level'] - 1)
     ruts = _ruts(land, r)
     bank = 0.16 * (1 - F.step(side, 0.1, 0.75)) * tt * (1 - tt) * 4  # earth heaped along its sides
-    slope = lo + H * (0.75 * tt + 0.25 * tt * tt * (3 - 2 * tt)) + 0.03 * land.fine + bank - 0.05 * ruts
+    slope = lo + H * (0.75 * tt + 0.25 * tt * tt * (3 - 2 * tt)) + 0.03 * land.fine + bank - 0.018 * ruts
     z[:] = z * (1 - w) + slope * w
     floor = here & (w > 0.6)
     wave = 0.3 * land.fine + 0.35 * land.slow
@@ -213,7 +219,7 @@ def _canyon(land, masks, cells):
     split = (1 - F.step(land.crack, 0.0, 0.05)) + 0.5 * (1 - F.step(land.crack2, 0.0, 0.03)) * F.step(land.slow, 0.1, 0.4)
     chip = 0.045 * land.lean2 + 0.05 * land.lean + 0.02 * land.fine - 0.03 * split
     beds = 1 - _climb(np.clip(1 - np.minimum(far, side) + chip * near, 0, 1), BEDS)
-    h, sv = F.stones(land.gx, land.gy, 0.26, 60, 0.5)
+    h, sv = F.stones(land.mx, land.my, 0.26, 60, 0.5)
     deep = F.step(beds, 0.9, 1.0) * near
     z = np.where(inside, -CANYON * beds * near + deep * h * 0.45, 0.0)
     lip = (1 - F.step(np.abs(d), 0.0, 0.42 + 0.2 * land.slow)) * ~inside
@@ -234,7 +240,7 @@ def _river(land, kind, masks):
     z = np.where(inside, -RIVER * prof, 0.0)
     bar = F.step(land.slow + 0.35 * land.fine, 0.3, 0.55) * F.step(d, 0.75, 0.2)
     z = np.where(inside, np.maximum(z, np.minimum(0, (WATER + 0.05) * bar - RIVER * (1 - bar))), z)
-    h, sv = F.stones(land.gx, land.gy, 0.24, 70, 0.22)
+    h, sv = F.stones(land.mx, land.my, 0.24, 70, 0.22)
     z += np.where(inside, h * 0.9 * F.step(d, 0.9, 0.3), 0)
     ford = F.outline(kind == 'f', land.gx, land.gy, S, 0.35)
     gravel = F.step(ford + 0.35 * land.slow + 0.25 * land.fine, -0.5, 0.15) * inside
@@ -246,9 +252,9 @@ def _river(land, kind, masks):
     return z, inside
 
 
-def heights(kind, level):
+def heights(kind, level, rim=0):
     """z at every sample, and the masks (`new_masks`) with 'canyon', 'deep' (its floor) and 'river'."""
-    land = Land(kind.shape[0])
+    land = Land(kind.shape[0], rim)
     z = np.zeros(land.shape)
     masks = new_masks(land.shape)
     for lv in (1, 2):

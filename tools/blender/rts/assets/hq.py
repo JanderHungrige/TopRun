@@ -6,7 +6,6 @@ clutter (sized in cells) goes on at K.
 Built facing +Y (north) and turned 180 degrees to face the camera. The camera looks straight north, so walls are
 sloped or stepped: an upright east or west wall would be invisible."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
@@ -14,6 +13,7 @@ from kit import camp_life as L
 from kit import dress as D
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 K = 1.35
@@ -164,7 +164,7 @@ def _compound(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_block_hq, _lander, _compound)[v](r, m, random.Random(231 + v))
+    return (_block_hq, _lander, _compound)[v](r, m, twin.rng(231 + v))
 
 
-SHEETS = B.sheet('hq', 3, model, height=2.6, scale=0.65, variants=3)
+SHEETS = B.sheet('hq', 3, model, height=2.6, scale=0.65, looks=3, sisters=1)

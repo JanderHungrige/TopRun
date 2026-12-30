@@ -11,6 +11,7 @@ import bpy
 
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 MAGENTA = (1.0, 0.04, 0.5)
 
@@ -198,12 +199,13 @@ def damage(r, parts, mat, size, seed):
     return parts + out
 
 
-def shoal(r, mat, size, seed):
+def shoal(r, mat, size, seed, n=None):
     """What drifts round the second form of a hall: splinters of hull standing on the air, each over its own small light."""
     rnd = random.Random(seed)
     out = []
-    for i in range(4 + round(size)):
-        a = i * 2 * math.pi / (4 + round(size)) + rnd.uniform(-0.25, 0.25)
+    n = 4 + round(size) if n is None else n
+    for i in range(n):
+        a = i * 2 * math.pi / n + twin.DETAIL * 0.8 + rnd.uniform(-0.25, 0.25)
         d, z = size * rnd.uniform(0.38, 0.46), rnd.uniform(0.16, 0.4)
         x, y = math.cos(a) * d, math.sin(a) * d
         out.append(blade(f'splinter{i}', rnd.uniform(0.22, 0.42), rnd.uniform(0.05, 0.09), 0.025, (x, y, z), mat['hull' if i % 2 else 'trim'], r, rot=(rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), a)))
@@ -211,18 +213,23 @@ def shoal(r, mat, size, seed):
     return out
 
 
-def hall_sheet(name, size, model, height=1.2, variants=2):
-    """A building's items sheet, 'done' and 'damaged', and the same of a second form: turned an eighth, a shoal of
-    splinters round it (doc 237). `model(r, mat)` builds the parts facing north and returns them."""
-    def setup(damaged, v):
+def hall_sheet(name, size, model, height=1.2, sisters=3):
+    """A building's items sheet, 'done' and 'damaged' of it and its sisters (doc 250). Its second form (doc 237: turned an
+    eighth, a shoal of splinters round it) is the main building's, or kept for later. `model(r, mat)` builds the parts
+    facing north and returns them."""
+    def setup(damaged, v, detail):
         def run():
+            twin.begin(detail)
             r = S.root(name)
-            r.rotation_euler.z = math.pi + (math.radians(-24) if v else 0.0)
+            r.rotation_euler.z = math.pi + (math.radians(-24) if v else 0.0) + twin.stance() * 2
             M.set_reference(r)
             mat = materials(name)
-            parts = model(r, mat) + (shoal(r, mat, size, seed=len(name)) if v else [])
+            parts = model(r, mat)
+            if v or detail:
+                parts += shoal(r, mat, size, seed=len(name) + detail, n=None if v else 1 + detail)
+            twin.shades(1.3)
             if damaged:
                 damage(r, parts, mat, size, seed=len(name) * 7 + v)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'items': [(f'{f}_v{v}' if v else f, setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]
+    return [twin.items(name, setup, 2, sisters)]

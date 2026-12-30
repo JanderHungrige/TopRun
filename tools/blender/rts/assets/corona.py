@@ -43,4 +43,4 @@ def model(r, mat):
     return _stem(r, mat) + _crown(r, mat)
 
 
-SHEETS = L.hall_sheet('corona', 2, model, height=1.6)
+SHEETS = L.hall_sheet('corona', 2, model, height=1.6, sisters=1)

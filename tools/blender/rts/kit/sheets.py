@@ -13,6 +13,7 @@ A sheet is a dict in an asset's SHEETS:
   mask            also render the camo mask pass of every frame
   shadow_only     the model casts its shadow but is hidden from the camera; 'lift' raises it first (fliers)
   catcher         False: no shadow catcher (no ground, no shadow pass)
+  shadow          False: the ground bounces its light, but no shadow pass is rendered (a crawler's load, doc 247)
   ortho, target, aspect, px, pivot, yaw, preview_angle, samples, grow, east
   q               the colour's webp quality (88 unless the sheet asks less: the jungle's ground, doc 224)
 """
@@ -75,7 +76,7 @@ def _passes(scene, sheet, entry, samples, preview=False):
     if sheet.get('mask') and not preview:
         entry['mask'] = entry['path'].replace('.png', '_mask.png')
         _mask_to(scene, entry['mask'], samples)
-    if sheet.get('catcher', True) and not sheet.get('shadow_only'):
+    if sheet.get('catcher', True) and sheet.get('shadow', True) and not sheet.get('shadow_only'):
         entry['shadow'] = entry['path'].replace('.png', '_shadow.png')
         _shadow_to(scene, entry['shadow'], samples)
 

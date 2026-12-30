@@ -172,3 +172,32 @@ def down(base=None):
                  'hip-1': (4, 0, -6), 'knee-1': (-10, 0, 0), 'ankle-1': (30, 0, 0),
                  'shoulder1': (120, 0, 34), 'elbow1': (24, 0, 0), 'shoulder-1': (50, 0, -44), 'elbow-1': (36, 0, 0)})
     return pose
+
+
+# In a trench (doc 256): the sheet <kind>_dug. The figure stands on the trench's floor or its step; the game sinks it.
+DUG = ['aim', 'fire', 'load', 'rest']
+
+
+def _against(base):
+    """Leaning on the front wall over the gun, the left foot up on the step."""
+    gun = base.get('gun', (0, 0, 0))
+    return {**base, 'pelvis': (-15, 0, 0), 'drop': 0.06, 'gun': (gun[0] + 15, gun[1], gun[2]),
+            'hip-1': (52, 0, -4), 'knee-1': (-46, 0, 0), 'hip1': (6, 0, 4), 'knee1': (-10, 0, 0),
+            'head': (base.get('head', (0, 0, 0))[0] + 6, 0, 4)}
+
+
+def dug(which, ready, aim, fire):
+    """A pose in the trench from a kind's own arms: `aim` and `fire` over the edge, `load` ducked with the head down,
+    `rest` sitting on the step with the back to the front wall and the gun in the arms."""
+    if which in ('aim', 'fire'):
+        return _against(aim if which == 'aim' else fire)
+    if which == 'load':
+        return {**ready, 'pelvis': (-20, 0, 14), 'drop': 0.36, 'chest': (-8, 0, 0), 'head': (-24, 0, -8),
+                'hip-1': (84, 0, -6), 'knee-1': (-86, 0, 0), 'hip1': (52, 0, 8), 'knee1': (-104, 0, 0), 'ankle1': (34, 0, 0)}
+    return {**ready, 'pelvis': (12, 0, 166), 'drop': 0.4, 'chest': (4, 0, 0), 'head': (-10, 0, 14),
+            'hip-1': (74, 0, -8), 'knee-1': (-70, 0, 0), 'hip1': (58, 0, 10), 'knee1': (-34, 0, 0)}
+
+
+def dug_sheet(sheet):
+    """The trench sheet of a figure whose own sheet is `sheet`: it lies in the trench's shade, so no shadow pass."""
+    return {**sheet, 'name': sheet['name'] + '_dug', 'poses': DUG, 'shadow': False}

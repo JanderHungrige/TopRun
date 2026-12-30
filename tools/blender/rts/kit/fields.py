@@ -10,20 +10,28 @@ def sample_grid(n, s):
     return np.meshgrid(g, g)
 
 
+def _span(gx, gy):
+    """How many cells the map itself has: a grid with a rim (doc 254) runs as far below 0 as beyond the map, and its
+    patterns are the map's own, repeated outside."""
+    return max(gx.max() + gx.min(), gy.max() + gy.min())
+
+
 def _lattice(gx, gy, scale, seed):
     rnd = np.random.default_rng(seed)
-    w = int(math.ceil(max(gx.max(), gy.max()) * scale)) + 3
+    w = int(math.ceil(_span(gx, gy) * scale)) + 3
     return rnd.uniform(-1, 1, (w, w))
 
 
 def value_noise(gx, gy, scale, seed):
     """Smooth value noise in [-1, 1]."""
     lat = _lattice(gx, gy, scale, seed)
+    w = lat.shape[0]
     x, y = gx * scale, gy * scale
     x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
     fx, fy = x - x0, y - y0
     sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b, c, d = lat[y0, x0], lat[y0, x0 + 1], lat[y0 + 1, x0], lat[y0 + 1, x0 + 1]
+    y1, x1, y0, x0 = (y0 + 1) % w, (x0 + 1) % w, y0 % w, x0 % w
+    a, b, c, d = lat[y0, x0], lat[y0, x1], lat[y1, x0], lat[y1, x1]
     return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy
 
 
@@ -40,7 +48,7 @@ def blocks(gx, gy, size, seed, jitter=0.9):
     it is from the block's edge (0 at the crack), in cells, and its height on the block's own tilted face (about -0.5 ..
     0.5)."""
     rnd = np.random.default_rng(seed)
-    w = int(math.ceil(max(gx.max(), gy.max()) / size)) + 4
+    w = int(math.ceil(_span(gx, gy) / size)) + 4
     px = rnd.uniform(0.5 - jitter / 2, 0.5 + jitter / 2, (w, w))
     py = rnd.uniform(0.5 - jitter / 2, 0.5 + jitter / 2, (w, w))
     val, val2 = rnd.random((w, w)), rnd.random((w, w))
@@ -52,13 +60,14 @@ def blocks(gx, gy, size, seed, jitter=0.9):
     v, v2, tilt = np.zeros(gx.shape), np.zeros(gx.shape), np.zeros(gx.shape)
     for oy in (-1, 0, 1):
         for ox in (-1, 0, 1):
-            cx, cy = np.clip(x0 + ox, 0, w - 1), np.clip(y0 + oy, 0, w - 1)
-            d = np.hypot(cx + px[cy, cx] - x, cy + py[cy, cx] - y)
+            cx, cy = (x0 + ox) % w, (y0 + oy) % w
+            tx, ty = x0 + ox + px[cy, cx] - x, y0 + oy + py[cy, cx] - y
+            d = np.hypot(tx, ty)
             near = d < d1
             d2 = np.where(near, d1, np.minimum(d2, d))
             v = np.where(near, val[cy, cx], v)
             v2 = np.where(near, val2[cy, cx], v2)
-            lean = (cx + px[cy, cx] - x) * np.cos(ta[cy, cx]) + (cy + py[cy, cx] - y) * np.sin(ta[cy, cx])
+            lean = tx * np.cos(ta[cy, cx]) + ty * np.sin(ta[cy, cx])
             tilt = np.where(near, lean * tk[cy, cx], tilt)
             d1 = np.where(near, d, d1)
     return v, v2, (d2 - d1) * 0.5 * size, tilt
@@ -68,7 +77,7 @@ def stones(gx, gy, size, seed, share=0.6):
     """A litter of stones about `size` cells apart: each sample's height as a share of its stone's radius (0 between
     stones) and the stone's own value. `share` of the pattern's cells hold one."""
     rnd = np.random.default_rng(seed)
-    w = int(math.ceil(max(gx.max(), gy.max()) / size)) + 4
+    w = int(math.ceil(_span(gx, gy) / size)) + 4
     px, py = rnd.uniform(0.2, 0.8, (w, w)), rnd.uniform(0.2, 0.8, (w, w))
     r = rnd.uniform(0.22, 0.5, (w, w)) * (rnd.random((w, w)) < share)
     val, sq = rnd.random((w, w)), rnd.uniform(0.7, 1.35, (w, w))
@@ -77,9 +86,9 @@ def stones(gx, gy, size, seed, share=0.6):
     best, v = np.zeros(gx.shape), np.zeros(gx.shape)
     for oy in (-1, 0, 1):
         for ox in (-1, 0, 1):
-            cx, cy = np.clip(x0 + ox, 0, w - 1), np.clip(y0 + oy, 0, w - 1)
+            cx, cy = (x0 + ox) % w, (y0 + oy) % w
             rr = r[cy, cx]
-            d = np.hypot((cx + px[cy, cx] - x) * sq[cy, cx], cy + py[cy, cx] - y)
+            d = np.hypot((x0 + ox + px[cy, cx] - x) * sq[cy, cx], y0 + oy + py[cy, cx] - y)
             h = np.sqrt(np.clip(1 - (d / np.maximum(rr, 1e-6)) ** 2, 0, 1)) * rr * size
             up = h > best
             best, v = np.where(up, h, best), np.where(up, val[cy, cx], v)

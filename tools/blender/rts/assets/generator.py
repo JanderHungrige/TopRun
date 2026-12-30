@@ -2,7 +2,6 @@
 a pair of big diesels under a tin roof on posts; a freight container somebody has fitted a reactor into. Each stands among
 what it needs: coolant, fuel, cables, spares, a chair for whoever minds it."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
@@ -10,6 +9,7 @@ from kit import camp_life as L
 from kit import dress as D
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -118,7 +118,7 @@ def _boxed(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_reactor, _diesels, _boxed)[v](r, m, random.Random(31 + v))
+    return (_reactor, _diesels, _boxed)[v](r, m, twin.rng(31 + v))
 
 
-SHEETS = B.sheet('generator', 2, model, height=1.2, variants=3)
+SHEETS = B.sheet('generator', 2, model, height=1.2, looks=3)

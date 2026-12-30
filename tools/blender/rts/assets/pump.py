@@ -2,13 +2,13 @@
 derrick of steel lattice with an engine at its foot; a pump house in a tin shed with a big lying tank. All of them drip:
 drums, jerrycans, hoses and buckets stand about."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -67,7 +67,7 @@ def _house(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_jack, _derrick, _house)[v](r, m, random.Random(61 + v))
+    return (_jack, _derrick, _house)[v](r, m, twin.rng(61 + v))
 
 
-SHEETS = B.sheet('pump', 2, model, height=1.3, variants=3)
+SHEETS = B.sheet('pump', 2, model, height=1.3, looks=3)

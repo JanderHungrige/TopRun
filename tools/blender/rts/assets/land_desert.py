@@ -59,15 +59,15 @@ def _item(name, w, h, seed, build, mat, extra=0.3):
 
 
 def crescent(cx, cy, size, top):
-    """A crescent dune: a long windward back to the west, a steep slip face, two horns trailing east."""
+    """A crescent dune: a long windward back to the west, a slip face, two horns trailing east. The slip face lies in the
+    shade, so it is kept low and soft: steep, it read as the dark stroke of a pen."""
     def build(p):
         x, y = (p.x - cx) / size, (p.y - cy) / size
         y = y + 0.1 * p.slow
-        crest = 0.35 - 0.55 * (1 - np.clip(np.abs(y), 0, 1) ** 1.6) + 0.55  # the slip face's foot, hollow in the middle
-        crest = 0.1 + 0.75 * np.abs(y) ** 1.7
+        crest = 0.05 + 0.75 * np.abs(y) ** 1.7
         back = -1.05 + 0.75 * np.abs(y) ** 2
         up = np.clip((x - back) / np.maximum(crest - back, 0.05), 0, 1)
-        down = np.clip(1 - (x - crest) / 0.2, 0, 1)
+        down = F.step(1 - (x - crest) / 0.42, 0.0, 1.0)
         side = F.step(1 - np.abs(y), 0.0, 0.55)
         body = (up * up * (3 - 2 * up)) * np.where(x > crest, down, 1) * side
         rip = _ripples(p, 0.13)
@@ -79,8 +79,8 @@ def crescent(cx, cy, size, top):
 
 def twin(p):
     a, b = R.Patch(6, 4.4, 652), R.Patch(6, 4.4, 652)
-    crescent(-0.7, 0.55, 1.45, 0.2)(a)
-    crescent(1.0, -1.0, 1.05, 0.19)(b)
+    crescent(-0.7, 0.55, 1.45, 0.12)(a)
+    crescent(1.0, -1.0, 1.05, 0.115)(b)
     p.z, p.fade, p.tone = np.maximum(a.z, b.z), np.maximum(a.fade, b.fade), np.where(a.z > b.z, a.tone, b.tone)
 
 
@@ -157,8 +157,8 @@ def build():
     return {'root': S.root('land'), 'hull': []}
 
 
-ITEMS = [('dune_a', _item('dune_a', 5.2, 4.2, 651, crescent(0.0, 0.0, 1.95, 0.2), _blown)), ('dune_b', _item('dune_b', 6, 4.4, 652, twin, _blown)),
-         ('dune_c', _item('dune_c', 3.4, 2.8, 653, crescent(0.0, 0.0, 1.25, 0.2), _blown)),
+ITEMS = [('dune_a', _item('dune_a', 5.2, 4.2, 651, crescent(0.0, 0.0, 1.95, 0.12), _blown)), ('dune_b', _item('dune_b', 6, 4.4, 652, twin, _blown)),
+         ('dune_c', _item('dune_c', 3.4, 2.8, 653, crescent(0.0, 0.0, 1.25, 0.12), _blown)),
          ('ripples_a', _item('ripples_a', 5.4, 3.8, 654, ripple_field(0.055, 0.24), _blown)), ('ripples_b', _item('ripples_b', 4, 3.4, 655, ripple_field(0.04, 0.17), _blown)),
          ('drift_a', _item('drift_a', 4.6, 2.2, 656, drift(0.25), _blown)), ('drift_b', _item('drift_b', 3.4, 2.4, 657, drift(-0.5), _blown)),
          ('stony_a', _item('stony_a', 4.4, 3.4, 658, stony(0.11, 0.7), _stone)), ('stony_b', _item('stony_b', 3.0, 2.4, 659, stony(0.16, 0.6), _stone)),

@@ -1,11 +1,13 @@
 """Renders a map's terrain (docs 186, 241): cliffs, ramps, canyons, rivers and fords from the game's export, in chunks of
 8 x 8 cells with their shadows, packed into src/assets/rts/terrain/<map> (a match loads only its own map's sheet).
 
-  blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--preview PNG
+  blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--rim] [--preview PNG
       --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle]
 
 A preview renders the given cell box (beauty and, beside it, _shadow) without packing. A jungle map (its export's
 "world") renders the jungle's basalt, mud and creepers (doc 224); --world overrides it; the desert is the default.
+--rim renders the land beyond the map's edge instead (doc 254), <map>_rim: the export's padded grid, only the ring of
+chunks round the map, named in the map's own cells (so from -8 on); a preview's region counts in the padded grid.
 """
 import argparse
 import os
@@ -26,6 +28,7 @@ from assets import terrain_mats as TM  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 CHUNK = 8
+RIM = 8  # cells beyond the map's edge (src/data/rts/rims.ts)
 MARGIN = 24  # pixels rendered round a chunk and cut off, so neighbours meet without a seam
 
 
@@ -33,11 +36,12 @@ def _args():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     p = argparse.ArgumentParser()
     p.add_argument('map')
+    p.add_argument('--rim', action='store_true')
     p.add_argument('--preview', default=None)
     p.add_argument('--region', default=None)
     p.add_argument('--samples', type=int, default=64)
     p.add_argument('--out', default=None)
-    p.add_argument('--px', type=int, default=96)  # pixels a cell: less than the sprites' 128, for the download budget
+    p.add_argument('--px', type=int, default=None)  # pixels a cell: 96, less than the sprites' 128 (the rim 64)
     p.add_argument('--world', default=None, choices=('desert', 'jungle'))  # else the map's own, else the desert
     return p.parse_args(argv)
 
@@ -102,18 +106,17 @@ def _groups(masks, fj, fi):
 LOOK = {'cliff': 'cliff', 'rubble': 'rubble', 'ramp_ns': 'track_ns', 'ramp_ew': 'track_ew', 'bed': 'bed', 'ground': 'sand'}
 
 
-def build(data, kind, level, mats, box=None):
-    """The terrain's meshes by name (a preview's only in and near its box), and its height field for what stands on it."""
-    n = data['cells']
-    land, z, masks = HF.heights(kind, level)
+def build(kind, level, mats, near=None, rim=0):
+    """The terrain's meshes by name (only those `near` what is rendered), and its height field for what stands on it."""
+    n = kind.shape[0]
+    land, z, masks = HF.heights(kind, level, rim)
     gx, gy = land.gx, land.gy
-    attrs = {'gpos': np.stack([gx, -gy, z], axis=-1).reshape(-1, 3)}
+    attrs = {'gpos': np.stack([land.mx, -land.my, z], axis=-1).reshape(-1, 3)}
     attrs.update({k: masks[k].ravel() for k in ('fade', 'gravel', 'stone', 'tone')})
     quads, cells, fj, fi = _faces(n)
-    if box is not None:
-        x, y = cells[:, 0], cells[:, 1]
-        near = (x >= box[0]) & (y >= box[1]) & (x <= box[2]) & (y <= box[3])
-        quads, fj, fi = quads[near], fj[near], fi[near]
+    if near is not None:
+        here = near(cells[:, 0], cells[:, 1])
+        quads, fj, fi = quads[here], fj[here], fi[here]
     objs = {}
     for name, sel in _groups(masks, fj, fi).items():
         if not sel.any():
@@ -134,7 +137,7 @@ def _water(land, z, masks, mats, objs, quads, fj, fi):
         return
     wz = np.full(land.gx.shape, HF.WATER)
     verts = np.stack(HF.to_blender(land.gx, land.gy, wz), axis=-1).reshape(-1, 3).astype(np.float32)
-    gpos = np.stack([land.gx, -land.gy, wz], axis=-1).reshape(-1, 3)
+    gpos = np.stack([land.mx, -land.my, wz], axis=-1).reshape(-1, 3)
     objs['water'] = _mesh('water', verts, quads[sel], {'gpos': gpos}, mats['water'])
 
 
@@ -203,54 +206,77 @@ def _off_itself(path):
     A.save_png(arr, shadow)
 
 
-def _chunks(kind):
-    """The 8 x 8 chunks with terrain in them or within a cell of them."""
+def _chunks(kind, ring=False):
+    """The 8 x 8 chunks with terrain in them or within a cell of them; with `ring` only those round the map."""
     n = kind.shape[0]
     feat = kind != '.'
     out = []
     for cy in range(0, n, CHUNK):
         for cx in range(0, n, CHUNK):
+            if ring and 0 < cx < n - CHUNK and 0 < cy < n - CHUNK:
+                continue
             if feat[max(0, cy - 1):cy + CHUNK + 1, max(0, cx - 1):cx + CHUNK + 1].any():
                 out.append((cx, cy))
     return out
 
 
+def _near(view, n, rim):
+    """Which cells of the grid count: a preview's box and three cells round it, a rim's ring and three cells of the map
+    beside it, else all (None)."""
+    if view is not None:
+        x0, y0, x1, y1 = view[0] - 3, view[1] - 3, view[2] + 3, view[3] + 3
+        return lambda x, y: (x >= x0) & (y >= y0) & (x <= x1) & (y <= y1)
+    if rim:
+        lo, hi = rim + 3, n - rim - 4
+        return lambda x, y: (x < lo) | (y < lo) | (x > hi) | (y > hi)
+    return None
+
+
+def _pack(opts, scene, catcher, res, kind, box_of, px):
+    """Renders the chunks and packs them into the map's sheet, each named by its north-west cell on the map."""
+    rim = RIM if opts.rim else 0
+    name = f'{opts.map}_rim' if rim else opts.map
+    out_dir = opts.out or os.path.join(REPO, 'src', 'assets', 'rts', 'terrain')
+    with tempfile.TemporaryDirectory() as tmp:
+        chunks = _chunks(kind, rim > 0)
+        jobs = [(os.path.join(tmp, f'c{cx}_{cy}.png'), box_of(cx, cy, cx + CHUNK, cy + CHUNK)) for cx, cy in chunks]
+        _render(scene, catcher, res, jobs, opts.samples)
+        entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx - rim},{cy - rim}'}
+                   for (path, _box), (cx, cy) in zip(jobs, chunks)]
+        A.pack(entries, os.path.join(out_dir, name), uniform=False,
+               meta={'dirs': 1, 'pxPerCell': px, 'chunk': CHUNK, 'cells': kind.shape[0] - 2 * rim}, alpha_q=70, bleed=8)
+    return name, len(entries)
+
+
 def main():
     opts = _args()
     started = time.time()
-    data, kind, level = HF.load(os.path.join(HERE, 'maps', f'{opts.map}.json'))
-    n = data['cells']
+    data, kind, level = HF.load(os.path.join(HERE, 'maps', f'{opts.map}.json'), opts.rim)
+    n, rim, px = kind.shape[0], RIM if opts.rim else 0, opts.px or (64 if opts.rim else 96)
     scene = SC.reset()
     scene.render.use_persistent_data = True
     SC.sun(scene)
     world = opts.world or data.get('world') or 'desert'
     mats = TM.all_mats(world)
     view = [int(v) for v in opts.region.split(',')] if opts.preview else None
-    box = None if view is None else [view[0] - 3, view[1] - 3, view[2] + 3, view[3] + 3]
-    objs, field = build(data, kind, level, mats, box)
+    near = _near(view, n, rim)
+    objs, field = build(kind, level, mats, near, rim)
     if world == 'jungle':
         from assets import terrain_jungle as extras
     else:
         from assets import terrain_desert as extras
-    extras.extras(scene, kind, level, field, mats, box)
-    res = _camera(scene, n, opts.px)
-    catcher = objs['ground']
+    extras.extras(scene, kind, level, field, mats, near)
+    res = _camera(scene, n, px)
+
     def box_of(x0, y0, x1, y1):
         return tuple(round(v) for v in (*_px(scene, x0, y0), *_px(scene, x1, y1)))
+
     if opts.preview:
-        _render(scene, catcher, res, [(opts.preview, box_of(*view))], opts.samples)
+        _render(scene, objs['ground'], res, [(opts.preview, box_of(*view))], opts.samples)
         print(f'preview {opts.map} {opts.region}: {time.time() - started:.0f} s', flush=True)
         return
-    out_dir = opts.out or os.path.join(REPO, 'src', 'assets', 'rts', 'terrain')
-    with tempfile.TemporaryDirectory() as tmp:
-        chunks = _chunks(kind)
-        jobs = [(os.path.join(tmp, f'c{cx}_{cy}.png'), box_of(cx, cy, cx + CHUNK, cy + CHUNK)) for cx, cy in chunks]
-        _render(scene, catcher, res, jobs, opts.samples)
-        entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx},{cy}'}
-                   for (path, _box), (cx, cy) in zip(jobs, chunks)]
-        A.pack(entries, os.path.join(out_dir, opts.map), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': opts.px, 'chunk': CHUNK, 'cells': n}, alpha_q=70, bleed=8)
-    print(f'rendered terrain/{opts.map}: {len(entries)} chunks in {time.time() - started:.0f} s', flush=True)
+    name, count = _pack(opts, scene, objs['ground'], res, kind, box_of, px)
+    print(f'rendered terrain/{name}: {count} chunks in {time.time() - started:.0f} s', flush=True)
 
 
 main()

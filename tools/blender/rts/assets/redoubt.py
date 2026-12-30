@@ -2,11 +2,11 @@
 slug shells, a brazier and a banner at the back (base, 2 × 2), and a squat slug cannon behind a riveted shield with
 the family's three slash marks that turns in 16 directions (redoubt_gun)."""
 import math
-import random
 
 from kit import scrap as W
 from kit import scrap_camp as T
 from kit import shapes as S
+from kit import twin
 
 SET = 'warpack'
 TOP = 0.34
@@ -32,7 +32,7 @@ def _mound(r, mat, rnd):
 
 
 def base(r, mat, v):
-    rnd, at = random.Random(351 + v), W.SUNK
+    rnd, at = twin.rng(351 + v), W.SUNK
     parts = _mound(r, mat, rnd) + W.banner(r, 'sigil', (-0.62 if v else 0.62, -0.72), mat, 1.15)
     for k in range(5):
         x, y = 0.62 + (k % 2) * 0.1, -0.42 + k * 0.075

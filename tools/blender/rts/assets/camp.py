@@ -1,12 +1,12 @@
 """The war camp (doc 159): a long hide hall on iron ribs inside a palisade of scrap plates, the gap in front flanked
 by banner poles, a fire pit before the door, scrap piled at the back. 3 × 3."""
 import math
-import random
 
 from kit import dress as D
 from kit import scrap as W
 from kit import scrap_camp as T
 from kit import shapes as S
+from kit import twin
 
 SET = 'warpack'
 R90 = math.radians(90)
@@ -44,7 +44,7 @@ def _tent_camp(r, m, rnd):
 
 
 def model(r, mat, v):
-    return (_hall_camp, _tent_camp)[v](r, mat, random.Random(311 + v))
+    return (_hall_camp, _tent_camp)[v](r, mat, twin.rng(311 + v))
 
 
-SHEETS = W.sheet('camp', 3, model, height=1.8)
+SHEETS = W.sheet('camp', 3, model, height=1.8, sisters=1)

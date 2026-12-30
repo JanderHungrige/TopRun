@@ -1,11 +1,11 @@
 """The scrapyard (doc 159): a crane over piled wrecks, a welder's blue-white glare, a scrap press thumping out
 plates, heaps all round. 3 × 3."""
 import math
-import random
 
 from kit import scrap as W
 from kit import scrap_camp as T
 from kit import shapes as S
+from kit import twin
 
 SET = 'warpack'
 R90 = math.radians(90)
@@ -53,7 +53,7 @@ def _wing_hulk(r, mat):
 
 
 def model(r, mat, v):
-    at, rnd = W.SUNK, random.Random(331 + v)
+    at, rnd = W.SUNK, twin.rng(331 + v)
     parts = _crane(r, mat) + (_wing_hulk(r, mat) if v else _wrecks(r, mat)) + _press(r, mat)
     parts += W.junk(r, 'heap_a', (-0.75, 0.8), 0.38, 16, mat, seed=7 + v) + W.junk(r, 'heap_b', (1.0, -0.95), 0.3, 10, mat, seed=8 + v) + W.banner(r, 'flag', (1.22, 0.2), mat, 1.4)
     parts += T.put(r, mat, T.fire_barrel, 0.22, 1.12, z=at) + T.put(r, mat, T.loot, -0.25, 1.18, 0.2, 0.9, z=at, piece=T.C.tyres) + T.put(r, mat, T.loot, 0.2, -1.12, 0.2, 0.9, z=at, piece=T.C.drums) + T.put(r, mat, T.totem, -1.2, 0.15, 0.4, 0.85, z=at)

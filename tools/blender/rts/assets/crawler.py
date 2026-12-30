@@ -1,7 +1,9 @@
-"""The mining crawler (doc 171): a squat tracked hauler, a grinder drum on an arm in front, a big ore hopper behind a
-small cab, hazard stripes on the arm and an amber beacon. No gun. Rendered once (no wear levels, doc 171: the download
-budget), camo-tinted. Forward is +Y; modelled about 1.2 cells long and scaled by SCALE."""
+"""The mining crawler (docs 171, 247): a squat tracked hauler, a grinder drum on an arm in front, a big empty hopper
+behind a small cab, hazard stripes on the arm and an amber beacon. No gun. What it carries is a sheet of its own.
+Rendered once (no wear levels, doc 171: the download budget), camo-tinted. Forward is +Y; modelled about 1.2 cells long
+and scaled by SCALE."""
 import math
+import random
 
 from kit import detail as D
 from kit import materials as M
@@ -12,6 +14,7 @@ SET = 'army'
 SCALE = 0.85
 WEAR = 1  # medium, as the figures: a sheet with less weathering packs smaller (doc 171)
 R90 = math.radians(90)
+BIN = (-0.25, 0.24, 0.22)  # the hopper: its middle, floor and height
 
 
 def _tracks(root, paint, rubber, metal):
@@ -44,9 +47,9 @@ def _body(root, paint, metal, glass, stripe, beacon):
     return parts
 
 
-def _hopper(root, paint, metal, ore):
-    """An open bin heaped with ore; its walls lean out so the camera from the south sees into it."""
-    y0, z0, h = -0.25, 0.24, 0.22
+def _hopper(root, paint, metal):
+    """An open, empty bin; its walls lean out so the camera from the south sees into it."""
+    y0, z0, h = BIN
     parts = [S.box('hopper_floor', (0.5, 0.5, 0.03), (0, y0, z0), metal, root, bevel=0.005)]
     for side in (-1, 1):
         parts.append(S.box(f'hopper_side{side}', (0.03, 0.54, h), (side * 0.27, y0, z0 + h / 2), paint, root,
@@ -55,12 +58,67 @@ def _hopper(root, paint, metal, ore):
                            bevel=0.008, rot=(math.radians(-side * 12), 0, 0)))
         parts.append(S.box(f'rib{side}', (0.035, 0.035, h), (side * 0.29, y0 + 0.1, z0 + h / 2), metal, root,
                            bevel=0.004, rot=(0, math.radians(side * 12), 0)))
-    heap = [(-0.1, -0.3, 0.12), (0.1, -0.2, 0.13), (0.0, -0.36, 0.1), (0.13, -0.38, 0.09), (-0.13, -0.15, 0.1),
-            (0.0, -0.22, 0.12), (-0.05, -0.42, 0.08)]
-    for i, (x, y, r) in enumerate(heap):
-        parts.append(S.sphere(f'ore{i}', r, (x, y, z0 + 0.16), ore, root, scale=(1.0, 0.85, 0.8), seg=4,
-                              rot=(0.3 * i, 0.5 * i, 0.7 * i)))
     return parts
+
+
+def _crystal_mat():
+    """The crystal of the field (assets/resources.py), without its glassy depth: broken pieces in the shade of a bin."""
+    t = M.Tree('ore')
+    c = t.ramp(t.noise(3.0, 4.0, 0.5), 'Fac', [(0.3, (0.06, 0.5, 0.44, 1)), (0.7, (0.24, 0.9, 0.75, 1))])
+    t.link(c, 'Color', t.bsdf, 'Base Color')
+    t.bsdf.inputs['Roughness'].default_value = 0.2
+    t.bsdf.inputs['Coat Weight'].default_value = 0.6
+    t.bsdf.inputs['Emission Color'].default_value = (0.1, 0.9, 0.7, 1)
+    t.bsdf.inputs['Emission Strength'].default_value = 0.3
+    return t.mat
+
+
+def _crystal(name, x, y, z, r, rnd, mat, root):
+    """A broken crystal: a six-sided shard lying or leaning in the heap."""
+    return S.cyl(name, r * 0.55, r * 2.1, (x, y, z), mat, root, verts=6, bevel=0.004, r2=r * 0.2,
+                 rot=(rnd.uniform(-1.3, 1.3), rnd.uniform(-1.3, 1.3), rnd.uniform(0, 6.2)))
+
+
+def _ore_heap(level, root, mat):
+    """Crystals up to a height (1 to 4): a few on the floor, then a heap above the rim."""
+    rnd = random.Random(31)
+    y0, z0, _ = BIN
+    parts = []
+    for k in range(level):
+        reach, n = (0.19, 0.21, 0.19, 0.13)[k], (10, 13, 12, 9)[k]
+        for i in range(n):
+            a, d = i * 2.4 + k, reach * math.sqrt((i + 0.5) / n)
+            at = (math.cos(a) * d * 1.12, y0 + math.sin(a) * d * 1.12, z0 + 0.05 + k * 0.085 - d * 0.15)
+            parts.append(_crystal(f'ore{level}{k}{i}', *at, rnd.uniform(0.055, 0.085), rnd, mat, root))
+    return parts
+
+
+def _drums(rows, root, mat, band):
+    """Fuel drums standing in the hopper, three to a row."""
+    y0, z0, _ = BIN
+    parts = []
+    for row in range(rows):
+        for i in range(3):
+            at = ((i - 1) * 0.155, y0 - 0.11 + row * 0.2, z0 + 0.14)
+            parts.append(S.cyl(f'drum{rows}{row}{i}', 0.07, 0.24, at, mat, root, verts=16))
+            parts.append(S.cyl(f'band{rows}{row}{i}', 0.073, 0.05, (at[0], at[1], at[2] + 0.03), band, root, verts=16, bevel=0.0))
+            parts.append(S.cyl(f'cap{rows}{row}{i}', 0.016, 0.014, (at[0] + 0.03, at[1], at[2] + 0.125), band, root, verts=8, bevel=0.0))
+    return parts
+
+
+def _loads(root):
+    """What the hopper can hold, by pose (doc 247)."""
+    ore = _crystal_mat()
+    drum, band = M.plain('drum', (0.2, 0.23, 0.13), rough=0.5, noise=0.3), M.plain('drum_band', (0.5, 0.72, 0.12), rough=0.5)
+    out = {f'ore{k}': _ore_heap(k, root, ore) for k in (1, 2, 3, 4)}
+    return {**out, 'fuel1': _drums(1, root, drum, band), 'fuel2': _drums(2, root, drum, band)}
+
+
+def pose(model, name):
+    """Only this load lies in the hopper."""
+    for load, parts in model['loads'].items():
+        for obj in parts:
+            obj.hide_render = load != name
 
 
 def _arm(root, paint, metal, stripe):
@@ -126,11 +184,15 @@ def build():
     metal, rubber = M.gun_metal(), M.rubber()
     stripe = M.plain('hazard', (0.85, 0.62, 0.06), rough=0.6)
     beacon = M.light('crawler_beacon', (1.0, 0.55, 0.08), 6.0)
-    ore = M.plain('ore', (0.12, 0.5, 0.42), rough=0.3, noise=0.35)  # the desert's teal-green crystal (doc 148)
     hull = (_tracks(root, paint, rubber, metal) + _body(root, paint, metal, M.glass(), stripe, beacon)
-            + _hopper(root, paint, metal, ore) + _arm(root, paint, metal, stripe) + _detail(root))
-    return {'root': root, 'hull': hull}
+            + _hopper(root, paint, metal) + _arm(root, paint, metal, stripe) + _detail(root))
+    model = {'root': root, 'hull': hull, 'loads': _loads(root)}
+    model['turret'] = [obj for parts in model['loads'].values() for obj in parts]  # its own sheet, the crawler left out
+    pose(model, 'ore4')  # the portrait shows a full one
+    return model
 
 
-SHEETS = [{'name': 'crawler', 'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25), 'preview_angle': 35.0,
-           'mask': True, 'px': 96}]
+FRAME = {'dirs': 16, 'ortho': 2.9, 'target': (0.4, 0.1, 0.25), 'preview_angle': 35.0, 'px': 96}
+SHEETS = [{'name': 'crawler', 'part': 'hull', 'mask': True, **FRAME},
+          {'name': 'crawler_load', 'part': 'turret', 'poses': ['ore1', 'ore2', 'ore3', 'ore4', 'fuel1', 'fuel2'],
+           'shadow': False, **FRAME}]

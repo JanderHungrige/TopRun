@@ -2,13 +2,13 @@
 timber longhouse with a porch and a bell tent beside it; a tent row round a fire with a container for the sergeant.
 All fly the flag, all have somebody's washing out."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -65,7 +65,7 @@ def _tents(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_huts, _longhouse, _tents)[v](r, m, random.Random(83 + v))
+    return (_huts, _longhouse, _tents)[v](r, m, twin.rng(83 + v))
 
 
-SHEETS = B.sheet('barracks', 3, model, height=1.7, variants=3)
+SHEETS = B.sheet('barracks', 3, model, height=1.7, looks=3)

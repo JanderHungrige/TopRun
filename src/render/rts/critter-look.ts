@@ -67,15 +67,19 @@ const beetle: Look = (g, c, x, y, s) => {
 const tumbleweed: Look = (g, c, x, y, s) => {
   const r = s * (0.15 + c.own * 0.07);
   const up = Math.abs(Math.sin(c.age * 4.2 + c.own * 9)) * s * 0.13;
-  shade(g, x, y, r * (1 - up / s));
+  g.fillStyle = `rgba(20,14,10,${0.16 * (1 - up / s)})`;
+  oval(g, x + r * 0.4, y, r * 0.85, r * 0.36);
   g.save();
-  g.translate(x, y - r - up);
+  g.translate(x, y - r * 0.9 - up);
   g.rotate(c.age * 5);
-  g.strokeStyle = '#8a6a3c';
-  g.lineWidth = Math.max(0.7, s * 0.014);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 16; i++) { // bent twigs from the middle out, a few of them standing off
+    const [turn, far] = [i * 2.4 + c.own * 5, r * (0.72 + ((i * 7) % 5) * 0.1)];
+    g.strokeStyle = i % 3 ? '#7a5c34' : '#a98a55';
+    g.lineWidth = Math.max(0.6, s * (i % 3 ? 0.012 : 0.008));
     g.beginPath();
-    g.ellipse(Math.cos(i * 2.4) * r * 0.16, Math.sin(i * 2.4) * r * 0.16, r * (0.94 - (i % 3) * 0.13), r * (0.35 + (i % 4) * 0.17), i * 0.7, 0, TAU);
+    g.moveTo(Math.cos(turn + 2) * r * 0.3, Math.sin(turn + 2) * r * 0.3);
+    g.quadraticCurveTo(Math.cos(turn - 0.9) * far, Math.sin(turn - 0.9) * far, Math.cos(turn) * far, Math.sin(turn) * far);
+    g.quadraticCurveTo(Math.cos(turn + 0.5) * far, Math.sin(turn + 0.5) * far, Math.cos(turn + 1.1) * far * 0.6, Math.sin(turn + 1.1) * far * 0.6);
     g.stroke();
   }
   g.restore();
@@ -111,6 +115,33 @@ function wings(g: G, x: number, y: number, span: number, turn: number, flap: num
   g.restore();
 }
 
+/** Half a bird's wing outline, forward and sideways of its middle, a wing's length each way: the front edge out to the
+ * tip, the spread feathers, the back edge home. */
+const WING: readonly (readonly [number, number])[] = [
+  [0.15, 0.04], [0.24, 0.3], [0.2, 0.58], [0.06, 1], [0.0, 0.88], [-0.08, 0.93], [-0.08, 0.78], [-0.17, 0.8], [-0.13, 0.62], [-0.2, 0.34], [-0.15, 0.05],
+];
+
+/** A bird from above: wings with spread feathers, a head, a fanned tail; `flap` as for `wings`. */
+function birdShape(g: G, x: number, y: number, span: number, turn: number, flap: number): void {
+  g.save();
+  g.translate(x, y);
+  g.rotate(turn);
+  g.beginPath();
+  for (const side of [1, -1]) {
+    WING.forEach(([f, o], i) => (i ? g.lineTo(f * span, o * span * flap * side) : g.moveTo(f * span, o * span * flap * side)));
+    g.closePath();
+  }
+  g.moveTo(-span * 0.15, 0);
+  g.lineTo(-span * 0.5, span * 0.14);
+  g.lineTo(-span * 0.54, 0);
+  g.lineTo(-span * 0.5, -span * 0.14);
+  g.closePath();
+  g.fill();
+  oval(g, 0, 0, span * 0.3, span * 0.085);
+  oval(g, span * 0.31, 0, span * 0.08, span * 0.06);
+  g.restore();
+}
+
 /** Its place on its circle high above the ground point. */
 const circling = (c: Critter): { dx: number; dy: number; turn: number } => {
   const a = c.age * 0.32 + c.own * TAU;
@@ -120,7 +151,7 @@ const circling = (c: Critter): { dx: number; dy: number; turn: number } => {
 const raptor: Look = (g, c, x, y, s) => {
   const o = circling(c);
   g.fillStyle = '#3d2c20';
-  wings(g, x + o.dx * s, y + o.dy * s * DEPTH - s * 2.6, s * 0.2, o.turn, 0.94 + Math.sin(c.age * 1.7) * 0.06);
+  birdShape(g, x + o.dx * s, y + o.dy * s * DEPTH - s * 2.6, s * 0.27, o.turn, 0.94 + Math.sin(c.age * 1.7) * 0.06);
 };
 
 const flies: Look = (g, c, x, y, s) => {
@@ -187,7 +218,7 @@ const bird: Look = (g, c, x, y, s) => {
   const up = s * (0.5 + c.age * (0.9 + c.own * 0.4));
   shade(g, x, y, s * 0.05);
   g.fillStyle = one(FEATHERS, c.own);
-  wings(g, x, y - up, s * 0.13, facing(c), 0.3 + 0.7 * Math.abs(Math.sin(c.age * 13 + c.own * 6)));
+  birdShape(g, x, y - up, s * 0.13, facing(c), 0.3 + 0.7 * Math.abs(Math.sin(c.age * 13 + c.own * 6)));
 };
 
 const LOOKS: Readonly<Record<CritterKind, Look>> = {
@@ -210,7 +241,7 @@ export function critterItems(ctx: G, cam: Camera, list: readonly Critter[], out:
     const shadow = c.kind !== 'raptor' ? undefined : (g: G): void => {
       const [p, o] = [worldToScreen(cam, c.x, c.y), circling(c)];
       g.fillStyle = `rgba(0,0,0,${0.55 * critterAlpha(c)})`;
-      wings(g, p.x + (o.dx + 1.3) * s, p.y + (o.dy + 0.6) * s * DEPTH, s * 0.17, o.turn, 0.95);
+      birdShape(g, p.x + (o.dx + 1.3) * s, p.y + (o.dy + 0.6) * s * DEPTH, s * 0.24, o.turn, 0.95);
     };
     out.push({ y: HIGH.has(c.kind) ? c.y + 2000 : c.y, draw, shadow });
   }

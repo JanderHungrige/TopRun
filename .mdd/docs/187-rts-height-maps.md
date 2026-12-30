@@ -83,7 +83,7 @@ a whole base (435–513 open cells, measured) and its ramp lies 5–14 cells alo
 | Map | Plateaus (level 1, one side) | Ramps | Water and bridges | Main / reach |
 |-----|------------------------------|-------|-------------------|--------------|
 | Dunes (turned) | main `[0,43,24,63]`, middle mesa `[28,27,35,36]` | `[10,43,12,43]`, mesa `[29,36,31,36]` | canyon `[6,30,27,33]`, bridge `[16,30,18,33]` | 480 / 5.4 |
-| Salt pan (turned) | main `[0,27,17,57]`, rise `[23,25,28,30]` | `[17,50,17,52]`, `[25,30,26,30]` | river `[10,0,12,19]`, `[10,20,33,22]`, `[30,23,33,31]`, fords `[10,8,12,10]`, `[30,28,33,31]`, bridge `[18,20,20,22]` | 493 / 8.2 |
+| Salt pan (turned) | main `[0,27,17,57]`, rise `[23,25,28,30]` | `[17,50,17,52]`, `[25,30,26,30]` | river in slants (`RIVER`, doc 240), fords `[10,8,12,10]`, `[30,28,33,31]`, bridge `[18,20,20,22]` | 493 / 8.2 |
 | Landing zone | (doc 174's mains, the commander's open) | — | — | 2184 / 13.9 and 9.9 |
 | Pass | south `[12,44,40,63]`, north `[12,0,40,18]` | `[29,44,31,44]`, `[40,53,40,55]`, `[29,18,31,18]` | the pass's canyon, bridge `[30,32,32,34]` | 513 and 486 / 6 and 7 |
 | Vents | west `[0,16,15,46]`, east `[48,16,63,46]`, middle `[26,26,37,37]` | `[15,40,15,42]`, `[48,21,48,23]`, middle `[26,31,26,32]`, `[37,31,37,32]` | four canyons, four bridges (`ew`) | 435 / 9.2 and 8.2 |

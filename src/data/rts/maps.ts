@@ -14,7 +14,7 @@ import { SALTPAN_MAP } from './saltpan-map';
 const wild = (map: MatchMap, seed: number): MatchMap => (map.terrain ? { ...map, terrain: { ...map.terrain, wild: seed } } : map);
 
 export const MAPS: Readonly<Record<MapId, MatchMap>> = {
-  dunes: wild(SKIRMISH_MAP, 65), saltpan: wild(SALTPAN_MAP, 238), landing: wild(LANDING_MAP, 180), pass: wild(PASS_MAP, 97),
+  dunes: wild(SKIRMISH_MAP, 65), saltpan: wild(SALTPAN_MAP, 225), landing: wild(LANDING_MAP, 180), pass: wild(PASS_MAP, 97),
   vents: wild(VENTS_MAP, 144), flats: wild(FLATS_MAP, 97), mesas: wild(MESAS_MAP, 119),
   canopy: wild(CANOPY_MAP, 201), firebreak: wild(FIREBREAK_MAP, 65), delta: wild(DELTA_MAP, 226), hollow: wild(HOLLOW_MAP, 226),
   stilts: wild(STILTS_MAP, 85), heart: wild(HEART_MAP, 170),

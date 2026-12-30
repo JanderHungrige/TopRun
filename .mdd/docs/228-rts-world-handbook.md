@@ -169,6 +169,8 @@ on a map of the new world, not only on the first one.
 - **Scatter in rows:** a weak hash repeated every few cells and the green stood like a plantation — the integer mix
   in `thicket-look.ts`, a stray of 0.42 cells, sizes from half to one and a fifth, and a second plant on six cells of ten (0.22
   cells and one plant a cell still showed rows, wave 22d).
+- **Right angles in a map's data stay right angles** wherever bridges, fords, ramps or fields stand close: the wandering field is
+  nothing there. Draw rivers and canyons on the slant (doc 240).
 - **Fire too small:** a building's fire at a bush's size is a spark — `drawBushFire` in `burning.ts`.
 - **A tree on every blocked cell:** a wall of crowns — one giant and something beside it a piece (`land-stands.ts`).
 - **A re-made plate's night light:** Camp Promise's tent glow sat beside Camp Patience's tent — `tentGlow` per camp.

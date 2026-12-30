@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLATS_MAP, LANDING_MAP, PASS_MAP, VENTS_MAP } from '../../src/data/rts/campaign-maps';
+import { MAPS } from '../../src/data/rts/maps';
 import type { MatchMap } from '../../src/data/rts/match-map';
 import { flowField } from '../../src/game/rts/flow';
 import { makeMatch } from '../../src/game/rts/match';
@@ -8,6 +8,7 @@ import { saltPatches } from '../../src/render/rts/salt-layer';
 
 // World 1's own maps (doc 174): free starts, nothing on rock, everything reachable, the pass's two gaps.
 
+const { flats: FLATS_MAP, landing: LANDING_MAP, pass: PASS_MAP, vents: VENTS_MAP } = MAPS;
 const CAMPAIGN: readonly MatchMap[] = [LANDING_MAP, PASS_MAP, VENTS_MAP, FLATS_MAP];
 
 function rockAt(map: MatchMap, x: number, y: number): boolean {
@@ -59,12 +60,18 @@ describe('campaign maps (doc 174)', () => {
     }
   });
 
-  it('the pass: the canyon row is canyon everywhere but its west gap and the bridge in the middle (doc 187)', () => {
+  it('the pass: the canyon runs from edge to edge but for its west gap and the bridge in the middle (docs 187, 240)', () => {
     const g = terrainOf(PASS_MAP);
+    const ways: number[] = [];
     for (let x = 0; x < 64; x++) {
-      const want = x >= 9 && x <= 12 ? 'open' : x >= 30 && x <= 32 ? 'bridge' : 'canyon';
-      expect(kindAt(g, 64, x, 33), `x ${x}`).toBe(want);
+      const column = Array.from({ length: 20 }, (_, k) => kindAt(g, 64, x, 23 + k));
+      if (!column.includes('canyon')) ways.push(x);
     }
+    expect(ways.filter((x) => x > 20)).toEqual([30, 31, 32]);
+    const gap = ways.filter((x) => x <= 20);
+    expect(gap.length).toBeGreaterThanOrEqual(3);
+    expect(gap.length).toBeLessThanOrEqual(6);
+    expect((gap.at(-1) ?? 0) - (gap[0] ?? 0)).toBe(gap.length - 1);
     const n = PASS_MAP.starts;
     expect(n[1].cy).toBeLessThan(32);
     expect(n[0].cy).toBeGreaterThan(34);

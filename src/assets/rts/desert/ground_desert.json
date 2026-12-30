@@ -13,7 +13,7 @@
   }
  ],
  "dirs": 1,
- "pxPerCell": 128,
+ "pxPerCell": 128.0,
  "cells": 32,
  "anchorCell": [
   0,

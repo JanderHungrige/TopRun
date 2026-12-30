@@ -125,6 +125,12 @@ function pixels(img: Drawable, w: number, h: number): ImageData | null {
   return data;
 }
 
+/** A span's two ends moved onto whole device pixels, for a canvas scaled by `k` and shifted by `o`. */
+export function snapped(from: number, size: number, k: number, o: number): [number, number] {
+  const put = (v: number): number => (k === 0 ? v : (Math.round(v * k + o - 1e-6) - o) / k);
+  return [put(from), put(from + size)];
+}
+
 export class Sheet {
   private img: SheetImage | null = null;
   private maskImg: SheetImage | null = null;
@@ -169,6 +175,19 @@ export class Sheet {
     if (!f || !src) return;
     const s = sheetScale(this.manifest, zoom);
     this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+  }
+
+  /** Draws frame `i` as one tile of a ground that is laid edge to edge: its edges on whole device pixels, so no
+   * hairline shows between two tiles (docs 186, 241); `shadow`: its shadow pass. */
+  drawTile(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number, shadow = false): void {
+    const f = this.manifest.frames[i];
+    const src = shadow ? this.shadowImg?.src : this.img?.src;
+    if (!f || !src || (!shadow && !this.ready)) return;
+    const s = sheetScale(this.manifest, zoom);
+    const t = ctx.getTransform();
+    const [x0, x1] = snapped(x - f.ax * s, f.w * s, t.a, t.e);
+    const [y0, y1] = snapped(y - f.ay * s, f.h * s, t.d, t.f);
+    this.blit(ctx, src, f, x0, y0, x1 - x0, y1 - y0);
   }
 
   get ready(): boolean {

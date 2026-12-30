@@ -133,19 +133,17 @@ export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
   jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], rim: [92, 104, 60] }, // doc 224
 };
 
-/** A world's sheets that are not a unit's or a building's (docs 145, 224), the frames standing over a map's blocked
- * cells (rocks in the desert, trees in the jungle) and their scale. The desert stands a rock on every blocked cell; the
- * jungle's trees are crowns several cells wide, so it stands one where no tree stands next to it yet (`sparse`) and a
- * mossy rock (`filler`) on every third of the other cells. The jungle keeps the desert's wrecks. */
+/** A world's sheets that are not a unit's or a building's (docs 145, 224, 242, 243): the ground tile, what stands on the
+ * blocked areas (`props`), the jungle's trees, the plants, the flat pieces of ground, minerals and vents, and the wrecks
+ * (the jungle keeps the desert's). What of them stands where is in ruins.ts and plants.ts. */
 export interface MapArt {
   ground: string;
   props: string;
+  trees: string | null;
+  plants: string;
+  land: string;
   resources: string;
   wrecks: string;
-  blockers: readonly string[];
-  blockerScale: number;
-  sparse: boolean;
-  filler: string | null;
   /** The colour under the ground tiles: what shows beyond the map's edge and through the hairline where two tiles
    * meet, so it is the ground's own mean tone (the desert's stays the old brown). */
   groundFill: string;
@@ -153,12 +151,12 @@ export interface MapArt {
 
 export const WORLD_ART: Readonly<Record<World, MapArt>> = {
   desert: {
-    ground: 'desert/ground_desert', props: 'desert/props', resources: 'desert/resources', wrecks: 'desert/wrecks',
-    blockers: ['rock_a', 'rock_b', 'rock_c'], blockerScale: 0.8, sparse: false, filler: null, groundFill: '#6b4d2e',
+    ground: 'desert/ground_desert', props: 'desert/rocks', trees: null, plants: 'desert/plants', land: 'desert/land',
+    resources: 'desert/resources', wrecks: 'desert/wrecks', groundFill: '#6b4d2e',
   },
   jungle: {
-    ground: 'jungle/ground_jungle', props: 'jungle/props', resources: 'jungle/resources', wrecks: 'desert/wrecks',
-    blockers: ['tree_a', 'tree_b', 'tree_c'], blockerScale: 1, sparse: true, filler: 'rock_moss', groundFill: '#3f3325',
+    ground: 'jungle/ground_jungle', props: 'jungle/props', trees: 'jungle/trees', plants: 'jungle/plants', land: 'jungle/land',
+    resources: 'jungle/resources', wrecks: 'desert/wrecks', groundFill: '#3f3325',
   },
 };
 
@@ -168,10 +166,10 @@ export const worldOf = (map: MapId): World => MAPS[map].world ?? 'desert';
 export const mapArt = (map: MapId): MapArt => WORLD_ART[worldOf(map)];
 /** How a map's world grounds what stands on it. */
 export const worldLook = (map: MapId): WorldLook => WORLD_LOOK[worldOf(map)];
-/** The four sheets a map's world draws from. */
+/** The sheets a map's world draws from. */
 export const mapSheets = (map: MapId): string[] => {
   const a = mapArt(map);
-  return [a.ground, a.props, a.resources, a.wrecks];
+  return [a.ground, a.props, ...(a.trees ? [a.trees] : []), a.plants, a.land, a.resources, a.wrecks];
 };
 
 /** The portrait sheets: the commander's, and each enemy family's (docs 150, 159, 166). */

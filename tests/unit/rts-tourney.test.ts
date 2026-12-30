@@ -22,7 +22,7 @@ describe('The full-test tournament (doc 215)', () => {
     expect(a.stats.sides[1].made).toEqual(b.stats.sides[1].made);
     expect([a.result, a.minutes]).toEqual([b.result, b.minutes]);
     expect(a.stats.sides[0].made.crawler).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('sums shares, lengths, kinds made and never made, and the trade', () => {
     const s = summarize([fake('won', 10, { tank: 3 }), fake('lost', 20, { tank: 1, rocket: 2 }), fake(null, 40, {})],

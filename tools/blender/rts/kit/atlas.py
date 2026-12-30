@@ -119,12 +119,12 @@ def _snap(mask, alpha):
     return out
 
 
-def _pack_shadows(shadows, crops, pos, width, height, out_base):
+def _pack_shadows(shadows, crops, pos, width, height, out_base, bleed=0):
     """The shadow passes (doc 151) cropped and placed exactly like their frames, black with the shadow in alpha."""
     atlas = np.zeros((height, width, 4), dtype=np.uint8)
     for sh, (img, x0, y0), (px, py) in zip(shadows, crops, pos):
         h, w = img.shape[:2]
-        atlas[py:py + h, px:px + w, 3] = sh[y0:y0 + h, x0:x0 + w, 3]
+        atlas[py - bleed:py + h + bleed, px - bleed:px + w + bleed, 3] = np.pad(sh[y0:y0 + h, x0:x0 + w, 3], bleed, mode='edge')
     png = out_base + '.shadow.png'
     save_png(atlas, png)
     _webp_shadow(png, out_base + '.shadow.webp')
@@ -147,8 +147,9 @@ def _pack_masks(entries, crops, pos, width, height, out_base):
     return os.path.basename(out_base) + '.mask.webp'
 
 
-def pack(entries, out_base, uniform, meta, alpha_q=100, q=88):
-    """entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
+def pack(entries, out_base, uniform, meta, alpha_q=100, q=88, bleed=0):
+    """`bleed`: a border of each frame's own edge pixels round it, for frames laid edge to edge (the terrain): the lossy
+    colour would else mix the atlas's black gaps into their edges, a dark hairline between two tiles (doc 241). entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
     arrays = [load(e['path']) for e in entries]
     shadows = [load(e['shadow']) for e in entries] if all('shadow' in e for e in entries) else None
     boxes = [bbox(a) for a in arrays]
@@ -162,12 +163,13 @@ def pack(entries, out_base, uniform, meta, alpha_q=100, q=88):
         u = _union(boxes)
         boxes = [u] * len(boxes)
     crops = [_crop(a, b) for a, b in zip(arrays, boxes)]
-    pos, width, height = _shelves([(c[0].shape[1], c[0].shape[0]) for c in crops])
+    pos, width, height = _shelves([(c[0].shape[1] + 2 * bleed, c[0].shape[0] + 2 * bleed) for c in crops])
+    pos = [(x + bleed, y + bleed) for x, y in pos]
     atlas = np.zeros((height, width, 4), dtype=np.uint8)
     frames = []
     for (img, x0, y0), (px, py), e in zip(crops, pos, entries):
         h, w = img.shape[:2]
-        atlas[py:py + h, px:px + w] = img
+        atlas[py - bleed:py + h + bleed, px - bleed:px + w + bleed] = np.pad(img, ((bleed, bleed), (bleed, bleed), (0, 0)), mode='edge')
         frame = {'x': px, 'y': py, 'w': w, 'h': h, 'ax': round(e['ax'] - x0, 1), 'ay': round(e['ay'] - y0, 1)}
         if 'name' in e:
             frame['name'] = e['name']
@@ -180,7 +182,7 @@ def pack(entries, out_base, uniform, meta, alpha_q=100, q=88):
     if all('mask' in e for e in entries):
         manifest['mask'] = _pack_masks(entries, crops, pos, width, height, out_base)
     if shadows:
-        manifest['shadow'] = _pack_shadows(shadows, crops, pos, width, height, out_base)
+        manifest['shadow'] = _pack_shadows(shadows, crops, pos, width, height, out_base, bleed)
     with open(out_base + '.json', 'w') as f:
         json.dump(manifest, f, indent=1)
     return manifest

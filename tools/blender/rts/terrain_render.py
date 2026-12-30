@@ -1,4 +1,4 @@
-"""Renders a map's terrain (doc 186): cliffs, ramps, canyons, rivers and fords from the game's export, in chunks of
+"""Renders a map's terrain (docs 186, 241): cliffs, ramps, canyons, rivers and fords from the game's export, in chunks of
 8 x 8 cells with their shadows, packed into src/assets/rts/terrain/<map> (a match loads only its own map's sheet).
 
   blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--preview PNG
@@ -9,7 +9,6 @@ A preview renders the given cell box (beauty and, beside it, _shadow) without pa
 """
 import argparse
 import os
-import random
 import sys
 import tempfile
 import time
@@ -65,6 +64,7 @@ def _mesh(name, verts, faces, attrs, mat):
     me.update(calc_edges=True)
     me.validate()
     me.polygons.foreach_set('use_smooth', np.ones(len(faces), dtype=bool))
+    me.set_sharp_from_angle(angle=np.radians(55))  # broken rock keeps its edges
     me.materials.append(mat)
     obj = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(obj)
@@ -81,102 +81,61 @@ def _faces(n):
     return quads, cells, j.ravel(), i.ravel()
 
 
-def build(data, kind, level, mats):
+def _face_max(a, fj, fi):
+    return np.maximum(np.maximum(a[fj, fi], a[fj + 1, fi + 1]), np.maximum(a[fj + 1, fi], a[fj, fi + 1]))
+
+
+def _groups(masks, fj, fi):
+    """Which faces of the grid are drawn as what: rock, ramps, a canyon's floor, a river's bed, and the ground that only
+    catches shadows (it lies under everything that is not quite opaque, too)."""
+    way = _face_max(masks['way'], fj, fi)
+    seen = _face_max(masks['fade'], fj, fi) > 0.01
+    solid = _face_max(masks['fade'], fj, fi) > 0.96  # what casts a shadow (terrain_mats) never lies on the ground itself
+    river = _face_max(masks['river'].astype(int), fj, fi) > 0
+    deep = _face_max(masks['deep'].astype(int), fj, fi) > 0
+    canyon = _face_max(masks['canyon'].astype(int), fj, fi) > 0
+    rock = seen & (way == 0) & ~river
+    return {'cliff': rock & ~deep, 'rubble': rock & deep, 'ramp_ns': seen & (way == 1) & ~river,
+            'ramp_ew': seen & (way == 2) & ~river, 'bed': seen & river, 'ground': ~solid & ~canyon}
+
+
+LOOK = {'cliff': 'cliff', 'rubble': 'rubble', 'ramp_ns': 'track_ns', 'ramp_ew': 'track_ew', 'bed': 'bed', 'ground': 'sand'}
+
+
+def build(data, kind, level, mats, box=None):
+    """The terrain's meshes by name (a preview's only in and near its box), and its height field for what stands on it."""
     n = data['cells']
-    gx, gy, z, masks = HF.heights(kind, level)
-    bx, by, bz = HF.to_blender(gx, gy, z)
-    verts = np.stack([bx, by, bz], axis=-1).reshape(-1, 3).astype(np.float32)
-    attrs = {'gpos': np.stack([gx, -gy, z], axis=-1).reshape(-1, 3), 'fade': masks['fade'].ravel(),
-             'gravel': masks['gravel'].ravel()}
+    land, z, masks = HF.heights(kind, level)
+    gx, gy = land.gx, land.gy
+    attrs = {'gpos': np.stack([gx, -gy, z], axis=-1).reshape(-1, 3)}
+    attrs.update({k: masks[k].ravel() for k in ('fade', 'gravel', 'stone', 'tone')})
     quads, cells, fj, fi = _faces(n)
-    k = kind[cells[:, 1], cells[:, 0]]
-    way = np.maximum(masks['ramp'][fj, fi], masks['ramp'][fj + 1, fi + 1])
-    way = np.where((masks['ramp'][fj, fi] == HF.WALL) | (masks['ramp'][fj + 1, fi + 1] == HF.WALL), HF.WALL, way)
-    ramp = (way > 0) & (way != HF.WALL)
-    wall = way == HF.WALL
-    groups = {
-        'cliff': ((k == 'c') & ~ramp) | wall,
-        'ramp_ns': way == 1,
-        'ramp_ew': way == 2,
-        'canyon': (k == 'n') & ~ramp & ~wall,
-        'bed': np.isin(k, ['w', 'f']) & ~ramp & ~wall,
-        'ground': (k == '.') & ~ramp & ~wall,
-    }
-    look = {'cliff': 'cliff', 'ramp_ns': 'track_ns', 'ramp_ew': 'track_ew', 'canyon': 'cliff', 'bed': 'bed',
-            'ground': 'sand'}
-    objs = {name: _mesh(name, verts, quads[sel], attrs, mats[look[name]]) for name, sel in groups.items() if sel.any()}
-    if 'canyon' in objs:
-        objs['canyon'].data.materials.append(mats['rubble'])
-        _floor_slots(objs['canyon'])
-    _water(kind, z, mats, objs)
-    _scree(kind, z, mats, n)
-    return objs
+    if box is not None:
+        x, y = cells[:, 0], cells[:, 1]
+        near = (x >= box[0]) & (y >= box[1]) & (x <= box[2]) & (y <= box[3])
+        quads, fj, fi = quads[near], fj[near], fi[near]
+    objs = {}
+    for name, sel in _groups(masks, fj, fi).items():
+        if not sel.any():
+            continue
+        lift = -0.006 if name == 'ground' else 0.0
+        verts = np.stack(HF.to_blender(gx, gy, z + lift), axis=-1).reshape(-1, 3).astype(np.float32)
+        objs[name] = _mesh(name, verts, quads[sel], attrs, mats[LOOK[name]])
+    _water(land, z, masks, mats, objs, quads, fj, fi)
+    return objs, (land, z, masks)
 
 
-def _floor_slots(obj):
-    """A canyon's floor (its deepest part) gets the rubble."""
-    me = obj.data
-    gz = np.zeros(len(me.vertices) * 3, dtype=np.float32)
-    me.attributes['gpos'].data.foreach_get('vector', gz)
-    loops = np.zeros(len(me.loops), dtype=np.int32)
-    me.loops.foreach_get('vertex_index', loops)
-    vz = gz.reshape(-1, 3)[loops, 2].reshape(-1, 4).mean(axis=1)
-    me.polygons.foreach_set('material_index', (vz < -HF.CANYON * 0.8).astype(np.int32))
-
-
-def _water(kind, z, mats, objs):
-    """The water: a flat sheet at its height over every face of the grid whose bed dips under it in a river or ford
-    cell, set where it projects onto its cell."""
-    n = kind.shape[0]
-    quads, cells, fj, fi = _faces(n)
-    k = kind[cells[:, 1], cells[:, 0]]
-    low = np.minimum(np.minimum(z[fj, fi], z[fj + 1, fi + 1]), np.minimum(z[fj + 1, fi], z[fj, fi + 1]))
-    sel = np.isin(k, ['w', 'f']) & (low < HF.WATER + 0.01)
+def _water(land, z, masks, mats, objs, quads, fj, fi):
+    """The water: a flat sheet at its height over every face of a river whose bed dips under it, set where it projects
+    onto its cell."""
+    low = -_face_max(-z, fj, fi)
+    sel = (_face_max(masks['river'].astype(int), fj, fi) > 0) & (low < HF.WATER + 0.01)
     if not sel.any():
         return
-    gx, gy = HF.sample_grid(n)
-    wz = np.full(gx.shape, HF.WATER)
-    bx, by, bz = HF.to_blender(gx, gy, wz)
-    verts = np.stack([bx, by, bz], axis=-1).reshape(-1, 3).astype(np.float32)
-    gpos = np.stack([gx, -gy, wz], axis=-1).reshape(-1, 3)
+    wz = np.full(land.gx.shape, HF.WATER)
+    verts = np.stack(HF.to_blender(land.gx, land.gy, wz), axis=-1).reshape(-1, 3).astype(np.float32)
+    gpos = np.stack([land.gx, -land.gy, wz], axis=-1).reshape(-1, 3)
     objs['water'] = _mesh('water', verts, quads[sel], {'gpos': gpos}, mats['water'])
-
-
-def _stone_mesh(seed):
-    import bmesh
-    rnd = random.Random(seed)
-    bm = bmesh.new()
-    for _ in range(16):
-        bm.verts.new((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.6, 0.8)))
-    bmesh.ops.convex_hull(bm, input=bm.verts)
-    me = bpy.data.meshes.new(f'stone{seed}')
-    bm.to_mesh(me)
-    bm.free()
-    return me
-
-
-def _scree(kind, z, mats, n):
-    """Fallen stones at the foot of every south cliff and on canyon floors."""
-    rnd = random.Random(186)
-    meshes = [_stone_mesh(i) for i in range(6)]
-    for m in meshes:
-        m.materials.append(mats['stone'])
-    spots = []
-    for y in range(n - 1):
-        for x in range(n):
-            if kind[y, x] == 'c' and kind[y + 1, x] == '.':
-                spots += [(x + rnd.random(), y + 1 + rnd.uniform(0.02, 0.25), rnd.uniform(0.05, 0.13)) for _ in range(4)]
-            if kind[y, x] == 'n' and rnd.random() < 0.6:
-                spots.append((x + rnd.random(), y + rnd.random(), rnd.uniform(0.08, 0.2)))
-    w = n * HF.S + 1
-    for k, (gx, gy, s) in enumerate(spots):
-        zz = float(z[min(w - 1, round(gy * HF.S)), min(w - 1, round(gx * HF.S))])
-        bx, by, bz = HF.to_blender(gx, gy, zz)
-        obj = bpy.data.objects.new(f'scree{k}', meshes[k % 6])
-        bpy.context.scene.collection.objects.link(obj)
-        obj.location = (bx, by, bz + s * 0.2)
-        obj.scale = (s, s * rnd.uniform(0.7, 1.2), s * 0.7)
-        obj.rotation_euler = (0, 0, rnd.uniform(0, 6.3))
 
 
 def _camera(scene, n, px):
@@ -205,30 +164,43 @@ def _region(scene, box, res, margin):
     return m0x, m0y, (x1 - x0), (y1 - y0)
 
 
-def _passes(scene, objs, catcher, path, samples):
-    """The beauty pass (the ground an unseen floor that bounces light) and the shadow pass (only the ground's caught
-    shadow and occlusion)."""
-    catcher.is_shadow_catcher = False
-    catcher.visible_camera = False
-    scene.cycles.samples = samples
-    SC.render_to(scene, path)
+def _shadow_pass(scene, catcher, on):
+    """The beauty pass (off): the ground an unseen floor that bounces light. The shadow pass (on): only the ground's caught
+    shadow and occlusion. Every switch makes Cycles build the scene anew, so all regions are rendered in one pass, then
+    all in the other."""
     for o in bpy.data.objects:
         if o.type == 'MESH' and o is not catcher:
-            o.visible_camera = False
-    catcher.is_shadow_catcher = True
-    catcher.visible_camera = True
-    scene.cycles.samples = SC.SHADOW_SAMPLES
-    SC.render_to(scene, path.replace('.png', '_shadow.png'))
-    for o in bpy.data.objects:
-        if o.type == 'MESH':
-            o.visible_camera = True
-    catcher.is_shadow_catcher = False
-    catcher.visible_camera = False
+            o.visible_camera = not on
+    catcher.is_shadow_catcher = on
+    catcher.visible_camera = on
+
+
+def _render(scene, catcher, res, jobs, samples):
+    """Each job (path, pixel box): its picture and its shadow picture (`_shadow`), without the margin."""
+    for on in (False, True):
+        _shadow_pass(scene, catcher, on)
+        scene.cycles.samples = SC.SHADOW_SAMPLES if on else samples
+        for path, box in jobs:
+            ox, oy, w, h = _region(scene, box, res, MARGIN)
+            path = path.replace('.png', '_shadow.png') if on else path
+            SC.render_to(scene, path)
+            _cut(path, ox, oy, w, h)
+    for path, _box in jobs:
+        _off_itself(path)
 
 
 def _cut(path, ox, oy, w, h):
     arr = A.load(path)
     A.save_png(arr[oy:oy + h, ox:ox + w].copy(), path)
+
+
+def _off_itself(path):
+    """Takes the caught shadow away where the terrain itself is drawn: the game lays all shadows over the sheet, and the
+    terrain's own light and shade are in its picture already."""
+    shadow = path.replace('.png', '_shadow.png')
+    top, arr = A.load(path), A.load(shadow)
+    arr[..., 3] = arr[..., 3] * (1 - top[..., 3].astype(np.float32) / (255 if top.dtype == np.uint8 else 1))
+    A.save_png(arr, shadow)
 
 
 def _chunks(kind):
@@ -253,37 +225,31 @@ def main():
     SC.sun(scene)
     world = opts.world or data.get('world') or 'desert'
     mats = TM.all_mats(world)
-    objs = build(data, kind, level, mats)
+    view = [int(v) for v in opts.region.split(',')] if opts.preview else None
+    box = None if view is None else [view[0] - 3, view[1] - 3, view[2] + 3, view[3] + 3]
+    objs, field = build(data, kind, level, mats, box)
     if world == 'jungle':
-        from assets import terrain_jungle
-        terrain_jungle.extras(scene, kind, level)
+        from assets import terrain_jungle as extras
+    else:
+        from assets import terrain_desert as extras
+    extras.extras(scene, kind, level, field, mats, box)
     res = _camera(scene, n, opts.px)
     catcher = objs['ground']
+    def box_of(x0, y0, x1, y1):
+        return tuple(round(v) for v in (*_px(scene, x0, y0), *_px(scene, x1, y1)))
     if opts.preview:
-        x0, y0, x1, y1 = [int(v) for v in opts.region.split(',')]
-        (px0, py0), (px1, py1) = _px(scene, x0, y0), _px(scene, x1, y1)
-        box = tuple(round(v) for v in (px0, py0, px1, py1))
-        ox, oy, w, h = _region(scene, box, res, MARGIN)
-        _passes(scene, objs, catcher, opts.preview, opts.samples)
-        _cut(opts.preview, ox, oy, w, h)
-        _cut(opts.preview.replace('.png', '_shadow.png'), ox, oy, w, h)
+        _render(scene, catcher, res, [(opts.preview, box_of(*view))], opts.samples)
         print(f'preview {opts.map} {opts.region}: {time.time() - started:.0f} s', flush=True)
         return
     out_dir = opts.out or os.path.join(REPO, 'src', 'assets', 'rts', 'terrain')
-    entries = []
     with tempfile.TemporaryDirectory() as tmp:
-        for cx, cy in _chunks(kind):
-            (px0, py0), (px1, py1) = _px(scene, cx, cy), _px(scene, cx + CHUNK, cy + CHUNK)
-            box = tuple(round(v) for v in (px0, py0, px1, py1))
-            ox, oy, w, h = _region(scene, box, res, MARGIN)
-            path = os.path.join(tmp, f'c{cx}_{cy}.png')
-            _passes(scene, objs, catcher, path, opts.samples)
-            _cut(path, ox, oy, w, h)
-            _cut(path.replace('.png', '_shadow.png'), ox, oy, w, h)
-            entries.append({'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0,
-                            'name': f'{cx},{cy}'})
+        chunks = _chunks(kind)
+        jobs = [(os.path.join(tmp, f'c{cx}_{cy}.png'), box_of(cx, cy, cx + CHUNK, cy + CHUNK)) for cx, cy in chunks]
+        _render(scene, catcher, res, jobs, opts.samples)
+        entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx},{cy}'}
+                   for (path, _box), (cx, cy) in zip(jobs, chunks)]
         A.pack(entries, os.path.join(out_dir, opts.map), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': opts.px, 'chunk': CHUNK, 'cells': n}, alpha_q=70)
+               meta={'dirs': 1, 'pxPerCell': opts.px, 'chunk': CHUNK, 'cells': n}, alpha_q=70, bleed=8)
     print(f'rendered terrain/{opts.map}: {len(entries)} chunks in {time.time() - started:.0f} s', flush=True)
 
 

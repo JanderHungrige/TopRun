@@ -1,13 +1,13 @@
-"""The jungle's prop sheet (doc 224), `jungle/props` with its shadow sheet: the big trees and the mossy boulder drawn
-over a jungle map's blocked cells (jungle_trees.py), the green's undergrowth — brush_a (a fern clump), brush_b (a
-broad-leaf shrub), brush_c (young palms), brush_d (a stand of canes) — about a cell across and knee to head high for a
-soldier, drawn one a green cell, and stumps_a / stumps_b, the black stalks of burnt green. One frame each, anchored on
-the ground under its middle."""
+"""The jungle's prop sheet (docs 224, 243), `jungle/props` with its shadow sheet: the mossy boulders and the ruins that
+stand on a jungle map's blocked cells (ruins_jungle.py). Its first four bushes for the green — brush_a (a fern clump),
+brush_b (a broad-leaf shrub), brush_c (young palms), brush_d (a stand of canes) — and the burnt green's stumps go into
+`jungle/plants` (plants_jungle.py, doc 242). One frame each, anchored on the ground under its middle."""
 import math
 
 from mathutils import Vector
 
 from assets import jungle_trees as T
+from assets import ruins_jungle as R
 from kit import flora as F
 from kit import flora_mats as FM
 from kit import materials as M
@@ -173,7 +173,7 @@ def build():
     return {'root': S.root('props'), 'hull': []}
 
 
-ITEMS = [('tree_a', T.tree_a), ('tree_b', T.tree_b), ('tree_c', T.tree_c), ('rock_moss', T.rock_moss),
-         ('brush_a', brush_a), ('brush_b', brush_b), ('brush_c', brush_c), ('brush_d', brush_d),
-         ('stumps_a', stumps_a), ('stumps_b', stumps_b)]
-SHEETS = [{'name': 'props', 'items': ITEMS}]
+BUSHES = [('brush_a', brush_a), ('brush_b', brush_b), ('brush_c', brush_c), ('brush_d', brush_d),
+          ('stumps_a', stumps_a), ('stumps_b', stumps_b)]
+ITEMS = [('rock_moss', T.rock_moss), *R.ITEMS]
+SHEETS = [{'name': 'props', 'items': ITEMS, 'px': 96, 'q': 84, 'alpha_q': 80}]

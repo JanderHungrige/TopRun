@@ -12,7 +12,7 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 
 // The Blender art of world 1 (docs 145–151): every unit and building has its sheets, each sheet exists and parses, its
 // frames are where the game looks for them, shadows come apart from the pictures, and the sets stay inside the
-// download budget (re-set to 16 MB in doc 191 and to 20 MB in doc 212: sheets load lazily and the hashed files stay in
+// download budget (re-set to 16 MB in doc 191, to 20 MB in doc 212 and to 24 MB in doc 241: sheets load lazily and the hashed files stay in
 // the browser's cache).
 
 const ROOT = 'src/assets/rts';
@@ -119,11 +119,8 @@ describe('RTS art sets (doc 145)', () => {
       const res = manifest(art.resources);
       for (const n of ['minerals_full', 'minerals_half', 'minerals_low', 'vent']) expect(frameIndex(res, n), `${world} ${n}`).toBeGreaterThanOrEqual(0);
       expect(manifest(art.ground).cells, world).toBe(32);
-      const props = manifest(art.props);
-      for (const n of art.blockers) expect(frameIndex(props, n), `${world} ${n}`).toBeGreaterThanOrEqual(0);
+      for (const id of [art.props, art.plants, art.land, ...(art.trees ? [art.trees] : [])]) expect(manifest(id).frames.length, id).toBeGreaterThan(5);
     }
-    const jungle = manifest(WORLD_ART.jungle.props);
-    for (const n of ['brush_a', 'brush_b', 'brush_c', 'brush_d', 'stumps_a', 'stumps_b']) expect(frameIndex(jungle, n), n).toBeGreaterThanOrEqual(0);
     const army = manifest(PORTRAITS.army);
     for (const k of units.filter((u) => UNITS[u].side === 0)) expect(frameIndex(army, k), k).toBeGreaterThanOrEqual(0);
     for (const f of FAMILIES) {
@@ -209,7 +206,7 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('keeps what one match can load under 20 MB: the army, one world, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212, 224)', () => {
+  it('keeps what one match can load under 24 MB: the army, one world, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212, 224, 241)', () => {
     const size = (set: string, prefix = ''): number =>
       readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
     const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
@@ -218,7 +215,7 @@ describe('RTS art sets (doc 145)', () => {
     // The jungle draws its own ground, props and fields, and the desert's wrecks and bridges.
     const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
     for (const enemy of ENEMY_SETS) {
-      expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
+      expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(24 * 1024 * 1024);
     }
   });
 

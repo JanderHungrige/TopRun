@@ -7,6 +7,8 @@ import { MAPS } from '../../data/rts/maps';
 import type { MapId } from '../../data/rts/match-map';
 import { newAssault, watchAssault, type Assault } from '../../game/rts/assault';
 import { stepCamp } from '../../game/rts/camp-life';
+import { stepWildlife } from '../../game/rts/critters';
+import { stepLand } from '../../game/rts/land-life';
 import { campSteps } from '../../game/rts/camp-ways';
 import type { KeyAction } from '../../game/rts/control-groups';
 import { seesThing } from '../../game/rts/fog';
@@ -189,10 +191,13 @@ export abstract class MatchCore implements Scene {
       s.marks.addPrints(duePrints(s.m.units.filter((u) => u.side === 0 || seesThing(s.m, 0, u)), prints, squadOffsets));
       s.marks.addPrints(campSteps(s.m, s.ways));
       stepCamp(s.m, s.camp, s.marks.wear);
+      stepLand(s.m, s.land, s.marks.wear);
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
     s.fx.update(dt);
     s.marks.update(dt);
+    const [a, z] = [screenToWorld(s.cam, 0, 0), screenToWorld(s.cam, 1280, 720)];
+    stepWildlife(s.m, s.wild, { x0: a.x, y0: a.y, x1: z.x, y1: z.y }, dt);
   }
 
   /** An attack on the base was thrown back (doc 232). */
@@ -264,7 +269,7 @@ export abstract class MatchCore implements Scene {
     const { s, fog, glow, salt, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, store: this.store, cam, marks, camp: s.camp, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      m, store: this.store, cam, marks, camp: s.camp, land: s.land, wild: s.wild, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen,
     });

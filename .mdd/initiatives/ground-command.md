@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 23
-hash: 1fe3fdaf
+version: 24
+hash: 95eceb1b
 created: 2026-12-27
 ---
 
@@ -232,7 +232,7 @@ The desert's own camp picture waits for the owner's choice (branch `feat/desert-
 | Wave 22 | waves/ground-command-wave-22.md | World 2, the jungle: the green that hides, slows and burns (doc 223), the jungle set and terrain (doc 224), six jungle maps (doc 225), six missions against the Swarm and the Warpacks with the kit growing over them and Incendiary Shells (doc 226); Camp Patience, the jungle reel and ribbon one notch darker than the desert's (doc 227). Goes live. | complete |
 | Wave 22b | waves/ground-command-wave-22b.md | The second full test, asked for before the steppe: every map, family and level played by two bots and by hand; units that turn on their attacker and help each other, building sites that can be cancelled, matchups on the panel, attacks beaten off, a debrief and skirmish records, battlefield sound with field and fight music, doctrines opened by stars, an enemy that bleeds dry, balance re-measured (docs 229–234). Goes live. | complete |
 | Wave 22c | waves/ground-command-wave-22c.md | The camp: every building and the MG nest richer and in several looks, on transparent ground; softer lines for trenches and walls; crates, drums, containers, paths and ruts that appear as a camp grows; tracks from every unit that last for minutes. | complete |
-| Wave 22d | — | The land: natural cliffs, slopes and ramps; about 30 jungle trees with bushes, ferns and grass to match; ruins; dead trees, shrubs, dunes and drifts in the desert; swaying plants, flies and small animals. | planned |
+| Wave 22d | waves/ground-command-wave-22d.md | The land: natural cliffs, slopes and ramps; about 30 jungle trees with bushes, ferns and grass to match; ruins; dead trees, shrubs, dunes and drifts in the desert; swaying plants, flies and small animals. | in_progress |
 | Wave 23 | — | World 3, the steppe: the same (doc 228 is the recipe), with a larger map, a rescue mission and a mission against two enemy families. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |

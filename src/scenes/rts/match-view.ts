@@ -2,12 +2,15 @@ import { mapArt, type WorldLook } from '../../data/rts/art';
 import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import type { CampLife } from '../../game/rts/camp-life';
+import type { Wildlife } from '../../game/rts/critters';
+import type { LandLife } from '../../game/rts/land-life';
 import { seesThing } from '../../game/rts/fog';
 import { isSquad, rank, squadSize } from '../../game/rts/squads';
 import { shieldMax } from '../../game/rts/shields';
 import type { Building, Match, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { bars, chevrons } from '../../render/rts/health-bars';
 import type { FogLayer } from '../../render/rts/fog-layer';
 import type { GlowLayer } from '../../render/rts/glow-layer';
 import type { SaltLayer } from '../../render/rts/salt-layer';
@@ -16,6 +19,8 @@ import type { MatchFx } from '../../render/rts/match-fx';
 import { drawBuildingArt, drawBuildingShadow, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
 import { drawFallen, drawUnitArt, drawUnitShadow, type ArtView } from '../../render/rts/draw-unit';
 import { figureSpots, spreadOf, type FallenFigures } from '../../render/rts/squad-figures';
+import { critterItems } from '../../render/rts/critter-look';
+import { drawLandPieces } from '../../render/rts/land-look';
 import { drawLineShadows } from '../../render/rts/line-shadows';
 import type { ShadowLayer } from '../../render/rts/shadow-layer';
 import type { SheetStore } from '../../render/rts/sheet-store';
@@ -49,6 +54,8 @@ export interface MatchView {
   selected: ReadonlySet<number>;
   marks: GroundMarks;
   camp: CampLife;
+  land: LandLife;
+  wild: Wildlife;
   fx: MatchFx;
   scheme: CamoScheme;
   ghosts: readonly Ghost[];
@@ -78,7 +85,7 @@ function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   for (let oy = 0; oy < v.m.cells; oy += n) {
     for (let ox = 0; ox < v.m.cells; ox += n) {
       const p = worldToScreen(v.cam, ox + ax, oy + ay);
-      g.draw(ctx, 0, p.x, p.y, v.cam.zoom);
+      g.drawTile(ctx, 0, p.x, p.y, v.cam.zoom);
     }
   }
 }
@@ -154,8 +161,10 @@ const buildingY = (b: Building): number => (b.kind === 'net' ? 900 + b.cy : BUIL
 
 function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: BuildingScene, buildings: readonly Building[]): Item[] {
   const out: Item[] = [];
-  scenery(ctx, v.m, a, out);
+  const units = drawnUnits(v);
+  scenery(ctx, v.m, a, v.land, units.filter((u) => !UNITS[u.kind].air).map((u) => at(u, v)), out);
   campItems(ctx, v.camp, v.m.time, a, out);
+  critterItems(ctx, v.cam, v.wild.list, out);
   for (const b of buildings) {
     const draw = (): void => {
       ctx.save();
@@ -168,7 +177,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
   for (const f of v.fallen.list) {
     if (onScreen(v.cam, f.x, f.y)) out.push({ y: f.y - 0.3, draw: () => drawFallen(ctx, a, f, false), shadow: (g) => drawFallen(g, a, f, true) });
   }
-  for (const u of drawnUnits(v)) {
+  for (const u of units) {
     const p = at(u, v);
     const shadow = (g: CanvasRenderingContext2D): void => drawUnitShadow(g, a, u, p.x, p.y);
     const draw = (): void => {
@@ -192,41 +201,9 @@ function drawShadows(ctx: CanvasRenderingContext2D, v: MatchView, sc: BuildingSc
   v.shadows.finish(ctx, v.look);
 }
 
-function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, ratio: number, side: number): void {
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 5);
-  ctx.fillStyle = ratio > 0.5 ? (side === 0 ? '#5be37d' : '#ff7a5a') : ratio > 0.25 ? '#ffc83d' : '#ff4f4f';
-  ctx.fillRect(x - w / 2, y, w * Math.max(0, ratio), 3);
-}
-
-/** A thing's health bar, with a thin violet shield bar on top when it has a shield (doc 161). */
-function bars(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, t: Unit | Building, max: number): void {
-  bar(ctx, x, y, w, t.hp / max, t.side);
-  const sm = shieldMax(t);
-  if (sm <= 0) return;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(x - w / 2 - 1, y - 4, w + 2, 3);
-  ctx.fillStyle = '#c9a2ff';
-  ctx.fillRect(x - w / 2, y - 3.5, w * Math.max(0, t.shield / sm), 2);
-}
-
 /** Whether a thing's bars show: hurt, shield down or selected. */
 const barred = (v: MatchView, t: Unit | Building, max: number): boolean =>
   t.hp < max || t.shield < shieldMax(t) || v.selected.has(t.id);
-
-/** A squad's rank (doc 152): gold chevrons over its bar. */
-function chevrons(ctx: CanvasRenderingContext2D, x: number, y: number, n: number): void {
-  ctx.strokeStyle = '#ffd25a';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < n; i++) {
-    const cx = x + (i - (n - 1) / 2) * 9;
-    ctx.beginPath();
-    ctx.moveTo(cx - 4, y + 2);
-    ctx.lineTo(cx, y - 2);
-    ctx.lineTo(cx + 4, y + 2);
-    ctx.stroke();
-  }
-}
 
 function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const s = CELL_PX * v.cam.zoom;
@@ -266,13 +243,14 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   const buildings = drawnBuildings(v.m, v.cam);
   drawGround(ctx, v);
   v.salt.draw(ctx, v.cam);
+  const a = artOf(v);
+  drawLandPieces(ctx, a, v.land);
   drawTerrain(ctx, v.store, v.m, v.cam);
   v.glow.draw(ctx, v.m, v.cam);
   drawBurnt(ctx, v.cam, v.m); // the jungle's burnt green (doc 224)
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam);
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
-  const a = artOf(v);
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
   watchFalls(v);
   const list = items(ctx, v, a, sc, buildings);

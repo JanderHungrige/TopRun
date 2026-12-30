@@ -1,4 +1,6 @@
 import { newCamp, type CampLife } from '../../game/rts/camp-life';
+import { newWildlife, type Wildlife } from '../../game/rts/critters';
+import { newLand, type LandLife } from '../../game/rts/land-life';
 import { newWays, type Ways } from '../../game/rts/camp-ways';
 import type { Match } from '../../game/rts/match';
 import { newGroups, type Groups } from '../../game/rts/control-groups';
@@ -36,6 +38,10 @@ export interface Session {
   /** The clutter and the trodden ways of the commander's camp (doc 239). */
   camp: CampLife;
   ways: Ways;
+  /** What stands and grows on the land (docs 242, 243). */
+  land: LandLife;
+  /** Its small animals (doc 244). */
+  wild: Wildlife;
   groups: Groups;
   alerts: Alert[];
   lastPick: { id: number; time: number };
@@ -55,7 +61,8 @@ export interface Session {
 /** A new session, its camera on the commander's HQ (`startCamera`); `marks`: its ground-marks layer, in the world's tone. */
 export const newSession = (m: Match, time: number, marks = new GroundMarks(m.cells)): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
-  marks, camp: newCamp(), ways: newWays(), groups: newGroups(), alerts: [], lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
+  marks, camp: newCamp(), ways: newWays(), land: newLand(m), wild: newWildlife(m.cells + m.patches.length), groups: newGroups(), alerts: [],
+  lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
   cryWarned: false, dryTold: false, orders: 0, met: new Map(),
 });
 

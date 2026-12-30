@@ -33,6 +33,8 @@ export interface Terrain {
   bridges: readonly { rect: CellRect; along: 'ns' | 'ew' }[];
   /** The jungle's green (doc 223): open cells under thick undergrowth. */
   thickets?: readonly CellRect[];
+  /** The seed of the map's wandering outlines (doc 240); without one they stay the rectangles. */
+  wild?: number;
 }
 
 export interface PatchSpot {

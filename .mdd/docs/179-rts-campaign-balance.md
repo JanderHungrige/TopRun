@@ -79,6 +79,8 @@ riflemen break on the camp. Mission 5 on Hard fell faster (8.6 min) than the fin
 - **Mission 6** on Hard: the first wave a minute later, no raids: no change (0/4 at 9.1–9.9) — left; the finale on
   Hard is a good player's job.
 
+- **2026-12-30:** the maps' outlines wander now; the whole table was measured anew in doc 240.
+
 ## The tune knows the difficulty
 `EnemyTune`'s functions take the difficulty as a second argument (`(p, d) => …`); `missionBrain` passes the level
 it reads. Only mission 3 uses it (`low(d)`: Easy or Normal). A tune that ignores it is written as before.

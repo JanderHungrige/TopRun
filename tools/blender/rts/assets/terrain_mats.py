@@ -32,11 +32,26 @@ def see_through(mat, fac=None, attr=None, tint=(1.0, 1.0, 1.0)):
     else:
         at = nt.nodes.new('ShaderNodeAttribute')
         at.attribute_name, at.attribute_type = attr, 'GEOMETRY'
-        nt.links.new(at.outputs['Fac'], mix.inputs[0])
+        _shadow_solid(nt, at.outputs['Fac'], mix.inputs[0])
     nt.links.new(clear.outputs['BSDF'], mix.inputs[1])
     nt.links.new(src, mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs['Surface'])
     return mat
+
+
+def _shadow_solid(nt, fade, to):
+    """Only what is quite opaque casts a shadow: a half-faded face would lay a grey haze on the ground right under it."""
+    path = nt.nodes.new('ShaderNodeLightPath')
+    full = nt.nodes.new('ShaderNodeMath')
+    full.operation = 'GREATER_THAN'
+    full.inputs[1].default_value = 0.965
+    pick = nt.nodes.new('ShaderNodeMix')
+    pick.data_type = 'FLOAT'
+    nt.links.new(fade, full.inputs[0])
+    nt.links.new(path.outputs['Is Shadow Ray'], pick.inputs[0])
+    nt.links.new(fade, pick.inputs[2])
+    nt.links.new(full.outputs[0], pick.inputs[3])
+    nt.links.new(pick.outputs[0], to)
 
 
 def _height(t):
@@ -52,39 +67,53 @@ STRATA = [(0.0, (0.36, 0.2, 0.1, 1)), (0.18, (0.55, 0.33, 0.17, 1)), (0.32, (0.7
           (0.88, (0.62, 0.4, 0.22, 1)), (1.0, (0.4, 0.22, 0.11, 1))]
 
 
-def sandstone(name='cliff'):
-    """Sandstone in level strata (by height, bent a little by a noise), cracks, a dark varnish streaking down from the
-    lip, dust where it faces up, and a rough bump."""
-    t = M.Tree(name)
+def attr(t, name):
+    return t.node('ShaderNodeAttribute', attribute_name=name, attribute_type='GEOMETRY')
+
+
+def _strata(t):
+    """Beds of sandstone by height, bent by a slow noise, each block of rock a tone of its own."""
     z = _height(t)
-    warp = t.noise(1.2, 3.0, 0.5)
     band = t.node('ShaderNodeMath', operation='MULTIPLY_ADD')
-    t.link(warp, 'Fac', band, 0)
-    band.inputs[1].default_value = 0.55
+    t.link(t.noise(0.9, 3.0, 0.5), 'Fac', band, 0)
+    band.inputs[1].default_value = 0.7
     t.link(z, 'Z', band, 2)
     wave = t.node('ShaderNodeMath', operation='MULTIPLY')
     t.link(band, 'Value', wave, 0)
-    wave.inputs[1].default_value = 2.3
+    wave.inputs[1].default_value = 1.9
     fr = t.node('ShaderNodeMath', operation='FRACT')
     t.link(wave, 'Value', fr, 0)
     col = t.ramp(fr, 'Value', STRATA)
-    grain = t.ramp(t.noise(7.0, 6.0, 0.6), 'Fac', [(0.3, (0.82, 0.82, 0.82, 1)), (0.7, (1.12, 1.12, 1.12, 1))])
-    col = t.mix(col, 'Color', grain, 'Color', blend='MULTIPLY')
+    tone = t.ramp(attr(t, 'tone'), 'Fac', [(0.0, (0.66, 0.63, 0.6, 1)), (0.45, (0.95, 0.95, 0.95, 1)), (1.0, (1.22, 1.2, 1.16, 1))])
+    return t.mix(col, 'Color', tone, 'Color', blend='MULTIPLY')
+
+
+def sandstone(name='cliff'):
+    """Sandstone in level beds, cracks, a dark varnish streaking down from the lip, dust where it faces up, loose sand
+    where the 'stone' attribute says none is left of the rock."""
+    t = M.Tree(name)
+    col = _strata(t)
+    grain = t.ramp(t.noise(7.0, 6.0, 0.6), 'Fac', [(0.3, (0.8, 0.8, 0.8, 1)), (0.7, (1.12, 1.12, 1.12, 1))])
+    col = t.mix(col, 'Result', grain, 'Color', blend='MULTIPLY')
     streak = t.noise(2.5, 4.0, 0.6, stretch=(3.0, 3.0, 0.25))
-    varnish = M._mask(t, streak, 'Fac', 0.56, 0.66)
-    col = t.mix(col, 'Result', t.rgb((0.16, 0.09, 0.05)), 'Color', varnish, 'Color')
-    crack = M._mask(t, t.noise(11.0, 9.0, 0.8, stretch=(1.0, 1.0, 0.35)), 'Fac', 0.64, 0.69)
-    col = t.mix(col, 'Result', t.rgb((0.1, 0.06, 0.035)), 'Color', crack, 'Color')
+    varnish = M._mask(t, streak, 'Fac', 0.58, 0.72)
+    col = t.mix(col, 'Result', t.rgb((0.2, 0.115, 0.065)), 'Color', varnish, 'Color')
+    crack = M._mask(t, t.noise(11.0, 9.0, 0.8, stretch=(1.0, 1.0, 0.35)), 'Fac', 0.65, 0.7)
+    col = t.mix(col, 'Result', t.rgb((0.12, 0.07, 0.04)), 'Color', crack, 'Color')
     geo = t.node('ShaderNodeNewGeometry')
     sep = t.node('ShaderNodeSeparateXYZ')
     t.link(geo, 'Normal', sep, 'Vector')
-    up = t.ramp(sep, 'Z', [(0.55, (0, 0, 0, 1)), (0.9, (0.7, 0.7, 0.7, 1))])
-    col = t.mix(col, 'Result', t.rgb((0.64, 0.45, 0.27)), 'Color', up, 'Color')
+    up = t.ramp(sep, 'Z', [(0.72, (0, 0, 0, 1)), (0.98, (0.55, 0.55, 0.55, 1))])
+    blown = t.ramp(t.noise(3.2, 6.0, 0.65), 'Fac', [(0.36, (0.15, 0.15, 0.15, 1)), (0.62, (1, 1, 1, 1))])
+    dust = t.mix(up, 'Color', blown, 'Color', blend='MULTIPLY')
+    col = t.mix(col, 'Result', t.rgb((0.53, 0.35, 0.2)), 'Color', dust, 'Result')
+    dune = t.ramp(t.noise(1.4, 4.0, 0.6), 'Fac', [(0.3, (0.5, 0.33, 0.18, 1)), (0.7, (0.63, 0.44, 0.26, 1))])
+    bare = t.ramp(attr(t, 'stone'), 'Fac', [(0.35, (1, 1, 1, 1)), (0.65, (0, 0, 0, 1))])
+    col = t.mix(col, 'Result', dune, 'Color', bare, 'Color')
     t.link(col, 'Result', t.bsdf, 'Base Color')
     t.bsdf.inputs['Roughness'].default_value = 0.93
-    bump = t.node('ShaderNodeBump', Strength=0.85, Distance=0.05)
-    rough = t.noise(9.0, 9.0, 0.7)
-    t.link(rough, 'Fac', bump, 'Height')
+    bump = t.node('ShaderNodeBump', Strength=0.8, Distance=0.04)
+    t.link(t.noise(9.0, 9.0, 0.7), 'Fac', bump, 'Height')
     t.link(bump, 'Normal', t.bsdf, 'Normal')
     return see_through(retarget(t.mat), attr='fade')
 
@@ -148,38 +177,41 @@ def water(name='water'):
     return see_through(retarget(t.mat), fac=0.5, tint=(0.56, 0.6, 0.48))
 
 
-def track(name, across, ground=None):
-    """A ramp's sand (or `ground()`'s material: the jungle's loam), trodden: a little darker and smoother, with wheel
-    ruts running up the slope (`across` is the axis the ruts lie across: 'X' for a ramp running north-south)."""
-    from assets import ground_desert as G
-    base = ground() if ground else G._sand()
+def _earth():
+    """Trodden desert earth: no wind ripples, clods and pebbles, redder and paler patches."""
+    t = M.Tree('earth')
+    col = t.ramp(t.noise(1.1, 5.0, 0.6), 'Fac', [(0.3, (0.46, 0.28, 0.145, 1)), (0.7, (0.62, 0.42, 0.235, 1))])
+    clod = t.ramp(t.noise(8.0, 6.0, 0.65), 'Fac', [(0.32, (0.8, 0.8, 0.8, 1)), (0.68, (1.1, 1.1, 1.1, 1))])
+    col = t.mix(col, 'Color', clod, 'Color', blend='MULTIPLY')
+    peb = M._mask(t, t.noise(26.0, 2.0, 0.5), 'Fac', 0.66, 0.7)
+    col = t.mix(col, 'Result', t.rgb((0.3, 0.2, 0.125)), 'Color', peb, 'Color')
+    t.link(col, 'Result', t.bsdf, 'Base Color')
+    t.bsdf.inputs['Roughness'].default_value = 0.95
+    bump = t.node('ShaderNodeBump', Strength=0.55, Distance=0.03)
+    t.link(t.noise(10.0, 8.0, 0.7), 'Fac', bump, 'Height')
+    t.link(bump, 'Normal', t.bsdf, 'Normal')
+    return t.mat
+
+
+def track(name, ground=None):
+    """A ramp's trodden earth (or `ground()`'s material: the jungle's loam), darker in its wheel ruts ('tone')."""
+    base = ground() if ground else _earth()
     nt = base.node_tree
     bsdf = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
     src = bsdf.inputs['Base Color'].links[0].from_socket
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    wave = nt.nodes.new('ShaderNodeTexWave')
-    wave.wave_type = 'BANDS'
-    wave.bands_direction = across
-    wave.inputs['Scale'].default_value = 0.7
-    wave.inputs['Distortion'].default_value = 2.5
-    wave.inputs['Detail'].default_value = 2.0
-    nt.links.new(tc.outputs['Object'], wave.inputs['Vector'])
+    at = nt.nodes.new('ShaderNodeAttribute')
+    at.attribute_name, at.attribute_type = 'tone', 'GEOMETRY'
     rut = nt.nodes.new('ShaderNodeValToRGB')
     el = rut.color_ramp.elements
-    el[0].position, el[0].color = 0.0, (0.8, 0.76, 0.72, 1)
-    el[1].position, el[1].color = 0.16, (1.0, 1.0, 1.0, 1)
-    nt.links.new(wave.outputs['Fac'], rut.inputs['Fac'])
+    el[0].position, el[0].color = 0.1, (1.0, 1.0, 1.0, 1)
+    el[1].position, el[1].color = 0.9, (0.62, 0.57, 0.53, 1)
+    nt.links.new(at.outputs['Fac'], rut.inputs['Fac'])
     mul = nt.nodes.new('ShaderNodeMix')
     mul.data_type, mul.blend_type = 'RGBA', 'MULTIPLY'
     mul.inputs[0].default_value = 1.0
     nt.links.new(src, mul.inputs[6])
     nt.links.new(rut.outputs['Color'], mul.inputs[7])
-    dark = nt.nodes.new('ShaderNodeMix')
-    dark.data_type, dark.blend_type = 'RGBA', 'MULTIPLY'
-    dark.inputs[0].default_value = 1.0
-    dark.inputs[7].default_value = (0.95, 0.92, 0.89, 1)
-    nt.links.new(mul.outputs[2], dark.inputs[6])
-    nt.links.new(dark.outputs[2], bsdf.inputs['Base Color'])
+    nt.links.new(mul.outputs[2], bsdf.inputs['Base Color'])
     base.name = name
     return see_through(retarget(base), attr='fade')
 
@@ -196,5 +228,5 @@ def all_mats(world='desert'):
         from assets import terrain_mats_jungle as TJ
         return TJ.all_mats()
     return {'cliff': sandstone(), 'rubble': rubble(), 'bed': bed(), 'water': water(), 'sand': sand(),
-            'track_ns': track('track_ns', 'X'), 'track_ew': track('track_ew', 'Y'),
+            'track_ns': track('track_ns'), 'track_ew': track('track_ew'),
             'stone': M.rock('scree', (0.5, 0.3, 0.16))}

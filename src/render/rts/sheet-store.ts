@@ -25,6 +25,11 @@ export class SheetStore {
     this.sheets.clear();
   }
 
+  /** Reduced pictures stand still: nothing sways (docs 235, 244). */
+  get still(): boolean {
+    return this.pictures === 'reduced';
+  }
+
   /** Starts loading the sheets (nothing for those already asked for). */
   want(ids: Iterable<string>): void {
     for (const id of ids) this.start(id);

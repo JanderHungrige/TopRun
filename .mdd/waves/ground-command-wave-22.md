@@ -7,7 +7,7 @@ status: complete
 depends_on: ground-command-wave-21
 demo_state: "On the live site the desert won opens the jungle tab: six jungle missions against the Swarm and the Warpacks on six jungle maps, where units hide and slow in the green, flame teams and incendiary shells burn it and the fire spreads; Camp Patience greets the commander, and winning the jungle plays its darker Frontier Reel and the Jungle Frontier Ribbon ceremony."
 created: 2026-12-29
-hash: f9258682
+hash: ac0251ab
 ---
 
 # Wave 22: World 2, the jungle

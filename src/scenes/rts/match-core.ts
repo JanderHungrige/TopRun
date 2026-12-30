@@ -43,6 +43,7 @@ import { ghostsOf, placing } from './match-place';
 import { drawRadial, openRadial, radialTap, type Radial } from './match-radial';
 import { lookAt, moveCam, newSession, say, type Session } from './match-session';
 import { FieldSound } from './match-sound';
+import { FieldVoices } from './match-voices';
 import { MatchWatch } from './match-watch';
 import { drawMatchWorld } from './match-view';
 import { TouchCamera, type Tap } from './touch-camera';
@@ -65,6 +66,7 @@ export interface Round {
   /** An attack on the base under way (doc 232). */
   assault: Assault;
   sound: FieldSound;
+  voices: FieldVoices;
   fog: FogLayer;
   glow: GlowLayer;
   salt: SaltLayer;
@@ -112,6 +114,10 @@ export abstract class MatchCore implements Scene {
   protected covered(): boolean {
     return false;
   }
+  /** The mission's radio is on the air: nobody else talks (doc 245). */
+  protected radioTalks(): boolean {
+    return false;
+  }
   /** A tap the scene takes before the battlefield does. */
   protected extraTap(_p: Tap): boolean {
     return false;
@@ -147,8 +153,8 @@ export abstract class MatchCore implements Scene {
     const minimap = new Minimap(MAPS[this.map]);
     const px = this.game.settings.pictures === 'full' ? 64 : 32;
     const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).foot, px));
-    const sound = new FieldSound(this.game, s);
-    return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, ...layers, minimap };
+    const [sound, voices] = [new FieldSound(this.game, s), new FieldVoices(this.game, s)];
+    return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, voices, ...layers, minimap };
   }
 
   /** A press on the minimap moves the camera there while it lasts. */
@@ -169,7 +175,9 @@ export abstract class MatchCore implements Scene {
     for (const box of this.touch?.takeBoxes() ?? []) if (!this.overlay) boxed(this.r.s, box);
     if (this.overlay || this.r.s.m.result) this.radial = null;
     if (!this.r.s.m.result && !this.overlay) this.tick(dt);
-    if (!this.covered()) this.r.sound.update(dt, this.overlay !== null);
+    if (this.covered()) return;
+    this.r.sound.update(dt, this.overlay !== null);
+    this.r.voices.update(dt, this.overlay !== null || this.r.s.m.result !== null || this.radioTalks());
   }
 
   private tick(dt: number): void {
@@ -273,7 +281,6 @@ export abstract class MatchCore implements Scene {
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen,
     });
-    this.r.sound.draw(ctx);
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.level));
     drawGroups(ctx, s);
     minimap.draw(ctx, m, cam, s.alerts, m.time);
@@ -281,6 +288,7 @@ export abstract class MatchCore implements Scene {
     drawStormBanner(ctx, m);
     drawMessages(ctx, s.messages, this.time);
     this.drawExtras(ctx);
+    this.r.voices.draw(ctx);
     drawMatchPanel(ctx, m, s.selected, s.mode, this.time, s.met, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
     if (this.radial) drawRadial(ctx, this.radial, this.time);
     this.drawTop(ctx);

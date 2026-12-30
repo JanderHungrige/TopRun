@@ -191,7 +191,11 @@ on a map of the new world, not only on the first one.
   feet of walls carry a little desert dust — look at a tank, a bunker and the footprints on the new ground (the footprint
   cache is keyed by its colour, doc 229).
 - **The ears:** a world needs its field and battle songs (`music-songs-field.ts`), its air (`world-sound.ts`) and its
-  pool of answers from the troops (`src/i18n/barks.ts`), each a notch darker (doc 233).
+  two pools of answers, the troops' (`src/i18n/barks.ts`) and the staff's (`barks-staff.ts`), each a notch darker (docs
+  233, 245).
+- **The faces:** a new unit type of the commander's needs a person (`CREW` in `field-crew.ts`, four lines, three frames in
+  `src/assets/portraits/field/`, doc 245); the compiler and `rts-barks.test.ts` ask for it.
+- **The film:** realistic pixel art like the campaign map's intros, one world a film, the satire in the words (doc 221).
 - **Pure for the tests:** the tests run in node without `document`; anything a test needs (the camera start) lives in
   a pure function, not in the session that builds the effects.
 - **Paths in `art.ts`** must match the sheets' folders (`'jungle/resources'`); the art test catches it.

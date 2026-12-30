@@ -3,7 +3,7 @@ id: 233-rts-battlefield-sound
 title: RTS Battlefield Sound - Music that Follows the Fight, Every Gun Heard, the Air of a World, Troops that Answer
 edition: TopRun
 depends_on: [159-rts-warpack-art, 176-rts-mission-scene]
-relates: [221-rts-newsreels, 228-rts-world-handbook, 229-rts-full-test-2]
+relates: [245-rts-field-voices, 221-rts-newsreels, 228-rts-world-handbook, 229-rts-full-test-2]
 source_files:
   - src/core/music.ts
   - src/core/music-songs.ts
@@ -15,7 +15,6 @@ source_files:
   - src/game/rts/barks.ts
   - src/game/rts/earshot.ts
   - src/data/rts/world-sound.ts
-  - src/render/rts/bark-look.ts
   - src/scenes/rts/match-sound.ts
   - src/scenes/rts/match-events.ts
   - src/scenes/rts/match-core.ts
@@ -76,9 +75,9 @@ Quiet procedural sounds every few seconds: wind over the desert, insects and a f
 menu is open.
 
 ## Troops that answer
-Selecting or ordering own troops brings a short burst of radio babble in the kind's own pitch and, now and then, a line
-on a small tag over its head (`bark-look.ts`) — two for each kind and a pool for each world. The desert's are cheerful and dim; the
-jungle's have stopped believing the brochure. At most one line every `BARK_EVERY` = 6 s; never in the replay.
+Selecting or ordering own troops or buildings brings a short burst of radio babble in the speaker's own pitch and, now and
+then, a written line. Since 2026-12-30 the line comes with a face and a name — a person for every unit type and for the
+base (doc 245); before, it stood on a small tag over the unit. Never in the replay.
 
 ## More radio
 New cues for Brennan and Ortega (`mission-cues.ts`, `battleCues`): the first enemy down, an attack beaten off, a building

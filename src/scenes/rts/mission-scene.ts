@@ -228,6 +228,10 @@ export class RtsMissionScene extends MatchCore {
     return this.replay !== null;
   }
 
+  protected override radioTalks(): boolean {
+    return this.radio.busy;
+  }
+
   protected drawExtras(ctx: CanvasRenderingContext2D): void {
     drawObjectives(ctx, this.live.m, this.mission, this.live.run, this.folded);
     if (!this.shown) this.radio.render(ctx);

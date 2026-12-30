@@ -59,7 +59,11 @@ jungle's are groves, a giant tree with a mossy boulder or a second tree.
 ## Dunes, drifts and patches
 Flat pictures with soft edges over the ground tile and under everything else (`desert/land`, `jungle/land`): crescent dunes,
 ripple fields, drifts, stony and cracked patches; in the jungle moss, root mats, leaf drifts, grass, puddles, bare clay. Placed
-once a match from fixed hashes, each where the land's slow noise suits it, on open ground of one level clear of sites. They also break up the ground tile, which repeats every 32 cells.
+once a match from fixed hashes, each where the land's slow noise suits it, on open ground of one level clear of sites. They also break up
+the ground tile, which repeats every 32 cells.
+
+**Puddles** come in four shapes: a few hollows run together (`_shore`), so no shore is an ellipse, with a rim of wet mud, blades
+of grass and the pale sky in patches on the water. A dark smooth oval reads as a hole in the ground.
 
 ## Checks
 - `rts-ruins.test.ts`: every blocked piece has something on it; every ruin names a piece of its size and a ruin of its world;

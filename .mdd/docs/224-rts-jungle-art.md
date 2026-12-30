@@ -68,8 +68,8 @@ and the footprints' tones. The jungle reuses the desert's wrecks and bridges (ru
 
 ## The renders (set `jungle`)
 - `ground_jungle.py` (with `jungle_floor.py`) — 32 × 32 cells of jungle floor at 128 px a cell, tiling like the
-  desert's (textures on a torus): dark loam, leaf litter in rust and ochre, moss patches, roots crossing, mud puddles
-  with a wet sheen, scattered stones and small fern tufts that cast real shadows. No shapes repeat at a cell's scale.
+  desert's (textures on a torus): dark loam, leaf litter in rust and ochre, moss patches, roots crossing, damp
+  patches (its puddles came round every 32 cells as the same dark ovals; since doc 243 they are loose pieces), scattered stones and small fern tufts that cast real shadows. No shapes repeat at a cell's scale.
   The thousands of small leaf edges compress badly: at the packer's quality 88 the sheet was 1.73 MB, so the fine
   noise and leaf counts were thinned and the sheet is packed at webp quality 66 (a per-sheet `q` in `kit/atlas.py` and
   `kit/sheets.py`, 88 for every other sheet) — 0.5 MB; the game never shows it above 1:1.

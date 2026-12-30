@@ -1,10 +1,13 @@
 """The jungle ground (doc 224): 32 x 32 cells of jungle floor — dark loam under leaf litter in rust and ochre, moss
-patches, roots crossing, mud puddles with a wet sheen, scattered stones, twigs and small ferns and grass that cast real
+patches, roots crossing, damp ground in ragged patches, scattered stones, twigs and small ferns and grass that cast real
 shadows. Rendered opaque at 128 px a cell under the one sun and camera (kit/scene.py), like the desert's.
 
 It tiles without a seam like ground_desert (doc 151): every shader texture is sampled on a torus (x and y each on a
 circle of 32 cells), the ground's relief is a periodic field (white noise filtered in Fourier space on a 32-cell grid),
 and everything scattered near an edge — leaves, stones, roots, plants — is repeated across it (jungle_floor.py).
+
+No puddles here: the tile comes round every 32 cells and the same dark ovals with it; they are loose pieces
+(land_jungle.py, doc 243).
 
 Blender (x, y) maps to the game's (col = x, row = 32 - y): the image's top-left is cell (0, 0)."""
 import math
@@ -23,17 +26,13 @@ GROUND = True
 SET = 'jungle'
 CELLS = 32
 SAMPLES = 8  # mesh points a cell
-PUDDLES = 0.03  # the share of the ground under water
 
 
 class Relief:
-    """The ground's height: gentle swells, a fine roughness and the hollows that hold the puddles."""
+    """The ground's height: gentle swells and a fine roughness."""
 
     def __init__(self):
-        swell, rough, wet = JF.field(1, 5.0), JF.field(2, 16.0), JF.field(3, 6.5)
-        hollow = np.clip((wet - 1.4) / 0.6, 0, 1)
-        self.z = 0.03 * swell + 0.008 * rough - 0.085 * hollow * hollow * (3 - 2 * hollow)
-        self.water = float(np.quantile(self.z, PUDDLES))
+        self.z = 0.03 * JF.field(1, 5.0) + 0.008 * JF.field(2, 16.0)
         self.n = self.z.shape[0]
 
     def at(self, x, y):
@@ -73,14 +72,11 @@ def _grid(name, relief, mat, r, lo=-3, hi=CELLS + 3):
     return obj
 
 
-def _wet(t, water, reach=0.03):
-    """1 at the waterline and under it, 0 from `reach` above it (as a colour, for mixing)."""
-    sep = t.node('ShaderNodeSeparateXYZ')
-    t.link(t.coords(), 'Object', sep, 'Vector')
-    mr = t.node('ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
-    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = water + reach, water - 0.004
-    t.link(sep, 'Z', mr, 'Value')
-    return t.ramp(mr, 'Result', [(0.0, (0, 0, 0, 1)), (1.0, (1, 1, 1, 1))])
+def _damp(t):
+    """How damp the ground is: ragged patches that run out softly (as a colour, for mixing)."""
+    slow = t.ramp(_pnoise(t, 0.3, 5.0, 0.68), 'Fac', [(0.52, (0, 0, 0, 1)), (0.72, (0.75, 0.75, 0.75, 1))])
+    torn = t.ramp(_pnoise(t, 3.0, 5.0, 0.7), 'Fac', [(0.36, (0.25, 0.25, 0.25, 1)), (0.6, (1, 1, 1, 1))])
+    return t.mix(slow, 'Color', torn, 'Color', blend='MULTIPLY')
 
 
 def _litter_tex(t):
@@ -98,8 +94,8 @@ def _litter_tex(t):
     return t.ramp(k, 'Value', FM.LITTER)
 
 
-def loam(water):
-    """The floor: loam tones, litter where a periodic noise says, moss patches, darker and glossy where it is wet."""
+def loam():
+    """The floor: loam tones, litter where a periodic noise says, moss patches, darker and a little glossy where it is damp."""
     t = M.Tree('jungle_loam')
     col = t.ramp(_pnoise(t, 0.12, 4.0, 0.55), 'Fac', [(0.3, (0.036, 0.028, 0.019, 1)), (0.55, (0.062, 0.047, 0.031, 1)),
                                                      (0.8, (0.088, 0.065, 0.041, 1))])
@@ -111,10 +107,10 @@ def loam(water):
     mcol = t.ramp(_pnoise(t, 12.0, 3.0, 0.5), 'Fac', [(0.25, (0.025, 0.045, 0.012, 1)), (0.55, (0.05, 0.085, 0.018, 1)),
                                                       (0.85, (0.1, 0.13, 0.03, 1))])
     col = t.mix(col, 'Result', mcol, 'Color', moss, 'Result')
-    wet = _wet(t, water)
-    col = t.mix(col, 'Result', t.rgb((0.025, 0.018, 0.011)), 'Color', wet, 'Color')
+    damp = _damp(t)
+    col = t.mix(col, 'Result', t.rgb((0.03, 0.022, 0.014)), 'Color', damp, 'Result')
     t.link(col, 'Result', t.bsdf, 'Base Color')
-    rough = t.ramp(wet, 'Color', [(0.0, (0.86, 0.86, 0.86, 1)), (1.0, (0.25, 0.25, 0.25, 1))])
+    rough = t.ramp(damp, 'Result', [(0.0, (0.86, 0.86, 0.86, 1)), (1.0, (0.5, 0.5, 0.5, 1))])
     t.link(rough, 'Color', t.bsdf, 'Roughness')
     t.bsdf.inputs['Sheen Weight'].default_value = 0.0
     bump = t.node('ShaderNodeBump', Strength=0.3, Distance=0.02)
@@ -123,28 +119,11 @@ def loam(water):
     return t.mat
 
 
-def puddle_water():
-    """Still, murky puddle water: dark olive-brown, a dull mirror for the sky, scum drifting in patches."""
-    t = M.Tree('puddle')
-    col = t.ramp(_pnoise(t, 1.2, 3.0, 0.5), 'Fac', [(0.3, (0.018, 0.016, 0.008, 1)), (0.7, (0.035, 0.03, 0.012, 1))])
-    scum = M._mask(t, _pnoise(t, 2.5, 5.0, 0.65), 'Fac', 0.6, 0.68)
-    col = t.mix(col, 'Color', t.rgb((0.06, 0.07, 0.025)), 'Color', scum, 'Color')
-    t.link(col, 'Result', t.bsdf, 'Base Color')
-    rough = t.ramp(scum, 'Color', [(0.0, (0.03, 0.03, 0.03, 1)), (1.0, (0.45, 0.45, 0.45, 1))])
-    t.link(rough, 'Color', t.bsdf, 'Roughness')
-    t.bsdf.inputs['IOR'].default_value = 1.9  # a little brighter than water's own, so the sheen reads on screen
-    bump = t.node('ShaderNodeBump', Strength=0.05, Distance=0.01)
-    t.link(_pnoise(t, 9.0, 2.0, 0.5), 'Fac', bump, 'Height')
-    t.link(bump, 'Normal', t.bsdf, 'Normal')
-    return t.mat
-
-
 def build():
     r = S.root('ground')
     M.set_reference(r)
     relief = Relief()
-    _grid('terrain', relief, loam(relief.water), r)
-    S.box('water', (CELLS + 8, CELLS + 8, 0.002), (CELLS / 2, CELLS / 2, relief.water), puddle_water(), r, bevel=0.0)
+    _grid('terrain', relief, loam(), r)
     JF.scatter(r, relief)
     assert abs(relief.at(0.0, 7.3) - relief.at(CELLS, 7.3)) < 1e-9
     return {'root': r, 'hull': []}

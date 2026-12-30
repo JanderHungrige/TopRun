@@ -169,6 +169,8 @@ on a map of the new world, not only on the first one.
 - **Scatter in rows:** a weak hash repeated every few cells and the green stood like a plantation — the integer mix
   in `thicket-look.ts`, a stray of 0.42 cells, sizes from half to one and a fifth, and a second plant on six cells of ten (0.22
   cells and one plant a cell still showed rows, wave 22d).
+- **Nothing that catches the eye goes into the ground tile** (a puddle, a big stone): it comes round every 32 cells. It becomes a
+  loose piece of the `land` sheet (doc 243).
 - **Right angles in a map's data stay right angles** wherever bridges, fords, ramps or fields stand close: the wandering field is
   nothing there. Draw rivers and canyons on the slant (doc 240).
 - **Fire too small:** a building's fire at a bush's size is a spark — `drawBushFire` in `burning.ts`.

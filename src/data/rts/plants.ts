@@ -66,6 +66,7 @@ export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
     { frame: 'roots_a', w: 4, h: 3, from: -0.3, to: 0.6, green: true }, { frame: 'roots_b', w: 3, h: 2, from: -0.3, to: 0.6, green: true },
     { frame: 'leaves_a', w: 4, h: 3, from: -1, to: 0.3, green: true }, { frame: 'leaves_b', w: 2, h: 2, from: -1, to: 0.5, green: true },
     { frame: 'sward_a', w: 4, h: 3, from: -0.6, to: 0.3 }, { frame: 'sward_b', w: 3, h: 2, from: -0.6, to: 0.6 },
-    { frame: 'puddle_a', w: 3, h: 2, from: 0.1, to: 1 }, { frame: 'puddle_b', w: 2, h: 1, from: 0, to: 1 }, { frame: 'clay_a', w: 4, h: 3, from: -1, to: -0.1 },
+    { frame: 'puddle_a', w: 3, h: 2, from: 0.1, to: 1 }, { frame: 'puddle_b', w: 2, h: 1, from: 0.35, to: 1 }, { frame: 'puddle_c', w: 4, h: 2, from: 0.15, to: 1 },
+    { frame: 'puddle_d', w: 2, h: 1, from: 0, to: 0.4 }, { frame: 'clay_a', w: 4, h: 3, from: -1, to: -0.1 },
   ],
 };

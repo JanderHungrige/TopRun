@@ -115,26 +115,47 @@ def _sward(name, w, h, seed, n, tones):
     return setup
 
 
+def _shore(q, seed):
+    """How far inside a puddle a point lies (cells, below 0 outside): a few hollows run together, their edge ragged."""
+    rnd = np.random.default_rng(seed)
+    w, h = q.x.max(), q.y.max()
+    turn, melt = rnd.uniform(0, 6.3), np.zeros(q.x.shape)
+    for k in range(5):
+        a = turn + k * 2.4
+        far = 0.0 if k == 0 else rnd.uniform(0.3, 0.52)
+        size = min(w, h) * (0.42 if k == 0 else rnd.uniform(0.2, 0.32))
+        melt += np.exp(-(((q.x - math.cos(a) * far * w) ** 2 + (q.y - math.sin(a) * far * h) ** 2) / size ** 2) * 1.4)
+    near = K.step(1 - np.hypot(q.x / w, q.y / h), 0.02, 0.3)  # nothing reaches the picture's edge
+    return (melt - 0.42 + 0.07 * q.fine + 0.1 * q.slow) * near - 0.35 * (1 - near)
+
+
 def _puddle(name, w, h, seed):
-    """Standing water: a dark still sheet in wet mud, a leaf or two on it."""
+    """Standing water in wet mud: a wandering shore, the pale sky in patches on it, blades at the edge, a few leaves."""
     def setup():
         r, p = G.start(name, seed)
         q = R.Patch(w, h, seed)
-        body = _body(q, 0.6, 0.45)
-        q.z = 0.03 * K.step(body, 0.05, 0.3) * (1 - K.step(body, 0.3, 0.55)) + 0.012 * q.fine * (body > 0.05) * (1 - K.step(body, 0.4, 0.5))
-        q.tone = np.clip(0.5 + 0.4 * q.fine - 0.5 * K.step(body, 0.25, 0.5), 0, 1)
-        q.fade = K.step(body + 0.12 * q.fine, 0.06, 0.32)
-        mud = q.mesh(name, _faded('mud_rim', [(0.0, (0.03, 0.022, 0.015, 1)), (1.0, (0.095, 0.07, 0.046, 1))], 0.4, 0.4), r)
-        mud.name = 'mud'
+        d = _shore(q, seed)
+        q.z = 0.035 * K.step(d, -0.25, -0.05) * (1 - K.step(d, -0.04, 0.12)) + 0.012 * q.fine * K.step(d, -0.3, -0.1)
+        q.tone = np.clip(0.55 + 0.45 * q.fine - 0.45 * K.step(d, -0.2, 0.05), 0, 1)
+        q.fade = K.step(d + 0.1 * q.fine, -0.34, 0.02) * 0.9
+        q.mesh(name, _faded('mud_rim', [(0.0, (0.036, 0.026, 0.017, 1)), (1.0, (0.1, 0.072, 0.047, 1))], 0.45, 0.4), r)
         s = R.Patch(w, h, seed)
         s.z = np.full(s.x.shape, 0.006)
-        s.fade = K.step(body + 0.05 * q.fine, 0.42, 0.5) * 0.94
-        s.tone = np.clip(0.4 + 0.5 * s.slow, 0, 1)
-        water = _faded('still', [(0.0, (0.012, 0.016, 0.012, 1)), (1.0, (0.035, 0.042, 0.03, 1))], 0.07, 0.03, 2.0)
+        s.fade = K.step(d, 0.0, 0.09) * 0.92
+        sky = K.step(K.noise(q.gx, q.gy * 2.2, (0.5, 1.1), 37 + seed) + 0.35 * (q.y - q.x) / h, -0.2, 0.75)
+        s.tone = np.clip(0.3 + 0.65 * sky * K.step(d, 0.0, 0.2), 0, 1)
+        water = _faded('still', [(0.0, (0.03, 0.03, 0.019, 1)), (0.5, (0.062, 0.068, 0.05, 1)), (1.0, (0.15, 0.17, 0.15, 1))], 0.12, 0.02, 2.0)
         s.mesh('water', water, r)
-        for at in _spots(p, 14, w * 0.7, h * 0.7):
+        rim = np.argwhere((d > -0.16) & (d < -0.03))
+        for i in p.r.sample(range(len(rim)), min(len(rim), int(9 * w))):
+            at = Vector((q.x[tuple(rim[i])], q.y[tuple(rim[i])], 0))
+            for _ in range(p.r.randint(3, 8)):
+                a = p.r.uniform(0, 6.3)
+                F.leaf(p, at + Vector((math.cos(a), math.sin(a), 0)) * 0.03, (math.cos(a) * 0.6, math.sin(a) * 0.6, 1.0), F.UP,
+                       p.r.uniform(0.08, 0.2), 0.01, 1, p.r.uniform(0.2, 0.9), droop=0.4, segs=2, shape=F.lance)
+        for at in _spots(p, 9, w * 0.6, h * 0.6):
             F.leaf(p, at + Vector((0, 0, 0.018)), (p.r.uniform(-1, 1), p.r.uniform(-1, 1), 0), F.UP, 0.08, 0.026, 0, p.r.random(), droop=0, segs=2)
-        p.obj('float', [FM.leaf('j_litter', FM.LITTER, rough=0.6)], r, clip=0.0)
+        p.obj('float', [FM.leaf('j_litter', FM.LITTER, rough=0.6), FM.leaf('j_sward', FM.FERN)], r, clip=0.0)
         return (0, 0, 0), max(w, h) + 0.2
     return setup
 
@@ -160,5 +181,6 @@ def build():
 ITEMS = [('moss_a', _moss('moss_a', 4.2, 3.2, 671)), ('moss_b', _moss('moss_b', 2.8, 2.4, 672)), ('roots_a', _roots('roots_a', 4.0, 3.0, 673, 19)),
          ('roots_b', _roots('roots_b', 2.8, 2.2, 674, 11)), ('leaves_a', _leaves('leaves_a', 3.8, 2.8, 675, 1500)), ('leaves_b', _leaves('leaves_b', 2.4, 1.8, 676, 600)),
          ('sward_a', _sward('sward_a', 4.2, 3.2, 677, 520, FM.REED)), ('sward_b', _sward('sward_b', 3.0, 2.4, 678, 330, FM.FERN)),
-         ('puddle_a', _puddle('puddle_a', 3.0, 2.2, 679)), ('puddle_b', _puddle('puddle_b', 2.0, 1.6, 680)), ('clay_a', _clay('clay_a', 4.2, 3.2, 681))]
+         ('puddle_a', _puddle('puddle_a', 3.0, 2.2, 679)), ('puddle_b', _puddle('puddle_b', 2.0, 1.6, 680)),
+         ('puddle_c', _puddle('puddle_c', 4.0, 2.4, 684)), ('puddle_d', _puddle('puddle_d', 2.6, 1.6, 687)), ('clay_a', _clay('clay_a', 4.2, 3.2, 681))]
 SHEETS = [{'name': 'land', 'items': ITEMS, 'px': 64, 'q': 80, 'alpha_q': 70, 'grow': 0.0, 'east': 0.0}]

@@ -1,6 +1,6 @@
 """What lies and grows on the jungle ground (doc 224, ground_jungle.py): fallen leaves, twigs, roots crossing, stones
 with moss, small ferns, grass and seedlings — modelled, so they cast real shadows under the one sun. Everything near
-an edge of the 32-cell piece is repeated across it, so the piece tiles (doc 151); nothing grows in the puddles."""
+an edge of the 32-cell piece is repeated across it, so the piece tiles (doc 151)."""
 import math
 import random
 
@@ -32,8 +32,8 @@ def shifts(x0, y0, x1, y1, margin=1.0):
 
 
 def _litter(relief, rnd, dense):
-    """Tens of thousands of fallen leaves, thick where `dense` says, floating where they lie on a puddle; a few big
-    ones, and dead palm fronds lying flat."""
+    """Tens of thousands of fallen leaves, thick where `dense` says; a few big ones, and
+    dead palm fronds lying flat."""
     p = F.Plant(41)
     for i in range(110000):
         x, y = rnd.uniform(0, CELLS), rnd.uniform(0, CELLS)
@@ -45,7 +45,7 @@ def _litter(relief, rnd, dense):
         d = Vector((math.cos(a), math.sin(a), rnd.uniform(-0.12, 0.12)))
         tone = 0.2 + 0.6 * rnd.random() ** 0.9  # no leaf at the ramp's ends: less contrast, fewer bytes
         for dx, dy in shifts(x - 0.15, y - 0.15, x + 0.15, y + 0.15, 0.3):
-            z = max(float(relief.at(x, y)), relief.water) + 0.006
+            z = float(relief.at(x, y)) + 0.006
             F.leaf(p, (x + dx, y + dy, z), d, F.UP, size, size * (0.28 if big else 0.2), 0, tone, droop=0.0,
                    fold=0.08, curl=0.14, segs=3)
     for _ in range(70):
@@ -169,12 +169,12 @@ def _seedling(p, base, rnd):
 
 
 def _plants(relief, rnd, where):
-    """Small ferns, grass tufts and seedlings, none in a puddle."""
+    """Small ferns, grass tufts and seedlings."""
     p = F.Plant(43)
     for kind, n in ((_fern, 900), (_grass, 900), (_seedling, 1100)):
         for _ in range(n):
             x, y = rnd.uniform(0, CELLS), rnd.uniform(0, CELLS)
-            if relief.at(x, y) < relief.water + 0.012 or rnd.random() > where(x, y):
+            if rnd.random() > where(x, y):
                 continue
             seed, state = rnd.random(), p.r.getstate()
             for dx, dy in shifts(x - 0.3, y - 0.3, x + 0.3, y + 0.3):

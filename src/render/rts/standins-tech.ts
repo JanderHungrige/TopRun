@@ -28,19 +28,43 @@ export function drawVent(ctx: CanvasRenderingContext2D, cam: Camera, v: Vent, ti
   drawSteam(ctx, cam, v, time);
 }
 
-/** The vent's steam, rising and fading, thinner as the fuel runs out. */
+const PUFF = 64;
+let puff: HTMLCanvasElement | null = null;
+
+/** One soft puff of the vents' gas, drawn scaled. */
+function gasPuff(): HTMLCanvasElement | null {
+  if (puff || typeof document === 'undefined') return puff;
+  const c = document.createElement('canvas');
+  c.width = c.height = PUFF;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const fade = g.createRadialGradient(PUFF / 2, PUFF / 2, 0, PUFF / 2, PUFF / 2, PUFF / 2);
+  fade.addColorStop(0, 'rgba(196,232,104,0.9)');
+  fade.addColorStop(0.45, 'rgba(180,218,96,0.45)');
+  fade.addColorStop(1, 'rgba(170,206,90,0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, PUFF, PUFF);
+  puff = c;
+  return c;
+}
+
+const PUFFS = 6;
+
+/** The vent's steam, rising, widening and fading, thinner as the fuel runs out. */
 export function drawSteam(ctx: CanvasRenderingContext2D, cam: Camera, v: Vent, time: number): void {
+  const c = gasPuff();
+  const left = v.amount / VENT_FUEL;
+  if (left <= 0 || !c) return;
   const g = worldToScreen(cam, v.x, v.y);
   const s = px(cam);
-  const left = v.amount / VENT_FUEL;
-  if (left <= 0) return;
-  for (let i = 0; i < 3; i++) {
-    const k = (time * 0.4 + i / 3) % 1;
-    ctx.fillStyle = `rgba(190,230,90,${(0.35 * (1 - k) * left).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.ellipse(g.x + Math.sin(i * 2.1 + time) * s * 0.15, g.y - k * s * 1.4 * UP, s * (0.3 + k * 0.4), s * (0.18 + k * 0.2), 0, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.save();
+  for (let i = 0; i < PUFFS; i++) {
+    const k = (time * 0.24 + i / PUFFS) % 1;
+    const w = s * (0.38 + k * 0.75);
+    ctx.globalAlpha = 0.5 * Math.min(1, k * 6) * (1 - k) * left;
+    ctx.drawImage(c, g.x + Math.sin(i * 2.1 + time * 0.7) * s * 0.1 * (0.4 + k) + k * s * 0.35 - w, g.y - k * s * 1.7 * UP - w * 0.75, w * 2, w * 1.5);
   }
+  ctx.restore();
 }
 
 type Sign = (ctx: CanvasRenderingContext2D, mid: number, roof: number, s: number, done: boolean) => void;

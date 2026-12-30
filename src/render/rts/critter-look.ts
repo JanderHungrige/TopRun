@@ -100,18 +100,17 @@ const dustdevil: Look = (g, c, x, y, s) => {
   }
 };
 
-/** Two wings and a body seen from above, `flap` 0 (shut) … 1 (spread). */
+/** A butterfly from above: two pairs of rounded wings on a dark body, `flap` 0 (shut) … 1 (spread). */
 function wings(g: G, x: number, y: number, span: number, turn: number, flap: number): void {
   g.save();
   g.translate(x, y);
   g.rotate(turn);
-  g.beginPath();
-  g.moveTo(span * 0.34, 0);
-  g.quadraticCurveTo(span * 0.1, -span * 0.35 * flap, -span * 0.12, -span * flap);
-  g.quadraticCurveTo(-span * 0.12, -span * 0.3 * flap, -span * 0.42, 0);
-  g.quadraticCurveTo(-span * 0.12, span * 0.3 * flap, -span * 0.12, span * flap);
-  g.quadraticCurveTo(span * 0.1, span * 0.35 * flap, span * 0.34, 0);
-  g.fill();
+  for (const side of [1, -1]) {
+    oval(g, span * 0.2, side * span * 0.52 * flap, span * 0.36, span * 0.5 * flap, side * 0.35);
+    oval(g, -span * 0.34, side * span * 0.36 * flap, span * 0.28, span * 0.36 * flap, side * -0.3);
+  }
+  g.fillStyle = '#2a211b';
+  oval(g, 0, 0, span * 0.46, span * 0.1);
   g.restore();
 }
 

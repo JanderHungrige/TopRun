@@ -94,8 +94,8 @@ def _litter_tex(t):
     return t.ramp(k, 'Value', FM.LITTER)
 
 
-def loam():
-    """The floor: loam tones, litter where a periodic noise says, moss patches, darker and a little glossy where it is damp."""
+def loam(damp=True):
+    """The floor (the terrain sheets take it without the `damp` patches): loam tones, litter where a periodic noise says, moss patches, darker and a little glossy where it is damp."""
     t = M.Tree('jungle_loam')
     col = t.ramp(_pnoise(t, 0.12, 4.0, 0.55), 'Fac', [(0.3, (0.036, 0.028, 0.019, 1)), (0.55, (0.062, 0.047, 0.031, 1)),
                                                      (0.8, (0.088, 0.065, 0.041, 1))])
@@ -107,11 +107,13 @@ def loam():
     mcol = t.ramp(_pnoise(t, 12.0, 3.0, 0.5), 'Fac', [(0.25, (0.025, 0.045, 0.012, 1)), (0.55, (0.05, 0.085, 0.018, 1)),
                                                       (0.85, (0.1, 0.13, 0.03, 1))])
     col = t.mix(col, 'Result', mcol, 'Color', moss, 'Result')
-    damp = _damp(t)
-    col = t.mix(col, 'Result', t.rgb((0.03, 0.022, 0.014)), 'Color', damp, 'Result')
+    wet = _damp(t) if damp else None
+    if wet:
+        col = t.mix(col, 'Result', t.rgb((0.03, 0.022, 0.014)), 'Color', wet, 'Result')
     t.link(col, 'Result', t.bsdf, 'Base Color')
-    rough = t.ramp(damp, 'Result', [(0.0, (0.86, 0.86, 0.86, 1)), (1.0, (0.5, 0.5, 0.5, 1))])
-    t.link(rough, 'Color', t.bsdf, 'Roughness')
+    t.bsdf.inputs['Roughness'].default_value = 0.86
+    if wet:
+        t.link(t.ramp(wet, 'Result', [(0.0, (0.86, 0.86, 0.86, 1)), (1.0, (0.5, 0.5, 0.5, 1))]), 'Color', t.bsdf, 'Roughness')
     t.bsdf.inputs['Sheen Weight'].default_value = 0.0
     bump = t.node('ShaderNodeBump', Strength=0.3, Distance=0.02)
     t.link(_pnoise(t, 22.0, 3.0, 0.5), 'Fac', bump, 'Height')

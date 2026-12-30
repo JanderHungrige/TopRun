@@ -157,7 +157,7 @@ def water(name='water'):
 
 
 def _loam():
-    return GJ.loam(-10.0)  # no puddle line: the flat ground's loam, never wet
+    return GJ.loam(damp=False)  # the flat ground's loam, never wet
 
 
 def all_mats():

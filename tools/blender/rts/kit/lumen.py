@@ -219,7 +219,7 @@ def stones(r, mat, size, seed):
     out = []
     for i in range(3 + round(size)):
         a = -0.35 + i * (math.pi + 0.7) / (2 + round(size)) + rnd.uniform(-0.08, 0.08)
-        d, h = size * rnd.uniform(0.43, 0.48), rnd.uniform(0.12, 0.26)
+        d, h = size * rnd.uniform(0.43, 0.48), rnd.uniform(0.2, 0.36)
         x, y = math.cos(a) * d, math.sin(a) * d
         if i % 3 == 1:
             out.append(S.sphere(f'lens{i}', 0.1, (x, y, 0.02), mat['trim'], r, scale=(1, 1, 0.3), seg=16))

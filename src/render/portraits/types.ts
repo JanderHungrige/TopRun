@@ -4,7 +4,7 @@ import type { Pix } from '../pixel/raster';
 // Talking portraits (doc 06, pixel look doc 20): types shared by the character modules and the avatars.
 
 /** The jungle base's Major "Dozer" Brennan and Dr. Ada "Flask" Moreau (docs 82, 83) and the steppe's Captain Rosa "Bastion"
- *  Ortega and Dr. Ilya "Sparks" Novak (docs 106, 107) besides the carrier's cast; Chet Holloway, the Frontier Reel's
+ *  Ortega and Dr. Ilya "Sparks" Novak (docs 106, 107) besides the carrier's cast; Conrad Brandt, the Frontier Reel's
  *  announcer (doc 221). */
 export type CharacterId = 'admiral' | 'chief' | 'shooter' | 'wingman' | 'major' | 'doc' | 'ortega' | 'novak' | 'reel';
 export type Mood = 'neutral' | 'happy' | 'stern' | 'worried';

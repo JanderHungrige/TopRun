@@ -120,15 +120,14 @@ function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): 
   if (light === 'night') camp.tentGlows.forEach((r, i) => drawTentGlow(ctx, r, 0.16 + 0.05 * Math.sin(time * 3 + i * 2)));
 }
 
-/** The film on the camp's screen: its light trembles, now and then a scratch runs down it; after dark it spills out. */
+/** The film on the camp's screen: its light trembles and a bright line runs down it, as in the reels (doc 221); after
+ *  dark it spills out. */
 function drawFilm(ctx: Ctx, s: Rect, time: number, light: BaseLight): void {
   const frame = Math.floor(time * 12);
   ctx.fillStyle = hash(frame) > 0.5 ? `rgba(255,244,214,${(0.12 * hash(frame * 3)).toFixed(3)})` : `rgba(20,12,24,${(0.14 * hash(frame * 5)).toFixed(3)})`;
   ctx.fillRect(s.x, s.y, s.w, s.h);
-  if (hash(Math.floor(time * 3)) > 0.7) {
-    ctx.fillStyle = 'rgba(255,248,224,0.35)';
-    ctx.fillRect(snap(s.x + hash(Math.floor(time * 3) * 7) * (s.w - PX)), s.y, PX, s.h);
-  }
+  ctx.fillStyle = 'rgba(200,236,255,0.22)';
+  ctx.fillRect(s.x, s.y + snap(((time * 0.22) % 1) * (s.h - PX)), s.w, PX);
   if (light === 'day') return;
   const [cx, cy] = [s.x + s.w / 2, s.y + s.h];
   const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, 220);

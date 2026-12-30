@@ -84,7 +84,7 @@ board.
   die Stimmung düsterer werden. Alles etwas abgerissener. Der Glaube an das Richtige etwas erschüttert."*): the desert
   is the bright start — sunshine, clean kit, cheering crowds, a confident announcer. Each later world (jungle, steppe,
   winter, city; waves 22–25) steps it down a notch: dimmer, colder light; camps, tents, vehicles and uniforms more
-  patched and worn; fewer and thinner crowds; Holloway's cheer more strained and over-insistent, the slogans hollower;
+  patched and worn; fewer and thinner crowds; Brandt's cheer more strained and over-insistent, the slogans hollower;
   the pictures contradicting the words harder; Brennan quieter and more tired. Faith in being in the right is shaken,
   never preached — the limits above still hold. Each world's field base, reel and ribbon write their step into their
   own doc first.
@@ -165,7 +165,7 @@ scene – frozen edit 16:9", stage A, denoise 0.75, doc 91's measured setting), 
 - **Light:** the game's base light (`game.baseLight`, doc 91); each finished Ground Command mission draws a new one.
 - **Ambient** (code-drawn on the 4 px grid, `src/render/rts/field-base.ts`): smoke curling from the village's
   chimneys and the kitchen's stovepipe, steam from the soup pot, dust drifting across the foreground, the film on the
-  screen flickering (after dark it lights the sand before it), the map lamp's glow swaying (stronger in the
+  screen flickering with a bright line running down it, as in the reels (doc 221; after dark it lights the sand before it), the map lamp's glow swaying (stronger in the
   evening and at night; faint in Camp Promise, whose picture carries the lamp's own light: `glow`), a
   red light blinking on the watchtower (on Camp Patience's radar mast); at night lanterns glow in the open tents.
 - **The way in:** the home base's command post now opens Camp Promise (`areaRoute('command')` → `{ to: 'commandBase' }`),

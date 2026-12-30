@@ -5,15 +5,15 @@ import { commandWorldWon, type CommandSave } from '../command-save';
 import type { Route } from '../state';
 import { INTRO, introBeat, introNext, type IntroBeat } from '../intro';
 
-// The Frontier Reel's timing and bookkeeping (doc 221): a film leader counting down, then doc 97's four shots and the
+// The Frontier Reel's timing and bookkeeping (doc 221): a signal test counting down, then doc 97's four shots and the
 // card; a reel is due until seen and can be played again from Camp Promise's billboard. Pure.
 
-/** The film leader's length before the first shot (seconds). */
+/** The signal test's length before the first shot (seconds). */
 export const LEADER = 2;
 export const REEL_LENGTH = LEADER + INTRO.length;
 
 export interface ReelBeat extends IntroBeat {
-  /** The leader's count (3, 2, 1) while it runs, else 0. */
+  /** The signal test's count (3, 2, 1) while it runs, else 0. */
   count: number;
 }
 

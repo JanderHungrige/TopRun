@@ -58,7 +58,7 @@ historical terms, no children, original names only.
   billboard's soldier peeling in the damp.
 - **The words and the pictures:** the Fleet "clears" the jungle — in the reel's words "making room", in its pictures a
   burnt strip where the green was and the Swarm's creatures tending great flowers, a stilt village left empty on the
-  water. Holloway still cheers, a little too loudly; the crowds are a handful.
+  water. Brandt still cheers, a little too loudly; the crowds are a handful.
 - **Brennan** is quieter and more tired: shorter hellos, no jokes about the coffee.
 
 ## Camp Patience (the field base in the jungle)
@@ -86,7 +86,7 @@ historical terms, no children, original names only.
 ## The jungle reel (`'jungle'`)
 The special edition after world 2 is won, then the ribbon ceremony, then Camp Patience. Four key frames
 (`src/assets/rts/reels/jungle{a–d}.png`) made like the desert's (doc 221) and darker:
-| Shot | Picture | Holloway |
+| Shot | Picture | Brandt |
 |---|---|---|
 | a | Rain over a Fleet column of worn vehicles on a mud road through a burnt clearing, smoke on the tree line | the frontier marches on; the jungle is "ours, rain or shine" |
 | b | A handful of soldiers in ponchos at a muddy parade, one waving a little flag-less pennant, mostly looking at the ground | "the boys love it here" — too loudly |

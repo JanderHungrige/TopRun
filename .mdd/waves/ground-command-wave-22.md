@@ -45,7 +45,7 @@ the ceremony on Couch (in the background) → the bot's balance pass → in-game
 - The jungle's own play is the green (doc 223), not new units: every commander unit already exists; the world is a new
   landing whose kit grows over six missions (doc 226), and the commander gets one new research, Incendiary Shells.
 - Enemies: the Swarm in missions 1–4 (the desert campaign promised it the jungle), the Warpacks in 5–6.
-- The story's notch: Camp Patience, the "clearing" of the jungle, a wearier Brennan and a strained Holloway (doc 227).
+- The story's notch: Camp Patience, the "clearing" of the jungle, a wearier Brennan and a strained announcer (doc 227).
 - Balance (doc 226): Easy and Normal won on every seed inside the par; mission 2's hold is eased on Hard and Brutal
   only (the hive's pay ×0.75, a later and slower start) — Hard 2/4, Brutal 0/4, the order of difficulties kept.
 - Found in the in-game check and fixed: the green planted in rows (a better cell hash, bushes strayed and sized),

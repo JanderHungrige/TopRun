@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { REEL_IDS, REELS, reelLineKey } from '../../src/data/rts/reels';
@@ -9,13 +10,13 @@ import {
 import { COMMAND_LINES_DE } from '../../src/i18n/lines-command-de';
 import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 
-// The Frontier Reel (doc 221): the leader, the four shots and the card; which reel is due, the shelf, the save.
+// The Frontier Reel (doc 221): the signal test, the four shots and the card; which reel is due, the shelf, the save.
 
 const desert = MISSIONS.filter((m) => m.world === 1);
 const starred = (n: number): CommandSave => ({ ...freshCommand(), stars: Object.fromEntries(desert.slice(0, n).map((m) => [m.id, 1])) });
 
 describe('Frontier Reel timing (doc 221)', () => {
-  it('counts the leader down 3, 2, 1 under the first shot, then runs the welcome films\' beats', () => {
+  it('counts the signal test down 3, 2, 1 under the first shot, then runs the welcome films\' beats', () => {
     expect(reelBeat(0).count).toBe(3);
     expect(reelBeat(LEADER * 0.5).count).toBe(2);
     expect(reelBeat(LEADER * 0.9).count).toBe(1);
@@ -25,7 +26,7 @@ describe('Frontier Reel timing (doc 221)', () => {
     expect(reelBeat(REEL_LENGTH + 1).end).toBe(true);
   });
 
-  it('skips out of the leader to the first shot, then shot by shot to the end', () => {
+  it('skips out of the signal test to the first shot, then shot by shot to the end', () => {
     expect(reelNext(0.3)).toBe(LEADER);
     let t = LEADER;
     for (let i = 0; i < 8 && !reelBeat(t).end; i++) t = reelNext(t) + 0.01;
@@ -50,6 +51,29 @@ describe('Frontier Reel timing (doc 221)', () => {
         expect(COMMAND_LINES_EN[key as keyof typeof COMMAND_LINES_EN]).toBeDefined();
         expect(COMMAND_LINES_DE[key as keyof typeof COMMAND_LINES_DE]?.length).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('Frontier Reel key frames (doc 221)', () => {
+  const file = (name: string): Buffer => readFileSync(new URL(`../../src/assets/rts/reels/${name}.png`, import.meta.url));
+
+  it('has four 320 × 180 key frames a reel', () => {
+    for (const id of REEL_IDS) {
+      for (const s of 'abcd') expect([file(`${id}${s}`).readUInt32BE(16), file(`${id}${s}`).readUInt32BE(20)]).toEqual([320, 180]);
+    }
+  });
+
+  it('keeps every fire on its plate and in sight at some point of the pan', () => {
+    for (const id of REEL_IDS) {
+      REELS[id].air.forEach((a, shot) => a.fires.forEach(([x, y, r]) => {
+        expect(r).toBeGreaterThan(0);
+        const seen = [0, 0.5, 1].some((u) => {
+          const c = reelCamera(id, shot, u);
+          return x > c.x && x < c.x + 256 && y > c.y && y < c.y + 144;
+        });
+        expect(seen).toBe(true);
+      }));
     }
   });
 });

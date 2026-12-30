@@ -10,7 +10,6 @@ import bpy
 
 DETAIL = 0
 STANCE = (0.0, 2.6, -3.1)  # degrees a sister is turned from the first picture
-SPOTS = []  # where loose pieces stand in the model being built: (x, y)
 GAPS = []  # where a sister leaves the first picture's loose things out
 REFILL = False  # whether this sheet's sisters get surroundings of their own
 LOOSE = {'crates', 'crate_open', 'parcels', 'drums', 'drum', 'jerrycans', 'cable_drum', 'tyres', 'bottles', 'water_butt', 'bucket', 'sacks', 'tarp_load',
@@ -20,7 +19,6 @@ LOOSE = {'crates', 'crate_open', 'parcels', 'drums', 'drum', 'jerrycans', 'cable
 def begin(detail, refill=False):
     global DETAIL, REFILL
     DETAIL, REFILL = detail, refill
-    SPOTS.clear()
     GAPS.clear()
 
 
@@ -43,7 +41,6 @@ def stance():
 
 def place(x, y, z, rot, seed):
     """Where a loose piece stands, how it is turned and its seed; pieces up on something move less."""
-    SPOTS.append((x, y))
     if not DETAIL:
         return x, y, rot, seed
     rnd = random.Random(seed * 31 + DETAIL)
@@ -63,20 +60,6 @@ def swap(fn, kw, seed, families):
 def flip(x, y, z, share=0.35):
     """Whether a small yes or no (a lit window, a shutter) is the other way in this sister."""
     return bool(DETAIL) and random.Random(round(x * 211 + y * 97 + z * 57) * 13 + DETAIL).random() < share
-
-
-def free_spots(size, n, seed, gap=0.3):
-    """Places in front of and beside the building where nothing loose stands yet (the front is +Y)."""
-    rnd = random.Random(seed)
-    out = []
-    for _ in range(160):
-        a = rnd.uniform(-0.5, math.pi + 0.5)
-        x, y = math.cos(a) * size * rnd.uniform(0.42, 0.5), math.sin(a) * size * rnd.uniform(0.42, 0.5)
-        if all(math.hypot(x - u, y - v) > gap for u, v in SPOTS + out):
-            out.append((x, y))
-            if len(out) == n:
-                break
-    return out
 
 
 def shades(k=1.0):

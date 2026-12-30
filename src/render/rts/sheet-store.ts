@@ -1,6 +1,5 @@
-import { imageUrl, loadManifest, type Soil } from '../../data/rts/art';
+import { imageUrl, loadManifest } from '../../data/rts/art';
 import type { Pictures } from '../../game/rts/pictures';
-import { hasSkirt } from './resoil';
 import { parseSheet, Sheet } from './sheet';
 
 // The match's sprite sheets (doc 145), loaded the first time they are asked for: the manifest (a lazy chunk), then the
@@ -16,9 +15,7 @@ export class SheetStore {
   private readonly sheets = new Map<string, Entry>();
   private pictures: Pictures = 'full';
 
-  /** `soil`: what the sand under the buildings becomes in this match's world (null: it stays). */
-  constructor(private readonly soil: Soil | null = null, private readonly load: ManifestLoader = loadManifest,
-    private readonly url: UrlOf = imageUrl) {}
+  constructor(private readonly load: ManifestLoader = loadManifest, private readonly url: UrlOf = imageUrl) {}
 
   /** How large the pictures are kept (doc 235); a change lets every sheet go, and each comes back when it is asked for. */
   setPictures(p: Pictures): void {
@@ -36,9 +33,7 @@ export class SheetStore {
   /** A sheet that can be drawn now, or null (asking for it starts the download). */
   ready(id: string): Sheet | null {
     const e = this.start(id);
-    if (typeof e === 'string' || !e.ready) return null;
-    if (this.soil && hasSkirt(id)) e.resoil(this.soil);
-    return e;
+    return typeof e === 'string' || !e.ready ? null : e;
   }
 
   /** How many sheets have arrived, and how many were asked for (both counted without the missing ones). */

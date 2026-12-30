@@ -88,7 +88,7 @@ against the Warpacks.
 - One look per squad (the plan's two mixed looks are left out: the sheets would double).
 - The kite's rider sits astride the tube engine behind a low patched wing (a rider lying along the tube hid the
   glider); the walker's rider sits in the open turret ring. Muzzle flashes show only in `act1`.
-- Buildings come from `kit/scrap.py`: an earth pad (no concrete) with drifted sand, plates, banner staffs with the
+- Buildings come from `kit/scrap.py`: (until doc 237 an earth pad with drifted sand; now bare ground) plates, banner staffs with the
   sigil on both sides, fire pits, heaps; damaged as the army's (`build.damage`). Crane and banner staffs are not
   named as fragile, so they stand in the damaged frame instead of floating apart.
 - The wreck sheet `desert/wrecks` (map art, both families' matches): `heap0–3`, `rubble0–1`, and `tank_d`,

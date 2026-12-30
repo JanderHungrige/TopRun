@@ -113,7 +113,10 @@ shadow layer:
 One decal is made per footprint size (1–4 cells) from a seeded noise and cached. Trenches and line pieces have none.
 The map's rock areas get a softer, larger decal of the same kind; the dark rectangles go.
 
-### Sand drift (`kit/build.py`)
+### Sand drift (`kit/build.py`) — gone since doc 237
+*Buildings stand on bare ground now: pad and drift were taken away, and `footprints.ts` paints a rounded, uneven patch. What
+follows is how it was.*
+
 A building's pad gets a ring of drifted sand over its edges, in the ground's own sand material (`kit/materials.py`
 `sand()` is shared with the ground render). It is densest on the windward west side. Its alpha fades from the pad's
 edge outward, so the concrete edge disappears under sand. The drift casts no shadow.

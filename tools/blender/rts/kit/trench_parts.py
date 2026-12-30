@@ -24,7 +24,7 @@ def _at(a, d, n, t, off):
 
 def _lean_sign(d, n):
     """The sign of a turn about the run's own X axis that tips a part's top into the channel."""
-    return -1.0 if (-d[1], d[0]) == (round(n[0]), round(n[1])) else 1.0
+    return -1.0 if -d[1] * n[0] + d[0] * n[1] > 0 else 1.0
 
 
 def _outside(a, b):

@@ -47,8 +47,8 @@ barracks' flag, the depot's big door, the lab's dish and dome, the airfield's pa
 
 ## Common rules (`kit/build.py`)
 - **Footprint:** a building is modelled inside its footprint (size × size cells, from doc 123's table), centred on
-  the origin, with a 0.08-cell margin. The concrete pad fills the footprint; only antennas, masts and the shadow
-  reach beyond it.
+  the origin. Since doc 237 there is no concrete pad: what is not building is transparent; only antennas, masts and the
+  shadow reach beyond the footprint.
 - **Facing:** buildings face the camera (south), with their doors and signs on the front.
 - **Paint:** buildings use the worn building paint (`paint.worn_paint`, olive drab and sand). They are not
   camo-tinted, so the base reads as one army.

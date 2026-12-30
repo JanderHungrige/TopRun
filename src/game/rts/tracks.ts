@@ -20,6 +20,8 @@ export interface Print {
   kind: GaitKind;
   /** How hard it wears the ground. */
   weight: number;
+  /** A share of its strength, for steps nobody is seen to take (doc 239). */
+  faint?: number;
 }
 
 export interface Rolling {

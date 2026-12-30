@@ -8,7 +8,7 @@ from kit import materials as M
 from kit import organic as O
 from kit import shapes as S
 
-FRAGILE = ('spire', 'pod', 'sac', 'plate')
+FRAGILE = ('pod', 'sac', 'plate')
 
 
 def materials():
@@ -46,8 +46,19 @@ def roots(r, mat, n, inner, outer, seed=3):
     return out
 
 
+def _snap_spires(parts, rnd):
+    """Broken spires lose tip and eye together and leave their stump; the first one always goes."""
+    for k in range(3):
+        if k > 0 and rnd.random() < 0.5:
+            continue
+        for obj in parts:
+            if obj.name.startswith((f'spire{k}b', f'spire_eye{k}')):
+                obj.hide_render = True
+
+
 def damage(r, parts, mat, size, seed):
     rnd = random.Random(seed)
+    _snap_spires(parts, random.Random(seed + 1))
     for obj in parts:
         if any(k in obj.name for k in FRAGILE):
             if rnd.random() < 0.4:
@@ -72,15 +83,35 @@ def damage(r, parts, mat, size, seed):
     return parts + wounds
 
 
-def sheet(name, size, model, height=1.2):
-    def setup(damaged):
+def brood(r, mat, size, seed):
+    """What the second form of a growth has grown besides: egg sacs, a nub of chitin, runners over the ground."""
+    rnd = random.Random(seed)
+    out = []
+    for i in range(4 + round(size)):
+        a = i * 2.4 + rnd.uniform(-0.3, 0.3)
+        d = size * rnd.uniform(0.4, 0.47)
+        x, y, s = math.cos(a) * d, math.sin(a) * d, rnd.uniform(0.07, 0.12)
+        out.append(C.shell(f'nub{i}', s * 1.5, (x, y, 0.02), mat['resin'], r, scale=(1.2, 1.0, 0.6), rot=(0, 0, a), bumps=0.02, seg=12))
+        out.append(S.sphere(f'sac{i}', s, (x, y, s * 1.1), mat['membrane'], r, scale=(0.9, 0.9, 1.15), seg=14))
+        out.append(S.sphere(f'sac_core{i}', s * 0.5, (x, y, s), mat['glow'], r, seg=8))
+        out.append(C.cone(f'runner{i}', (x, y, 0.03), (x * 0.5, y * 0.5, 0.12), 0.03, 0.05, mat['limb'], r, verts=7))
+    return out
+
+
+def sheet(name, size, model, height=1.2, variants=2):
+    """The growth's items sheet: 'done' and 'damaged', and the same of a second form: the other way round, turned, with a
+    brood at its foot (doc 237)."""
+    def setup(damaged, v):
         def run():
             r = S.root(name)
+            if v:
+                r.scale.x = -1.0
+                r.rotation_euler.z = 0.32
             M.set_reference(r)
             mat = materials()
-            parts = model(r, mat)
+            parts = model(r, mat) + (brood(r, mat, size, seed=len(name)) if v else [])
             if damaged:
-                damage(r, parts, mat, size, seed=len(name) * 3)
+                damage(r, parts, mat, size, seed=len(name) * 3 + v)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'items': [('done', setup(False)), ('damaged', setup(True))]}]
+    return [{'name': name, 'items': [(f'{f}_v{v}' if v else f, setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]

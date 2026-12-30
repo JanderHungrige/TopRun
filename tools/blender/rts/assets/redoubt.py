@@ -5,6 +5,7 @@ import math
 import random
 
 from kit import scrap as W
+from kit import scrap_camp as T
 from kit import shapes as S
 
 SET = 'warpack'
@@ -13,37 +14,32 @@ PIVOT_Z = TOP + 0.03
 R90 = math.radians(90)
 
 
-def _mound(r, mat):
-    rnd = random.Random(21)
-    parts = [S.frustum('mound', (1.5, 1.5), (1.08, 1.08), 0.04, TOP, (0, 0, 0), mat['earth'], r, bevel=0.04),
-             S.cyl('floor', 0.46, 0.02, (0, 0, TOP + 0.01), mat['dark'], r, verts=24, bevel=0.0)]
+def _mound(r, mat, rnd):
+    """A heap of rocks, sacks and hull plates, its top flat enough for a gun; round, since nobody measured."""
+    parts = [S.cyl('mound', 0.72, TOP - 0.02, (0, 0, TOP / 2), mat['rock'], r, verts=11, r2=0.55, bevel=0.03), S.cyl('floor', 0.46, 0.02, (0, 0, TOP + 0.01), mat['dark'], r, verts=24, bevel=0.0)]
+    for i in range(26):
+        a, k = i * 2.4, rnd.uniform(0.66, 0.84)
+        parts.append(S.sphere('boulder', rnd.uniform(0.07, 0.15), (math.cos(a) * k, math.sin(a) * k, rnd.uniform(0.05, 0.2)), mat['rock'], r, scale=(1.2, 0.9, 0.75), rot=(rnd.uniform(0, 1), 0, a), seg=9))
     for i in range(12):
         a = i * 2 * math.pi / 12
         if abs(a - math.pi / 2) < 0.35:
             continue  # the gun's front is left open
-        parts.append(W.plate(r, f'wall{i}', (math.cos(a) * 0.62, math.sin(a) * 0.62, TOP - 0.06, a + math.pi / 2),
-                             (0.32, 0.05, rnd.uniform(0.18, 0.3)), mat, rnd, tilt=0.18))
-    for k in range(7):
-        x = -0.42 + k * 0.14
-        parts.append(S.sandbag(f'sack{k}', (x, 0.76, 0.12 + (k % 2) * 0.02), mat['hide'], r, rot_z=0.1 * (k % 3),
-                               size=0.09))
+        parts.append(W.plate(r, f'wall{i}', (math.cos(a) * 0.62, math.sin(a) * 0.62, TOP - 0.06, a + math.pi / 2), (0.32, 0.05, rnd.uniform(0.18, 0.32)), mat, rnd, tilt=0.18))
+    for k in range(9):
+        a = 0.5 + k * 0.27
+        parts.append(S.sandbag(f'sack{k}', (math.cos(a) * 0.84, math.sin(a) * 0.84, 0.1), mat['hide'], r, rot_z=a + R90, size=0.1))
     return parts
 
 
-def _stores(r, mat):
-    parts = []
+def base(r, mat, v):
+    rnd, at = random.Random(351 + v), W.SUNK
+    parts = _mound(r, mat, rnd) + W.banner(r, 'sigil', (-0.62 if v else 0.62, -0.72), mat, 1.15)
     for k in range(5):
-        x, y = 0.52 + (k % 2) * 0.1, -0.5 + k * 0.07
-        parts.append(S.cyl(f'slug{k}', 0.045, 0.2, (x, y, 0.14), mat['rust'], r, rot=(0, R90, 0.4), verts=10))
-    parts.append(S.box('crate', (0.24, 0.18, 0.14), (-0.55, -0.45, 0.11), mat['iron'], r, bevel=0.01))
-    parts += W.fire(r, 'brazier', (-0.6, 0.45), mat, radius=0.08)
-    parts += W.banner(r, 'flag', (-0.15, -0.7), mat, 1.1)
-    parts += W.junk(r, 'junk', (0.55, 0.35), 0.18, 5, mat, seed=4)
-    return parts
-
-
-def base(r, mat):
-    return W.pad(r, 2, mat) + _mound(r, mat) + _stores(r, mat)
+        x, y = 0.62 + (k % 2) * 0.1, -0.42 + k * 0.075
+        parts.append(S.cyl(f'slug{k}', 0.045, 0.2, (-x if v else x, y, 0.12), mat['rust'], r, rot=(0, R90, 0.4), verts=10))
+    if v:
+        return parts + T.put(r, mat, T.totem, 0.78, -0.62, 0.3, 0.62, z=at, faces=2) + T.put(r, mat, T.loot, 0.82, 0.62, 0.4, 0.6, z=at, n=3) + T.put(r, mat, T.bones, -0.55, 0.92, z=at) + T.put(r, mat, T.fire_barrel, -0.86, 0.5, s=0.85, z=at)
+    return parts + T.put(r, mat, T.fire_barrel, -0.84, 0.55, s=0.85, z=at) + T.put(r, mat, T.rack, -0.72, -0.72, 0.8, 0.7, z=at) + W.junk(r, 'junk', (0.78, 0.6), 0.18, 7, mat, seed=4) + T.put(r, mat, T.bones, 0.1, 0.96, z=at)
 
 
 def _shield(r, mat, z):
@@ -78,4 +74,4 @@ def gun(r, mat):
     return parts + _shield(r, mat, z)
 
 
-build, SHEETS = W.turret('redoubt', 2, base, gun, PIVOT_Z, 0.8, gun_ortho=2.8)
+build, SHEETS = W.turret('redoubt', 2, base, gun, PIVOT_Z, 0.8, gun_ortho=3.0, stand=0.56)

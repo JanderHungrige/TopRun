@@ -18,14 +18,12 @@ source_files:
   - src/data/rts/steward-kinds.ts
   - src/data/rts/counters.ts
   - src/data/rts/map-ids.ts
-  - src/render/rts/resoil.ts
 routes: []
 models: []
 test_files:
   - tests/unit/rts-bled-dry.test.ts
   - tests/unit/rts-hold-the-base.test.ts
   - tests/unit/rts-campaign-balance.test.ts
-  - tests/unit/rts-resoil.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-29
 status: complete
@@ -77,7 +75,7 @@ method, the findings and the numbers before and after; docs 230–234 hold what 
 | Units | Rifle squads alone beat 11 of 12 Steward kinds at equal cost | the bulwark's armour 2 → 3 and its counter (doc 164) |
 | Progression | Stars opened camouflage and nothing else | doc 234: eight doctrines |
 | Atmosphere | The menu's song ran through the battle, guns, claws and tanks were silent, nobody answered an order, the worlds had no air, no sound for winning or losing | doc 233 |
-| Atmosphere | Every vehicle and building stood on a patch of desert sand in the jungle; after a desert match the jungle showed desert footprints | the sand takes the world's soil (`resoil.ts`, `WorldLook.soil`); the footprint cache is keyed by its colour |
+| Atmosphere | Every vehicle and building stood on a patch of desert sand in the jungle; after a desert match the jungle showed desert footprints | the sand took the world's soil (until doc 237 left the sand away altogether); the footprint cache is keyed by its colour |
 
 ## The enemy's fields
 Against a base of towers the trace showed the enemy with 19 workers, no army and no income from minute 14 on, for the

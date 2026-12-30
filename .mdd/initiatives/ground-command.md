@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 22
-hash: b771d51f
+version: 23
+hash: 1fe3fdaf
 created: 2026-12-27
 ---
 
@@ -199,11 +199,11 @@ Said after the second full test, *"für später"*. The state they were checked a
   objectives `reach` and `keep`.
 
 ## Handover (2026-12-29, after wave 22)
-Waves 1–22 and 22b (the second full test, doc 229) are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
+Waves 1–22, 22b (the second full test, doc 229) and 22c (the camp, docs 235–239) are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
 worked, the tools (Blender, Couch, the balance probe `dev/rts/world-balance.probe.ts`), the checks, the merge and the
 live check, wave 22's pitfalls and the owner's decisions still in force — is doc 228 (`228-rts-world-handbook`).
-Next are the waves planned from the owner's wishes above (22c the camp, 22d the land) and wave 23, the steppe; the owner
-sets the order.
+Next are wave 22d (the land), planned from the owner's wishes above, and wave 23, the steppe; the owner sets the order.
+The desert's own camp picture waits for the owner's choice (branch `feat/desert-camp-picture`).
 
 ## Waves
 | Wave | File | Demo-state | Status |
@@ -231,7 +231,7 @@ sets the order.
 | Wave 21 | waves/ground-command-wave-21.md | The enemies' static defences, two per family (doc 218), the hive buildings re-rendered, and the detail pass on the nineteen older enemy units (doc 219). Goes live. | complete |
 | Wave 22 | waves/ground-command-wave-22.md | World 2, the jungle: the green that hides, slows and burns (doc 223), the jungle set and terrain (doc 224), six jungle maps (doc 225), six missions against the Swarm and the Warpacks with the kit growing over them and Incendiary Shells (doc 226); Camp Patience, the jungle reel and ribbon one notch darker than the desert's (doc 227). Goes live. | complete |
 | Wave 22b | waves/ground-command-wave-22b.md | The second full test, asked for before the steppe: every map, family and level played by two bots and by hand; units that turn on their attacker and help each other, building sites that can be cancelled, matchups on the panel, attacks beaten off, a debrief and skirmish records, battlefield sound with field and fight music, doctrines opened by stars, an enemy that bleeds dry, balance re-measured (docs 229–234). Goes live. | complete |
-| Wave 22c | — | The camp: every building and the MG nest richer and in several looks, on transparent ground; softer lines for trenches and walls; crates, drums, containers, paths and ruts that appear as a camp grows; tracks from every unit that last for minutes. | planned |
+| Wave 22c | waves/ground-command-wave-22c.md | The camp: every building and the MG nest richer and in several looks, on transparent ground; softer lines for trenches and walls; crates, drums, containers, paths and ruts that appear as a camp grows; tracks from every unit that last for minutes. | complete |
 | Wave 22d | — | The land: natural cliffs, slopes and ramps; about 30 jungle trees with bushes, ferns and grass to match; ruins; dead trees, shrubs, dunes and drifts in the desert; swaying plants, flies and small animals. | planned |
 | Wave 23 | — | World 3, the steppe: the same (doc 228 is the recipe), with a larger map, a rescue mission and a mission against two enemy families. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |

@@ -1,7 +1,5 @@
 import type { CamoScheme } from '../../data/rts/camo';
-import type { Soil } from '../../data/rts/art';
 import { PICTURE_SCALE, type Pictures } from '../../game/rts/pictures';
-import { resoilPixels } from './resoil';
 import { SheetImage, type Drawable } from './sheet-image';
 import { tintPixels } from './tint';
 
@@ -131,8 +129,6 @@ export class Sheet {
   private img: SheetImage | null = null;
   private maskImg: SheetImage | null = null;
   private shadowImg: SheetImage | null = null;
-  /** The atlas on another world's soil, once made; it stands for the image from then on. */
-  private soiled: HTMLCanvasElement | null = null;
   private readonly tints = new Map<string, HTMLCanvasElement>();
   private readonly variants = new Map<string, HTMLCanvasElement>();
 
@@ -179,21 +175,6 @@ export class Sheet {
     return !!this.img?.src && (!this.maskUrl || !!this.maskImg?.src);
   }
 
-  /** Stands the sheet's pictures on another world's soil instead of desert sand (resoil.ts), made once when loaded. */
-  resoil(soil: Soil): void {
-    const src = this.img?.src;
-    if (this.soiled || !src) return;
-    const [w, h] = [src.width, src.height];
-    const px = pixels(src, w, h);
-    const out = document.createElement('canvas');
-    [out.width, out.height] = [w, h];
-    const g = out.getContext('2d');
-    if (!px || !g) return;
-    resoilPixels(px.data, soil);
-    g.putImageData(px, 0, 0);
-    this.soiled = out;
-  }
-
   /** The atlas tinted with a camo scheme, made once per key (null until loaded, or without a mask). */
   tinted(key: string, scheme: CamoScheme, fade: number): HTMLCanvasElement | null {
     const have = this.tints.get(key);
@@ -225,7 +206,7 @@ export class Sheet {
     const have = this.variants.get(key);
     if (have) return have;
     const f = this.manifest.frames[i];
-    const src = this.soiled ?? this.img?.src;
+    const src = this.img?.src;
     if (!f || !src || !this.ready) return null;
     const c = document.createElement('canvas');
     c.width = f.w;
@@ -249,7 +230,7 @@ export class Sheet {
   /** Draws frame `i` fitted into a box (a portrait), centred, from the atlas or a tinted copy of it. */
   drawFit(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, w: number, h: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.soiled ?? this.img?.src;
+    const src = from ?? this.img?.src;
     if (!f || !src || !this.ready) return;
     const s = Math.min(w / f.w, h / f.h);
     this.blit(ctx, src, f, x + (w - f.w * s) / 2, y + (h - f.h * s) / 2, f.w * s, f.h * s);
@@ -258,7 +239,7 @@ export class Sheet {
   /** Draws frame `i` with its ground point at logical (x, y), from the atlas or a tinted copy of it. */
   draw(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.soiled ?? this.img?.src;
+    const src = from ?? this.img?.src;
     if (!f || !src || !this.ready) return;
     const s = sheetScale(this.manifest, zoom);
     this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);

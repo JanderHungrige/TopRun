@@ -72,7 +72,7 @@ export class GroundMarks {
     for (const p of prints) {
       const { strength, dab } = this.wear.press(p.x, p.y, p.weight);
       if (dab) this.press(this.earth, p.x, p.y, EARTH, (p.x * 5.1 + p.y * 3.7) % (Math.PI * 2));
-      if (strength > 0) this.press(this.stamps[p.kind], p.x, p.y, null, p.angle, strength);
+      if (strength > 0) this.press(this.stamps[p.kind], p.x, p.y, null, p.angle, strength * (p.faint ?? 1));
     }
   }
 

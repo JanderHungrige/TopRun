@@ -6,6 +6,8 @@ import type { Family } from '../../data/rts/families';
 import { MAPS } from '../../data/rts/maps';
 import type { MapId } from '../../data/rts/match-map';
 import { newAssault, watchAssault, type Assault } from '../../game/rts/assault';
+import { stepCamp } from '../../game/rts/camp-life';
+import { campSteps } from '../../game/rts/camp-ways';
 import type { KeyAction } from '../../game/rts/control-groups';
 import { seesThing } from '../../game/rts/fog';
 import { DT, type Brain, type Match } from '../../game/rts/match';
@@ -83,7 +85,7 @@ export abstract class MatchCore implements Scene {
   private readonly watch: MatchWatch;
 
   constructor(protected readonly game: GameContext, protected readonly map: MapId, protected readonly family: Family, m: Match, brains: Brain[]) {
-    this.store = new SheetStore(worldLook(map).soil);
+    this.store = new SheetStore();
     this.store.setPictures(game.settings.pictures);
     this.watch = new MatchWatch(game);
     this.r = this.round(m, brains);
@@ -185,6 +187,8 @@ export abstract class MatchCore implements Scene {
         this.game.audio.play('stomp', { volume: 0.5 });
       }
       s.marks.addPrints(duePrints(s.m.units.filter((u) => u.side === 0 || seesThing(s.m, 0, u)), prints, squadOffsets));
+      s.marks.addPrints(campSteps(s.m, s.ways));
+      stepCamp(s.m, s.camp, s.marks.wear);
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
     s.fx.update(dt);
@@ -260,7 +264,7 @@ export abstract class MatchCore implements Scene {
     const { s, fog, glow, salt, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, store: this.store, cam, marks, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      m, store: this.store, cam, marks, camp: s.camp, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen,
     });

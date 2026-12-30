@@ -1,7 +1,9 @@
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Building } from '../../game/rts/match';
 import { worldToScreen, type Camera } from '../../game/rts/view';
-import { armsOf, gateAxis, isLine, straight, STEP, type Dir, type LineKind } from './line-pieces';
+import { variantOf, variantsOf } from './art-variant';
+import { bendPoints, crosses } from './line-bends';
+import { armsOf, gateAxis, isLine, maskOf, STEP, type Dir, type LineKind } from './line-pieces';
 import { neighbours, type LineGrid } from './draw-building';
 
 // The shadows of fences, walls, gates and sandbags (doc 145): their pieces are rendered without one, because baked
@@ -33,16 +35,27 @@ export function hull(pts: readonly Pt[]): Pt[] {
   return [...half(p), ...half([...p].reverse())];
 }
 
-/** A box on the map swept by the sun's shadow of a thing `h` tall. */
-export function sweep(x0: number, y0: number, x1: number, y1: number, h: number): Pt[] {
-  const box: Pt[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  return hull([...box, ...box.map(([x, y]): Pt => [x + SUN[0] * h, y + SUN[1] * h])]);
+/** A flat shape on the map swept by the sun's shadow of a thing `h` tall. */
+const swept = (pts: readonly Pt[], h: number): Pt[] => hull([...pts, ...pts.map(([x, y]): Pt => [x + SUN[0] * h, y + SUN[1] * h])]);
+
+/** The same for a box. */
+export const sweep = (x0: number, y0: number, x1: number, y1: number, h: number): Pt[] => swept([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], h);
+
+/** The strips, `w` to each side, of a line that bends through its cell (doc 238). */
+export function strips(b: { x: number; y: number }, mask: number, look: number, w: number): Pt[][] {
+  const pts = bendPoints(mask, look);
+  return pts.slice(1).map((q, i): Pt[] => {
+    const p = pts[i] ?? q;
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    const [nx, ny] = [(-(q[1] - p[1]) / d) * w, ((q[0] - p[0]) / d) * w];
+    return ([[p, 1], [q, 1], [q, -1], [p, -1]] as const).map(([[x, y], s]): Pt => [b.x + x + nx * s, b.y + y + ny * s]);
+  });
 }
 
 function boxes(b: Building, kind: LineKind, arms: readonly Dir[], w: number): (readonly [number, number, number, number])[] {
   const { x, y } = b;
   if (kind === 'gate') return gateAxis(arms) === 'ew' ? [[x - 0.5, y - w, x + 0.5, y + w]] : [[x - w, y - 0.5, x + w, y + 0.5]];
-  const out: (readonly [number, number, number, number])[] = straight(arms) ? [] : [[x - w, y - w, x + w, y + w]];
+  const out: (readonly [number, number, number, number])[] = [[x - w, y - w, x + w, y + w]];
   for (const d of arms) {
     const [dx, dy] = STEP[d];
     const ex = x + dx * 0.5;
@@ -71,6 +84,11 @@ export function drawLineShadows(ctx: CanvasRenderingContext2D, cam: Camera, line
       const shape = SHAPE[b.kind];
       if (!shape || BUILDINGS[b.kind].size !== 1) continue;
       const arms = armsOf(b.kind, neighbours(grid, cells, b.cx, b.cy));
+      const mask = maskOf(arms);
+      if (b.kind !== 'gate' && crosses(mask)) {
+        for (const s of strips(b, mask, variantOf(b.cx, b.cy, variantsOf(b.kind)), shape[1])) trace(ctx, cam, swept(s, shape[0]));
+        continue;
+      }
       for (const [x0, y0, x1, y1] of boxes(b, b.kind, arms, shape[1])) trace(ctx, cam, sweep(x0, y0, x1, y1, shape[0]));
     }
     ctx.fillStyle = fence ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.8)';

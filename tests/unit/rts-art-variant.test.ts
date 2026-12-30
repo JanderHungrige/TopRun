@@ -45,6 +45,8 @@ describe('RTS art variants (docs 180–182)', () => {
     expect(plainName('done')).toBe('done');
     expect(variantsOf('sandbags')).toBe(4);
     expect(variantsOf('trench')).toBe(3);
-    expect(variantsOf('wall')).toBe(1);
+    expect([variantsOf('wall'), variantsOf('gate')]).toEqual([3, 1]);
+    expect(variantsOf('barracks')).toBe(3);
+    expect(variantsOf('mg')).toBe(4);
   });
 });

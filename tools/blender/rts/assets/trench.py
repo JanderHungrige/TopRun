@@ -6,7 +6,8 @@ frame m<mask> with n=1, e=2, s=4, w=8, in three looks (m<mask>, m<mask>_v1, m<ma
 
 The ground is a holdout plane with the hole cut out: it hides the trench's outside, casts the shadow into the pit and
 leaves the frame transparent around it. The channel runs on past the cell's edge under that plane, so a neighbour's
-frame continues it; every look has the same channel, so any look joins any other."""
+frame continues it. A cell crossed from edge to edge is dug along a bend (doc 238), its bow its own in every look; at the
+edge every channel has the same middle and width, so any look joins any other."""
 import random
 
 import bmesh
@@ -17,21 +18,12 @@ from kit import materials as M
 from kit import shapes as S
 from kit import trench_parts as T
 from kit import trench_rim as RIM
-from kit.trench_rim import DEPTH, DIRS, HALF_W, REACH, inside, runs
+from kit.trench_rim import DEPTH
+from kit.trench_shape import shape_of
 
 SET = 'army'
-STEP = 0.04
+STEP = 0.02
 LOOKS = 3
-
-
-def _pieces(run):
-    """A run cut at the cell's edge and the centre square's, so each piece can have a revetment of its own."""
-    (ax, ay), (bx, by), n = run
-    along_y = ax == bx
-    lo, hi = (ay, by) if along_y else (ax, bx)
-    cuts = sorted({lo, hi} | {c for c in (-0.5, -HALF_W, HALF_W, 0.5) if lo < c < hi})
-    pt = (lambda t: (ax, t)) if along_y else (lambda t: (t, ay))
-    return [(pt(p), pt(q), n) for p, q in zip(cuts, cuts[1:])]
 
 
 def _holdout():
@@ -60,26 +52,27 @@ def _ground(r, cut, name):
     return S._mesh_object(name, bm, _holdout(), r)
 
 
-def _grounds(mask, r):
+def _grounds(sh, r):
     """What the camera sees is cut to the cell; what casts the shadow is cut along the whole channel, so no shadow
     falls where the neighbour's trench goes on."""
-    seen = _ground(r, lambda x, y: abs(x) < 0.5 and abs(y) < 0.5 and inside(mask, x, y), 'ground')
+    seen = _ground(r, lambda x, y: abs(x) < 0.5 and abs(y) < 0.5 and sh.inside(x, y), 'ground')
     seen.visible_shadow = False
-    caster = _ground(r, lambda x, y: inside(mask, x, y, 1.3), 'ground_shadow')
+    caster = _ground(r, lambda x, y: sh.inside(x, y, 1.3), 'ground_shadow')
     caster.visible_camera = False
     caster.visible_glossy = False
 
 
-def _earth(mask, r, mat):
+def _earth(sh, r, mat):
     """The dug earth behind the revetments, and the muddy floor, on the grid."""
     walls, floor = bmesh.new(), bmesh.new()
     h = STEP / 2
+    dug = {(round(x / STEP - 0.5), round(y / STEP - 0.5)) for x, y in _grid() if sh.inside(x, y)}
     for cx, cy in _grid():
-        if not inside(mask, cx, cy):
+        if (round(cx / STEP - 0.5), round(cy / STEP - 0.5)) not in dug:
             continue
         floor.faces.new([floor.verts.new((cx + a, cy + b, -DEPTH)) for a, b in ((-h, -h), (h, -h), (h, h), (-h, h))])
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if inside(mask, cx + dx * STEP, cy + dy * STEP):
+            if (round(cx / STEP - 0.5) + dx, round(cy / STEP - 0.5) + dy) in dug:
                 continue
             ex, ey, tx, ty = cx + dx * h, cy + dy * h, -dy * h, dx * h
             walls.faces.new([walls.verts.new(p) for p in ((ex - tx, ey - ty, -DEPTH), (ex + tx, ey + ty, -DEPTH),
@@ -90,27 +83,20 @@ def _earth(mask, r, mat):
     S._mesh_object('floor', floor, mat['mud'], r)
 
 
-def _walls(mask, r, mat, rnd, damaged):
+def _walls(sh, r, mat, rnd, damaged):
     """A revetment per piece of wall: the north walls (which the camera sees) any of the three, the others planks or
     iron; a piece often keeps its neighbour's kind. The kinds come from `rnd` alone, so a damaged twin keeps them."""
     kind = None
-    for i, run in enumerate(runs(mask)):
-        for k, piece in enumerate(_pieces(run)):
-            pool = ['planks', 'iron', 'bags'] if run[2] == (0, -1) else ['planks', 'planks', 'iron']
-            kind = kind if kind in pool and rnd.random() < 0.55 else rnd.choice(pool)
-            build = random.Random(rnd.random())
-            T.REVETMENTS[kind](f'rev{i}_{k}', piece, DEPTH, r, mat, build, damaged)
+    for i, piece in enumerate(sh.runs()):
+        pool = ['planks', 'iron', 'bags'] if piece[2][1] < -0.6 else ['planks', 'planks', 'iron']
+        kind = kind if kind in pool and rnd.random() < 0.55 else rnd.choice(pool)
+        T.REVETMENTS[kind](f'rev{i}', piece, DEPTH, r, mat, random.Random(rnd.random()), damaged)
 
 
-def _floor(mask, r, mat, rnd, damaged):
-    """Duckboards along the channel (north–south through the middle when it runs that way), puddles beside them."""
-    ns = mask & 5
-    for bit, (dx, dy) in DIRS.items():
-        if mask & bit:
-            start = 0.11 if dx and ns else 0.0
-            T.duckboard(f'duck{bit}', (dx * start, dy * start), (dx * REACH, dy * REACH), DEPTH, r, mat, rnd, damaged)
-    if mask == 0:
-        T.duckboard('duck0', (-0.12, 0.0), (0.12, 0.0), DEPTH, r, mat, rnd, damaged)
+def _floor(sh, r, mat, rnd, damaged):
+    """Duckboards along the channel, puddles beside them."""
+    for i, (a, b) in enumerate(sh.boards()):
+        T.duckboard(f'duck{i}', a, b, DEPTH, r, mat, rnd, damaged)
     for i in range(rnd.randint(1, 3)):
         T.puddle(f'puddle{i}', rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), DEPTH, r, mat, rnd)
 
@@ -120,16 +106,17 @@ def _cell(mask, look, damaged):
         r = S.root(f'trench{mask}')
         M.set_reference(r)
         mat = T.materials()
+        sh = shape_of(mask, look)
         seed = mask * 7 + look * 101
         drnd = random.Random(seed + 5003)
-        _grounds(mask, r)
-        _earth(mask, r, mat)
-        _walls(mask, r, mat, random.Random(seed), damaged)
-        _floor(mask, r, mat, random.Random(seed + 11), damaged)
-        RIM.rim(mask, r, mat, random.Random(seed + 23), drnd, damaged)
-        RIM.props(mask, r, mat, random.Random(seed + 37), damaged)
+        _grounds(sh, r)
+        _earth(sh, r, mat)
+        _walls(sh, r, mat, random.Random(seed), damaged)
+        _floor(sh, r, mat, random.Random(seed + 11), damaged)
+        RIM.rim(sh, r, mat, random.Random(seed + 23), drnd, damaged)
+        RIM.props(sh, r, mat, random.Random(seed + 37), damaged)
         if damaged:
-            RIM.cave_in(mask, r, mat, drnd)
+            RIM.cave_in(sh, r, mat, drnd)
             B._soot_all([(0.0, 0.0, 0.0), (0.2, -0.25, 0.0)], 0.4)
         return (0.0, 0.0, 0.0), 1.2
     return run

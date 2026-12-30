@@ -1,4 +1,5 @@
-"""Line pieces (doc 149): fence, wall and sandbags drawn from a post and four arms. An arm is modelled running north
+"""Line pieces (docs 149, 238): fence, wall and sandbags drawn from a post and four arms where three or four of them meet or
+one ends; a cell crossed from edge to edge is one whole frame (kit/line_run.py). An arm is modelled running north
 (+Y) from the cell's middle to its edge, then its root turns to face its direction; the profile at the edge is the
 same for every arm, so neighbours meet without a seam. Damaged twins: broken parts, scorch and debris."""
 import math
@@ -48,19 +49,10 @@ def fence_post(r, mat):
 
 # ---- wall ----
 
-def wall_arm(r, mat):
-    out = [S.frustum('block', (0.34, HALF), (0.2, HALF), 0.0, WALL_H, (0, HALF / 2, 0), mat['conc'], r, bevel=0.01),
-           S.box('cap', (0.24, HALF, 0.05), (0, HALF / 2, WALL_H + 0.02), mat['conc'], r, bevel=0.01)]
-    for side in (-1, 1):
-        lean = (0, -side * math.atan(0.07 / WALL_H), 0)
-        out.append(S.box(f'stripe{side}', (0.01, HALF, 0.05), (side * 0.114, HALF / 2, WALL_H - 0.12),
-                         mat['stripes'], r, rot=lean, bevel=0.0))
-        out.append(S.box(f'plate{side}', (0.012, 0.18, 0.22), (side * 0.145, HALF / 2, 0.3), mat['paint'], r,
-                         rot=lean, bevel=0.004))
-        for k, dz in enumerate((-0.07, 0.07)):
-            out.append(S.cyl(f'bolt{side}{k}', 0.012, 0.012, (side * 0.152, HALF / 2 - 0.06, 0.3 + dz), mat['metal'],
-                             r, rot=(0, R90, 0), verts=6, bevel=0.0))
-    return out
+def wall_arm(r, mat, rnd, look):
+    """Two of the blocks a run is made of (kit/line_run.py)."""
+    from kit import line_run as R
+    return [p for k in range(2) for p in R.wall_block(r, mat, 0.0, HALF * (k + 0.5) / 2, R90, HALF / 2 * 1.03, rnd, look)]
 
 
 def wall_post(r, mat):
@@ -119,9 +111,6 @@ def _bag_damage(r, parts, mat, rnd):
     return parts
 
 
-KINDS = {'fence': (fence_post, fence_arm), 'wall': (wall_post, wall_arm), 'sandbags': (bag_post, bag_arm)}
-
-
 # ---- damage ----
 
 def damage(r, parts, mat, kind, seed):
@@ -154,26 +143,34 @@ def damage(r, parts, mat, kind, seed):
     return parts
 
 
+def break_up(r, parts, mat, kind, seed):
+    """A piece's damaged twin."""
+    if kind == 'sandbags':
+        return _bag_damage(r, parts, mat, random.Random(seed))
+    return damage(r, parts, mat, kind, seed)
+
+
+def _build(kind, which, r, mat, rnd, variant):
+    if kind == 'sandbags':
+        return (bag_post if which == 'post' else bag_arm)(r, mat, which, rnd)
+    if kind == 'wall':
+        return wall_post(r, mat) if which == 'post' else wall_arm(r, mat, rnd, variant)
+    return fence_post(r, mat) if which == 'post' else fence_arm(r, mat)
+
+
 def piece(kind, which, damaged, variant=0):
-    """A setup for one frame: 'post' or an arm 'n'/'e'/'s'/'w', whole or damaged; sandbags in four variants (doc 180).
-    A variant's damaged twin breaks the same sacks it lays whole."""
+    """A setup for one frame: 'post' or an arm 'n'/'e'/'s'/'w', whole or damaged, in the look `variant` (docs 180, 238).
+    A look's damaged twin breaks the same parts it shows whole."""
     def run():
         r = S.root(f'{kind}_{which}')
         M.set_reference(r)
         mat = materials()
-        post, arm = KINDS[kind]
         seed = sum(map(ord, kind + which)) + variant * 1009
-        if kind == 'sandbags':
-            rnd = random.Random(seed)
-            parts = (post if which == 'post' else arm)(r, mat, which, rnd)
-        else:
-            parts = post(r, mat) if which == 'post' else arm(r, mat)
+        parts = _build(kind, which, r, mat, random.Random(seed), variant)
         if which != 'post':
             r.rotation_euler.z = TURN[which]
-        if damaged and kind == 'sandbags':
-            _bag_damage(r, parts, mat, random.Random(seed + 7))
-        elif damaged:
-            damage(r, parts, mat, kind, seed=sum(map(ord, kind + which)))
+        if damaged:
+            break_up(r, parts, mat, kind, seed + 7)
         return (0.0, 0.0, 0.3), 1.3
     return run
 
@@ -183,9 +180,7 @@ def frame_name(which, variant, damaged):
 
 
 def line_sheet(kind, variants=1):
-    items = []
-    for variant in range(variants):
-        for damaged in (False, True):
-            for which in ('post', 'n', 'e', 's', 'w'):
-                items.append((frame_name(which, variant, damaged), piece(kind, which, damaged, variant)))
-    return {'name': kind, 'items': items, 'catcher': False, 'dust': True, 'grow': 0.3, 'east': 0.0}
+    """Post, arms and whole runs of a line, each look and its damaged twin."""
+    from kit import line_run as R
+    items = [(frame_name(which, v, d), piece(kind, which, d, v)) for v in range(variants) for d in (False, True) for which in ('post', 'n', 'e', 's', 'w')]
+    return {'name': kind, 'items': items + R.frames(kind, variants), 'catcher': False, 'dust': True, 'grow': 0.3, 'east': 0.0}

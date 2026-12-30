@@ -1,18 +1,21 @@
 import { createRng } from '../../core/rng';
 import type { WorldLook } from '../../data/rts/art';
+import { cellHash } from '../../game/rts/cell-hash';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { rgb } from './shadow-layer';
 
-// Footprints (doc 151): every building stands on trodden ground — darker, a little redder sand reaching FOOT_REACH
-// beyond its footprint, with a ragged soft edge and a faint pale dust rim — and the map's rock areas on a softer,
-// larger one. A decal is painted once per size from a seeded noise, lying on the ground like it (foreshortened), and
-// drawn after the ground and its marks, before the shadow layer.
+// Footprints (docs 151, 237): every building stands on trodden ground — darker, a little redder earth reaching about
+// FOOT_REACH beyond its footprint, rounded and uneven like anything people have walked on, with a faint pale dust rim —
+// and the map's rock areas on a softer, larger one. A few decals a size are painted once from a seeded noise, lying on the
+// ground like it (foreshortened); a cell picks one. They are drawn after the ground and its marks, before the shadows.
 
 export const FOOT_REACH = 0.35;
 /** A rock area's decal reaches further and is fainter. */
 export const ROCK_REACH = 0.6;
 const PX = CELL_PX; // decal px a cell, east–west (drawn at zoom 1 size × zoom)
-const BLOBS_PER_CELL = 14;
+const BLOBS_PER_CELL = 16;
+/** Decals painted for each size. */
+export const FOOT_LOOKS = 4;
 
 /** A decal's size in cells for a footprint of w × h cells reaching `reach` beyond it. */
 export const footCells = (w: number, h: number, reach: number): { w: number; h: number } => ({
@@ -31,39 +34,39 @@ function dab(g: CanvasRenderingContext2D, x: number, y: number, r: number, col: 
   g.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-type Edge = (t: number, w: number, h: number) => [number, number, number, number];
-/** A point `t` of the way along each side (north, east, south, west) and the side's outward normal. */
-const EDGES: readonly Edge[] = [
-  (t, w) => [t * w, 0, 0, -1],
-  (t, w, h) => [w, t * h, 1, 0],
-  (t, w, h) => [t * w, h, 0, 1],
-  (t, _w, h) => [0, t * h, -1, 0],
-];
+/** How far the trodden ground reaches at angle `a` from the middle of a w × h footprint, in cells: a rounded rectangle
+ * whose edge wanders with the look, never more than `reach` beyond the footprint. */
+export function footEdge(a: number, w: number, h: number, reach: number, look: number): number {
+  const [c, s] = [Math.abs(Math.cos(a)) / (w / 2 + reach), Math.abs(Math.sin(a)) / (h / 2 + reach)];
+  const round = 1 / Math.pow(c ** 3 + s ** 3, 1 / 3);
+  const wander = 0.07 * Math.sin(3 * a + look * 2.1) + 0.05 * Math.sin(5 * a + look * 4.7) + 0.03 * Math.sin(11 * a + look);
+  return round * (0.8 + wander);
+}
 
-function paint(g: CanvasRenderingContext2D, w: number, h: number, reach: number, look: WorldLook, faint: number): void {
-  const rnd = createRng(Math.round(w * 131 + h * 17 + reach * 1000));
-  const W = (w + 2 * reach) * PX;
-  const H = (h + 2 * reach) * PX;
+function paint(g: CanvasRenderingContext2D, w: number, h: number, reach: number, look: WorldLook, faint: number, nr: number): void {
+  const rnd = createRng(Math.round(w * 131 + h * 17 + reach * 1000 + nr * 7919));
+  const at = (a: number, k: number): [number, number, number] => {
+    const d = footEdge(a, w, h, reach, nr) * k;
+    return [(w / 2 + reach + Math.cos(a) * d) * PX, (h / 2 + reach + Math.sin(a) * d) * PX, d];
+  };
   g.save();
   g.scale(1, DEPTH);
-  g.fillStyle = rgb(look.foot, 0.16 * faint);
-  g.fillRect(reach * PX * 0.7, reach * PX * 0.7, W - reach * PX * 1.4, H - reach * PX * 1.4);
-  const n = Math.round((w + h) * 2 * BLOBS_PER_CELL);
+  const n = Math.round((w * h + w + h) * BLOBS_PER_CELL);
   for (let i = 0; i < n; i++) {
-    const t = rnd.next();
-    const [ex, ey, nx, ny] = EDGES[rnd.int(0, 3)]?.(t, w, h) ?? [0, 0, 0, 0];
-    const out = rnd.range(-0.25, reach * 0.8);
-    const x = (reach + ex + nx * out) * PX;
-    const y = (reach + ey + ny * out) * PX;
-    dab(g, x, y, rnd.range(0.12, 0.3) * PX, look.foot, rnd.range(0.1, 0.22) * faint);
-    if (rnd.chance(0.35)) dab(g, x + nx * reach * 0.6 * PX, y + ny * reach * 0.6 * PX, rnd.range(0.08, 0.18) * PX, look.rim, 0.12 * faint);
+    const k = Math.sqrt(rnd.next()) * 0.92;
+    const [x, y] = at(rnd.range(0, Math.PI * 2), k);
+    dab(g, x, y, rnd.range(0.16, 0.42) * (1.25 - 0.75 * k) * PX, look.foot, rnd.range(0.05, 0.13) * faint);
+  }
+  for (let i = 0; i < n / 5; i++) {
+    const [x, y] = at(rnd.range(0, Math.PI * 2), rnd.range(0.86, 0.98));
+    dab(g, x, y, rnd.range(0.05, 0.14) * PX, look.rim, 0.1 * faint);
   }
   g.restore();
 }
 
-/** The decal for a w × h footprint (cached), or null where canvases are missing. */
-export function footDecal(w: number, h: number, reach: number, look: WorldLook, faint = 1): HTMLCanvasElement | null {
-  const key = `${w}x${h}@${reach}/${faint}/${look.foot.join()}`; // each world has its own
+/** Decal number `nr` for a w × h footprint (cached), or null where canvases are missing. */
+export function footDecal(w: number, h: number, reach: number, look: WorldLook, faint = 1, nr = 0): HTMLCanvasElement | null {
+  const key = `${w}x${h}@${reach}/${faint}/${look.foot.join()}/${nr}`; // each world has its own
   const have = decals.get(key);
   if (have) return have;
   if (typeof document === 'undefined') return null;
@@ -73,7 +76,7 @@ export function footDecal(w: number, h: number, reach: number, look: WorldLook, 
   c.height = Math.ceil(size.h * PX * DEPTH);
   const g = c.getContext('2d');
   if (!g) return null;
-  paint(g, w, h, reach, look, faint);
+  paint(g, w, h, reach, look, faint, nr);
   decals.set(key, c);
   return c;
 }
@@ -83,7 +86,7 @@ export function drawFoot(
   ctx: CanvasRenderingContext2D, cam: Camera, cx: number, cy: number, w: number, h: number, reach: number, look: WorldLook,
   faint = 1,
 ): void {
-  const d = footDecal(w, h, reach, look, faint);
+  const d = footDecal(w, h, reach, look, faint, cellHash(cx, cy, FOOT_LOOKS));
   if (!d) return;
   const p = worldToScreen(cam, cx - reach, cy - reach);
   ctx.drawImage(d, p.x, p.y, d.width * cam.zoom, d.height * cam.zoom);

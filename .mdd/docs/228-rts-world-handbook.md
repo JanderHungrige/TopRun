@@ -52,8 +52,11 @@ how the next world is made.
 - **Wave 22b, the second full test, complete** (docs 229–234; branch `feat/ground-command-full-test-2`): units that
   turn on their attacker and help each other, sites that can be cancelled, matchups on the panel, attacks beaten off,
   the debrief and skirmish records, battlefield sound and music, doctrines, an enemy that bleeds dry, balance on every
-  level. A new world inherits all of it and brings its own soil, songs, air and answers (pitfalls below).
-- **Next: wave 23, world 3, the steppe** — the same five parts as the jungle (below). Then 24 winter, 25 the city and
+  level. A new world inherits all of it and brings its own songs, air and answers (pitfalls below).
+- **Wave 22c, the camp, complete** (docs 235–239; branch `feat/ground-command-wave-22c`): full or reduced pictures, tracks
+  that last for minutes, every building on bare ground in several looks, lines that bend, clutter and trodden ways that
+  gather in a camp. All of it works in any world without new art; what a world may add is clutter of its own (doc 239).
+- **Next: wave 22d, the land** (cliffs, plants, ruins, small animals; the owner's wishes in the initiative), then **wave 23, world 3, the steppe** — the same five parts as the jungle (below). Then 24 winter, 25 the city and
   the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
   the campaign's Brutal beyond the second mission is for a very good player (docs 179, 226, 229; measured by the bots,
@@ -63,7 +66,7 @@ how the next world is made.
 | Part | The jungle's doc | What it holds |
 |---|---|---|
 | The world's own rule | 223 thickets | one mechanic that changes how the world plays, for every family, on the minimap, with its order and research (the jungle: the green hides, slows and burns; BURN; Incendiary Shells) |
-| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones; `WorldLook.soil`, the colour the units' and buildings' sand skirts are turned to (`resoil.ts`, doc 229: the desert `null`, the jungle `[0.56, 0.55, 0.5]`) |
+| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones. Buildings need nothing: they stand on bare ground (doc 237) |
 | The maps | 225 jungle maps | six maps with `world: '<id>'`, sizes, starts, patches; the skirmish's row |
 | The campaign | 226 jungle campaign | six missions (`c<world>m1–6`), unlocks, radio, the world's tab on the campaign map, the balance table |
 | The cinema | 227 jungle cinema | the world's camp (one notch darker), its Frontier Reel, its ribbon and the ceremony stage |
@@ -87,7 +90,12 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
 - Terrain: `blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--world …]`
   → `src/assets/rts/terrain/<map>.{json,webp,shadow.webp}`. A new world adds its name to `--world`'s choices,
   `terrain_mats.all_mats(world)`, a `terrain_mats_<world>.py` and `terrain_<world>.py`.
-- **One render at a time** — two at once run out of GPU memory. A map's terrain takes 1–8 minutes (the jungle's six
+- Buildings are put together from kits: `kit/camp.py`, `camp_life.py`, `dress.py`, `crew.py` (the army), `scrap_camp.py`
+  (Warpacks), `growth.py` (Swarm), `lumen.py` (Stewards). `sheet(..., variants=n)` calls `model(r, mat, v)` for each look and
+  names the frames `done_v1` …; the number of looks stands in `src/render/rts/art-variant.ts`. **No slab under anything:** what
+  is not building stays transparent, `footprints.ts` paints the trodden patch (doc 237).
+- `dev/rts/camp-view.ts` sets up a camp, lines and a patrol in the browser lab to look at new art in play.
+- **Terrain: one render at a time** — two at once run out of GPU memory. Buildings and lines go two at a time. A map's terrain takes 1–8 minutes (the jungle's six
   about half an hour in a row).
 - The packer's webp quality is per sheet (`q` in `kit/atlas.py`, `kit/sheets.py`; 88, the jungle's ground 66). The
   art test (`rts-art-sets.test.ts`) holds every sheet's path and the 20 MB download budget.
@@ -151,8 +159,9 @@ on a map of the new world, not only on the first one.
   over the map's edge — `startCamera` (on the HQ, the view on the map), tested on every map.
 - **The colour under the ground:** the desert's brown showed as a hairline where two jungle tiles meet —
   `MapArt.groundFill`.
-- **The desert under everything:** the sprites carry a skirt of desert sand — set the world's `soil`, and look at a
-  tank, a bunker and the footprints on the new ground (the footprint cache is keyed by its colour, doc 229).
+- **The desert under everything:** buildings stand on bare ground (doc 237: no slab, no skirt of sand), but vehicles and the
+  feet of walls carry a little desert dust — look at a tank, a bunker and the footprints on the new ground (the footprint
+  cache is keyed by its colour, doc 229).
 - **The ears:** a world needs its field and battle songs (`music-songs-field.ts`), its air (`world-sound.ts`) and its
   pool of answers from the troops (`src/i18n/barks.ts`), each a notch darker (doc 233).
 - **Pure for the tests:** the tests run in node without `document`; anything a test needs (the camera start) lives in

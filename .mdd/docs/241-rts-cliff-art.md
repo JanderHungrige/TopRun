@@ -26,7 +26,7 @@ test_files:
   - tests/unit/rts-land-look.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-30
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, art, blender, terrain, cliffs, ramps, ground-command]
@@ -87,6 +87,12 @@ blurred (`soft-mask.ts`), so neither ends in steps along the cells.
 ## The desert's ground
 The ripples of the ground tile stood as ruled lines from edge to edge. They now wind in long bends and lie in fields with smooth
 sand between; the tile still repeats every 32 cells without a seam.
+
+## What a match may download
+The cap went from 20 to 24 MB. The bulk is the armies: the player's 8.2 MiB, the largest enemy family 8.8 MiB. A world's
+ground, plants, trees and ruins are 1.2 MiB, the largest map's terrain (vents) 1.3 MiB. The cap is a rule of our own, not a
+limit of the browser's: it keeps the first match on a mobile line short. The sheets load one by one while stand-ins show, and stay
+cached afterwards; what a match unpacks into memory is capped apart from it (doc 235).
 
 ## Checks
 - `rts-land-look.test.ts`: tiles laid edge to edge share their device pixel at every zoom and screen scale.

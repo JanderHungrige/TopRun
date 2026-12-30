@@ -109,7 +109,7 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
   is not building stays transparent, `footprints.ts` paints the trodden patch (doc 237).
 - `dev/rts/camp-view.ts` sets up a camp, lines and a patrol in the browser lab to look at new art in play.
 - **Terrain: one render at a time** — two at once run out of GPU memory; one sheet of small items beside it is fine. Buildings and
-  lines go two at a time. @@TIMES@@ `--preview PNG --region x0,y0,x1,y1` shows a piece of a map in under a minute.
+  lines go two at a time. A map of 48 cells takes about 2 minutes, one of 64 cells up to 11, all thirteen about 1.6 hours. `--preview PNG --region x0,y0,x1,y1` shows a piece of a map in under a minute.
 - The packer's webp quality is per sheet (`q` in `kit/atlas.py`, `kit/sheets.py`; 88, the jungle's ground 66). The
   art test (`rts-art-sets.test.ts`) holds every sheet's path and the 24 MB download budget. Frames laid edge to edge need
   `bleed`, or the lossy colour draws hairlines between them (doc 241).

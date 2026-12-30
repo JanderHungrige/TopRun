@@ -22,7 +22,7 @@ test_files:
   - tests/unit/rts-campaign-balance.test.ts
 data_flow: mixed
 last_synced: 2026-12-30
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, maps, terrain, cliffs, rules, ground-command]

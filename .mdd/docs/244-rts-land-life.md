@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-land-look.test.ts
 data_flow: greenfield
 last_synced: 2026-12-30
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, atmosphere, animals, insects, sway, ground-command]

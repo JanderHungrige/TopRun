@@ -84,15 +84,19 @@ def junk(r, name, centre, spread, n, mat, seed=1):
 
 
 def extras(r, mat, size, seed):
-    """What more lies about a sister (doc 250): bones, tyres, a stolen drum."""
+    """What lies about a sister (doc 250): one camps and cooks here, the other hoards; the two share no piece."""
     if not twin.DETAIL:
         return []
     from kit import scrap_camp as T
     rnd = twin.rng(seed)
+    C = T.C
+    camps = ((T.big_drum, 0.75), (T.fire_barrel, 1.0), (T.rack, 0.8), (T.bones, 1.0), (C.tyres, 0.8), (T.pot, 0.6))
+    hoards = ((T.cage, 0.8), (C.drums, 0.8), (T.totem, 0.55), (C.crates, 0.75), (C.jerrycans, 0.9), (T.bones, 1.1))
+    pieces = camps if twin.DETAIL % 2 else hoards
     out = []
-    for x, y in twin.free_spots(size, 2, seed * 5 + twin.DETAIL):
-        o = T.C.holder(r, (x, y, SUNK), rnd.uniform(0, 6.2), rnd.uniform(0.7, 0.9))
-        out += T.bones(o, mat, rnd) if rnd.random() < 0.45 else T.loot(o, mat, rnd, piece=rnd.choice((T.C.tyres, T.C.drum, T.C.jerrycans)))
+    for (fn, s), (x, y) in zip(pieces, twin.free_spots(size, 5, seed * 5 + twin.DETAIL, gap=0.42)):
+        o = C.holder(r, (x, y, SUNK), rnd.uniform(-0.6, 0.6), s * rnd.uniform(0.94, 1.06))
+        out += fn(o, mat, rnd) if fn.__module__ == T.__name__ else T.loot(o, mat, rnd, piece=fn)
     return out
 
 

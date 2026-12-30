@@ -99,6 +99,23 @@ def brood(r, mat, size, seed, n=None):
     return out
 
 
+def litter(r, mat, size, seed):
+    """What lies about the other sister (doc 250): shed shells, gnawed bones, thorns out of the ground, a puddle of glow."""
+    rnd = random.Random(seed)
+    out = []
+    for i, (a, kind) in enumerate(zip((0.35, 0.95, 1.6, 2.2, 2.8, 3.5, 5.9), ('husk', 'bone', 'thorn', 'husk', 'bone', 'thorn', 'husk'))):
+        a, d = a + rnd.uniform(-0.2, 0.2), size * rnd.uniform(0.42, 0.49)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        if kind == 'husk':
+            out += [C.shell(f'husk{i}_{k}', 0.11 - k * 0.02, (x + k * 0.1, y + k * 0.03, 0.03), mat['shell'], r, scale=(1.3, 0.8, 0.5), rot=(0, 0.2 * k, a + k * 0.4), bumps=0.02, seg=12) for k in range(3)]
+        elif kind == 'bone':
+            out += [C.cone(f'bone{i}_{k}', (x + rnd.uniform(-0.12, 0.12), y + rnd.uniform(-0.12, 0.12), 0.02), (x + rnd.uniform(-0.16, 0.16), y + rnd.uniform(-0.16, 0.16), rnd.uniform(0.02, 0.12)), 0.022, 0.012, mat['bone'], r, verts=7) for k in range(5)]
+        else:
+            out += [C.cone(f'thorn{i}_{k}', (x + k * 0.07 - 0.07, y + rnd.uniform(-0.04, 0.04), 0.0), (x * 1.04 + k * 0.1 - 0.1, y * 1.04, rnd.uniform(0.2, 0.36)), 0.035, 0.004, mat['limb'], r, verts=7) for k in range(3)]
+            out.append(S.sphere(f'puddle{i}', 0.08, (x * 0.93, y * 0.93, 0.0), mat['glow'], r, scale=(1.4, 0.9, 0.1), seg=12))
+    return out
+
+
 def _grown_otherwise(parts, seed):
     """A sister's pods, spurs and ribs have grown a little larger, smaller or more bent (doc 250)."""
     if not twin.DETAIL:
@@ -125,8 +142,10 @@ def sheet(name, size, model, height=1.2, sisters=3):
             mat = materials()
             parts = model(r, mat)
             _grown_otherwise(parts, len(name))
-            if v or detail:
-                parts += brood(r, mat, size, seed=len(name) + detail, n=None if v else 2 + detail % 2)
+            if v or detail == 1:
+                parts += brood(r, mat, size, seed=len(name) + detail)
+            elif detail:
+                parts += litter(r, mat, size, seed=len(name))
             twin.shades(1.3)
             if damaged:
                 damage(r, parts, mat, size, seed=len(name) * 3 + v)

@@ -9,8 +9,8 @@ import random
 
 import bpy
 
+from kit import around
 from kit import camp as C
-from kit import camp_life as L
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
@@ -145,21 +145,6 @@ def damage(r, parts, size, mat, seed=1, height=1.0):
     return rubble(r, size, mat, rnd)
 
 
-EXTRAS = (C.bucket, C.jerrycans, C.drum, C.tyres, C.parcels, C.bottles, C.cable_drum, L.plant, L.football, L.tools)
-
-
-def extras(r, mat, size, seed):
-    """The two or three small things a sister has besides (doc 250), at free spots before and beside the building."""
-    if not twin.DETAIL:
-        return []
-    rnd = twin.rng(seed)
-    pieces = rnd.sample(EXTRAS, 2 + (size > 2.5))
-    out = []
-    for fn, (x, y) in zip(pieces, twin.free_spots(size, len(pieces), seed * 5 + twin.DETAIL)):
-        out += fn(C.holder(r, (x, y, 0.0), rnd.uniform(0, 6.2), rnd.uniform(0.75, 0.95)), mat, rnd)
-    return out
-
-
 YAW = (-2.5, 3.5, 1.5)  # degrees a look stands off the grid
 
 
@@ -169,7 +154,7 @@ def sheet(name, size, model, height=1.2, scale=1.0, turn=True, looks=1, sisters=
     built facing north and turned to face the camera."""
     def setup(damaged, v, detail):
         def run():
-            twin.begin(detail)
+            twin.begin(detail, refill=True)
             r = S.root(name)
             r.scale = (scale, scale, scale)
             r.location.z = -sunk * scale
@@ -177,7 +162,7 @@ def sheet(name, size, model, height=1.2, scale=1.0, turn=True, looks=1, sisters=
             M.set_reference(r)
             mat = materials(v)
             parts = model(r, mat, v)
-            parts += extras(r, mat, size / scale, len(name) * 13)
+            parts += around.fill(r, mat, size / scale, sum(map(ord, name)), parts)
             twin.shades(1.6)
             if damaged:
                 damage(r, parts, size / scale, mat, seed=len(name) + v, height=height / scale)

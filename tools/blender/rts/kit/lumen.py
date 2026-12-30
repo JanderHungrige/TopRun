@@ -213,6 +213,23 @@ def shoal(r, mat, size, seed, n=None):
     return out
 
 
+def stones(r, mat, size, seed):
+    """What stands before the other sister (doc 250): low stones in a bow, each with a seam of light, and a lens on the ground."""
+    rnd = random.Random(seed)
+    out = []
+    for i in range(3 + round(size)):
+        a = -0.35 + i * (math.pi + 0.7) / (2 + round(size)) + rnd.uniform(-0.08, 0.08)
+        d, h = size * rnd.uniform(0.43, 0.48), rnd.uniform(0.12, 0.26)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        if i % 3 == 1:
+            out.append(S.sphere(f'lens{i}', 0.1, (x, y, 0.02), mat['trim'], r, scale=(1, 1, 0.3), seg=16))
+            out.append(S.sphere(f'lens_core{i}', 0.06, (x, y, 0.035), mat['core'], r, scale=(1, 1, 0.35), seg=12))
+        else:
+            out.append(blade(f'stone{i}', h * 1.6, 0.09, 0.05, (x, y, -0.02), mat['hull' if i % 2 else 'trim'], r, rot=(rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), a + 1.57)))
+            out.append(S.sphere(f'seam{i}', 0.03, (x * 0.94, y * 0.94, 0.05), mat['core'], r, scale=(1.6, 0.5, 0.4), rot=(0, 0, a), seg=8))
+    return out
+
+
 def hall_sheet(name, size, model, height=1.2, sisters=3):
     """A building's items sheet, 'done' and 'damaged' of it and its sisters (doc 250). Its second form (doc 237: turned an
     eighth, a shoal of splinters round it) is the main building's, or kept for later. `model(r, mat)` builds the parts
@@ -225,8 +242,10 @@ def hall_sheet(name, size, model, height=1.2, sisters=3):
             M.set_reference(r)
             mat = materials(name)
             parts = model(r, mat)
-            if v or detail:
-                parts += shoal(r, mat, size, seed=len(name) + detail, n=None if v else 1 + detail)
+            if v or detail == 1:
+                parts += shoal(r, mat, size, seed=len(name) + detail)
+            elif detail:
+                parts += stones(r, mat, size, seed=len(name))
             twin.shades(1.3)
             if damaged:
                 damage(r, parts, mat, size, seed=len(name) * 7 + v)

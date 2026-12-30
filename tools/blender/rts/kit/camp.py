@@ -53,6 +53,8 @@ def holder(parent, loc, rot=0.0, s=1.0):
 
 def put(r, m, fn, x, y, rot=0.0, s=1.0, z=0.0, seed=None, **kw):
     """`fn` on the model `r` at (x, y), standing at height `z`."""
+    if twin.clears(fn, x, y, z):
+        return []
     seed = seed if seed is not None else round(x * 731 + y * 397 + z * 53)
     fn = twin.swap(fn, kw, seed, ALIKE)
     x, y, rot, seed = twin.place(x, y, z, rot, seed)

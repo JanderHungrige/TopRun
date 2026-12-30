@@ -1,8 +1,8 @@
 """Sister pictures of a building (doc 250): the same walls, roof and outline, told apart by details, shades of the same
 paints and a slightly other stance. `begin` says which sister is being built; 0 is the building itself and changes nothing.
 
-`kit.camp.put` asks `place` where a loose piece stands, `rng` gives a look its chance, and `finish` runs when the model
-stands: a few small things at free spots and the shift of the paints."""
+`kit.camp.put` asks `place` where a loose piece stands and `clears` whether it is left out for others (`kit.around`), `rng`
+gives a look its chance, and `shades` shifts the paints when the model stands."""
 import math
 import random
 
@@ -11,12 +11,25 @@ import bpy
 DETAIL = 0
 STANCE = (0.0, 2.6, -3.1)  # degrees a sister is turned from the first picture
 SPOTS = []  # where loose pieces stand in the model being built: (x, y)
+GAPS = []  # where a sister leaves the first picture's loose things out
+REFILL = False  # whether this sheet's sisters get surroundings of their own
+LOOSE = {'crates', 'crate_open', 'parcels', 'drums', 'drum', 'jerrycans', 'cable_drum', 'tyres', 'bottles', 'water_butt', 'bucket', 'sacks', 'tarp_load',
+         'timber', 'pipes', 'scrap', 'washing', 'bench', 'table', 'fire', 'signpost', 'plant', 'football', 'barrow', 'tools'}
 
 
-def begin(detail):
-    global DETAIL
-    DETAIL = detail
+def begin(detail, refill=False):
+    global DETAIL, REFILL
+    DETAIL, REFILL = detail, refill
     SPOTS.clear()
+    GAPS.clear()
+
+
+def clears(fn, x, y, z):
+    """Whether a sister leaves this piece out: loose things on the ground, not what belongs to the building."""
+    if not (DETAIL and REFILL and z < 0.12 and fn.__name__ in LOOSE):
+        return False
+    GAPS.append((x, y))
+    return True
 
 
 def rng(seed):

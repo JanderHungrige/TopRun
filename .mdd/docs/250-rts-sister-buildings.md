@@ -6,6 +6,7 @@ depends_on: [237-rts-living-buildings, 145-rts-art-sets]
 relates: [218-rts-enemy-defences, 246-rts-picture-buttons, 249-rts-building-sites]
 source_files:
   - tools/blender/rts/kit/twin.py
+  - tools/blender/rts/kit/around.py
   - tools/blender/rts/kit/camp.py
   - tools/blender/rts/kit/build.py
   - tools/blender/rts/kit/growth.py
@@ -40,6 +41,9 @@ spätere Erweiterungen. Außer HQ, das darf immer anders aussehen. Mach aber den
 die sich aber nur in Details, Farbabweichung, leicht anderer Stellung unterscheiden."* And, a little later: *"Bunker, MG etc.
 darf auch unterschiedlich sein. Nur die Produktionsgebäude, Energie, Unterkünfte, … gleich."*
 
+Owner, 2026-12-31, after seeing the sisters: *"Können sich die Details drumherum (Boxen, Zeug, das rumliegt, …) noch etwas
+mehr unterscheiden? Die Hauptstruktur wie jetzt in kleiner Variation, drumherum abwechslungsreicher."*
+
 For what a base is made of this replaces rule 2 of doc 237 ("several looks, not several paints").
 
 ## Rules
@@ -47,10 +51,12 @@ For what a base is made of this replaces rule 2 of doc 237 ("several looks, not 
    produce with (nest, tap, pit, yard, chamber, spire, cradle, renewal, rift). Walls, roof and outline of a kind are always the same: its first look (doc 237). That is what
    the picture button and the building site show too (docs 246, 249).
 2. **Two sisters.** Each kind has two more pictures of the same building:
-   - *details:* its small things stand and lie otherwise, some are other things of the same size (a drum for a tyre stack, a
-     plant for a bucket), two or three are added, other windows are lit, other patches sit on the roof;
+   - *surroundings:* everything loose on the ground round the building is another: the first picture's boxes, drums and
+     washing are left out and each sister is dealt her own from one deck, so that the two share no piece;
+   - *details:* on the building itself other windows are lit, other patches sit on the roof, what stands up there is moved a
+     little; what belongs to it (sandbags, ladder, the generator's slabs, a lorry in its bay) stays;
    - *colour:* each paint a little warmer, cooler, brighter or more faded, never another paint;
-   - *stance:* a few degrees turned, the loose pieces moved a little.
+   - *stance:* a few degrees turned.
 3. **The main building may differ:** the HQ keeps its three looks, the families' own (hive, camp, beacon) their two.
 4. **So may what defends:** MG nest, bunker, tower, flak and the families' guns keep all their looks (docs 182, 218, 237);
    lines, trench and camo net stay as they are.
@@ -63,9 +69,19 @@ models stay in the assets, and `render.py <asset> --later --out DIR` renders the
 buildings of a later world.
 
 ## How
-`kit/twin.py` holds the number of the sister being built (0 = the building itself). `C.put` moves, turns, reseeds and
-sometimes swaps a small piece by it; `twin.rng` reseeds a look's own chance; `twin.finish` adds the small extras at free spots
-in front and at the sides, and shifts the paints. With 0 nothing changes, so the first picture stays the one known.
+`kit/twin.py` holds the number of the sister being built (0 = the building itself). With 0 nothing changes, so the first
+picture stays the one known. For a sister `C.put` moves, turns and reseeds what belongs to the building and leaves out what
+lies loose (`twin.LOOSE`, on the ground only); `twin.rng` reseeds a look's own chance; `twin.shades` shifts the paints.
+
+Then `kit/around.py` fills up: a deck of 18 larger pieces (stacked crates, drums, sacks, a load under a tarpaulin, tyres,
+timber, a bench, a table, a fire, a barrow, washing, …) and 12 small ones is shuffled by the building's name and dealt
+alternately to the two sisters. The model's ground plan is remembered in cells of 5 cm; a piece goes where one of the first
+picture's stood, or else to a free place before or beside the building, never into a wall, a door's duckboard or another piece.
+The number grows with the building's size, up to about two per cell of its width of each sort.
+
+The families do the same with their own things: of a Warpack's sisters one camps (war drum, fire barrel, weapon rack, pot),
+the other hoards (cage, stolen drums and crates, a totem); of the Swarm's one has a brood at its foot, the other shed
+shells, bones and thorns; of the Stewards' one a shoal of splinters in the air, the other low stones and lenses of light.
 
 ## Test plan
 - `rts-art-variant.test.ts`: three pictures for every kind of rule 1, the old number for the others.

@@ -13,7 +13,9 @@ from kit import twin
 
 CELL = 0.05  # of the ground plan that remembers what is taken
 AIR = 0.32  # what hangs higher than this leaves the ground free
-FLAT = 0.06  # and what lies flatter may have something standing on it, but for the duckboard before a door
+FLAT = 0.06  # and what lies flatter may have something standing on it, but for a duckboard and a landing pad
+BARE = ('duck', 'plank', 'paint', 'edge')
+DOORSTEP = 0.34  # kept free before every door
 OVER = 0.14  # how far things may stand beyond the plot
 
 # Piece, the radius it needs, its size, its options.
@@ -41,7 +43,9 @@ class Ground:
         bpy.context.view_layer.update()
         for obj in parts:
             x0, x1, y0, y1, z0, z1 = _box(r, obj)
-            if z0 < AIR and (z1 > FLAT or obj.name.startswith('duck')) and (obj.type == 'MESH' or max(x1 - x0, y1 - y0) < 0.4):
+            if obj.name.startswith('door') and z0 < 0.2:
+                self.take(x0, x1, y0, y1 + DOORSTEP)
+            elif z0 < AIR and (z1 > FLAT or obj.name.startswith(BARE)) and (obj.type == 'MESH' or max(x1 - x0, y1 - y0) < 0.4):
                 self.take(x0, x1, y0, y1)
 
     def take(self, x0, x1, y0, y1):

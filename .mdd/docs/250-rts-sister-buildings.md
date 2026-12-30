@@ -73,11 +73,12 @@ buildings of a later world.
 picture stays the one known. For a sister `C.put` moves, turns and reseeds what belongs to the building and leaves out what
 lies loose (`twin.LOOSE`, on the ground only); `twin.rng` reseeds a look's own chance; `twin.shades` shifts the paints.
 
-Then `kit/around.py` fills up: a deck of 18 larger pieces (stacked crates, drums, sacks, a load under a tarpaulin, tyres,
-timber, a bench, a table, a fire, a barrow, washing, …) and 12 small ones is shuffled by the building's name and dealt
-alternately to the two sisters. The model's ground plan is remembered in cells of 5 cm; a piece goes where one of the first
-picture's stood, or else to a free place before or beside the building, never into a wall, a door's duckboard or another piece.
-The number grows with the building's size, up to about two per cell of its width of each sort.
+Then `kit/around.py` fills up: a deck of 18 larger pieces (stacked crates, drums, sacks, a load under a tarpaulin,
+tyres, timber, a bench, a table, a fire, a barrow, washing, …) and 12 small ones is shuffled by the building's name and
+dealt alternately to the two sisters. The model's ground plan is remembered in cells of 5 cm; a piece goes where one of
+the first picture's stood, or else to a free place before or beside the building, never into a wall, before a door, on a
+duckboard or the landing pad, or into another piece. The number grows with the building's size, up to about two per cell
+of its width of each sort.
 
 The families do the same with their own things: of a Warpack's sisters one camps (war drum, fire barrel, weapon rack, pot),
 the other hoards (cage, stolen drums and crates, a totem); of the Swarm's one has a brood at its foot, the other shed

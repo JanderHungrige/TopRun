@@ -3,11 +3,13 @@
 Usage: python3 -I dev/field-plates.py [--world jungle] <day> <evening> <night> src/assets/rts/field
 
 Camp Promise's are <light>.png; with --world jungle, Camp Patience's are jungle-<light>.png (its day render is Camp
-Promise's day plate through the frozen edit at denoise 0.9, its evening and night the frozen edits of that).
+Promise's first day plate, of 2026-12-29, through the frozen edit at denoise 0.9, its evening and night the frozen
+edits of that).
 
 Each input is a 1280 x 720 render of the "Top Gun pixel scene 16:9" workflow's pixel branch (day: seed 7; evening and
-night: its frozen edits, "Top Gun frozen edit 16:9"). Each is sampled at its art-pixel centres onto the 320 x 180 grid,
-quantized to 48 colours of its own (median cut, no dither) and saved as <light>.png.
+night: its frozen edits, "Top Gun frozen edit 16:9" or "relight from output 16:9"). Each is sampled at its art-pixel centres onto the 320 x 180 grid,
+quantized to 48 colours of its own (median cut, no dither) and saved as <light>.png. The frozen edit leaves a small pale
+patch in the top left corner; it is painted over with its neighbours to the right.
 """
 import os
 import sys
@@ -19,9 +21,18 @@ COLOURS = 48
 LIGHTS = ('day', 'evening', 'night')
 
 
+CORNER = 4  # art pixels
+
+
 def art(path):
     im = Image.open(path).convert('RGB')
-    return im.resize(GRID, Image.NEAREST, box=(0, 0, GRID[0] * 4, GRID[1] * 4))
+    return clean_corner(im.resize(GRID, Image.NEAREST, box=(0, 0, GRID[0] * 4, GRID[1] * 4)))
+
+
+def clean_corner(im):
+    beside = im.crop((CORNER, 0, CORNER * 2, CORNER))
+    im.paste(beside.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (0, 0))
+    return im
 
 
 def main():

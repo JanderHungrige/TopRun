@@ -33,7 +33,7 @@ export const COMMAND_LINES_DE: Readonly<Record<keyof typeof COMMAND_LINES_EN, re
   'cmd.won': ['Mission erfüllt, {callsign}! Starke Arbeit.', 'Das ist ein Sieg, {callsign}. Bring alle heim.'],
   'cmd.lost': ['Wir haben die Basis verloren. Sammeln, {callsign} – wir versuchen es noch mal.', 'Rückzug, {callsign}! Wir kommen wieder, und besser vorbereitet.'],
   'cmd.back': ['Willkommen zurück, {callsign}. Der Kampf geht weiter, wo du aufgehört hast.'],
-  'cmd.base.first': ['Willkommen in Lager Verheißung, {callsign}. Der Kartentisch steht in der Mitte – da ist der Krieg. Die Plakatwand ist für die Moral. Starr sie nicht zu lange an.'],
+  'cmd.base.first': ['Willkommen in Lager Verheißung, {callsign}. Der Kartentisch steht rechts unterm Tarnnetz – da ist der Krieg. Die Leinwand in der Mitte ist für die Moral. Starr sie nicht zu lange an.'],
   'cmd.base.hello': ['Zurück in Lager Verheißung. Die Karte wartet, {callsign}.', 'Der Kaffee ist kalt, der Sand ist warm, die Karte ist bereit, {callsign}.', 'Lager Verheißung, {callsign}. Gleicher Sand, gleiche Monde, neue Befehle.'],
   'cmd.base.reels': ['Die Neuland-Rundschau. Das ganze Lager schaut sie. Für die Moral, {callsign} – steht so auf der Filmdose.'],
   'cmd.base.ribbons': ['Die Ordenstafel. Gewinn eine Welt, und dein Band kommt da hoch.'],

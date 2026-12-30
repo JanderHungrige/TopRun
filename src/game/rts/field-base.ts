@@ -1,4 +1,4 @@
-import { FIELD_AREA_IDS, FIELD_AREAS, FIELD_CAMPS, type FieldArea, type FieldAreaId, type FieldCamp } from '../../data/rts/field-base';
+import { FIELD_CAMPS, type FieldArea, type FieldAreaId, type FieldCamp } from '../../data/rts/field-base';
 import { MEDAL_IDS, MEDALS, type MedalId } from '../../data/medals';
 import { MISSIONS } from '../../data/rts/missions';
 import type { LineKey } from '../../i18n/lines-en';
@@ -19,17 +19,18 @@ export function greetingKey(c: CommandSave): LineKey {
   return begun ? camp.hello : camp.first;
 }
 
-export const fieldArea = (id: FieldAreaId): FieldArea => FIELD_AREAS.find((a) => a.id === id) ?? (FIELD_AREAS[0] as FieldArea);
+export const fieldArea = (camp: FieldCamp, id: FieldAreaId): FieldArea =>
+  camp.areas.find((a) => a.id === id) ?? (camp.areas[0] as FieldArea);
 
-export function fieldAreaAt(p: { x: number; y: number }): FieldAreaId | null {
-  const a = FIELD_AREAS.find(({ hot: r }) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
+export function fieldAreaAt(camp: FieldCamp, p: { x: number; y: number }): FieldAreaId | null {
+  const a = camp.areas.find(({ hot: r }) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
   return a?.id ?? null;
 }
 
-/** The next area left or right, staying at the ends. */
-export function stepArea(id: FieldAreaId, dir: -1 | 1): FieldAreaId {
-  const i = FIELD_AREA_IDS.indexOf(id);
-  return FIELD_AREA_IDS[Math.max(0, Math.min(FIELD_AREA_IDS.length - 1, i + dir))] ?? id;
+/** The camp's next area left or right, staying at the ends. */
+export function stepArea(camp: FieldCamp, id: FieldAreaId, dir: -1 | 1): FieldAreaId {
+  const i = camp.areas.findIndex((a) => a.id === id);
+  return camp.areas[Math.max(0, Math.min(camp.areas.length - 1, i + dir))]?.id ?? id;
 }
 
 /** What an area opens: the campaign map leaves the base; the billboard and the board open a panel on it. */

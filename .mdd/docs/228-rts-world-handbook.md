@@ -11,6 +11,7 @@ source_files:
   - tools/blender/rts/render.py
   - tools/blender/rts/terrain_render.py
   - dev/field-plates.py
+  - dev/pixel-plate.py
   - dev/reel-plates.py
   - dev/ceremony-sets.py
   - dev/inpaint-plate.py
@@ -120,8 +121,14 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
 Workflows in Couch's *Top Gun* folder, by title (each one's notes hold its node numbers and lessons):
 - *Top Gun pixel scene 16:9* — a new plate from a prompt (320 × 180, 48 colours).
 - *Top Gun pixel scene – frozen edit 16:9* — stage A keeps a plate's composition and changes what the prompt says;
-  Camp Patience is Camp Promise's day plate at a high denoise (the areas stay where the game's hit boxes are);
   evening and night always from the frozen day plate, never chained.
+- *Top Gun pixel scene – relight from output 16:9* — the same on a render still on the machine (`<file> [output]`),
+  no upload needed; how to word a moon that must not turn into a sun is in doc 220.
+- **Each world's camp gets a layout of its own** (owner, 2026-12-30, on two camps made from one plate: *"damit die
+  Lager unterschiedlich sind"*): then its areas, lamp, beacon, wisps and lit tents in `FIELD_CAMPS`.
+- **Camp pictures are built, not generated** (owner, 2026-12-30, on a prompted plate: *"Alles sieht sehr KI-Bild-mäßig
+  aus"*): a Blender scene from the game's own models (`tools/blender/camp`), three lights, then `dev/pixel-plate.py`.
+  A new world's camp gets its own scene file and reuses the tents, nets, props, crew and pixel steps (doc 220).
 - *Top Gun pixel scene – inpaint 16:9* — one masked region (`dev/inpaint-plate.py` pastes it back).
 - *Top Gun ceremony crew salute (crop edit)* — node 1 the plate (`rts-reel/<file> [output]`), node 5 the crop's
   x/y (384 × 144 on the 768 × 432 frame), node 26 the prompt, node 33 the seed, 37/38 the prefixes.
@@ -175,7 +182,7 @@ on a map of the new world, not only on the first one.
   nothing there. Draw rivers and canyons on the slant (doc 240).
 - **Fire too small:** a building's fire at a bush's size is a spark — `drawBushFire` in `burning.ts`.
 - **A tree on every blocked cell:** a wall of crowns — one giant and something beside it a piece (`land-stands.ts`).
-- **A re-made plate's night light:** Camp Promise's tent glow sat beside Camp Patience's tent — `tentGlow` per camp.
+- **A re-made plate's night light:** Camp Promise's tent glow sat beside Camp Patience's tent — `tentGlows` per camp.
 - **The camera start:** the skirmish opened in the south-west, on fog where a map's base sits elsewhere, and later
   over the map's edge — `startCamera` (on the HQ, the view on the map), tested on every map.
 - **The colour under the ground:** the desert's brown showed as a hairline where two jungle tiles meet —

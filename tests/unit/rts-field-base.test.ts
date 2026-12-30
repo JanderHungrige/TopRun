@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../../src/data/rts/rules-version';
-import { FIELD_AMBIENT, FIELD_AREA_IDS, FIELD_AREAS, FIELD_CAMPS } from '../../src/data/rts/field-base';
+import { FIELD_CAMPS, type FieldAreaId } from '../../src/data/rts/field-base';
 import { areaRoute } from '../../src/game/base-hangar';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
@@ -17,32 +17,43 @@ describe('Camp Promise (doc 220)', () => {
     expect(areaRoute('command')).toEqual({ to: 'commandBase' });
   });
 
-  it('has the ribbon board, the map table and the billboard left to right, on screen and not overlapping', () => {
-    expect(FIELD_AREA_IDS).toEqual(['ribbons', 'map', 'reels']);
-    for (const a of FIELD_AREAS) expect(inside(a.hot)).toBe(true);
-    for (let i = 1; i < FIELD_AREAS.length; i++) {
-      const a = FIELD_AREAS[i - 1]!.hot;
-      const b = FIELD_AREAS[i]!.hot;
-      expect(a.x + a.w <= b.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+  it('has the reels, the map table and the ribbon board in every camp, left to right, on screen and not overlapping', () => {
+    expect(FIELD_CAMPS.promise.areas.map((a) => a.id)).toEqual(['ribbons', 'reels', 'map']);
+    expect(FIELD_CAMPS.patience.areas.map((a) => a.id)).toEqual(['ribbons', 'map', 'reels']);
+    for (const camp of Object.values(FIELD_CAMPS)) {
+      for (const a of camp.areas) expect(inside(a.hot), `${camp.id} ${a.id}`).toBe(true);
+      camp.areas.forEach(({ hot: a }, i) => camp.areas.slice(i + 1).forEach(({ hot: b }) => {
+        expect(a.x).toBeLessThan(b.x);
+        expect(a.x + a.w <= b.x || a.y + a.h <= b.y || b.y + b.h <= a.y, camp.id).toBe(true);
+      }));
+      for (const p of [...camp.wisps, camp.lamp, camp.beacon, ...camp.tentGlows, ...(camp.screen ? [camp.screen] : [])]) expect(inside({ w: 0, h: 0, ...p })).toBe(true);
     }
-    for (const p of [...FIELD_CAMPS.promise.wisps, ...FIELD_CAMPS.patience.wisps, FIELD_AMBIENT.lamp, FIELD_AMBIENT.radar]) {
-      expect(inside({ ...p, w: 0, h: 0 })).toBe(true);
-    }
+  });
+
+  it('lays each camp out its own way (owner, 2026-12-30)', () => {
+    const [desert, jungle] = [FIELD_CAMPS.promise, FIELD_CAMPS.patience];
+    for (const a of desert.areas) expect(a.hot).not.toEqual(fieldArea(jungle, a.id).hot);
   });
 
   it('finds the area under a tap, and none on the open sand', () => {
-    for (const id of FIELD_AREA_IDS) {
-      const r = fieldArea(id).hot;
-      expect(fieldAreaAt({ x: r.x + r.w / 2, y: r.y + r.h / 2 })).toBe(id);
+    for (const camp of Object.values(FIELD_CAMPS)) {
+      for (const { id, hot: r } of camp.areas) expect(fieldAreaAt(camp, { x: r.x + r.w / 2, y: r.y + r.h / 2 })).toBe(id);
+      expect(fieldAreaAt(camp, { x: 100, y: 700 })).toBeNull();
     }
-    expect(fieldAreaAt({ x: 100, y: 700 })).toBeNull();
   });
 
   it('steps through the areas with ←/→, stopping at the ends', () => {
-    expect(stepArea('map', -1)).toBe('ribbons');
-    expect(stepArea('ribbons', -1)).toBe('ribbons');
-    expect(stepArea('map', 1)).toBe('reels');
-    expect(stepArea('reels', 1)).toBe('reels');
+    for (const camp of Object.values(FIELD_CAMPS)) {
+      const [left, middle, right] = camp.areas.map((a) => a.id) as [FieldAreaId, FieldAreaId, FieldAreaId];
+      expect([stepArea(camp, middle, -1), stepArea(camp, left, -1)]).toEqual([left, left]);
+      expect([stepArea(camp, middle, 1), stepArea(camp, right, 1)]).toEqual([right, right]);
+    }
+  });
+
+  it('runs the film inside the screen the reels open from (doc 220)', () => {
+    const { screen } = FIELD_CAMPS.promise;
+    const r = fieldArea(FIELD_CAMPS.promise, 'reels').hot;
+    expect(screen && screen.x >= r.x && screen.y >= r.y && screen.x + screen.w <= r.x + r.w && screen.y + screen.h <= r.y + r.h).toBe(true);
   });
 
   it('opens the campaign map from the table, the reel shelf from the billboard and the ribbon board', () => {
@@ -68,7 +79,7 @@ describe('Camp Promise (doc 220)', () => {
     expect(greetingKey({ ...won, stars: { ...desert, c2m1: 1 } })).toBe('cmd.base.jhello');
     const play: MissionPlay = { rules: RULES_VERSION, mission: 'c2m1', seed: 1, difficulty: 'normal', doctrine: null, log: [], tick: 9, check: 1 };
     expect(greetingKey({ ...won, play })).toBe('cmd.base.jhello');
-    expect(FIELD_CAMPS.patience).toMatchObject({ prefix: 'jungle-', weather: 'rain', wisp: 'steam' });
+    expect(FIELD_CAMPS.patience).toMatchObject({ prefix: 'jungle-', weather: 'rain' });
   });
 
   it('gives Brennan his lines in English and German', () => {

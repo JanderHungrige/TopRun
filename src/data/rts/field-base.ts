@@ -1,8 +1,8 @@
 import type { LineKey } from '../../i18n/lines-en';
 
-// The Ground Command's field bases (docs 220, 227): Camp Promise in the desert, Camp Patience in the jungle — one picture
-// made from the other, so the areas (each a hotspot on the picture's own object, logical px on the 1280 × 720 screen)
-// are shared; the camps carry no labels (owner, 2026-12-29). Left to right, the order ←/→ walks.
+// The Ground Command's field bases (docs 220, 227): Camp Promise in the desert, Camp Patience in the jungle, each with a
+// layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own object, in logical px on the
+// 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right, the order ←/→ walks.
 
 export type FieldAreaId = 'ribbons' | 'map' | 'reels';
 
@@ -11,49 +11,57 @@ export interface FieldArea {
   hot: { x: number; y: number; w: number; h: number };
 }
 
-export const FIELD_AREAS: readonly FieldArea[] = Object.freeze([
-  // The wooden notice board beside the tent, rows of little ribbons on it.
-  { id: 'ribbons', hot: { x: 326, y: 334, w: 88, h: 120 } },
-  // The map table under the lamp in the middle.
-  { id: 'map', hot: { x: 394, y: 496, w: 418, h: 200 } },
-  // The pointing-soldier billboard on the right.
-  { id: 'reels', hot: { x: 930, y: 12, w: 330, h: 278 } },
-]);
-
-export const FIELD_AREA_IDS: readonly FieldAreaId[] = Object.freeze(FIELD_AREAS.map((a) => a.id));
-
 export type CampId = 'promise' | 'patience';
+export type WispKind = 'smoke' | 'pot' | 'steam';
 
 export interface FieldCamp {
   id: CampId;
   /** The plates' names in src/assets/rts/field/: `<prefix><light>.png`. */
   prefix: '' | 'jungle-';
+  areas: readonly FieldArea[];
   /** Brennan's first greeting there and his hellos. */
   first: LineKey;
   hello: LineKey;
-  /** What hangs in the air, and what rises from `wisps`: the village's chimney smoke or the jungle's steam. */
+  /** What hangs in the air, and what rises: chimney smoke, the soup pot's steam, the jungle wall's steam. */
   weather: 'dust' | 'rain';
-  wisp: 'smoke' | 'steam';
-  wisps: readonly { x: number; y: number }[];
-  /** The tent's lit opening at night: its rectangle, and whether the light fades out to its edges (a lantern deep in
-   * a dark tent) or fills it (the desert tent's lit doorway). */
-  tentGlow: { x: number; y: number; w: number; h: number; soft: boolean };
+  wisps: readonly { x: number; y: number; kind: WispKind }[];
+  /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
+  lamp: { x: number; y: number };
+  /** How strong the lamp's drawn glow is: 1, or less where the plate already carries the lamp's light. */
+  glow: number;
+  beacon: { x: number; y: number };
+  /** The tents a lantern lights from inside at night: their openings, the light fading out to the edges. */
+  tentGlows: readonly { x: number; y: number; w: number; h: number }[];
+  /** The film running on the camp's cinema screen: it flickers, and lights the dust in the dark. */
+  screen?: { x: number; y: number; w: number; h: number };
 }
 
 export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   promise: {
-    id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust', wisp: 'smoke',
-    wisps: [{ x: 560, y: 214 }, { x: 648, y: 230 }, { x: 716, y: 206 }], tentGlow: { x: 190, y: 380, w: 120, h: 110, soft: false },
+    id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust',
+    areas: [
+      // The board with rows of little ribbons, under its own small roof.
+      { id: 'ribbons', hot: { x: 180, y: 380, w: 224, h: 172 } },
+      // The open-air cinema's screen: the Frontier Reel, watched from planks on crates.
+      { id: 'reels', hot: { x: 492, y: 232, w: 264, h: 156 } },
+      // The map table under the camouflage net.
+      { id: 'map', hot: { x: 868, y: 544, w: 396, h: 118 } },
+    ],
+    wisps: [{ x: 353, y: 238, kind: 'smoke' }, { x: 277, y: 246, kind: 'smoke' }, { x: 20, y: 304, kind: 'smoke' }, { x: 82, y: 456, kind: 'pot' }],
+    lamp: { x: 1052, y: 400 }, glow: 0.3, beacon: { x: 364, y: 118 }, screen: { x: 512, y: 248, w: 224, h: 128 },
+    tentGlows: [{ x: 312, y: 300, w: 96, h: 64 }, { x: 460, y: 312, w: 40, h: 60 }, { x: 884, y: 304, w: 84, h: 76 }],
   },
   patience: {
-    id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain', wisp: 'steam',
-    wisps: [{ x: 470, y: 236 }, { x: 590, y: 226 }, { x: 700, y: 240 }, { x: 790, y: 222 }],
-    tentGlow: { x: 190, y: 300, w: 140, h: 230, soft: true },
+    id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain',
+    areas: [
+      // The wooden notice board beside the tent.
+      { id: 'ribbons', hot: { x: 326, y: 334, w: 88, h: 120 } },
+      // The map table under the lamp in the middle.
+      { id: 'map', hot: { x: 394, y: 496, w: 418, h: 200 } },
+      // The billboard on the right.
+      { id: 'reels', hot: { x: 930, y: 12, w: 330, h: 278 } },
+    ],
+    wisps: [{ x: 470, y: 236, kind: 'steam' }, { x: 590, y: 226, kind: 'steam' }, { x: 700, y: 240, kind: 'steam' }, { x: 790, y: 222, kind: 'steam' }],
+    lamp: { x: 616, y: 466 }, glow: 1, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
   },
 };
-
-/** Ambient spots shared by the camps (logical px): the map lamp and the radar's top light. */
-export const FIELD_AMBIENT = Object.freeze({
-  lamp: { x: 616, y: 466 },
-  radar: { x: 836, y: 168 },
-});

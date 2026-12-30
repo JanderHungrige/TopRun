@@ -32,7 +32,7 @@ export const COMMAND_LINES_EN = {
   'cmd.won': ["Mission accomplished, {callsign}! Fine work.", "That's a win, {callsign}. Bring them home."],
   'cmd.lost': ["We lost the base. Regroup, {callsign} — we go again.", "Pull out, {callsign}! We'll be back, and better prepared."],
   'cmd.back': ["Welcome back, {callsign}. The fight goes on where you left it."],
-  'cmd.base.first': ["Welcome to Camp Promise, {callsign}. The map table's on the right, under the lamp — that's where the war is. The billboard above it is for morale. Try not to stare at it too long."],
+  'cmd.base.first': ["Welcome to Camp Promise, {callsign}. The map table's on the right, under the net — that's where the war is. The screen in the middle is for morale. Try not to stare at it too long."],
   'cmd.base.hello': ["Back at Camp Promise. The map's waiting, {callsign}.", "Coffee's cold, the sand's warm and the map is ready, {callsign}.", "Camp Promise, {callsign}. Same sand, same moons, new orders."],
   'cmd.base.reels': ["The Frontier Reel. The whole camp watches it. For morale, {callsign} — says so on the can."],
   'cmd.base.ribbons': ["The ribbon board. Win a world and your ribbon goes up there."],

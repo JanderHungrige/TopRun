@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../../src/data/rts/rules-version';
-import { FIELD_CAMPS } from '../../src/data/rts/field-base';
+import { FIELD_CAMPS, type FieldAreaId } from '../../src/data/rts/field-base';
 import { areaRoute } from '../../src/game/base-hangar';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
@@ -17,15 +17,16 @@ describe('Camp Promise (doc 220)', () => {
     expect(areaRoute('command')).toEqual({ to: 'commandBase' });
   });
 
-  it('has the billboard, the map table and the ribbon board in every camp, left to right, on screen and not overlapping', () => {
+  it('has the reels, the map table and the ribbon board in every camp, left to right, on screen and not overlapping', () => {
+    expect(FIELD_CAMPS.promise.areas.map((a) => a.id)).toEqual(['ribbons', 'reels', 'map']);
+    expect(FIELD_CAMPS.patience.areas.map((a) => a.id)).toEqual(['ribbons', 'map', 'reels']);
     for (const camp of Object.values(FIELD_CAMPS)) {
-      expect(camp.areas.map((a) => a.id), camp.id).toEqual(['ribbons', 'map', 'reels']);
       for (const a of camp.areas) expect(inside(a.hot), `${camp.id} ${a.id}`).toBe(true);
       camp.areas.forEach(({ hot: a }, i) => camp.areas.slice(i + 1).forEach(({ hot: b }) => {
         expect(a.x).toBeLessThan(b.x);
         expect(a.x + a.w <= b.x || a.y + a.h <= b.y || b.y + b.h <= a.y, camp.id).toBe(true);
       }));
-      for (const p of [...camp.wisps, camp.lamp, camp.beacon, ...camp.tentGlows]) expect(inside({ w: 0, h: 0, ...p })).toBe(true);
+      for (const p of [...camp.wisps, camp.lamp, camp.beacon, ...camp.tentGlows, ...(camp.screen ? [camp.screen] : [])]) expect(inside({ w: 0, h: 0, ...p })).toBe(true);
     }
   });
 
@@ -43,9 +44,16 @@ describe('Camp Promise (doc 220)', () => {
 
   it('steps through the areas with ←/→, stopping at the ends', () => {
     for (const camp of Object.values(FIELD_CAMPS)) {
-      expect([stepArea(camp, 'map', -1), stepArea(camp, 'ribbons', -1)]).toEqual(['ribbons', 'ribbons']);
-      expect([stepArea(camp, 'map', 1), stepArea(camp, 'reels', 1)]).toEqual(['reels', 'reels']);
+      const [left, middle, right] = camp.areas.map((a) => a.id) as [FieldAreaId, FieldAreaId, FieldAreaId];
+      expect([stepArea(camp, middle, -1), stepArea(camp, left, -1)]).toEqual([left, left]);
+      expect([stepArea(camp, middle, 1), stepArea(camp, right, 1)]).toEqual([right, right]);
     }
+  });
+
+  it('runs the film inside the screen the reels open from (doc 220)', () => {
+    const { screen } = FIELD_CAMPS.promise;
+    const r = fieldArea(FIELD_CAMPS.promise, 'reels').hot;
+    expect(screen && screen.x >= r.x && screen.y >= r.y && screen.x + screen.w <= r.x + r.w && screen.y + screen.h <= r.y + r.h).toBe(true);
   });
 
   it('opens the campaign map from the table, the reel shelf from the billboard and the ribbon board', () => {

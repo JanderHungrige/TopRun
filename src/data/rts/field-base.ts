@@ -27,25 +27,29 @@ export interface FieldCamp {
   wisps: readonly { x: number; y: number; kind: WispKind }[];
   /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
   lamp: { x: number; y: number };
+  /** How strong the lamp's drawn glow is: 1, or less where the plate already carries the lamp's light. */
+  glow: number;
   beacon: { x: number; y: number };
   /** The tents a lantern lights from inside at night: their openings, the light fading out to the edges. */
   tentGlows: readonly { x: number; y: number; w: number; h: number }[];
+  /** The film running on the camp's cinema screen: it flickers, and lights the dust in the dark. */
+  screen?: { x: number; y: number; w: number; h: number };
 }
 
 export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   promise: {
     id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust',
     areas: [
-      // The board with rows of little ribbons on the first tent, by the field kitchen.
-      { id: 'ribbons', hot: { x: 28, y: 404, w: 92, h: 128 } },
-      // The big map table under the lamp.
-      { id: 'map', hot: { x: 828, y: 484, w: 432, h: 184 } },
-      // The pointing-soldier billboard over it.
-      { id: 'reels', hot: { x: 932, y: 12, w: 318, h: 304 } },
+      // The board with rows of little ribbons, under its own small roof.
+      { id: 'ribbons', hot: { x: 180, y: 380, w: 224, h: 172 } },
+      // The open-air cinema's screen: the Frontier Reel, watched from planks on crates.
+      { id: 'reels', hot: { x: 492, y: 232, w: 264, h: 156 } },
+      // The map table under the camouflage net.
+      { id: 'map', hot: { x: 868, y: 544, w: 396, h: 118 } },
     ],
-    wisps: [{ x: 640, y: 320, kind: 'smoke' }, { x: 676, y: 328, kind: 'smoke' }, { x: 148, y: 504, kind: 'pot' }],
-    lamp: { x: 1036, y: 424 }, beacon: { x: 456, y: 214 },
-    tentGlows: [{ x: 848, y: 396, w: 88, h: 108 }, { x: 288, y: 428, w: 44, h: 128 }, { x: 424, y: 412, w: 28, h: 60 }, { x: 470, y: 406, w: 24, h: 60 }],
+    wisps: [{ x: 353, y: 238, kind: 'smoke' }, { x: 277, y: 246, kind: 'smoke' }, { x: 20, y: 304, kind: 'smoke' }, { x: 82, y: 456, kind: 'pot' }],
+    lamp: { x: 1052, y: 400 }, glow: 0.3, beacon: { x: 364, y: 118 }, screen: { x: 512, y: 248, w: 224, h: 128 },
+    tentGlows: [{ x: 312, y: 300, w: 96, h: 64 }, { x: 460, y: 312, w: 40, h: 60 }, { x: 884, y: 304, w: 84, h: 76 }],
   },
   patience: {
     id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain',
@@ -58,6 +62,6 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
       { id: 'reels', hot: { x: 930, y: 12, w: 330, h: 278 } },
     ],
     wisps: [{ x: 470, y: 236, kind: 'steam' }, { x: 590, y: 226, kind: 'steam' }, { x: 700, y: 240, kind: 'steam' }, { x: 790, y: 222, kind: 'steam' }],
-    lamp: { x: 616, y: 466 }, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
+    lamp: { x: 616, y: 466 }, glow: 1, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
   },
 };

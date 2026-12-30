@@ -12,7 +12,7 @@ import { drawReelThumb } from './newsreel';
 
 // The field base's picture (docs 220, 227): the camp's plate in the base's light, its small life (Camp Promise's
 // chimney smoke, soup steam and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the blinking red
-// light, the lit tents at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
+// light, the film on the desert's screen, the lit tents at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -106,7 +106,7 @@ function drawDust(ctx: Ctx, time: number, light: BaseLight): void {
 function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
   const { lamp, beacon } = camp;
   const sway = Math.sin(time * 1.4) * 3;
-  const glow = light === 'day' ? 0.12 : light === 'evening' ? 0.3 : 0.45;
+  const glow = camp.glow * (light === 'day' ? 0.12 : light === 'evening' ? 0.3 : 0.45);
   const g = ctx.createRadialGradient(lamp.x + sway, lamp.y + 70, 10, lamp.x + sway, lamp.y + 70, 200);
   g.addColorStop(0, `rgba(255,214,140,${glow})`);
   g.addColorStop(1, 'rgba(255,214,140,0)');
@@ -116,7 +116,26 @@ function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): 
     ctx.fillStyle = 'rgba(255,70,50,0.95)';
     ctx.fillRect(snap(beacon.x), snap(beacon.y), PX * 2, PX * 2);
   }
+  if (camp.screen) drawFilm(ctx, camp.screen, time, light);
   if (light === 'night') camp.tentGlows.forEach((r, i) => drawTentGlow(ctx, r, 0.16 + 0.05 * Math.sin(time * 3 + i * 2)));
+}
+
+/** The film on the camp's screen: its light trembles, now and then a scratch runs down it; after dark it spills out. */
+function drawFilm(ctx: Ctx, s: Rect, time: number, light: BaseLight): void {
+  const frame = Math.floor(time * 12);
+  ctx.fillStyle = hash(frame) > 0.5 ? `rgba(255,244,214,${(0.12 * hash(frame * 3)).toFixed(3)})` : `rgba(20,12,24,${(0.14 * hash(frame * 5)).toFixed(3)})`;
+  ctx.fillRect(s.x, s.y, s.w, s.h);
+  if (hash(Math.floor(time * 3)) > 0.7) {
+    ctx.fillStyle = 'rgba(255,248,224,0.35)';
+    ctx.fillRect(snap(s.x + hash(Math.floor(time * 3) * 7) * (s.w - PX)), s.y, PX, s.h);
+  }
+  if (light === 'day') return;
+  const [cx, cy] = [s.x + s.w / 2, s.y + s.h];
+  const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, 220);
+  g.addColorStop(0, `rgba(255,206,176,${(0.05 + 0.04 * hash(frame)).toFixed(3)})`);
+  g.addColorStop(1, 'rgba(255,206,176,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - 220, cy, 440, 160);
 }
 
 function drawTentGlow(ctx: Ctx, t: Rect, alpha: number): void {

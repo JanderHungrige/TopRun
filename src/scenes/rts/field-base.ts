@@ -40,7 +40,7 @@ export class FieldBaseScene implements Scene {
     this.major = new SpeechBox(game.audio, {
       portrait: { x: 20, y: 76, w: 100, h: 120 },
       bubble: { x: 132, y: 82, w: 640, h: 104 },
-      fontSize: 16, style: 'comic', persistent: true,
+      fontSize: 16, style: 'comic', persistent: false, // Brennan is only there while he speaks (owner, 2026-12-30)
     }, 'major', pilotContext(game));
     this.major.look = crewLook(7);
     preloadField(this.camp, game.baseLight);

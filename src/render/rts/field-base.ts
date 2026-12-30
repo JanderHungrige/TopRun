@@ -1,5 +1,5 @@
 import { medalCitation, medalName } from '../../i18n/content';
-import type { FieldAreaId, FieldCamp } from '../../data/rts/field-base';
+import type { FieldAreaId, FieldCamp, WispKind } from '../../data/rts/field-base';
 import type { MedalId } from '../../data/medals';
 import type { ReelId } from '../../data/rts/reels';
 import type { BaseLight } from '../../game/base-light';
@@ -11,8 +11,8 @@ import { drawPanel } from '../../ui/widgets';
 import { drawReelThumb } from './newsreel';
 
 // The field base's picture (docs 220, 227): the camp's plate in the base's light, its small life (Camp Promise's
-// chimney smoke and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the blinking red light, the
-// lit doorway at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
+// chimney smoke, soup steam and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the blinking red
+// light, the lit tents at night), the picked area's frame (no labels), and the two panels — the reel shelf and the ribbon board.
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -58,17 +58,23 @@ export function drawField(ctx: Ctx, camp: FieldCamp, light: BaseLight, time: num
   drawLights(ctx, camp, time, light);
 }
 
-/** Chimney smoke drifts off to the right; the jungle's steam rises slow, wide and pale. */
+/** How each kind rises: turns a second, sway and drift to the right, height, strength, growth, colour. */
+const WISPS: Readonly<Record<WispKind, { rate: number; sway: number; drift: number; rise: number; alpha: number; grow: number; rgb: string }>> = {
+  smoke: { rate: 0.18, sway: 3, drift: 22, rise: 46, alpha: 0.4, grow: 2, rgb: '226,214,196' },
+  pot: { rate: 0.3, sway: 5, drift: 40, rise: 74, alpha: 0.42, grow: 2, rgb: '246,238,214' },
+  steam: { rate: 0.08, sway: 8, drift: 6, rise: 70, alpha: 0.22, grow: 4, rgb: '214,224,214' },
+};
+
+/** The camp's chimney smoke, the soup pot's steam, the jungle's slow wide steam. */
 function drawWisps(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
-  const steam = camp.wisp === 'steam';
-  const shade = light === 'night' ? '90,90,110' : steam ? '214,224,214' : '226,214,196';
   camp.wisps.forEach((c, k) => {
+    const w = WISPS[c.kind];
     for (let i = 0; i < 6; i++) {
-      const u = ((time * (steam ? 0.08 : 0.18) + i / 6 + k * 0.29) % 1 + 1) % 1;
-      const x = c.x + Math.sin(time * 0.9 + i + k) * (steam ? 8 : 3) + u * (steam ? 6 : 22);
-      const y = c.y - u * (steam ? 70 : 46);
-      ctx.fillStyle = `rgba(${shade},${((steam ? 0.22 : 0.4) * (1 - u)).toFixed(2)})`;
-      const s = PX * (1 + Math.round(u * (steam ? 4 : 2)));
+      const u = ((time * w.rate + i / 6 + k * 0.29) % 1 + 1) % 1;
+      const x = c.x + Math.sin(time * 0.9 + i + k) * w.sway + u * w.drift;
+      const y = c.y - u * w.rise;
+      ctx.fillStyle = `rgba(${light === 'night' ? '90,90,110' : w.rgb},${(w.alpha * (1 - u)).toFixed(2)})`;
+      const s = PX * (1 + Math.round(u * w.grow));
       ctx.fillRect(snap(x), snap(y), s, s);
     }
   });
@@ -110,16 +116,11 @@ function drawLights(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): 
     ctx.fillStyle = 'rgba(255,70,50,0.95)';
     ctx.fillRect(snap(beacon.x), snap(beacon.y), PX * 2, PX * 2);
   }
-  if (light === 'night') drawDoorGlow(ctx, camp.doorGlow, 0.16 + 0.05 * Math.sin(time * 3));
+  if (light === 'night') camp.tentGlows.forEach((r, i) => drawTentGlow(ctx, r, 0.16 + 0.05 * Math.sin(time * 3 + i * 2)));
 }
 
-function drawDoorGlow(ctx: Ctx, t: FieldCamp['doorGlow'], alpha: number): void {
+function drawTentGlow(ctx: Ctx, t: Rect, alpha: number): void {
   const colour = (a: number): string => `rgba(255,190,110,${a.toFixed(3)})`;
-  if (!t.soft) {
-    ctx.fillStyle = colour(alpha);
-    ctx.fillRect(t.x, t.y, t.w, t.h);
-    return;
-  }
   const [cx, cy, r] = [t.x + t.w / 2, t.y + t.h / 2, Math.max(t.w, t.h) / 2];
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
   g.addColorStop(0, colour(alpha * 1.6));
@@ -137,9 +138,12 @@ function drawDoorGlow(ctx: Ctx, t: FieldCamp['doorGlow'], alpha: number): void {
 export function drawAreas(ctx: Ctx, camp: FieldCamp, focus: FieldAreaId | null, time: number): void {
   const a = camp.areas.find((x) => x.id === focus);
   if (!a) return;
-  ctx.strokeStyle = `rgba(255,215,106,${(0.6 + Math.sin(time * 5) * 0.3).toFixed(2)})`;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(a.hot.x, a.hot.y, a.hot.w, a.hot.h);
+  // The dark edge under the gold keeps the frame readable on the bright sand.
+  for (const [width, colour] of [[7, 'rgba(24,14,8,0.6)'], [3, `rgba(255,215,106,${(0.75 + Math.sin(time * 5) * 0.25).toFixed(2)})`]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.strokeRect(a.hot.x, a.hot.y, a.hot.w, a.hot.h);
+  }
 }
 
 export const PANEL: Rect = { x: 240, y: 200, w: 800, h: 456 };

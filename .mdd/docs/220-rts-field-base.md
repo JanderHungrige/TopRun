@@ -81,17 +81,28 @@ Owner 2026-12-30: *"Die Base bei Wüste und Jungel sind gleich, nur einmal Wüst
 Jungel ziemlich gelungen. Kannst du die Wüste nochmal angehen, damit die Lager unterschiedlich sind? Ich mag die zwei
 Monde."* Camp Patience was made from Camp Promise's plate, so both had the same layout. Camp Patience keeps it; Camp
 Promise gets a layout of its own, the freshly landed, tidy, confident start of the arc:
-- on the left a worn sand-coloured **landing ship** on a rock ledge, its lit door open, the ramp down, crates beside it;
-- the two pale **moons**, large, side by side in the open sky;
-- in the middle the **billboard** on a wooden tower at the canyon's edge, the soldier pointing out over the **village
-  of clay domes** behind it, with its gardens and a chimney's smoke;
-- on the right, under a sand-coloured **sun sail** and behind sandbags, the **map table** with the hanging lamp over it
-  and the **ribbon board** on the rock wall behind.
+- a wide **camp street** with deep tyre tracks and footprints between two rows of sand-coloured **tents**, camouflage
+  nets and strings of light bulbs over it, a truck coming up it from the village;
+- on the left the **field kitchen**, a steaming soup pot, water cans, and the **ribbon board** on the first tent;
+- behind the tents a wooden **watchtower**; the two pale **moons** in the open sky;
+- on the right, large in the foreground, the **map table** under its lamp with folding chairs, and over it the
+  **billboard**, the soldier pointing down the street;
+- at the end of the street, past all of it, the **village of clay domes** with its chimneys' smoke.
 
-"Top Gun pixel scene 16:9", seed 19, on the 320 x 180 grid. Evening (seed 11) and night (seed 7) with "Top Gun pixel
-scene – relight from output 16:9": the frozen edit's stage A at denoise 0.75, reading the day plate from the machine's
-own output folder. Each camp has its own areas, lamp and beacon (`FieldCamp.areas`, `lamp`, `beacon`); ←/→ walks a
-camp's areas from left to right, in the desert billboard, map table, ribbon board.
+The owner chose it from twelve drafts in three rounds (containers, an oasis, a canyon, a wreck, a cave; then *"Camp
+athmo. Tarnnetz, gemütlich, aber auch offen"*; then *"9 aber mehr lager. Also noch weitere Zelte, turm, fahrzeugspuren"*).
+Two things the drafts taught: what must not touch is named apart (*"two moons far apart … a wide gap of blue sky between
+them"*, else they merge), and a camouflage net needs its material named (rope mesh with scraps of cloth, or cloth patches
+on wooden poles; "leaf-like" alone once grew a tree).
+
+"Top Gun pixel scene 16:9", seed 7, on the 320 x 180 grid. Evening (seed 7, denoise 0.75) and night (seed 7, denoise
+0.85) with "Top Gun pixel scene – relight from output 16:9": the frozen edit's stage A, reading the day render from
+the machine's own output folder. The wording that worked: for the evening *"just after sunset: the sun has already
+gone down and is nowhere in the picture"* and the discs in the sky as *"two pale grey-white cratered moons, dull and
+matte without any glow"* (asked only for a "golden evening", the large moon became a second sun and the village lost
+its domes); for the night the sand and the roofs by name in *"dark slate blue"* (asked only for "cool blue moonlight",
+the sand stayed brown and the horizon bright). Each camp has its own areas, lamp, beacon, wisps and lit tents
+(`FieldCamp`); ←/→ walks a camp's areas from left to right, in both camps ribbon board, map table, billboard.
 
 ## The first picture (2026-12-29, replaced; its layout lives on in Camp Patience)
 "Top Gun pixel scene 16:9" (FLUX.2 klein 4B, 4 steps), 1280 × 720 → the 320 × 180 art grid, 48 colours
@@ -124,8 +135,9 @@ scene – frozen edit 16:9", stage A, denoise 0.75, doc 91's measured setting), 
   `cmd.base.ribbon1` once the desert ribbon hangs there).
 - **Light:** the game's base light (`game.baseLight`, doc 91); each finished Ground Command mission draws a new one.
 - **Ambient** (code-drawn on the 4 px grid, `src/render/rts/field-base.ts`): smoke curling from the village's
-  chimneys, dust drifting across the foreground, the map lamp's glow swaying (stronger in the evening and at night), a
-  red light blinking on the ship's roof (on Camp Patience's radar mast); at night the ship's open door glows.
+  chimneys, steam from the soup pot, dust drifting across the foreground, the map lamp's glow swaying (stronger in the
+  evening and at night), a red light blinking on the watchtower (on Camp Patience's radar mast); at night lanterns glow
+  in the open tents.
 - **The way in:** the home base's command post now opens Camp Promise (`areaRoute('command')` → `{ to: 'commandBase' }`),
   the campaign map's BACK (button and Esc) returns to it, and while the welcome reel is unseen (`reelDue`) the
   `commandBase` route opens the reel first with `then` = Camp Promise (doc 221).

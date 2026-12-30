@@ -12,6 +12,7 @@ export interface FieldArea {
 }
 
 export type CampId = 'promise' | 'patience';
+export type WispKind = 'smoke' | 'pot' | 'steam';
 
 export interface FieldCamp {
   id: CampId;
@@ -21,35 +22,33 @@ export interface FieldCamp {
   /** Brennan's first greeting there and his hellos. */
   first: LineKey;
   hello: LineKey;
-  /** What hangs in the air, and what rises from `wisps`: the village's chimney smoke or the jungle's steam. */
+  /** What hangs in the air, and what rises: chimney smoke, the soup pot's steam, the jungle wall's steam. */
   weather: 'dust' | 'rain';
-  wisp: 'smoke' | 'steam';
-  wisps: readonly { x: number; y: number }[];
-  /** The hanging lamp over the map table, and the red light that blinks on the ship's roof or the radar mast. */
+  wisps: readonly { x: number; y: number; kind: WispKind }[];
+  /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
   lamp: { x: number; y: number };
   beacon: { x: number; y: number };
-  /** The lit opening at night: its rectangle, and whether the light fades out to its edges (a lantern deep in a dark
-   * tent) or fills it (the ship's lit doorway). */
-  doorGlow: { x: number; y: number; w: number; h: number; soft: boolean };
+  /** The tents a lantern lights from inside at night: their openings, the light fading out to the edges. */
+  tentGlows: readonly { x: number; y: number; w: number; h: number }[];
 }
 
 export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   promise: {
-    id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust', wisp: 'smoke',
+    id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust',
     areas: [
-      // The pointing-soldier billboard on its wooden tower at the canyon's edge.
-      { id: 'reels', hot: { x: 540, y: 140, w: 208, h: 340 } },
-      // The map table under the sun sail.
-      { id: 'map', hot: { x: 752, y: 476, w: 508, h: 190 } },
-      // The wooden board on the rock wall behind the table, rows of little ribbons on it.
-      { id: 'ribbons', hot: { x: 1108, y: 324, w: 172, h: 146 } },
+      // The board with rows of little ribbons on the first tent, by the field kitchen.
+      { id: 'ribbons', hot: { x: 28, y: 404, w: 92, h: 128 } },
+      // The big map table under the lamp.
+      { id: 'map', hot: { x: 828, y: 484, w: 432, h: 184 } },
+      // The pointing-soldier billboard over it.
+      { id: 'reels', hot: { x: 932, y: 12, w: 318, h: 304 } },
     ],
-    wisps: [{ x: 784, y: 364 }, { x: 852, y: 366 }],
-    lamp: { x: 1042, y: 372 }, beacon: { x: 226, y: 266 }, doorGlow: { x: 320, y: 320, w: 48, h: 92, soft: false },
+    wisps: [{ x: 640, y: 320, kind: 'smoke' }, { x: 676, y: 328, kind: 'smoke' }, { x: 148, y: 504, kind: 'pot' }],
+    lamp: { x: 1036, y: 424 }, beacon: { x: 456, y: 214 },
+    tentGlows: [{ x: 848, y: 396, w: 88, h: 108 }, { x: 288, y: 428, w: 44, h: 128 }, { x: 424, y: 412, w: 28, h: 60 }, { x: 470, y: 406, w: 24, h: 60 }],
   },
   patience: {
-    id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain', wisp: 'steam',
-    wisps: [{ x: 470, y: 236 }, { x: 590, y: 226 }, { x: 700, y: 240 }, { x: 790, y: 222 }],
+    id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain',
     areas: [
       // The wooden notice board beside the tent.
       { id: 'ribbons', hot: { x: 326, y: 334, w: 88, h: 120 } },
@@ -58,6 +57,7 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
       // The billboard on the right.
       { id: 'reels', hot: { x: 930, y: 12, w: 330, h: 278 } },
     ],
-    lamp: { x: 616, y: 466 }, beacon: { x: 836, y: 168 }, doorGlow: { x: 190, y: 300, w: 140, h: 230, soft: true },
+    wisps: [{ x: 470, y: 236, kind: 'steam' }, { x: 590, y: 226, kind: 'steam' }, { x: 700, y: 240, kind: 'steam' }, { x: 790, y: 222, kind: 'steam' }],
+    lamp: { x: 616, y: 466 }, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
   },
 };

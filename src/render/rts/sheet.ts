@@ -125,11 +125,14 @@ function pixels(img: Drawable, w: number, h: number): ImageData | null {
   return data;
 }
 
-/** A span's two ends moved onto whole device pixels, for a canvas scaled by `k` and shifted by `o`. */
-export function snapped(from: number, size: number, k: number, o: number): [number, number] {
-  const put = (v: number): number => (k === 0 ? v : (Math.round(v * k + o - 1e-6) - o) / k);
-  return [put(from), put(from + size)];
+/** A place on the screen, in logical px. */
+export interface Point {
+  x: number;
+  y: number;
 }
+
+/** `v` moved onto a whole device pixel, for a canvas scaled by `k` and shifted by `o`. */
+export const onPixel = (v: number, k: number, o: number): number => (k === 0 ? v : (Math.round(v * k + o - 1e-6) - o) / k);
 
 export class Sheet {
   private img: SheetImage | null = null;
@@ -177,16 +180,19 @@ export class Sheet {
     this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
   }
 
-  /** Draws frame `i` as one tile of a ground that is laid edge to edge: its edges on whole device pixels, so no
-   * hairline shows between two tiles (docs 186, 241); `shadow`: its shadow pass. */
-  drawTile(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number, shadow = false): void {
+  /** Draws frame `i` as one tile of a ground laid edge to edge, the next ones starting at `next`. Its edges lie on whole
+   * device pixels and one that reaches its neighbour ends where that starts (a tile's picture is a whole number of
+   * pixels, its cells are not), so no hairline shows between them (docs 186, 241); `shadow`: its shadow pass. */
+  drawTile(ctx: CanvasRenderingContext2D, i: number, at: Point, next: Point, zoom: number, shadow = false): void {
     const f = this.manifest.frames[i];
     const src = shadow ? this.shadowImg?.src : this.img?.src;
     if (!f || !src || (!shadow && !this.ready)) return;
     const s = sheetScale(this.manifest, zoom);
     const t = ctx.getTransform();
-    const [x0, x1] = snapped(x - f.ax * s, f.w * s, t.a, t.e);
-    const [y0, y1] = snapped(y - f.ay * s, f.h * s, t.d, t.f);
+    const [x, y] = [at.x - f.ax * s, at.y - f.ay * s];
+    const end = (v: number, to: number): number => (Math.abs(v - to) < 1.5 * s ? to : v);
+    const [x0, x1] = [onPixel(x, t.a, t.e), onPixel(end(x + f.w * s, next.x), t.a, t.e)];
+    const [y0, y1] = [onPixel(y, t.d, t.f), onPixel(end(y + f.h * s, next.y), t.d, t.f)];
     this.blit(ctx, src, f, x0, y0, x1 - x0, y1 - y0);
   }
 

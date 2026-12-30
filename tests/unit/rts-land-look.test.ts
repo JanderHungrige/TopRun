@@ -3,7 +3,7 @@ import { MAPS } from '../../src/data/rts/maps';
 import { wind } from '../../src/game/rts/land-life';
 import { KIND, terrainOf } from '../../src/game/rts/terrain';
 import { crownAlpha } from '../../src/render/rts/land-look';
-import { Sheet, snapped, type SheetManifest } from '../../src/render/rts/sheet';
+import { onPixel, Sheet, sheetScale, type SheetManifest } from '../../src/render/rts/sheet';
 import { MASK_PX } from '../../src/render/rts/soft-mask';
 import { topLight } from '../../src/render/rts/tops-layer';
 
@@ -27,16 +27,25 @@ describe('the land\'s look', () => {
     for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) for (const l of [0, 1, 2]) if (deep(x, y, l)) expect(middle(x, y)).toBeCloseTo(l, 1);
   });
 
-  it('puts neighbouring tiles on the same device pixel', () => {
-    for (const k of [1, 1.5, 2, 0.83]) {
-      for (let i = 0; i < 40; i++) {
-        const [from, size] = [i * 13.37 - 100, 211.13];
-        const [, end] = snapped(from, size, k, 7.3);
-        const [start] = snapped(from + size, size, k, 7.3);
-        expect(end).toBeCloseTo(start, 9);
-        expect(Math.abs(Math.round(end * k + 7.3) - (end * k + 7.3))).toBeLessThan(1e-6);
-        expect(Math.abs(end - from - size)).toBeLessThanOrEqual(0.5 / k + 1e-5);
-      }
+  it('ends a tile on the device pixel its neighbour starts on, whatever a rounded picture leaves over', () => {
+    const m: SheetManifest = { image: 'a.webp', width: 768, height: 493, dirs: 1, pxPerCell: 96, frames: [{ x: 0, y: 0, w: 768, h: 493, ax: 0, ay: 0 }] };
+    const sheet = new Sheet(m, 'a.webp');
+    const picture = { src: { width: 768, height: 493 } };
+    Object.assign(sheet, { img: picture });
+    for (const [k, zoom] of [[1, 0.5], [1.5, 1], [2, 1.37], [0.83, 2]] as const) {
+      const rows: [number, number][] = [];
+      const ctx = {
+        getTransform: () => ({ a: k, d: k, e: 7.3, f: 3.1 }),
+        drawImage: (...a: number[]) => rows.push([a[6] ?? 0, (a[6] ?? 0) + (a[8] ?? 0)]),
+      } as unknown as CanvasRenderingContext2D;
+      const high = 493.66 * sheetScale(m, zoom);
+      for (let i = 0; i < 30; i++) sheet.drawTile(ctx, 0, { x: 0, y: i * high - 100.4 }, { x: 512, y: (i + 1) * high - 100.4 }, zoom);
+      expect(rows).toHaveLength(30);
+      rows.forEach(([top, bottom], i) => {
+        if (i > 0) expect(top).toBeCloseTo(rows[i - 1]?.[1] ?? NaN, 9);
+        expect(Math.abs(Math.round(bottom * k + 3.1) - (bottom * k + 3.1))).toBeLessThan(1e-6);
+        expect(onPixel(bottom, k, 3.1)).toBeCloseTo(bottom, 9);
+      });
     }
   });
 

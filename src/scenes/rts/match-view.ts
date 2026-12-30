@@ -84,8 +84,7 @@ function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const n = g.manifest.cells ?? 32;
   for (let oy = 0; oy < v.m.cells; oy += n) {
     for (let ox = 0; ox < v.m.cells; ox += n) {
-      const p = worldToScreen(v.cam, ox + ax, oy + ay);
-      g.drawTile(ctx, 0, p.x, p.y, v.cam.zoom);
+      g.drawTile(ctx, 0, worldToScreen(v.cam, ox + ax, oy + ay), worldToScreen(v.cam, ox + n, oy + n), v.cam.zoom);
     }
   }
 }

@@ -3,6 +3,7 @@ import type { Match } from '../../game/rts/match';
 import { GROUND_KINDS, type GroundKind } from '../../game/rts/terrain-types';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { drawBridges } from './bridge-look';
+import type { Point } from './sheet';
 import type { SheetStore } from './sheet-store';
 import { drawTops } from './tops-layer';
 
@@ -31,13 +32,12 @@ function chunkShown(cam: Camera, cx: number, cy: number): boolean {
   return b.x > 0 && a.x < 1280 && b.y > 0 && a.y < 720;
 }
 
-/** Each drawn chunk of the sheet: its frame and the screen point of its corner. */
-function eachChunk(sheetFrames: readonly { name?: string }[], cam: Camera, fn: (i: number, x: number, y: number) => void): void {
+/** Each drawn chunk of the sheet: its frame, the screen point of its corner and that of the next one's. */
+function eachChunk(sheetFrames: readonly { name?: string }[], cam: Camera, fn: (i: number, at: Point, next: Point) => void): void {
   sheetFrames.forEach((f, i) => {
     const c = chunkOf(f.name);
     if (!c || !chunkShown(cam, c[0], c[1])) return;
-    const p = worldToScreen(cam, c[0], c[1]);
-    fn(i, p.x, p.y);
+    fn(i, worldToScreen(cam, c[0], c[1]), worldToScreen(cam, c[0] + CHUNK, c[1] + CHUNK));
   });
 }
 
@@ -66,7 +66,7 @@ export function drawTerrain(ctx: CanvasRenderingContext2D, store: SheetStore, m:
   drawTops(ctx, m.ground, m.cells, cam);
   const id = terrainSheet(m);
   const sheet = id ? store.ready(id) : null;
-  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, x, y) => sheet.drawTile(ctx, i, x, y, cam.zoom));
+  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, at, next) => sheet.drawTile(ctx, i, at, next, cam.zoom));
   else drawPlain(ctx, m, cam);
   drawBridges(ctx, store, m, cam);
 }
@@ -75,5 +75,5 @@ export function drawTerrain(ctx: CanvasRenderingContext2D, store: SheetStore, m:
 export function drawTerrainShadow(g: CanvasRenderingContext2D, store: SheetStore, m: Match, cam: Camera): void {
   const id = terrainSheet(m);
   const sheet = id ? store.ready(id) : null;
-  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, x, y) => sheet.drawTile(g, i, x, y, cam.zoom, true));
+  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, at, next) => sheet.drawTile(g, i, at, next, cam.zoom, true));
 }

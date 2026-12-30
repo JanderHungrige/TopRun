@@ -79,9 +79,10 @@ describe('Frontier Reel key frames (doc 221)', () => {
 });
 
 describe('Which reel plays (doc 221)', () => {
-  it('plays the welcome reel at the command post until it was seen', () => {
-    expect(reelDue(freshCommand())).toBe('welcome');
-    expect(reelDue(markReelSeen(freshCommand(), 'welcome'))).toBeNull();
+  it('plays the welcome reel on the way into the desert until it was seen, and never into the jungle', () => {
+    expect(reelDue(freshCommand(), 1)).toBe('welcome');
+    expect(reelDue(freshCommand(), 2)).toBeNull();
+    expect(reelDue(markReelSeen(freshCommand(), 'welcome'), 1)).toBeNull();
   });
 
   it('brings the desert special edition with the win that first took the whole desert', () => {
@@ -99,7 +100,7 @@ describe('Which reel plays (doc 221)', () => {
     expect(afterDebrief(null, map)).toEqual(map);
     expect(afterDebrief('desert', map)).toEqual({
       to: 'newsreel', reel: 'desert',
-      then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase' } },
+      then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase', world: 2 } },
     });
   });
 
@@ -128,7 +129,7 @@ describe('Which reel plays (doc 221)', () => {
     expect(reelAfterMission(upTo(jungle.length - 1), markReelSeen(upTo(jungle.length), 'jungle'))).toBeNull();
     expect(afterDebrief('jungle', { to: 'command', select: 'c2m6' })).toEqual({
       to: 'newsreel', reel: 'jungle',
-      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase' } },
+      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase', world: 2 } },
     });
     expect(REELS.jungle).toMatchObject({ issue: 'reel.special2', slogan: 'reel.slogan.jungle' });
   });

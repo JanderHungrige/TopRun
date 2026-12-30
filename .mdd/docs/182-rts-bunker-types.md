@@ -24,7 +24,7 @@ test_files:
   - tests/unit/rts-art-variant.test.ts
   - tests/unit/rts-art-sets.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -90,3 +90,7 @@ by crop). Measured after the wave: army 6.9 MB, desert 0.6, Swarm 3.7, Warpacks 
 - `rts-art-sets.test.ts`: the bunker sheet has `done` and `damaged` in all four types; the budget test holds.
 - In the browser: four bunkers side by side and in a line of sandbags and trenches; whole and damaged; at zoom 2 the
   net reads as a net (mesh, tufts, folds), not as gravel; a screenshot to the owner.
+
+## Since then
+- 2026-12-31: The bunkers show their back with the door to the camera; the four that face it are kept in
+  `tools/blender/rts/later/` for a match of human against human (doc 255).

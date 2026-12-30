@@ -1,6 +1,7 @@
 import { REELS, type ReelId } from '../../data/rts/reels';
 import { WINDOW } from '../../game/intro';
 import { drawReelAir } from './reel-air';
+import { reelPlate } from './reel-plates';
 
 // The Frontier Reel's picture (doc 221): the painted key frames (320 × 180 art) at 5 logical px per art px like the world
 // intros (doc 97), what moves over them (reel-air.ts), and the look of a far-off broadcast — the signal test, scan lines,
@@ -8,29 +9,9 @@ import { drawReelAir } from './reel-air';
 
 type Ctx = CanvasRenderingContext2D;
 
-const FILES = import.meta.glob<string>('../../assets/rts/reels/*.png', { eager: true, query: '?url', import: 'default' });
-const images = new Map<string, HTMLImageElement>();
 const PX = WINDOW.scale;
 /** How badly the broadcast comes in, world by world (0 … 1): the share of time a few rows slip. */
 const SIGNAL: Readonly<Record<ReelId, number>> = { welcome: 0.05, desert: 0.1, jungle: 0.34 };
-const SHOTS = ['a', 'b', 'c', 'd'] as const;
-
-function image(name: string): HTMLImageElement | null {
-  const cached = images.get(name);
-  if (cached) return cached;
-  const url = FILES[`../../assets/rts/reels/${name}.png`];
-  if (!url || typeof Image === 'undefined') return null;
-  const img = new Image();
-  img.src = url;
-  images.set(name, img);
-  return img;
-}
-
-const ready = (img: HTMLImageElement | null): img is HTMLImageElement => !!img && img.complete && img.naturalWidth > 0;
-
-export function preloadReel(reel: ReelId): void {
-  for (const s of SHOTS) image(`${reel}${s}`);
-}
 
 const hash = (n: number): number => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -47,8 +28,8 @@ export interface ReelView {
 
 /** The shot's plate, moved aside by `slip` art px. */
 function drawPlate(ctx: Ctx, v: ReelView, slip: number): void {
-  const plate = image(`${v.reel}${SHOTS[v.shot] ?? 'a'}`);
-  if (!ready(plate)) return;
+  const plate = reelPlate(v.reel, v.shot);
+  if (!plate) return;
   const [x, y] = [slip * PX - Math.round(v.cam.x * PX), -Math.round(v.cam.y * PX)];
   ctx.drawImage(plate, x, y, plate.naturalWidth * PX, plate.naturalHeight * PX);
 }
@@ -73,17 +54,6 @@ export function drawReelShot(ctx: Ctx, v: ReelView, alpha: number, t: number): v
     }
   }
   ctx.restore();
-}
-
-/** A reel's first shot fitted into a rectangle (the screen shelf's thumbnail); false while it is not loaded. */
-export function drawReelThumb(ctx: Ctx, reel: ReelId, r: { x: number; y: number; w: number; h: number }): boolean {
-  const img = image(`${reel}a`);
-  if (!ready(img)) return false;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, r.x, r.y, r.w, r.h);
-  ctx.restore();
-  return true;
 }
 
 /** The digits of the signal test, in blocks. */

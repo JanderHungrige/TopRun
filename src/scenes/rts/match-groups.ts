@@ -1,4 +1,4 @@
-import { addToGroup, groupOf, middleOf, setGroup } from '../../game/rts/control-groups';
+import { addToGroup, groupOf, middleOf, setGroup, slotTakes } from '../../game/rts/control-groups';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import { drawPanel, hit } from '../../ui/widgets';
@@ -6,7 +6,8 @@ import { lookAt, say, type Session } from './match-session';
 import type { Tap } from './touch-camera';
 
 // Control groups on screen (doc 143): five slots under the top bar for touch — a tap selects the group, a second tap
-// soon after moves the camera to it, a long press stores the selection — and the same for the digit keys.
+// soon after moves the camera to it, a long press stores the selection — and the same for the digit keys. While units are
+// selected an empty slot shows a + and a plain tap stores them there (doc 257).
 
 const SLOTS = 5;
 const AGAIN = 0.4; // seconds
@@ -30,7 +31,7 @@ export function groupKey(s: Session, n: number, op: 'select' | 'set' | 'add'): v
 export function groupTap(s: Session, p: Tap): boolean {
   for (let i = 0; i < SLOTS; i++) {
     if (!hit(p, slot(i))) continue;
-    groupKey(s, i + 1, p.long ? 'set' : 'select');
+    groupKey(s, i + 1, p.long || slotTakes(s.m, s.groups, s.selected, i + 1) ? 'set' : 'select');
     return true;
   }
   return false;
@@ -43,6 +44,7 @@ export function drawGroups(ctx: CanvasRenderingContext2D, s: Session): void {
     const on = n > 0 && s.lastGroup.n === i + 1 && s.selected.length > 0;
     drawPanel(ctx, r, { fill: 'rgba(6,10,18,0.72)', edge: on ? COLORS.gold : n > 0 ? COLORS.panelEdge : 'rgba(120,140,160,0.35)', radius: 6 });
     text(ctx, String(i + 1), r.x + 6, r.y + 14, { size: 11, color: COLORS.dim });
+    if (slotTakes(s.m, s.groups, s.selected, i + 1)) text(ctx, '+', r.x + r.w / 2 + 4, r.y + 31, { size: 24, display: true, align: 'center', color: COLORS.cyan });
     if (n > 0) text(ctx, String(n), r.x + r.w / 2 + 4, r.y + 30, { size: 18, display: true, align: 'center', color: COLORS.ink });
   }
 }

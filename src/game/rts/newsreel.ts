@@ -1,4 +1,5 @@
 import type { MedalId } from '../../data/medals';
+import type { WorldNo } from '../../data/rts/mission-types';
 import { REEL_IDS, REELS, type ReelId } from '../../data/rts/reels';
 import type { CeremonySet } from '../ceremony-stage';
 import { commandWorldWon, type CommandSave } from '../command-save';
@@ -39,7 +40,7 @@ export const markReelSeen = (c: CommandSave, reel: ReelId): CommandSave =>
 export const desertWon = (c: CommandSave): boolean => commandWorldWon(c, 1);
 
 /** A world's special edition (docs 221, 227), the ribbon its ceremony pins and the stage it is held on. */
-interface WorldReel { world: number; reel: ReelId; medal: MedalId; stage: CeremonySet }
+interface WorldReel { world: WorldNo; reel: ReelId; medal: MedalId; stage: CeremonySet }
 const WORLD_REELS: readonly WorldReel[] = [
   { world: 1, reel: 'desert', medal: 'frontier1', stage: 'field' },
   { world: 2, reel: 'jungle', medal: 'frontier2', stage: 'patience' },
@@ -61,11 +62,12 @@ export function reelCamera(reel: ReelId, shot: number, u: number): { x: number; 
 export const shelfReels = (c: CommandSave): ReelId[] => REEL_IDS.filter((r) => c.admin === true || reelSeen(c, r));
 
 /** Where the debrief's MAP / NEXT leads: straight on, or — after the win that took a world — its special edition, the
- *  ribbon ceremony on its camp's parade ground and back to the field base (docs 221, 222, 227). */
+ *  ribbon ceremony on its camp's parade ground and on to the next world's base (docs 221, 222, 227, 253). */
 export function afterDebrief(reel: ReelId | null, then: Route): Route {
   const w = WORLD_REELS.find((x) => x.reel === reel);
-  return w ? { to: 'newsreel', reel: w.reel, then: { to: 'ceremony', medals: [w.medal], stage: w.stage, then: { to: 'commandBase' } } } : then;
+  return w ? { to: 'newsreel', reel: w.reel, then: { to: 'ceremony', medals: [w.medal], stage: w.stage, then: { to: 'commandBase', world: Math.min(w.world + 1, WORLD_REELS.length) as WorldNo } } } : then;
 }
 
-/** The command post's way in: the welcome reel until it has been seen (doc 221). */
-export const reelDue = (c: CommandSave): ReelId | null => (reelSeen(c, 'welcome') ? null : 'welcome');
+/** The way into a field world: the desert's welcome reel until it has been seen (doc 221); no other world shows it, a
+ *  world's pictures never mix with another's. */
+export const reelDue = (c: CommandSave, world: WorldNo): ReelId | null => (world !== 1 || reelSeen(c, 'welcome') ? null : 'welcome');

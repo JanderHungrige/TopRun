@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { angleDiff, angleOf, dirIndex, turnToward } from '../../src/game/rts/facing';
-import { clampCamera, DEPTH, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_MAX, ZOOM_MIN } from '../../src/game/rts/view';
+import { CELL_PX, clampCamera, DEPTH, OVER_EDGE, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_MAX, ZOOM_MIN } from '../../src/game/rts/view';
 
 // The angled view and unit headings of the strategy campaign (doc 122).
 
@@ -40,7 +40,17 @@ describe('RTS view (doc 122)', () => {
     const moved = panBy(cam, 64, 64 * DEPTH);
     expect(moved.x).toBeCloseTo(15);
     expect(moved.y).toBeCloseTo(15);
-    expect(clampCamera({ x: -5, y: 40, zoom: 3 }, 32)).toEqual({ x: 0, y: 32, zoom: ZOOM_MAX });
+    const [hw, hh] = [640 / (CELL_PX * ZOOM_MAX), 360 / (CELL_PX * DEPTH * ZOOM_MAX)];
+    expect(clampCamera({ x: -5, y: 40, zoom: 3 }, 32)).toEqual({ x: hw, y: 32 - hh, zoom: ZOOM_MAX });
+  });
+});
+
+describe('RTS view over the edge (doc 254)', () => {
+  it('goes a set way over the edge and no farther, and keeps a map smaller than the view in the middle', () => {
+    const c = clampCamera({ x: -50, y: 500, zoom: 1 }, 64, OVER_EDGE);
+    expect(screenToWorld(c, 0, 0).x).toBeCloseTo(-OVER_EDGE);
+    expect(screenToWorld(c, 0, 720).y).toBeCloseTo(64 + OVER_EDGE);
+    expect(clampCamera({ x: 3, y: 60, zoom: ZOOM_MIN }, 20, OVER_EDGE)).toMatchObject({ x: 10, y: 10 });
   });
 });
 

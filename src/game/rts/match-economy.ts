@@ -1,15 +1,16 @@
 import { buildPace, trainPace } from './doctrine';
 import { FAMILY } from '../../data/rts/families';
-import { BUILDINGS, CARRY, gathers, haulOf, MINE_TIME, SITE_HP, UNITS, type Side } from '../../data/rts/match-kinds';
+import { BUILDINGS, CARRY, haulOf, MINE_TIME, SITE_HP, UNITS, type Side } from '../../data/rts/match-kinds';
 import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
 import { priceOf, refund } from './match-cost';
 import { refreshCover } from './match-defence';
 import { deliver, dropOff, stepPump } from './match-fuel';
-import { footprintClear, orderGroup, steerTo } from './match-move';
+import { footprintClear, steerTo } from './match-move';
 import { supply } from './match-power';
 import { canPlace, rectDist, spawnSpot } from './match-sites';
 import { stepResearch } from './match-tech';
 import { nextSite } from './match-works';
+import { toRally } from './rally';
 import { stepLoot } from './wrecks';
 import { arrivalFor } from './rifts';
 
@@ -158,9 +159,7 @@ function spawn(m: Match, b: Building): void {
   const u = addUnit(m, b.side, kind, at.x, at.y);
   m.stats.trained[b.side] += 1;
   m.events.push({ type: 'trained', side: b.side, kind, id: u.id });
-  const p = r ? m.byId.get(r.patch) : undefined;
-  if (gathers(kind) && (isPatch(p) || isVent(p))) u.order = { type: 'gather', patch: p.id, phase: 'go', t: 0 };
-  else if (r && !rift) orderGroup(m, [u], r.x, r.y, false);
+  toRally(m, b, u, !rift);
 }
 
 /** A building's own tick: a Swarm site grows by itself; a finished building researches, presses scrap (the yard,

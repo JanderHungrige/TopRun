@@ -119,7 +119,7 @@ describe('World intros (doc 97)', () => {
 
   it('puts both recordings of a world on its tape: the welcome once seen, the victory once finished', () => {
     const shelf = tapeShelf(markIntroSeen(defaultSave(), 6));
-    expect(shelf.map((tp) => tp.world)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(shelf.map((tp) => tp.world)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]); // the field worlds' reels too (doc 253)
     const jungle = shelf[5];
     if (!jungle) throw new Error('no jungle tape');
     expect(jungle).toEqual({ world: 6, finished: false, welcome: true });

@@ -93,9 +93,23 @@ export function standingItem(ctx: CanvasRenderingContext2D, a: ArtView, s: Stand
   return { y: s.y, draw, shadow };
 }
 
+/** What stands on the land beyond the map's edge (doc 254). */
+function beyondItems(ctx: CanvasRenderingContext2D, a: ArtView, l: LandLife, units: readonly Spot[], out: LandItem[]): void {
+  const sheets = { props: a.store.ready(a.world.props), plants: a.store.ready(a.world.plants), trees: a.world.trees ? a.store.ready(a.world.trees) : null };
+  for (const b of l.beyond) {
+    const sheet = sheets[b.sheet];
+    if (!sheet || !onScreen(a.cam, b.x, b.y, b.sheet === 'plants' ? 120 : 300)) continue;
+    const tree = b.sheet === 'trees';
+    const alpha = tree ? crownAlpha(sheet, frameIndex(sheet.manifest, b.frame), b.x, b.y, b.size, units) : 1;
+    const it = standingItem(ctx, a, { ...b, sheet, sway: tree ? SWAY.tree : b.sheet === 'plants' ? SWAY.bush : 0, alpha });
+    if (it) out.push(it);
+  }
+}
+
 /** What stands on the blocked areas and grows in the open. */
 export function landItems(ctx: CanvasRenderingContext2D, a: ArtView, l: LandLife, cells: number, units: readonly Spot[], out: LandItem[]): void {
   const [props, plants, trees] = [a.store.ready(a.world.props), a.store.ready(a.world.plants), a.world.trees ? a.store.ready(a.world.trees) : null];
+  beyondItems(ctx, a, l, units, out);
   const add = (it: LandItem | null): void => void (it && out.push(it));
   for (const s of l.stands) {
     const sheet = s.sheet === 'trees' ? trees : props;

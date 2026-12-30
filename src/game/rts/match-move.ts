@@ -171,12 +171,14 @@ export function separate(m: Match, buckets: Buckets): void {
     buckets.near(a.x, a.y, 1.2, (b) => {
       if (b.id <= a.id || b.hp <= 0 || UNITS[b.kind].air !== air) return;
       if (a.order.type === 'gather' && b.order.type === 'gather') return;
+      const [dugA, dugB] = [a.order.type === 'man', b.order.type === 'man'];
+      if (a.side === b.side && (dugA || dugB)) return; // a trench is narrow: its squads let each other by (doc 252)
       const min = ra + UNITS[b.kind].radius;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       if (d >= min) return;
-      const share = a.moving === b.moving ? 0.5 : a.moving ? MOVING_PUSH : 1 - MOVING_PUSH;
+      const share = dugA ? 0 : dugB ? 1 : a.moving === b.moving ? 0.5 : a.moving ? MOVING_PUSH : 1 - MOVING_PUSH;
       const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [1, 0];
       slide(m, a, -ux * (min - d) * share, -uy * (min - d) * share);
       slide(m, b, ux * (min - d) * (1 - share), uy * (min - d) * (1 - share));

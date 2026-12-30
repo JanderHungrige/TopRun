@@ -5,21 +5,22 @@ import { majorLine } from '../../game/dialogue-scripts';
 import { earnedMedals } from '../../game/medals';
 import { shelfReels } from '../../game/rts/newsreel';
 import type { FieldAreaId, FieldCamp } from '../../data/rts/field-base';
+import type { WorldNo } from '../../data/rts/mission-types';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
 import { BACK_BTN, backButton, EYE_BTN, hintLine } from '../../render/rooms-chrome';
 import { CLOSE_BTN, drawAreas, drawField, drawReelShelf, drawRibbonBoard, preloadField, reelSlot } from '../../render/rts/field-base';
-import { preloadReel } from '../../render/rts/newsreel';
+import { preloadReel } from '../../render/rts/reel-plates';
 import { PictureView } from '../../ui/picture-view';
 import { pilotContext, SpeechBox } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 
-// The field base (docs 220, 227) — Camp Promise, or Camp Patience once the jungle is open — in the base's light. ←/→ or a tap picks the map table, the
+// The field base (docs 220, 227) — Camp Promise in the desert, Camp Patience in the jungle — in the base's light. ←/→ or a tap picks the map table, the
 // billboard or the ribbon board; ENTER opens it — the campaign map, the reel shelf (a reel plays again) or the board.
-// Major Brennan greets; V or the eye shows the bare picture; ESC goes back to the base.
+// Major Brennan greets; V or the eye shows the bare picture; ESC goes back to the world's map (doc 253).
 
-/** Whether Brennan has greeted this session. */
-let greeted = false;
+/** The camps Brennan has greeted in this session. */
+const greeted = new Set<WorldNo>();
 
 type Panel = 'reels' | 'ribbons' | null;
 
@@ -34,8 +35,8 @@ export class FieldBaseScene implements Scene {
   private readonly major: SpeechBox;
   private readonly picture: PictureView;
 
-  constructor(private readonly game: GameContext) {
-    this.camp = campOf(game.save.command);
+  constructor(private readonly game: GameContext, private readonly world: WorldNo) {
+    this.camp = campOf(world);
     this.picture = new PictureView(game.audio, EYE_BTN, 'pixel');
     this.major = new SpeechBox(game.audio, {
       portrait: { x: 20, y: 76, w: 100, h: 120 },
@@ -49,9 +50,9 @@ export class FieldBaseScene implements Scene {
 
   enter(): void {
     this.game.music.play('menu');
-    if (greeted) return;
-    greeted = true;
-    this.major.say(majorLine(greetingKey(this.game.save.command)));
+    if (greeted.has(this.world)) return;
+    greeted.add(this.world);
+    this.major.say(majorLine(greetingKey(this.game.save.command, this.world)));
   }
 
   update(dt: number): void {
@@ -60,7 +61,7 @@ export class FieldBaseScene implements Scene {
     this.major.update(dt);
     if (this.panel) return this.panelInput();
     if (this.picture.update(dt, input)) return;
-    if (input.pressed('back') || input.taps.some((p) => hit(p, BACK_BTN))) return this.game.go({ to: 'base' });
+    if (input.pressed('back') || input.taps.some((p) => hit(p, BACK_BTN))) return this.game.go({ to: 'command', world: this.world });
     if (input.pressed('left') || input.pressed('right')) this.pick(stepArea(this.camp, this.focus, input.pressed('left') ? -1 : 1));
     if (input.pressed('confirm')) return this.open(this.focus);
     for (const p of input.taps) {
@@ -78,7 +79,7 @@ export class FieldBaseScene implements Scene {
   private open(id: FieldAreaId): void {
     this.focus = id;
     this.game.audio.play('uiSelect');
-    const a = fieldAction(id);
+    const a = fieldAction(id, this.world);
     if (a.kind === 'go') return this.game.go(a.route);
     this.panel = a.panel;
     this.reelFocus = 0;
@@ -98,7 +99,7 @@ export class FieldBaseScene implements Scene {
     }
     const tapped = reels.findIndex((_r, i) => input.taps.some((p) => hit(p, reelSlot(i))));
     const reel = reels[tapped >= 0 ? tapped : this.reelFocus];
-    if (reel && (tapped >= 0 || input.pressed('confirm'))) this.game.go({ to: 'newsreel', reel, then: { to: 'commandBase' } });
+    if (reel && (tapped >= 0 || input.pressed('confirm'))) this.game.go({ to: 'newsreel', reel, then: { to: 'commandBase', world: this.world } });
   }
 
   render(ctx: CanvasRenderingContext2D): void {

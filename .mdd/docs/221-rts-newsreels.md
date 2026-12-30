@@ -119,7 +119,8 @@ people in simple cloth. Realistic proportions and light, never comic-like, never
 ## Seen once, replayed at the billboard
 - `CommandSave.reels: ReelId[]` — the reels seen (`'welcome' | 'desert'`, later one per world). Parsed tolerantly; old
   saves have none.
-- Welcome: while `reelDue(c)` is `'welcome'` the `commandBase` route opens the reel first, `then` Camp Promise. The
+- Welcome: while `reelDue(c, world)` is `'welcome'` (only on the way into the desert, world 8: another world's
+  pictures never mix with it) the `commandBase` route opens the reel first, `then` Camp Promise. The
   reel counts as seen when it ends or is skipped with Esc (`markReelSeen`, kept in `REEL_IDS` order).
 - Desert: `reelAfterMission(before, after)` is `'desert'` for the result that first gives every desert mission a star
   (and the reel is unseen); the debrief keeps it, and its MAP / NEXT go `afterDebrief` → the reel → the ribbon ceremony

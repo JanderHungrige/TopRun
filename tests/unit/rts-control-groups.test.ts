@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
 import {
-  addToGroup, groupOf, hotkeyLabel, keyAction, middleOf, newGroups, setGroup,
+  addToGroup, groupOf, hotkeyLabel, keyAction, middleOf, newGroups, setGroup, slotTakes,
 } from '../../src/game/rts/control-groups';
 import { addUnit, makeMatch } from '../../src/game/rts/match';
 
@@ -22,6 +22,20 @@ describe('Control groups (doc 143)', () => {
     expect(setGroup(m, g, 2, [w.id])).toBe(false);
     expect(groupOf(m, g, 2)).toEqual([]);
     expect(middleOf(m, groupOf(m, g, 1))).toEqual({ x: 22, y: 40 });
+  });
+
+  it('an empty slot takes the selected own units by a plain tap, a full one does not (doc 257)', () => {
+    const m = makeMatch(SKIRMISH_MAP, 1);
+    const [a, w] = [addUnit(m, 0, 'rifleman', 20, 40), addUnit(m, 1, 'warrior', 30, 40)];
+    const hq = m.buildings.find((b) => b.side === 0);
+    const g = newGroups();
+    expect(slotTakes(m, g, [a.id], 1)).toBe(true);
+    expect(slotTakes(m, g, [], 1)).toBe(false);
+    expect(slotTakes(m, g, [w.id, hq?.id ?? 0], 1)).toBe(false);
+    setGroup(m, g, 1, [a.id]);
+    expect([slotTakes(m, g, [a.id], 1), slotTakes(m, g, [a.id], 2)]).toEqual([false, true]);
+    a.hp = 0;
+    expect(slotTakes(m, g, [a.id], 1)).toBe(false);
   });
 
   it('keys: digits select, Ctrl stores, Shift adds, 0 is the army; hotkeys by place', () => {

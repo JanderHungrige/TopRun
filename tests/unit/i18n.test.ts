@@ -28,7 +28,7 @@ describe('Languages', () => {
     });
 
     it('replaces {params} and leaves unknown placeholders visible', () => {
-      expect(t('map.progress', { done: 3, stars: 7 })).toBe('3/30 MISSIONS  ·  ★ 7/90');
+      expect(t('map.progress', { done: 3, of: 30, stars: 7, max: 90 })).toBe('3/30 MISSIONS  ·  ★ 7/90');
       expect(interpolate('{a} and {b}', { a: 1 })).toBe('1 and {b}');
       expect(interpolate('no params')).toBe('no params');
       expect(line('adm.pay', { total: '$1,800' }, 0)).toContain('$1,800');

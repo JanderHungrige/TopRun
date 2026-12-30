@@ -9,7 +9,7 @@ import { tapeShelf } from '../../src/game/tapes';
 
 describe('Hangar TV (doc 63)', () => {
   it('stands between FUN MISSIONS and the LOCKER and opens the tape shelf', () => {
-    expect(BASE_AREA_IDS.slice(1, 4)).toEqual(['fun', 'tv', 'locker']); // after the command post (doc 177)
+    expect(BASE_AREA_IDS.slice(0, 3)).toEqual(['fun', 'tv', 'locker']);
     expect(areaDef(BASE_AREAS, 'tv').row).toBe('floor');
     expect(areaRoute('tv')).toEqual({ to: 'tapes' });
   });
@@ -28,6 +28,7 @@ describe('Hangar TV (doc 63)', () => {
     expect(tapeShelf({ ...defaultSave(), progress }).map(({ world, finished }) => ({ world, finished }))).toEqual([
       { world: 1, finished: true }, { world: 2, finished: false }, { world: 3, finished: false }, { world: 4, finished: false },
       { world: 5, finished: false }, { world: 6, finished: false }, { world: 7, finished: false },
+      { world: 8, finished: false }, { world: 9, finished: false }, // the ground worlds (doc 253)
     ]);
   });
 });

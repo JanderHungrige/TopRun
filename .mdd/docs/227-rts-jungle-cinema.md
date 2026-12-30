@@ -32,7 +32,7 @@ test_files:
   - tests/unit/ceremony-sets.test.ts
   - tests/unit/world-medals.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: complete
 phase: all
 mdd_version: 11
@@ -125,3 +125,7 @@ camouflage cut-outs (`stageOutfit('patience')` = `jungle`), then Camp Patience.
 - `rts-ribbons.test.ts`: `frontier2` earned with a star on every jungle mission, not rated; `stageOutfit('patience')`.
 - `world-medals.test.ts`: `frontier2` earned when world 2 is won; the medal count and the dress-whites layout.
 - In the browser: Camp Patience in its three lights, the jungle reel in both languages, the ceremony.
+
+## Since then
+- 2026-12-31: Which camp opens follows the world chosen on the globe: Camp Promise is world 8's, Camp Patience world
+  9's (doc 253). Its reel is on the hangar TV's tape for world 9.

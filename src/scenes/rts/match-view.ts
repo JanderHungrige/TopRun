@@ -1,6 +1,9 @@
-import { mapArt, type WorldLook } from '../../data/rts/art';
+import { mapArt, type WorldLook, worldOf } from '../../data/rts/art';
 import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
+import type { CrawlerLoads } from '../../game/rts/crawler-load';
+import type { DugFigures } from '../../render/rts/trench-figures';
+import { marksLeft, stormAge, type GroundStorm } from '../../game/rts/ground-storm';
 import type { CampLife } from '../../game/rts/camp-life';
 import type { Wildlife } from '../../game/rts/critters';
 import type { LandLife } from '../../game/rts/land-life';
@@ -9,7 +12,7 @@ import { isSquad, rank, squadSize } from '../../game/rts/squads';
 import { shieldMax } from '../../game/rts/shields';
 import type { Building, Match, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
-import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { CELL_PX, DEPTH, screenToWorld, worldToScreen, type Camera } from '../../game/rts/view';
 import { bars, chevrons } from '../../render/rts/health-bars';
 import type { FogLayer } from '../../render/rts/fog-layer';
 import type { GlowLayer } from '../../render/rts/glow-layer';
@@ -18,14 +21,17 @@ import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { drawBuildingArt, drawBuildingShadow, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
 import { drawFallen, drawUnitArt, drawUnitShadow, type ArtView } from '../../render/rts/draw-unit';
-import { figureSpots, spreadOf, type FallenFigures } from '../../render/rts/squad-figures';
+import { spreadOf, type FallenFigures } from '../../render/rts/squad-figures';
 import { critterItems } from '../../render/rts/critter-look';
 import { drawLandPieces } from '../../render/rts/land-look';
 import { drawLineShadows } from '../../render/rts/line-shadows';
+import { drawStorm } from '../../render/rts/storm-look';
 import type { ShadowLayer } from '../../render/rts/shadow-layer';
 import type { SheetStore } from '../../render/rts/sheet-store';
 import { drawTerrain, drawTerrainShadow } from '../../render/rts/terrain-layer';
+import { wantBuildings } from '../../render/rts/match-art';
 import { buildingHeight, drawBuilding, drawFigure } from '../../render/rts/standins';
+import { drawRally } from '../../render/rts/rally-look';
 import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
@@ -56,6 +62,8 @@ export interface MatchView {
   camp: CampLife;
   land: LandLife;
   wild: Wildlife;
+  loads: CrawlerLoads;
+  dug: DugFigures;
   fx: MatchFx;
   scheme: CamoScheme;
   ghosts: readonly Ghost[];
@@ -66,6 +74,7 @@ export interface MatchView {
   shadows: ShadowLayer;
   look: WorldLook;
   fallen: FallenFigures;
+  storm: GroundStorm;
 }
 
 /** Where a unit is drawn: between its last two spots, a waiting plane on its circle (doc 194). */
@@ -82,8 +91,9 @@ function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   if (!g) return;
   const [ax, ay] = g.manifest.anchorCell ?? [0, 32];
   const n = g.manifest.cells ?? 32;
-  for (let oy = 0; oy < v.m.cells; oy += n) {
-    for (let ox = 0; ox < v.m.cells; ox += n) {
+  const [from, to] = [screenToWorld(v.cam, 0, 0), screenToWorld(v.cam, 1280, 720)];
+  for (let oy = Math.floor(from.y / n) * n; oy < to.y; oy += n) {
+    for (let ox = Math.floor(from.x / n) * n; ox < to.x; ox += n) {
       g.drawTile(ctx, 0, worldToScreen(v.cam, ox + ax, oy + ay), worldToScreen(v.cam, ox + n, oy + n), v.cam.zoom);
     }
   }
@@ -114,7 +124,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
 /** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
 const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
 
-const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time });
+const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, loads: v.loads, dug: v.dug });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
   if (!u.hidden) return drawUnitBody(ctx, v, a, u);
@@ -146,7 +156,7 @@ function drawnUnits(v: MatchView): Unit[] {
 function watchFalls(v: MatchView): void {
   const squads = drawnUnits(v).filter((u) => isSquad(u.kind)).map((u) => {
     const p = at(u, v);
-    return { u, spots: figureSpots(u, p.x, p.y, v.m.time) };
+    return { u, spots: v.dug.spots(u, p.x, p.y, v.m.time) };
   });
   v.fallen.update(squads, (id) => !v.m.byId.has(id), v.m.time);
 }
@@ -225,6 +235,14 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
   }
 }
 
+/** The flag of the selected building's rally point (doc 258). */
+function drawRallies(ctx: CanvasRenderingContext2D, v: MatchView): void {
+  for (const id of v.selected) {
+    const b = v.m.byId.get(id);
+    if (b?.cat === 'building' && b.side === 0) drawRally(ctx, v.cam, b, v.m.time);
+  }
+}
+
 function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
   for (const gh of v.ghosts) {
     const size = BUILDINGS[gh.kind].size;
@@ -240,15 +258,18 @@ function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
 
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const buildings = drawnBuildings(v.m, v.cam);
+  v.loads.update(v.m);
+  v.dug.update(v.m);
+  wantBuildings(v.store, v.m);
   drawGround(ctx, v);
   v.salt.draw(ctx, v.cam);
   const a = artOf(v);
   drawLandPieces(ctx, a, v.land);
-  drawTerrain(ctx, v.store, v.m, v.cam);
+  drawTerrain(ctx, v.store, v.m, v.cam, v.land.rim);
   v.glow.draw(ctx, v.m, v.cam);
   drawBurnt(ctx, v.cam, v.m); // the jungle's burnt green (doc 224)
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
-  v.marks.draw(ctx, v.cam);
+  v.marks.draw(ctx, v.cam, marksLeft(v.storm, v.m.time));
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
   watchFalls(v);
@@ -256,8 +277,10 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawShadows(ctx, v, sc, list, buildings);
   drawRings(ctx, v);
   for (const it of list) it.draw();
+  drawStorm(ctx, worldOf(v.m.map), v.cam, stormAge(v.storm, v.m.time));
   v.fog.draw(ctx, v.m, v.cam);
   drawBars(ctx, v);
+  drawRallies(ctx, v);
   drawGhosts(ctx, v);
   drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v));
   v.fx.draw(ctx, v.cam);

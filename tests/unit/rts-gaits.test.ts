@@ -46,9 +46,26 @@ describe('Worn ground (doc 236)', () => {
     const seen = Array.from({ length: 200 }, () => w.press(4.2, 4.2, 4).strength);
     expect(seen[0]).toBe(1);
     expect(seen.every((s, i) => i === 0 || s <= (seen[i - 1] ?? 0))).toBe(true);
-    expect(seen.at(-1)).toBeGreaterThan(0.1);
+    expect(seen.at(-1)).toBeGreaterThan(0);
     expect(w.at(4.2, 4.2)).toBe(1);
     expect(w.press(10, 10, 1).strength).toBe(1); // a spot elsewhere is fresh
+  });
+
+  it('never adds up to a black line where crawlers drive the same way for ten minutes', () => {
+    const w = new GroundWear(16);
+    const each = (GAITS.crawler?.weight ?? 0) / 2;
+    let dark = 0; // how much of the ground one spot of a track hides
+    let most = 0;
+    for (let pass = 0; pass < 150; pass++) {
+      for (let k = 0; k < 7; k++) {
+        const { strength } = w.press(4.2, 4.2, each);
+        if (k === 3) dark += (1 - dark) * 0.3 * strength; // a tread's print, as dark as mark-stamps.ts paints it
+      }
+      if (pass % 4 === 3) [dark, most] = [dark * 0.972, Math.max(most, dark)];
+      if (pass % 4 === 3) w.recover(0.01);
+    }
+    expect(most).toBeLessThan(0.5);
+    expect(most).toBeGreaterThan(0.25); // the first ones still show
   });
 
   it('shows a dab of bare earth once a step, until the spot is worn through', () => {

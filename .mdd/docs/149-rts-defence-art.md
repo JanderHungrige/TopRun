@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-art-sets.test.ts
   - tests/unit/rts-line-pieces.test.ts
 data_flow: greenfield
-last_synced: 2026-12-27
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -93,3 +93,6 @@ turn to what they shoot.
   - a wall ring with a gate joins at every corner and T;
   - the gate opens for a rifleman;
   - the turrets follow their targets.
+
+## Since then
+- 2026-12-31: Our MG nest, flak and tower are seen from behind, their guns pointing away from the camera (doc 255).

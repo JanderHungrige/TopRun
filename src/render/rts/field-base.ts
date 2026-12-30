@@ -8,7 +8,7 @@ import { drawMedal } from '../medals';
 import { pixelButton, type Rect } from '../rooms-chrome';
 import { COLORS, paragraph, text } from '../text';
 import { drawPanel } from '../../ui/widgets';
-import { drawReelThumb } from './newsreel';
+import { drawReelStill } from './reel-plates';
 
 // The field base's picture (docs 220, 227): the camp's plate in the base's light, its small life (Camp Promise's
 // chimney smoke, soup steam and drifting dust, Camp Patience's steam and rain; the map lamp's glow, the blinking red
@@ -181,7 +181,7 @@ export function drawReelShelf(ctx: Ctx, reels: readonly ReelId[], focus: number,
   frame(ctx, t('base.c.reelsTitle'));
   reels.forEach((id, i) => {
     const r = reelSlot(i);
-    if (!drawReelThumb(ctx, id, r)) {
+    if (!drawReelStill(ctx, id, r)) {
       ctx.fillStyle = '#3a2c18';
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }

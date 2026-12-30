@@ -23,7 +23,7 @@ const DECODE_ERROR: Readonly<Record<Exclude<DecodeResult, { ok: true }>['reason'
 
 const progressText = (p: Profile): string => {
   const s = profileSummary(p);
-  return t('map.progress', { done: s.cleared, stars: s.stars });
+  return t('map.progress', { done: s.cleared, of: 30, stars: s.stars, max: 90 });
 };
 
 /** PILOT CODE (doc 08): back up a pilot as a line of text or an ID card picture, restore one on this device. */

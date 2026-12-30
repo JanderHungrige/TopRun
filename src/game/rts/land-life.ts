@@ -1,15 +1,21 @@
 import { UNITS } from '../../data/rts/match-kinds';
 import { MAPS } from '../../data/rts/maps';
+import { RIMS } from '../../data/rts/rims';
 import { seesThing } from './fog';
 import { greenTrees, landPieces, smallGrowth, type LandPiece, type Plant } from './land-plants';
 import { standsOf, type Stand } from './land-stands';
 import type { GroundWear } from './ground-wear';
 import type { Match } from './match';
+import { rimOf, type Rim } from './rim';
+import { beyondOf, type Beyond } from './rim-growth';
 
 // The land of one match (docs 242, 243), pure: what stands, grows and lies on it, and which plants are gone — built over,
 // trodden down, run over. Looks only: it reads the match and never changes it.
 
 export interface LandLife {
+  /** The land beyond the map's edge and what stands on it (doc 254). */
+  rim: Rim;
+  beyond: readonly Beyond[];
   stands: readonly Stand[];
   /** Trees in the green and growth in the open, by cell. */
   trees: ReadonlyMap<number, Plant>;
@@ -31,7 +37,9 @@ export const WITHER = 0.7;
 export function newLand(m: Match): LandLife {
   const map = MAPS[m.map];
   const g = m.ground;
+  const rim = rimOf(map, g, RIMS[m.map]);
   return {
+    rim, beyond: beyondOf(map, rim),
     stands: standsOf(map), trees: greenTrees(map, g), small: smallGrowth(map, g), pieces: landPieces(map, g), gone: new Map(), looked: -Infinity,
   };
 }

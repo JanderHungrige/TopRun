@@ -25,7 +25,7 @@ test_files:
   - tests/unit/rts-land-plants.test.ts
   - tests/unit/rts-art-sets.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-30
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -70,3 +70,6 @@ of grass and the pale sky in patches on the water. A dark smooth oval reads as a
   every frame is in its sheet.
 - `rts-land-plants.test.ts`: flat pieces on open ground of one level, off every site and off each other.
 - `rts-art-sets.test.ts`: every named frame.
+
+## Since then
+- 2026-12-31: the crescent dunes are lower and their slip face is soft; steep, its shade read as dark strokes in the sand.

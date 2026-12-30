@@ -19,7 +19,7 @@ function walkUntilStopped(w: Walker, speed: number, cap = 2000): { w: Walker; fr
 
 describe('Hangar base areas', () => {
   it('lists nine areas left to right, each with a hotspot, a plate and a stand point inside the screen', () => {
-    expect(BASE_AREA_IDS).toEqual(['command', 'fun', 'tv', 'locker', 'photos', 'jet', 'ladder', 'chalk', 'exit']);
+    expect(BASE_AREA_IDS).toEqual(['fun', 'tv', 'locker', 'photos', 'jet', 'ladder', 'chalk', 'exit']);
     let lastX = -Infinity;
     for (const id of BASE_AREA_IDS) {
       const a = A(id);
@@ -53,7 +53,6 @@ describe('Hangar base areas', () => {
     expect(areaRoute('photos')).toEqual({ to: 'photoWall' });
     expect(areaRoute('jet')).toEqual({ to: 'hangar' });
     expect(areaRoute('ladder')).toEqual({ to: 'ladder' });
-    expect(areaRoute('command')).toEqual({ to: 'commandBase' });
     expect(areaRoute('chalk')).toEqual({ to: 'chalkboard' });
     expect(areaRoute('exit')).toEqual({ to: 'map' });
   });
@@ -82,17 +81,15 @@ describe('Hangar base navigation', () => {
     expect(neighbour('exit', 'right')).toBe('exit');
     expect(neighbour('exit', 'left')).toBe('chalk');
     expect(neighbour('locker', 'left')).toBe('tv');
-    expect(neighbour('fun', 'left')).toBe('command'); // the command post, front left (doc 177)
-    expect(neighbour('command', 'left')).toBe('command');
-    expect(neighbour('command', 'right')).toBe('fun');
+    expect(neighbour('fun', 'left')).toBe('fun');
   });
 
   it('↑ / ↓ go to the nearest area in any row above / below (wall, chalkboard, floor; a tie: the nearer row)', () => {
     const up: Partial<Record<BaseAreaId, BaseAreaId>> = {
-      command: 'photos', fun: 'photos', tv: 'photos', locker: 'photos', photos: 'photos', jet: 'chalk', ladder: 'ladder', chalk: 'ladder', exit: 'chalk',
+      fun: 'photos', tv: 'photos', locker: 'photos', photos: 'photos', jet: 'chalk', ladder: 'ladder', chalk: 'ladder', exit: 'chalk',
     };
     const down: Partial<Record<BaseAreaId, BaseAreaId>> = {
-      command: 'command', fun: 'fun', tv: 'tv', locker: 'locker', photos: 'locker', jet: 'jet', ladder: 'chalk', chalk: 'jet', exit: 'exit',
+      fun: 'fun', tv: 'tv', locker: 'locker', photos: 'locker', jet: 'jet', ladder: 'chalk', chalk: 'jet', exit: 'exit',
     };
     for (const id of BASE_AREA_IDS) {
       expect(neighbour(id, 'up'), `${id} up`).toBe(up[id]);

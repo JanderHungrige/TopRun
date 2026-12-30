@@ -22,7 +22,7 @@ test_files:
   - tests/unit/rts-match-intent.test.ts
   - tests/unit/rts-match-core.test.ts
 data_flow: greenfield
-last_synced: 2026-12-27
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -107,3 +107,7 @@ is under a world point), what a box selects, and which order follows from a tap 
   and German.
 - With the steady bot (doc 126) steering the player's side the match ran to VICTORY at 7:50 (50 trained, 21 lost).
 - In the biggest fight (about 70 units on screen): drawing 0.35 ms a frame, the match 0.07 ms a frame.
+
+## Since then
+- 2026-12-31: The view may go a little way beyond the map's edge, into its rim (doc 254); the goals fold away (doc
+  257).

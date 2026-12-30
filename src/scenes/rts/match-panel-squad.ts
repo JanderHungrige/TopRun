@@ -5,12 +5,14 @@ import { flareWait } from '../../game/rts/recon';
 import { aboardOf, carries } from '../../game/rts/carrier';
 import { chargeWait } from '../../game/rts/charges';
 import { burner } from '../../game/rts/burn-order';
+import { trenchNear } from '../../game/rts/trench-duty';
 import { hasGreen } from '../../game/rts/thickets';
 import type { Mode } from './match-place';
 import { refillPrice } from '../../game/rts/squad-orders';
 import { figureHp, figures, isSquad, rank, squadSize } from '../../game/rts/squads';
 import { t } from '../../i18n/i18n';
-import { priceHint, type Spec } from './match-panel-tech';
+import { payParts } from '../../game/rts/panel-tiles';
+import type { Spec } from './match-panel-tech';
 
 // A squad in the match's panel (doc 152): its figures, rank and health, and the Reinforce and Retreat buttons. Both
 // buttons work on every selected unit they fit; Reinforce shows the price of one figure. A buggy's Flare (doc 169), the
@@ -66,6 +68,14 @@ export function burnSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] 
   return [{ id: 'burn', label: t('rts.m.burn'), primary: mode.type === 'burn' }];
 }
 
+/** Into a trench near them, for infantry in the open; out of it, for whoever holds one (doc 252). */
+export function trenchSpecs(m: Match, units: readonly Unit[]): Spec[] {
+  const out: Spec[] = [];
+  if (trenchNear(m, units)) out.push({ id: 'man', label: t('rts.m.man') });
+  if (units.some((u) => u.order.type === 'man')) out.push({ id: 'climb', label: t('rts.m.climb') });
+  return out;
+}
+
 /** Unload when the selection has an infantry carrier (doc 189); open while one of them carries anyone. */
 export function carrierSpecs(m: Match, units: readonly Unit[]): Spec[] {
   const carriers = units.filter((u) => carries(u) > 0);
@@ -83,9 +93,9 @@ export function squadSpecs(m: Match, units: readonly Unit[]): Spec[] {
   const squads = units.filter((u) => isSquad(u.kind));
   const first = squads[0];
   if (first) {
-    const hint = priceHint(refillPrice(first.kind, figureHp(first.kind), refillShare(m, 0)));
+    const price = payParts(m, refillPrice(first.kind, figureHp(first.kind), refillShare(m, 0)));
     const open = squads.some((u) => u.hp < UNITS[u.kind].hp && u.reinforce === 'off');
-    out.push({ id: 'reinforce', label: t('rts.m.reinforce'), hint, enabled: open, why: t('rts.m.full') });
+    out.push({ id: 'reinforce', label: t('rts.m.reinforce'), price, enabled: open, why: t('rts.m.full') });
   }
   if (units.some((u) => !UNITS[u.kind].worker)) out.push({ id: 'retreat', label: t('rts.m.retreat') });
   return out;

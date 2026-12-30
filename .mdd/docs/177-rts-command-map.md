@@ -31,7 +31,7 @@ test_files:
   - tests/unit/base-docks.test.ts
   - tests/unit/base-hangar.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -104,3 +104,7 @@ stars they need (3, 6, 10, 14).
   briefing actions; every node on the map and none overlapping.
 - `base-docks.test.ts` / `base-hangar.test.ts`: every look (and the code-drawn hangar) has the command post, its
   hotspot overlaps no other area's, the post stands inside it, the arrows reach it, and its route is the map.
+
+## Since then
+- 2026-12-31: The command post on the bases is gone: the ground worlds are worlds 8 and 9 on the globe of the campaign
+  map, and each world's own map lists its six missions as 211–216 and 217–222 (doc 253).

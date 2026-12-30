@@ -1,12 +1,15 @@
-// How worn the ground is (doc 236), pure: passes counted on a grid of half cells. A worn spot takes new prints more
-// faintly, so a busy way never turns black, and shows trodden earth instead, a dab for every WEAR_STEP passes.
+// How worn the ground is (doc 236), pure: passes counted on a grid of half cells. A worn spot takes new prints ever more
+// faintly, so that all of them together never add up to a black line on a busy way, and shows trodden earth instead, a
+// dab for every WEAR_STEP passes.
 
 export const WEAR_PER_CELL = 2;
 /** Passes until the next dab of trodden earth. */
 export const WEAR_STEP = 40;
 /** A spot is worn through: no more dabs, prints at their faintest. */
 export const WEAR_MAX = 400;
-const FAINTEST = 0.16;
+const FAINTEST = 0.01;
+/** Wear at which a print shows at a quarter. */
+const SOFT = 34;
 
 export interface Pressed {
   /** How strong the print shows, 1 on fresh ground. */
@@ -41,7 +44,12 @@ export class GroundWear {
     const old = this.passes[i] ?? 0;
     const now = Math.min(WEAR_MAX, old + weight);
     this.passes[i] = now;
-    return { strength: FAINTEST + (1 - FAINTEST) / (1 + old / WEAR_STEP), dab: Math.floor(now / WEAR_STEP) > Math.floor(old / WEAR_STEP) };
+    return { strength: FAINTEST + (1 - FAINTEST) / (1 + old / SOFT) ** 2, dab: Math.floor(now / WEAR_STEP) > Math.floor(old / WEAR_STEP) };
+  }
+
+  /** Fresh ground everywhere (a storm went over it, doc 248). */
+  clear(): void {
+    this.passes.fill(0);
   }
 
   /** Every spot recovers a share of its wear. */

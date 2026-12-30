@@ -2,7 +2,8 @@ import { BUILDING_ART } from '../../data/rts/art';
 import { lightBuilding, livingBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
-import type { Building, Patch, Vent } from '../../game/rts/match';
+import { DT, type Building, type Patch, type Vent } from '../../game/rts/match';
+import { siteStage, worked } from '../../game/rts/site-stage';
 import { CELL_PX, worldToScreen } from '../../game/rts/view';
 import { plainName, variantName, variantOf, variantsOf } from './art-variant';
 import { buildingLook, patchFrame } from './building-look';
@@ -10,11 +11,13 @@ import { drawBurning, drawPulse } from './burning';
 import type { ArtView } from './draw-unit';
 import { gateOpen, isLine, lineFrames, STEP, type Dir, type LineKind, type Neighbours, type Walker } from './line-pieces';
 import { frameIndex, type Sheet } from './sheet';
-import { buildingHeight, scaffold } from './standins';
+import { drawBar, drawDust } from './site-fx';
+import { drawFinish, drawSite } from './site-look';
+import { buildingHeight } from './standins';
 import { drawSteam } from './standins-tech';
 import { drawLightWork, drawSparks } from './steward-look';
 
-// A building from its Blender sheet (doc 145): the commander's site as a blueprint filling up from the ground, the
+// A building from its Blender sheet (doc 145): a building site (site-look.ts, doc 249), the
 // Swarm's growth swelling, the Stewards' light work over theirs (doc 166), the damaged frame, fire, ooze or sparks, a
 // defence's gun turned to its aim, and line cells from their pieces. Returns false while a sheet is still loading, and the caller draws the stand-in. Shadow passes go into
 // the match's shadow layer (doc 151); lines cast theirs in code (line-shadows.ts). Sandbags, trenches and bunkers show
@@ -50,55 +53,31 @@ export function neighbours(grid: LineGrid, cells: number, cx: number, cy: number
   return out;
 }
 
-function blueprint(g: CanvasRenderingContext2D, w: number, h: number): void {
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(90,180,255,0.72)';
-  g.fillRect(0, 0, w, h);
-}
-
-/** A commander's site: the finished render faint and blue, the built part solid from the ground up. */
-function drawSite(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet, i: number, b: Building, p: number): void {
-  const g = worldToScreen(v.cam, b.x, b.y);
-  const f = sheet.manifest.frames[i];
-  const print = sheet.frameVariant(`blueprint${i}`, i, blueprint);
-  if (!f) return;
-  const s = (CELL_PX * v.cam.zoom) / sheet.manifest.pxPerCell;
-  const [top, left, w, h] = [g.y - f.ay * s, g.x - f.ax * s, f.w * s, f.h * s];
-  const cut = top + h * (1 - p);
-  ctx.save();
-  const base = ctx.globalAlpha; // a camo net is drawn see-through (doc 183)
-  ctx.globalAlpha = base * 0.55;
-  if (print) sheet.drawVariant(ctx, print, i, g.x, g.y, v.cam.zoom);
-  ctx.globalAlpha = base;
-  ctx.beginPath();
-  ctx.rect(left, cut, w, top + h - cut);
-  ctx.clip();
-  sheet.draw(ctx, i, g.x, g.y, v.cam.zoom);
-  ctx.restore();
-  const half = (b.size * CELL_PX * v.cam.zoom) / 2;
-  ctx.strokeStyle = 'rgba(170,230,255,0.9)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(g.x - half, cut);
-  ctx.lineTo(g.x + half, cut);
-  ctx.stroke();
-  const a = worldToScreen(v.cam, b.cx, b.cy);
-  const z = worldToScreen(v.cam, b.cx + b.size, b.cy + b.size);
-  scaffold(ctx, a.x, a.y - buildingHeight(b, v.cam), z.x, z.y, p);
-}
-
 function drawLine(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet, b: Building, kind: LineKind, nb: Neighbours,
   walkers: readonly Walker[]): void {
   const g = worldToScreen(v.cam, b.x, b.y);
   const damaged = b.done && b.hp < BUILDINGS[kind].hp * 0.5;
   const open = kind === 'gate' && gateOpen(b.x, b.y, walkers);
   ctx.save();
-  if (!b.done) ctx.globalAlpha = 0.3 + 0.7 * b.progress;
-  for (const name of lineFrames(kind, nb, damaged, open, variantOf(b.cx, b.cy, variantsOf(kind)))) {
+  const pieces = lineFrames(kind, nb, damaged, open, variantOf(b.cx, b.cy, variantsOf(kind)));
+  if (!b.done && kind === 'trench') ctx.globalAlpha *= 0.3 + 0.7 * b.progress; // it goes down, not up
+  else if (!b.done) risen(ctx, g.x, g.y, CELL_PX * v.cam.zoom, b.progress);
+  for (const name of pieces) {
     const i = variantFrame(sheet, name);
     if (i >= 0) sheet.draw(ctx, i, g.x, g.y, v.cam.zoom);
   }
   ctx.restore();
+  if (!b.done && worked(v.time / DT, b.builtAt)) drawDust(ctx, b, g.x, g.y, CELL_PX * v.cam.zoom, v.time, 0.9);
+  if (!b.done) drawBar(ctx, b, g.x, g.y, CELL_PX * v.cam.zoom);
+}
+
+/** Clips to the part of a fence or wall that stands: it rises from the ground (doc 249). */
+function risen(ctx: CanvasRenderingContext2D, x: number, y: number, cell: number, p: number): void {
+  const foot = y + cell * 0.6;
+  const h = cell * 1.7 * (0.12 + 0.88 * p);
+  ctx.beginPath();
+  ctx.rect(x - cell, foot - h, cell * 2, h);
+  ctx.clip();
 }
 
 export interface BuildingScene {
@@ -107,12 +86,19 @@ export interface BuildingScene {
   walkers: readonly Walker[];
 }
 
+/** A site whose building's picture is still on its way shows its ground and scaffold; anything else gets a stand-in. */
+function drawnBare(ctx: CanvasRenderingContext2D, v: ArtView, b: Building): boolean {
+  if (b.done || isLine(b.kind) || livingBuilding(b.kind) || lightBuilding(b.kind) || !v.store.coming(BUILDING_ART[b.kind].sheet)) return false;
+  drawSite(ctx, v, null, 0, b);
+  return true;
+}
+
 /** Draws a building; false if its sheets are not in yet. */
 export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Building, sc: BuildingScene): boolean {
   const art = BUILDING_ART[b.kind];
   const sheet = v.store.ready(art.sheet);
   const gun = art.gun ? v.store.ready(art.gun) : null;
-  if (!sheet || (art.gun && !gun)) return false;
+  if (!sheet || (art.gun && !gun)) return drawnBare(ctx, v, b);
   if (isLine(b.kind)) {
     drawLine(ctx, v, sheet, b, b.kind, neighbours(sc.grid, sc.cells, b.cx, b.cy), sc.walkers);
     return true;
@@ -120,15 +106,18 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   const look = buildingLook(b, BUILDINGS[b.kind].hp);
   const i = lookFrame(sheet, b, look.frame);
   if (look.site !== null) {
-    drawSite(ctx, v, sheet, i, b, look.site);
+    drawSite(ctx, v, sheet, i, b);
     return true;
   }
   const g = worldToScreen(v.cam, b.x, b.y);
+  const built = !livingBuilding(b.kind) && !lightBuilding(b.kind);
+  if (built) drawFinish(ctx, v, b, true);
   ctx.save();
   ctx.globalAlpha *= look.fade;
   sheet.draw(ctx, i, g.x, g.y, v.cam.zoom * look.grow);
   ctx.restore();
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
+  if (built) drawFinish(ctx, v, b, false);
   const width = b.size * CELL_PX * v.cam.zoom;
   const height = buildingHeight(b, v.cam);
   if (livingBuilding(b.kind)) drawPulse(ctx, b.id, g.x, g.y, width * look.grow, height * look.grow, v.time);
@@ -167,7 +156,7 @@ export function drawBuildingShadow(g: CanvasRenderingContext2D, v: ArtView, b: B
   if (!sheet?.hasShadow) return;
   const look = buildingLook(b, BUILDINGS[b.kind].hp);
   const p = worldToScreen(v.cam, b.x, b.y);
-  g.globalAlpha = look.site ?? look.fade;
+  g.globalAlpha = look.site === null ? look.fade : siteStage(b.kind, b.progress).walls;
   sheet.drawShadow(g, lookFrame(sheet, b, look.frame), p.x, p.y, v.cam.zoom * look.grow);
   g.globalAlpha = 1;
   const gun = art.gun && look.site === null ? v.store.ready(art.gun) : null;

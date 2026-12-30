@@ -1,18 +1,22 @@
 import type { MapArt } from '../../data/rts/art';
-import { UNIT_ART, worn } from '../../data/rts/art';
+import { dugSheet, UNIT_ART, worn } from '../../data/rts/art';
 import { WEAR_FADE, type CamoScheme, type Wear } from '../../data/rts/camo';
 import { UNITS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
+import type { CrawlerLoads } from '../../game/rts/crawler-load';
 import type { Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { isSquad } from '../../game/rts/squads';
 import { unitPose, type Pose } from './art-pose';
+import { drawCrawlerLoad } from './crawler-look';
+import type { DugPose } from './dug-poses';
 import { drawRotors } from './rotor-look';
 import { contact, contactRadius } from './shadow-layer';
 import { poseFrame, type Sheet } from './sheet';
 import type { SheetStore } from './sheet-store';
-import { fallenAlpha, figureSpots, type Fallen } from './squad-figures';
+import { fallenAlpha, type Fallen } from './squad-figures';
+import type { DugFigures } from './trench-figures';
 
 // A unit from its Blender sheets (doc 145): the body in its pose and heading (a vehicle's hull), the turret at its own
 // heading, and a flier's rotors (rotor-look.ts). Camo-masked sheets draw from a copy tinted with the scheme. Returns false while a
@@ -28,7 +32,14 @@ export interface ArtView {
   scheme: CamoScheme;
   /** The match clock, for poses, rotors and fire. */
   time: number;
+  /** What the mining crawlers show in their hoppers (doc 247). */
+  loads: CrawlerLoads;
+  /** Who stands in a trench (doc 252). */
+  dug: DugFigures;
 }
+
+/** How far up a point one cell above the ground is drawn. */
+const UP = Math.sqrt(1 - DEPTH * DEPTH);
 
 function sheetsOf(v: ArtView, u: Unit, wear: Wear): { body: Sheet; turret: Sheet | null } | null {
   const a = UNIT_ART[u.kind];
@@ -45,16 +56,34 @@ export const bodyFacing = (u: Pick<Unit, 'kind' | 'hull' | 'turret'>): number =>
 /** The pose of a squad's figure: the squad's, each slot walking at its own phase. */
 const figurePose = (u: Unit, slot: number, time: number): Pose => unitPose({ ...u, id: u.id * 8 + slot }, time);
 
+/** The sheet and frame a figure is drawn from: down in a trench its trench sheet (doc 256), once that has loaded. */
+function figureFrame(v: ArtView, u: Unit, slot: number, dug: DugPose | null, own: string, body: Sheet): { sheet: Sheet; frame: number } {
+  const low = dug ? v.store.ready(dugSheet(own)) : null;
+  const sheet = low ?? body;
+  const pose = low && dug ? dug : figurePose(u, slot, v.time);
+  return { sheet, frame: poseFrame(sheet.manifest, pose, dirIndex(u.hull, sheet.manifest.dirs)) };
+}
+
 /** A squad's figures alive, back to front, the leader from its own sheet once that has loaded. */
 function drawSquad(ctx: CanvasRenderingContext2D, v: ArtView, u: Unit, x: number, y: number, body: Sheet,
   tint: (sh: Sheet) => HTMLCanvasElement | undefined): void {
-  const lead = UNIT_ART[u.kind].leader;
+  const { body: own, leader: lead } = UNIT_ART[u.kind];
   const leader = lead ? v.store.ready(lead) : null;
-  for (const s of figureSpots(u, x, y, v.time).sort((p, q) => p.y - q.y)) {
-    const sheet = s.slot === 0 && leader ? leader : body;
+  const cell = CELL_PX * v.cam.zoom;
+  for (const s of [...v.dug.spots(u, x, y, v.time)].sort((p, q) => p.y - q.y)) {
+    const first = s.slot === 0 && lead && leader;
+    const { sheet, frame } = figureFrame(v, u, s.slot, 'pose' in s ? s.pose : null, first ? lead : own, first ? leader : body);
     const g = worldToScreen(v.cam, s.x, s.y);
-    const frame = poseFrame(sheet.manifest, figurePose(u, s.slot, v.time), dirIndex(u.hull, sheet.manifest.dirs));
-    sheet.draw(ctx, frame, g.x, g.y, v.cam.zoom, tint(sheet));
+    const down = 'sink' in s ? s.sink * UP * cell : 0;
+    const bank = 'bank' in s && s.bank !== null ? worldToScreen(v.cam, s.x, s.bank).y : null;
+    ctx.save();
+    if (bank !== null) { // the near bank stands before them
+      ctx.beginPath();
+      ctx.rect(g.x - cell, bank - cell * 2, cell * 2, cell * 2);
+      ctx.clip();
+    }
+    sheet.draw(ctx, frame, g.x, g.y + down, v.cam.zoom, tint(sheet));
+    ctx.restore();
   }
 }
 
@@ -66,7 +95,7 @@ export function drawUnitArt(ctx: CanvasRenderingContext2D, v: ArtView, u: Unit, 
   const zoom = v.cam.zoom;
   const fade = a.wear ? WEAR_FADE[wear] ?? 0 : 0;
   const tint = (sh: Sheet): HTMLCanvasElement | undefined => (a.tint ? sh.tinted(v.scheme.id, v.scheme, fade) ?? undefined : undefined);
-  if (isSquad(u.kind)) {
+  if (isSquad(u.kind) || v.dug.of(u.id)) {
     drawSquad(ctx, v, u, x, y, s.body, tint);
     return true;
   }
@@ -74,6 +103,7 @@ export function drawUnitArt(ctx: CanvasRenderingContext2D, v: ArtView, u: Unit, 
   const frame = poseFrame(m, unitPose(u, v.time), dirIndex(bodyFacing(u), m.dirs));
   const up = worldToScreen(v.cam, x, UNITS[u.kind].air ? y - AIR_RISE : y);
   s.body.draw(ctx, frame, up.x, up.y, zoom, tint(s.body));
+  if (a.load) drawCrawlerLoad(ctx, v.store.ready(a.load), v.loads, u, dirIndex(bodyFacing(u), m.dirs), up.x, up.y, zoom, v.time);
   if (s.turret) s.turret.draw(ctx, dirIndex(u.turret, s.turret.manifest.dirs), up.x, up.y, zoom, tint(s.turret));
   if (a.rotor) drawRotors(ctx, a.rotor, up.x, up.y, zoom, v.time, u.id, bodyFacing(u));
   return true;
@@ -97,11 +127,12 @@ export function drawFallen(ctx: CanvasRenderingContext2D, v: ArtView, f: Fallen,
 
 /** A squad's shadows: each figure's contact shadow and shadow pass. */
 function squadShadow(g: CanvasRenderingContext2D, v: ArtView, u: Unit, x: number, y: number): void {
+  if ((v.dug.of(u.id)?.down ?? 0) > 0.5) return; // down in a trench: in its shade (doc 252)
   const a = UNIT_ART[u.kind];
   const body = v.store.ready(a.body);
   const lead = a.leader ? v.store.ready(a.leader) : null;
   const r = contactRadius(u.kind) * CELL_PX * v.cam.zoom;
-  for (const s of figureSpots(u, x, y, v.time)) {
+  for (const s of v.dug.spots(u, x, y, v.time)) {
     const p = worldToScreen(v.cam, s.x, s.y);
     contact(g, p.x, p.y, r, r * DEPTH);
     const sheet = s.slot === 0 && lead ? lead : body;

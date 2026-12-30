@@ -23,7 +23,7 @@ import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
 import { GlowLayer } from '../../render/rts/glow-layer';
 import { GroundMarks } from '../../render/rts/ground-marks';
-import { drawPortrait, sheetsOnMap } from '../../render/rts/match-art';
+import { panelArt, sheetsOnMap } from '../../render/rts/match-art';
 import { Minimap } from '../../render/rts/minimap';
 import { SaltLayer } from '../../render/rts/salt-layer';
 import { ShadowLayer } from '../../render/rts/shadow-layer';
@@ -36,6 +36,7 @@ import { boxed, ground, panelShown, place, press, pressSlot, selectArmy, stepBac
 import { onMatchEvent, stompDue, watchCry, watchDry } from './match-events';
 import { drawGroups, groupKey, groupTap } from './match-groups';
 import { drawMessages, drawTopBar, HUD_BUTTONS } from './match-hud';
+import { drawGustButton, sendStorm, stepMarks } from './match-weather';
 import { MatchKeys } from './match-keys';
 import { difficultyName, type Overlay } from './match-menu';
 import { drawMatchPanel, panelButtons, PANEL_TOP } from './match-panel';
@@ -152,7 +153,7 @@ export abstract class MatchCore implements Scene {
     const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
     const minimap = new Minimap(MAPS[this.map]);
     const px = this.game.settings.pictures === 'full' ? 64 : 32;
-    const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).foot, px));
+    const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).way, px));
     const [sound, voices] = [new FieldSound(this.game, s), new FieldVoices(this.game, s)];
     return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, voices, ...layers, minimap };
   }
@@ -203,7 +204,7 @@ export abstract class MatchCore implements Scene {
     }
     s.selected = s.selected.filter((id) => s.m.byId.has(id));
     s.fx.update(dt);
-    s.marks.update(dt);
+    stepMarks(s, dt);
     const [a, z] = [screenToWorld(s.cam, 0, 0), screenToWorld(s.cam, 1280, 720)];
     stepWildlife(s.m, s.wild, { x0: a.x, y0: a.y, x1: z.x, y1: z.y }, dt);
   }
@@ -261,6 +262,7 @@ export abstract class MatchCore implements Scene {
     }
     if (hit(p, HUD_BUTTONS.menu)) return void (this.overlay = 'menu');
     if (hit(p, HUD_BUTTONS.army)) return selectArmy(s);
+    if (hit(p, HUD_BUTTONS.gust)) return sendStorm(this.game, s);
     if (groupTap(s, p) || this.extraTap(p)) return;
     if (inMinimap(p)) return p.alt ? ground(s, minimapToWorld(p, s.m.cells), true) : undefined;
     const button = panelButtons(s.m, s.selected, s.mode).find((b) => hit(p, b));
@@ -277,11 +279,12 @@ export abstract class MatchCore implements Scene {
     const { s, fog, glow, salt, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, store: this.store, cam, marks, camp: s.camp, land: s.land, wild: s.wild, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      m, store: this.store, cam, marks, camp: s.camp, land: s.land, wild: s.wild, loads: s.loads, dug: s.dug, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
-      fallen: this.fallen,
+      fallen: this.fallen, storm: s.storm,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.level));
+    drawGustButton(ctx, s);
     drawGroups(ctx, s);
     minimap.draw(ctx, m, cam, s.alerts, m.time);
     drawCryMeter(ctx, m, this.time);
@@ -289,7 +292,7 @@ export abstract class MatchCore implements Scene {
     drawMessages(ctx, s.messages, this.time);
     this.drawExtras(ctx);
     this.r.voices.draw(ctx);
-    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, s.met, (x, y, n) => drawPortrait(ctx, this.store, m, s.selected, this.scheme, x, y, n));
+    drawMatchPanel(ctx, m, s.selected, s.mode, this.time, s.met, panelArt(ctx, this.store, m, s.selected, this.scheme));
     if (this.radial) drawRadial(ctx, this.radial, this.time);
     this.drawTop(ctx);
   }

@@ -23,7 +23,7 @@ test_files:
   - tests/unit/rts-art-sets.test.ts
   - tests/unit/rts-skirmish.test.ts
 data_flow: reads-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: complete
 phase: all
 mdd_version: 11
@@ -46,7 +46,7 @@ tools and their commands, the checks, how a wave ships and is checked live, the 
 owner's decisions that still hold. The feature docs stay the source of truth for what each part does; this doc says
 how the next world is made.
 
-## Where things stand (2026-12-30)
+## Where things stand (2026-12-31)
 - **Waves 1–22 complete and live** on https://topgun.questenterprise.de/. Wave 22 (world 2, the jungle) shipped in
   three deploys: the wave (`de651fc`), the camera start on the HQ (`fb38bcc`), the view kept on the map and each
   world's tone under the ground (`55fbf65`); live bundle `index-CQD4T1lP.js`. Branch `feat/ground-command-wave-22`.
@@ -60,7 +60,12 @@ how the next world is made.
 - **Wave 22d, the land, complete** (docs 240–244; branch `feat/ground-command-wave-22d`): maps whose outlines wander, rock that
   breaks in blocks, thirty trees and an undergrowth, ruins and formations, dunes and ground pieces, swaying plants and small
   animals. What a new world must bring for it stands under *The land of a new world*.
-- **Next: wave 23, world 3, the steppe** — the same five parts as the jungle (below), plus the owner's wishes for it: a larger
+- **Wave 22e, the front line, complete** (docs 245–258; branch `feat/newsreel-future`): the newsreel redone, faces that answer,
+  picture menus, building sites, sister buildings, manned trenches, defences seen from behind, **worlds 8 and 9 on the globe**,
+  maps that end in the land, rally points. What a new world must bring for it: its place in `game/field-worlds.ts`, how
+  each side of its maps ends (`RIMS` in `data/rts/rims.ts`) with what grows there (`rim-growth.ts`), a set of faces in its
+  own camouflage (doc 245), a storm of its own kind (doc 248), its packed earth (`WorldLook.way`).
+- **Next: wave 23, world 3 (world 10 on the globe), the steppe** — the same five parts as the jungle (below), plus the owner's wishes for it: a larger
   map, a rescue mission that links up with another base, two enemy families allied against the commander. Then 24 winter, 25 the city and
   the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
@@ -109,7 +114,9 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
   names the frames `done_v1` …; the number of looks stands in `src/render/rts/art-variant.ts`. **No slab under anything:** what
   is not building stays transparent, `footprints.ts` paints the trodden patch (doc 237).
 - `dev/rts/camp-view.ts` sets up a camp, lines and a patrol in the browser lab to look at new art in play.
-- **Terrain: one render at a time** — two at once run out of GPU memory; one sheet of small items beside it is fine. Buildings and
+- **The land beyond the edge** (doc 254): the same call with `--rim` writes `<map>_rim`; render it anew whenever the map's outline or
+  `RIMS` changes (first `RTS_WRITE=1 npx vitest run tests/unit/rts-terrain-export.test.ts`).
+- **Terrain: two renders at a time** at most (16 GB); more run out of GPU memory. Buildings and
   lines go two at a time. A map of 48 cells takes about 2 minutes, one of 64 cells up to 11, all thirteen about 1.6 hours. `--preview PNG --region x0,y0,x1,y1` shows a piece of a map in under a minute.
 - The packer's webp quality is per sheet (`q` in `kit/atlas.py`, `kit/sheets.py`; 88, the jungle's ground 66). The
   art test (`rts-art-sets.test.ts`) holds every sheet's path and the 24 MB download budget. Frames laid edge to edge need
@@ -201,6 +208,11 @@ on a map of the new world, not only on the first one.
 - **Paths in `art.ts`** must match the sheets' folders (`'jungle/resources'`); the art test catches it.
 
 ## The owner's decisions that hold for the remaining worlds
+- The ground worlds are the campaign's next worlds, on the globe like the flown ones: 8 desert, 9 jungle, 10 the steppe …
+  (doc 253). Worlds never mix: no jungle in a desert picture and the other way round.
+- One recognisable building a kind for production, power and housing, with sisters that differ in details only; the HQ and
+  the defences may look different each time (doc 250). Our defences are seen from behind (doc 255).
+- The army is young, wears one camouflage a world and helmets a little ahead of today's (doc 245).
 - Darker world by world: everything more run-down, the faith in being right shaken; the desert was the bright start,
   each world steps its camp, reel and ribbon down a notch (Promise → Patience → …). The jungle reel's last line
   promises the steppe: "Wide open spaces — finally!"

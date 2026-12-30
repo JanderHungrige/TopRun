@@ -145,9 +145,8 @@ Step 4 (Smoke test):
 
 Step 5 (Live check of a Ground Command wave, in the browser pane, with the local ADMIN pilot only):
   Action:  set the tab to 1024 × 768 and open the site; click one at a time (clicks sent together come too fast):
-           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → BASE (962, 626) → the command post (71, 607; the first
-           click selects, the next opens it, sometimes a third is needed) → the map table (483, 560) → the world's tab
-           (at y 162 in world order; the jungle's at x 203) → SKIRMISH (502, 118). The skirmish: maps row 1 at y 252 (Dunes 180 …
+           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → the globe on the campaign map → world 8 or 9 → LAUNCH for the
+           world's map (its missions and SKIRMISH) or BASE for its camp (doc 253); read the coordinates off a screenshot. The skirmish: maps row 1 at y 252 (Dunes 180 …
            Mesas 851), row 2 at y 294 (Canopy 180, Firebreak 292, Delta 404, Hollow 516, Stilt town 628,
            Jungle heart 739); enemy at y 390 (Warpacks 212, Stewards 388, Swarm 563); level at y 510 (Easy 196,
            Normal 340, Hard 484, Brutal 628); START (814, 586). Leave by MENU (950, 118) → LEAVE (668, 452) and BACK

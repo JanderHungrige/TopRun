@@ -64,7 +64,7 @@ export function fallenAlpha(since: number): number | null {
 
 interface Seen {
   n: number;
-  spots: FigureSpot[];
+  spots: readonly FigureSpot[];
   kind: Unit['kind'];
   facing: number;
 }
@@ -75,7 +75,7 @@ export class FallenFigures {
   list: Fallen[] = [];
 
   /** Call once a frame with the squads drawn (and their spots), and whether an unseen one died (not walked into a bunker). */
-  update(squads: readonly { u: Unit; spots: FigureSpot[] }[], died: (id: number) => boolean, time: number): void {
+  update(squads: readonly { u: Unit; spots: readonly FigureSpot[] }[], died: (id: number) => boolean, time: number): void {
     const now = new Map<number, Seen>();
     for (const { u, spots } of squads) {
       const was = this.seen.get(u.id);

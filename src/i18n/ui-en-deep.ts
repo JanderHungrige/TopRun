@@ -3,7 +3,6 @@ export const UI_EN_DEEP = {
   'map.title4': 'DEEP WATER',
   'rank.deepadm': 'Admiral of the Deep',
   'map.campaign4Complete': '🎖 DEEP WATER WON',
-  'map.globeLocked4': 'Opens after mission 90',
   'map.yourSub': 'YOUR SUB',
   'debrief.finale4': '🎖  DEEP WATER WON  🎖',
   'hangar.titleSubs': 'SUB PEN',

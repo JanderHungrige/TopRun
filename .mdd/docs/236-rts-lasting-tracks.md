@@ -54,6 +54,8 @@ life. Until now only the light tank left tracks, and half of their strength was 
 ## How long they stay
 - Half of a mark is gone after about six minutes (before: 45 s). Craters and scorch are pressed in darker and outlast them.
 - **Ways wear in.** `GroundWear` counts passes on a grid of half cells. The more a spot is walked, the fainter each new
-  print, so a mining route never turns black; instead soft trodden earth in the world's own tone grows under it. Worn
-  ways fade three times slower than single prints.
+  print, down to a hundredth: all of them together stay below half of a single print's paint many times over. (Until
+  2026-12-31 a worn spot still took a sixth of every print, and on a mining route that added up to hard, nearly black
+  lines: the owner's *"schwarzer Strich"* on the first desert map.) Instead soft packed earth grows under it, only a
+  little darker than the ground (`WorldLook.way`). Worn ways fade three times slower than single prints.
 - Reduced pictures (doc 235) keep the layer at half its size.

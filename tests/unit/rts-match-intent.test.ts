@@ -127,14 +127,16 @@ describe('Match intent: fuel (doc 138)', () => {
 });
 
 describe('Match intent: flat own works under a tap (docs 149, 183)', () => {
-  it('sends the chosen units onto an own camo net or trench, and picks the net with nothing chosen', () => {
+  it('sends the chosen units onto an own camo net or trench (infantry into it), and picks the net with nothing chosen', () => {
     const { m, rifle, tank } = setup();
     const net = addBuilding(m, 0, 'net', 30, 44, true);
-    addBuilding(m, 0, 'trench', 26, 44, true);
     expect(intentAt(m, 0, [rifle.id, tank.id], 31.5, 45.5, plain)).toEqual({
       type: 'order', command: { type: 'move', ids: [rifle.id, tank.id], x: 31.5, y: 45.5 },
     });
-    expect(intentAt(m, 0, [rifle.id], 26.5, 44.5, plain)).toMatchObject({ type: 'order', command: { type: 'move' } });
+    const trench = addBuilding(m, 0, 'trench', 26, 44, true);
+    expect(intentAt(m, 0, [tank.id], 26.5, 44.5, plain)).toMatchObject({ type: 'order', command: { type: 'move' } });
+    // infantry goes down into it (doc 252)
+    expect(intentAt(m, 0, [rifle.id], 26.5, 44.5, plain)).toEqual({ type: 'order', command: { type: 'man', ids: [rifle.id], trench: trench.id } });
     expect(intentAt(m, 0, [], 31.5, 45.5, plain)).toEqual({ type: 'select', ids: [net.id] });
   });
 });

@@ -7,7 +7,7 @@ import type { CampaignId } from './types';
 // (map 5) and the jungle base's crew hut (map 6), which alone has the ground base and the lab (doc 82). BASE_AREAS is the
 // code-drawn carrier hangar's (doc 30), which stands in while a picture loads.
 
-export type BaseAreaId = 'fun' | 'tv' | 'locker' | 'photos' | 'jet' | 'base' | 'lab' | 'ladder' | 'chalk' | 'command' | 'exit';
+export type BaseAreaId = 'fun' | 'tv' | 'locker' | 'photos' | 'jet' | 'base' | 'lab' | 'ladder' | 'chalk' | 'exit';
 
 /** `wall`: mounted high on the back wall; `mid`: lower on the wall (the chalkboard, doc 40); `floor`: at floor level. */
 export type AreaRow = 'wall' | 'mid' | 'floor';
@@ -33,9 +33,9 @@ export interface BaseAreaDef {
 }
 
 /** Left → right; ← / → step through this order (the areas a look has). */
-export const BASE_AREA_IDS: readonly BaseAreaId[] = Object.freeze(['command', 'fun', 'tv', 'locker', 'photos', 'jet', 'base', 'lab', 'ladder', 'chalk', 'exit'] as const);
+export const BASE_AREA_IDS: readonly BaseAreaId[] = Object.freeze(['fun', 'tv', 'locker', 'photos', 'jet', 'base', 'lab', 'ladder', 'chalk', 'exit'] as const);
 
-/** A look's areas: every look has the eight of the carrier hangar and the command post (doc 177); the jungle base adds the
+/** A look's areas: every look has the eight of the carrier hangar; the jungle base adds the
  *  ground base and the lab, the steppe tent the lab (doc 111). */
 export type AreaTable = Readonly<Partial<Record<BaseAreaId, BaseAreaDef>>>;
 
@@ -53,8 +53,6 @@ const area = (id: BaseAreaId, row: AreaRow, hot: AreaRect, plate: { x: number; y
   ({ id, row, hot, plate, standX });
 
 export const BASE_AREAS: AreaTable = Object.freeze({
-  // The command post on the floor's front left, below the rec room: the way into COMMAND (doc 177).
-  command: area('command', 'floor', { x: 4, y: 584, w: 170, h: 120 }, { x: 82, y: 572 }, 150),
   fun: area('fun', 'floor', { x: 18, y: 214, w: 202, h: 286 }, { x: 119, y: 200 }, 120),
   // The old TV on its cart in front of the rec room (doc 63): opens the tape shelf.
   tv: area('tv', 'floor', { x: 124, y: 404, w: 92, h: 162 }, { x: 170, y: 390 }, 170),

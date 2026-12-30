@@ -3,7 +3,7 @@ id: 245-rts-field-voices
 title: RTS Field Voices - A Face for Every Unit Type and for the Base, Talking to the Commander on the Battlefield
 edition: TopRun
 depends_on: [233-rts-battlefield-sound, 33-image-portraits]
-relates: [221-rts-newsreels, 176-rts-campaign-missions, 228-rts-world-handbook]
+relates: [221-rts-newsreels, 176-rts-mission-scene, 228-rts-world-handbook]
 source_files:
   - src/data/rts/field-crew.ts
   - src/game/rts/barks.ts

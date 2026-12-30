@@ -44,7 +44,7 @@ test_files:
   - tests/unit/base-docks.test.ts
   - tests/unit/base-hangar.test.ts
 data_flow: reads-existing
-last_synced: 2026-12-30
+last_synced: 2026-12-31
 status: complete
 phase: all
 mdd_version: 11
@@ -178,3 +178,7 @@ scene – frozen edit 16:9", stage A, denoise 0.75, doc 91's measured setting), 
   the board lists the `command` ribbons; Brennan's lines exist in both languages with the same variant counts.
 - `base-docks.test.ts`, `base-hangar.test.ts`: the command post's route.
 - In the browser: the three lights, the hotspots (no labels; the outline only after ←/→), the ambient, Brennan's lines, the eye; no console errors.
+
+## Since then
+- 2026-12-31: The camp is reached from its world on the globe (BASE on world 8 or 9), no longer from a post in the
+  home base, and leads back there (doc 253).

@@ -8,7 +8,6 @@ import { outline, toCanvas } from '../pixel/post';
 import { Pix } from '../pixel/raster';
 import { drawBrackets, tvScreen, tvSet, vcrClock } from './ambient';
 import { drawCast, drawCastShadows } from './cast';
-import { drawCommandPost } from './command-post';
 import { drawDockChalkboard, drawDockFlipBoard } from './dock-boards';
 import { drawDockGlobe } from './dock-globe';
 import { spaceAmbient, type Mask } from './dock-ambient';
@@ -134,7 +133,6 @@ function compose(g: CanvasRenderingContext2D, gr: Grid, look: DockLook, back: HT
   if (L.globe) drawDockGlobe(g, G, L.globe, v.t, look === 'jungle' ? 'jungle' : 'earth');
   drawCastShadows(g, G, v.walker, false, scaleAt(L, v.walker.y));
   tv(g, gr, look, v.t);
-  drawCommandPost(g, G, L.post, v.t);
   drawBrackets(g, G, areaDef(areas, v.focus).hot, v.t);
 }
 

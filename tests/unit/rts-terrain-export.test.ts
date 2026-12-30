@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { CellRect, MatchMap } from '../../src/data/rts/match-map';
+import type { CellRect, MapId, MatchMap } from '../../src/data/rts/match-map';
 import { MAPS, MAP_IDS } from '../../src/data/rts/maps';
+import { RIMS } from '../../src/data/rts/rims';
+import { rimOf } from '../../src/game/rts/rim';
 import { terrainOf } from '../../src/game/rts/terrain';
 import { GROUND_KINDS } from '../../src/game/rts/terrain-types';
 import { HILL } from './rts-terrain-kit';
@@ -19,7 +21,7 @@ const inAny = (rects: readonly CellRect[], x: number, y: number): boolean =>
 const rowsOf = (n: number, at: (i: number) => string): string[] =>
   Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => at(y * n + x)).join(''));
 
-export function exportOf(map: MatchMap): string {
+export function exportOf(map: MatchMap, id?: MapId): string {
   const g = terrainOf(map);
   const n = map.cells;
   const t = map.terrain;
@@ -39,7 +41,16 @@ export function exportOf(map: MatchMap): string {
   const rocks = map.rocks;
   // The jungle's green (doc 223), a row a line, for the leafy soil under it; a map without green writes none.
   const green = t?.thickets === undefined ? {} : { world: map.world, green: rowsOf(n, (i) => String(g.brush[i] ?? 0)) };
-  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks, ...green }, null, 1)}\n`;
+  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks, ...green, ...(id ? { rim: rimRows(map, id) } : {}) }, null, 1)}\n`;
+}
+
+/** The map with the land beyond its edge (doc 254), a row a line: what the rim's chunks are rendered from. */
+function rimRows(map: MatchMap, id: MapId): { kind: string[]; level: string[] } {
+  const r = rimOf(map, terrainOf(map), RIMS[id]);
+  const letter = (j: number): string => LETTER[GROUND_KINDS[r.kind[j] ?? 0] ?? 'open'] ?? '.';
+  // a bridge near the edge as what lies under it, as in the map's own rows
+  const under = (j: number): string => (letter(j) === 'b' ? 'w' : letter(j));
+  return { kind: rowsOf(r.size, under), level: rowsOf(r.size, (j) => String(r.level[j] ?? 0)) };
 }
 
 const exported: [string, MatchMap][] = [['hill', HILL], ...MAP_IDS.filter((id) => MAPS[id].terrain).map((id): [string, MatchMap] => [id, MAPS[id]])];
@@ -49,7 +60,7 @@ describe.skipIf(!existsSync(DIR))('Terrain export for the art (doc 186)', () => 
   for (const [name, map] of exported) {
     it(`${name}: the export matches the map`, () => {
       const path = `${DIR}/${name}.json`;
-      const want = exportOf(map);
+      const want = exportOf(map, MAP_IDS.find((id) => id === name));
       if (process.env.RTS_WRITE === '1') writeFileSync(path, want);
       expect(existsSync(path), `${path} missing: run RTS_WRITE=1 npx vitest run tests/unit/rts-terrain-export.test.ts`).toBe(true);
       expect(readFileSync(path, 'utf8')).toBe(want);

@@ -1,13 +1,17 @@
-import type { CampaignId } from '../data/types';
+import type { ReelId } from '../data/rts/reels';
+import { commandWorldWon } from './command-save';
+import { fieldNo, isFieldWorld, WORLD_IDS, type FieldWorld, type WorldId } from './field-worlds';
 import { INTRO_WORLDS } from './intro';
 import { campaignComplete } from './progress';
 import type { SaveData } from './save';
+import type { Route } from './state';
 
 // The hangar TV's tape shelf (doc 63): one tape per world with two recordings — the welcome film once the pilot has seen
-// it (doc 97), the victory once the whole world is cleared (doc 64). Pure.
+// it (doc 97), the victory once the whole world is cleared (doc 64). The Ground Command's worlds hold their Frontier Reels
+// (docs 221, 253). Pure.
 
 export interface Tape {
-  world: CampaignId;
+  world: WorldId;
   finished: boolean;
   welcome: boolean;
 }
@@ -15,13 +19,31 @@ export interface Tape {
 /** A tape's two recordings. */
 export type TapeSide = 'welcome' | 'victory';
 
-export const WORLDS: readonly CampaignId[] = Object.freeze([1, 2, 3, 4, 5, 6, 7] as const);
+/** What a field world's tape plays; the jungle has no welcome film of its own. */
+const REEL: Readonly<Record<FieldWorld, Readonly<Record<TapeSide, ReelId | null>>>> = {
+  8: { welcome: 'welcome', victory: 'desert' }, 9: { welcome: null, victory: 'jungle' },
+};
+export const tapeReel = (world: WorldId, side: TapeSide): ReelId | null => (isFieldWorld(world) ? REEL[world][side] : null);
 
-export const tapeShelf = (save: SaveData): Tape[] => WORLDS.map((world) => ({
-  world, finished: campaignComplete(save, world), welcome: INTRO_WORLDS.includes(world) && save.intros.includes(world),
-}));
+function tapeOf(save: SaveData, world: WorldId): Tape {
+  if (!isFieldWorld(world)) {
+    return { world, finished: campaignComplete(save, world), welcome: INTRO_WORLDS.includes(world) && save.intros.includes(world) };
+  }
+  const first = REEL[world].welcome;
+  return { world, finished: commandWorldWon(save.command, fieldNo(world)), welcome: first !== null && save.command.reels.includes(first) };
+}
+
+export const tapeShelf = (save: SaveData): Tape[] => WORLD_IDS.map((world) => tapeOf(save, world));
 
 /** What a tape holds, welcome first; empty for a blank tape. */
 export const tapeSides = (tape: Tape): TapeSide[] => [
   ...(tape.welcome ? (['welcome'] as const) : []), ...(tape.finished ? (['victory'] as const) : []),
 ];
+
+/** Playing a side, then back to the shelf. */
+export function tapeRoute(world: WorldId, side: TapeSide): Route | null {
+  const then = { to: 'tapes' } as const;
+  if (!isFieldWorld(world)) return { to: side === 'welcome' ? 'intro' : 'celebration', world, then };
+  const reel = tapeReel(world, side);
+  return reel && { to: 'newsreel', reel, then };
+}

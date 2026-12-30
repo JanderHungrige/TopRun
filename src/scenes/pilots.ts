@@ -215,7 +215,7 @@ export class PilotsScene implements Scene {
     if (isAdminPilot(p)) drawAdminBadge(ctx, t('pilots.admin'), r.x + 20, r.y + 36);
     const s = profileSummary(p);
     text(ctx, p.callsign, r.x + 188, r.y + 48, { size: 26, display: true, italic: true, color: focused ? COLORS.gold : COLORS.ink, maxWidth: CARD_W - 200 });
-    text(ctx, t('map.progress', { done: s.cleared, stars: s.stars }), r.x + 188, r.y + 72, { size: 12, color: COLORS.dim, maxWidth: CARD_W - 200 });
+    text(ctx, t('map.progress', { done: s.cleared, of: 30, stars: s.stars, max: 90 }), r.x + 188, r.y + 72, { size: 12, color: COLORS.dim, maxWidth: CARD_W - 200 });
     const rank = pilotStanding(p.save).rank;
     drawRankBoard(ctx, rank, r.x + 188, r.y + 82, 0.75);
     text(ctx, t(RANK_KEY[rank]), r.x + 214, r.y + 97, { size: 13, color: COLORS.gold, maxWidth: CARD_W - 230 });

@@ -10,6 +10,7 @@ import { extractorOn } from './match-fuel';
 import { orderGroup } from './match-move';
 import { own, ownBuilding, reset } from './match-orders-kit';
 import { canPlace } from './match-sites';
+import { dugIn, leaveTrench, manTrench } from './trench-duty';
 import { locked, weaponOf } from './match-tech';
 import { buildLine, enter, repair, research, scrap, stopResearch } from './match-works-orders';
 import { reinforce, retreat } from './squad-orders';
@@ -33,11 +34,14 @@ export type Command =
   | { type: 'stop'; ids: readonly number[] }
   | { type: 'gather'; ids: readonly number[]; patch: number }
   | { type: 'build'; id: number; kind: BuildingKind; cx: number; cy: number }
+  | { type: 'man'; ids: readonly number[]; trench: number }
+  | { type: 'climb'; ids: readonly number[] }
   | { type: 'resume'; ids: readonly number[]; site: number }
   | { type: 'train'; id: number; kind: UnitKind }
   | { type: 'cancel'; id: number }
   | { type: 'scrap'; id: number }
   | { type: 'rally'; id: number; x: number; y: number; patch: number }
+  | { type: 'unrally'; id: number }
   | { type: 'buildLine'; ids: readonly number[]; kind: BuildingKind; cells: readonly (readonly [number, number])[] }
   | { type: 'enter'; ids: readonly number[]; bunker: number }
   | { type: 'unload'; id: number }
@@ -137,16 +141,26 @@ function rally(m: Match, side: Side, c: Extract<Command, { type: 'rally' }>): Re
   return null;
 }
 
+/** Its troops stay where they come out again (doc 258). */
+function unrally(m: Match, side: Side, id: number): Refusal | null {
+  const b = ownBuilding(m, side, id);
+  if (!b) return 'kind';
+  b.rally = null;
+  return null;
+}
+
 function moveUnits(m: Match, units: Unit[], x: number, y: number, attackMove: boolean): Refusal | null {
   for (const u of units) reset(m, u);
   orderGroup(m, units, x, y, attackMove);
   return null;
 }
 
+/** Everyone holds where they stand; who is down in a trench stays there. */
 function stop(m: Match, units: readonly Unit[]): null {
   for (const u of units) {
+    const cell = dugIn(m, u);
     reset(m, u);
-    u.order = { type: 'stop' };
+    u.order = cell ? { type: 'man', trench: cell.id } : { type: 'stop' };
   }
   return null;
 }
@@ -166,11 +180,23 @@ function riftAt(m: Match, side: Side, id: number): Refusal | null {
   return isUnit(u) && u.hp > 0 ? openRift(m, side, u) : 'kind';
 }
 
-/** The orders of one role or family: squads, the war cry, rifts, flares, bridges, mines, charges and burning. */
-type Special = Extract<Command, { type: 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' }>;
+/** The orders of one role or family: sites, repairs, squads, trenches, the war cry, rifts, flares, bridges, mines, charges, burning. */
+type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' }>;
 
 function special(m: Match, side: Side, c: Special): Refusal | null {
   switch (c.type) {
+    case 'rally':
+      return rally(m, side, c);
+    case 'unrally':
+      return unrally(m, side, c.id);
+    case 'resume':
+      return resume(m, own(m, side, c.ids), c.site);
+    case 'repair':
+      return repair(m, own(m, side, c.ids), c.target);
+    case 'man':
+      return manTrench(m, own(m, side, c.ids), c.trench);
+    case 'climb':
+      return leaveTrench(m, own(m, side, c.ids));
     case 'reinforce':
       return reinforce(m, side, c.ids);
     case 'retreat':
@@ -194,8 +220,19 @@ function special(m: Match, side: Side, c: Special): Refusal | null {
   }
 }
 
+/** A command aimed at a spot beyond the map's edge (the land is drawn on there, doc 254) goes to the nearest cell inside. */
+function onMap(m: Match, c: Command): Command {
+  if (!('x' in c)) return c;
+  const inside = (v: number): number => Math.max(0.5, Math.min(m.cells - 0.5, v));
+  return { ...c, x: inside(c.x), y: inside(c.y) };
+}
+
 /** Applies one order for a side; null when it was carried out, else why not. */
 export function issue(m: Match, side: Side, c: Command): Refusal | null {
+  return carryOut(m, side, onMap(m, c));
+}
+
+function carryOut(m: Match, side: Side, c: Command): Refusal | null {
   switch (c.type) {
     case 'move':
       return moveUnits(m, own(m, side, c.ids), c.x, c.y, false);
@@ -209,28 +246,28 @@ export function issue(m: Match, side: Side, c: Command): Refusal | null {
       return gather(m, side, own(m, side, c.ids), c.patch);
     case 'build':
       return build(m, side, c);
-    case 'resume':
-      return resume(m, own(m, side, c.ids), c.site);
     case 'train':
       return train(m, side, c.id, c.kind);
     case 'cancel':
       return cancel(m, side, c.id);
     case 'scrap':
       return scrap(m, side, c.id);
-    case 'rally':
-      return rally(m, side, c);
     case 'buildLine':
       return buildLine(m, side, c.ids, c.kind, c.cells);
     case 'enter':
       return enter(m, own(m, side, c.ids), c.bunker);
     case 'unload':
       return unloadAt(m, side, c.id);
-    case 'repair':
-      return repair(m, own(m, side, c.ids), c.target);
     case 'research':
       return research(m, side, c.id, c.kind);
     case 'cancelResearch':
       return stopResearch(m, side, c.id);
+    case 'rally':
+    case 'unrally':
+    case 'resume':
+    case 'repair':
+    case 'man':
+    case 'climb':
     case 'reinforce':
     case 'retreat':
     case 'storm':

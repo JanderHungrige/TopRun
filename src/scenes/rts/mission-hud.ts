@@ -7,8 +7,9 @@ import type { SpeechLayout } from '../../ui/speech';
 import { drawPanel } from '../../ui/widgets';
 import { clock } from './match-hud';
 
-// A mission's objectives on screen (doc 176): the goals with a box or a tick and their count, the bonuses below them,
-// a tap on the header folds the list; and where the radio speaks.
+// A mission's objectives on screen (docs 176, 257): the goals with a box or a tick and their count, the bonuses below
+// them; a tap on the header puts the list away and leaves a small tag with how many goals are done, which brings it
+// back; and where the radio speaks.
 
 const X = 12;
 const Y = 110;
@@ -16,8 +17,13 @@ const W = 336;
 const HEAD = 30;
 const LINE = 23;
 
-/** The list's header: a tap folds or unfolds it. */
-export const OBJECTIVES_HEAD = { x: X, y: Y, w: W, h: HEAD } as const;
+/** The small tag that is left of the list once it is put away. */
+const TAG_W = 128;
+const TAG_H = 34;
+
+/** Where a tap puts the list away, or brings it back: the whole header, or the tag. */
+export const objectivesHead = (folded: boolean): { x: number; y: number; w: number; h: number } =>
+  folded ? { x: X, y: Y, w: TAG_W, h: TAG_H } : { x: X, y: Y, w: W, h: HEAD };
 
 /** Brennan and Ortega on the radio, bottom-left above the panel. */
 export const RADIO_LAYOUT: SpeechLayout = {
@@ -99,12 +105,23 @@ export function drawRow(ctx: CanvasRenderingContext2D, r: Row, x: number, y: num
   if (r.extra) text(ctx, r.extra, x + w, y, { size: size - 1, align: 'right', color: COLORS.cyan });
 }
 
+/** The list put away: how many of the goals are done. */
+function drawTag(ctx: CanvasRenderingContext2D, mission: Mission, run: Run): void {
+  const done = mission.goals.filter((_, i) => run.met[i]).length;
+  drawPanel(ctx, objectivesHead(true), { fill: 'rgba(6,10,18,0.6)', edge: COLORS.panelEdge, radius: 6 });
+  text(ctx, t('rts.c.objectives'), X + 10, Y + 23, { size: 14, display: true, color: COLORS.gold });
+  text(ctx, `${done}/${mission.goals.length}`, X + TAG_W - 28, Y + 23, { size: 14, align: 'right', color: COLORS.ink });
+  text(ctx, '▸', X + TAG_W - 10, Y + 23, { size: 14, align: 'right', color: COLORS.gold });
+}
+
 export function drawObjectives(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, run: Run, folded: boolean): void {
-  const rows = folded ? [] : objectiveRows(m, mission, run);
+  if (folded) return drawTag(ctx, mission, run);
+  const rows = objectiveRows(m, mission, run);
   const split = mission.goals.length;
   const h = HEAD + (rows.length > 0 ? rows.length * LINE + LINE * 0.8 + 6 : 0);
   drawPanel(ctx, { x: X, y: Y, w: W, h }, { fill: 'rgba(6,10,18,0.72)', edge: COLORS.panelEdge, radius: 6 });
-  text(ctx, `${t('rts.c.objectives')} ${folded ? '▸' : '▾'}`, X + 10, Y + 21, { size: 14, display: true, color: COLORS.gold });
+  text(ctx, t('rts.c.objectives'), X + 10, Y + 21, { size: 14, display: true, color: COLORS.gold });
+  text(ctx, `${t('rts.c.hide')} ✕`, X + W - 10, Y + 20, { size: 12, align: 'right', color: COLORS.dim });
   let y = Y + HEAD + 14;
   rows.forEach((r, i) => {
     if (i === split) {

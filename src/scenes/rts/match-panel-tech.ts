@@ -1,21 +1,32 @@
-import { type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { RESEARCH_KINDS, RESEARCH, type Need, type ResearchKind } from '../../data/rts/research';
 import type { Building, Match } from '../../game/rts/match';
-import { canPay, priceOf, researchPrice, type Price } from '../../game/rts/match-cost';
+import { canPay, priceOf, researchPrice } from '../../game/rts/match-cost';
 import { banned, missing, researchDone, researchRefusal } from '../../game/rts/match-tech';
+import { payParts, priceParts, sideParts, type PricePart } from '../../game/rts/panel-tiles';
 import { t } from '../../i18n/i18n';
 import type { UiKey } from '../../i18n/ui-en';
+import type { TileLook } from '../../render/rts/tile-look';
 
-// The tech tree in the match panel (doc 138): prices in minerals and fuel, locked buttons that say what they need,
+// The tech tree in the match panel (docs 138, 246): picture tiles with prices, locked ones that say what they need,
 // research buttons and the research line.
 
-/** A panel button before layout; `why` is said when a disabled one is pressed. */
-export type Spec = { id: string; label: string; enabled?: boolean; primary?: boolean; hint?: string; why?: string; fresh?: boolean };
+/** A panel button before layout; `why` is said when a disabled one is pressed. With a `tile` it is a picture (doc 246), with
+ *  a `price` a word button that shows it in the purses' colours. */
+export interface Spec {
+  id: string;
+  label: string;
+  enabled?: boolean;
+  primary?: boolean;
+  hint?: string;
+  why?: string;
+  fresh?: boolean;
+  tile?: TileLook;
+  price?: readonly PricePart[];
+}
 
 export const nameKey = (kind: UnitKind | BuildingKind | 'patch' | 'vent'): UiKey => `rts.u.${kind}`;
 export const researchKey = (kind: ResearchKind): UiKey => `rts.r.${kind}`;
-
-export const priceHint = (p: Price): string => (p.fuel > 0 ? `${p.cost} · ${p.fuel}` : String(p.cost));
 
 export function needName(need: Need): string {
   return 'building' in need ? t(nameKey(need.building)) : `${t(researchKey(need.research))} ${need.level}`;
@@ -24,19 +35,26 @@ export function needName(need: Need): string {
 /** The kinds the player may make here: a campaign mission leaves out what it has not opened yet (doc 176). */
 export const open = <K extends UnitKind | BuildingKind>(m: Match, kinds: readonly K[]): K[] => kinds.filter((k) => !banned(m, 0, k));
 
-/** A build or train button: greyed with what it needs while locked, greyed with its price while unaffordable; tagged NEW
- *  when the mission brings it in (doc 176). */
-export function makeSpec(m: Match, id: string, kind: UnitKind | BuildingKind): Spec {
+function tileOf(m: Match, kind: UnitKind | BuildingKind, b?: Building): TileLook {
+  const queued = b ? b.queue.filter((k) => k === kind).length : 0;
+  const training = b?.training && b.queue[0] === kind ? 1 - b.trainLeft / UNITS[b.queue[0]].time : null;
+  return { kind, price: priceParts(m, kind), extra: sideParts(m, kind), locked: null, queued, progress: training };
+}
+
+/** A build or train tile: dark with what it needs while locked, dimmed with its price while unaffordable; tagged NEW
+ *  when the mission brings it in (doc 176). `b`: the building that trains it, for its queue. */
+export function makeSpec(m: Match, id: string, kind: UnitKind | BuildingKind, b?: Building): Spec {
   const need = missing(m, 0, kind);
   const label = t(nameKey(kind));
   const fresh = m.fresh.has(kind);
   if (need) {
     const name = needName(need);
-    return { id, label, enabled: false, hint: t('rts.m.needs', { name }), why: t('rts.m.needsMsg', { name }), fresh };
+    const tile = { ...tileOf(m, kind, b), locked: t('rts.m.needs', { name }) };
+    return { id, label, enabled: false, why: t('rts.m.needsMsg', { name }), fresh, tile };
   }
   const price = priceOf(kind);
   const why = m.minerals[0] < price.cost ? t('rts.m.noMinerals') : t('rts.m.noFuel');
-  return { id, label, hint: priceHint(price), enabled: canPay(m, 0, price), why, fresh };
+  return { id, label, enabled: canPay(m, 0, price), why, fresh, tile: tileOf(m, kind, b) };
 }
 
 /** The researches of a building with their next level; finished ones are left out. */
@@ -52,8 +70,8 @@ export function researchSpecs(m: Match, b: Building): Spec[] {
     const step = r.levels[level];
     const why = no === 'locked' && step?.needs ? t('rts.m.needsMsg', { name: needName(step.needs) })
       : no === 'fuel' ? t('rts.m.noFuel') : no === 'cost' ? t('rts.m.noMinerals') : t('rts.m.queueFull');
-    const hint = no === 'locked' && step?.needs ? t('rts.m.needs', { name: needName(step.needs) }) : priceHint(price);
-    out.push({ id: `r:${kind}`, label, hint, enabled: no === null, why, fresh: m.fresh.has(kind) });
+    const locked = no === 'locked' && step?.needs ? t('rts.m.needs', { name: needName(step.needs) }) : undefined;
+    out.push({ id: `r:${kind}`, label, hint: locked, price: locked ? undefined : payParts(m, price), enabled: no === null, why, fresh: m.fresh.has(kind) });
   }
   return out;
 }

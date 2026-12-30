@@ -11,6 +11,9 @@ export const DEPTH = Math.sin((PITCH_DEG * Math.PI) / 180);
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 2;
 
+/** How far the view may go over the map's edge (cells): the rim is eight deep. */
+export const OVER_EDGE = 7.5;
+
 export interface Camera {
   /** The world point at the middle of the screen. */
   x: number;
@@ -33,10 +36,13 @@ export function screenToWorld(cam: Camera, sx: number, sy: number): Point {
   return { x: (sx - LOGICAL_W / 2) / s + cam.x, y: (sy - LOGICAL_H / 2) / (s * DEPTH) + cam.y };
 }
 
-/** Keeps the middle of the screen over the map, so an edge never leaves more than half a screen empty. */
-export function clampCamera(cam: Camera, cells: number): Camera {
-  const clamp = (v: number): number => Math.min(cells, Math.max(0, v));
-  return { x: clamp(cam.x), y: clamp(cam.y), zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom)) };
+/** Keeps the view's edges within `over` cells of the map's (doc 254); a map smaller than that stays in the middle. */
+export function clampCamera(cam: Camera, cells: number, over = 0): Camera {
+  const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom));
+  const [hw, hh] = [LOGICAL_W / 2 / (CELL_PX * zoom), LOGICAL_H / 2 / (CELL_PX * DEPTH * zoom)];
+  const clamp = (v: number, half: number): number =>
+    2 * half >= cells + 2 * over ? cells / 2 : Math.min(cells + over - half, Math.max(half - over, v));
+  return { x: clamp(cam.x, hw), y: clamp(cam.y, hh), zoom };
 }
 
 /** Zooms by `factor`, keeping the world point under screen (sx, sy) where it is. */
@@ -61,5 +67,5 @@ export function startCamera(m: Match): Camera {
   const at = hq ? { x: hq.x, y: hq.y + 3 } : { x: 11, y: 50 };
   const [hw, hh] = [LOGICAL_W / 2 / CELL_PX, LOGICAL_H / 2 / (CELL_PX * DEPTH)];
   const inside = (v: number, half: number): number => (m.cells > 2 * half ? Math.min(m.cells - half, Math.max(half, v)) : v);
-  return clampCamera({ x: inside(at.x, hw), y: inside(at.y, hh), zoom: 1 }, m.cells);
+  return clampCamera({ x: inside(at.x, hw), y: inside(at.y, hh), zoom: 1 }, m.cells, OVER_EDGE);
 }

@@ -29,7 +29,7 @@ test_files:
   - tests/unit/rts-command-map.test.ts
   - tests/unit/rts-campaign-balance.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -155,3 +155,7 @@ seeds; wins, minutes):
   events only; the radio's green cue fires once for an enemy in the green near the commander's units.
 - `rts-campaign-balance.test.ts`: the jungle's missions won by the bot on Normal within par × 1.5 (the slow suite, like
   the desert's).
+
+## Since then
+- 2026-12-31: The jungle is world 9 on the globe (missions 217–222) and opens when every desert mission has a star
+  (doc 253).

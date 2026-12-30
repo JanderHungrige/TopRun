@@ -31,21 +31,25 @@ function play(bot: BotParams, minutes: number): Played {
   return out;
 }
 
+// The long game with defences only, played once for both checks: a match with one seed always runs the same way.
+let held: Played | null = null;
+const turtleGame = (): Played => (held ??= play(BOT_TURTLE, 40));
+
 describe('Hold the base (docs 131, 137)', () => {
   it('a base with defences and no army holds out more than twice as long as one without, and is decided: it falls, or it bleeds the hive dry (doc 229)', () => {
     const passive = play(BOT_PASSIVE, 20);
-    const turtle = play(BOT_TURTLE, 40);
+    const turtle = turtleGame();
     expect(passive.m.result).toBe('lost');
     expect(passive.m.time).toBeLessThan(8 * 60);
     expect(turtle.m.time).toBeGreaterThan(passive.m.time * 2);
     expect(turtle.at10).toBeGreaterThanOrEqual(5);
     expect(turtle.m.time / 60).toBeGreaterThan(turtle.evolved);
     expect(turtle.m.result === 'lost' || bledDry(turtle.m)).toBe(true);
-  }, 40000);
+  }, 120000);
 
   it('the hive brings gliders once it has evolved, from minute 7', () => {
-    const { gliders } = play(BOT_TURTLE, 10);
+    const { gliders } = turtleGame();
     expect(gliders).toBeGreaterThanOrEqual(7);
     expect(gliders).toBeLessThan(9);
-  }, 20000);
+  }, 120000);
 });

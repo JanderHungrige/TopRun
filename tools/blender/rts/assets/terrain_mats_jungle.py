@@ -157,10 +157,10 @@ def water(name='water'):
 
 
 def _loam():
-    return GJ.loam(-10.0)  # no puddle line: the flat ground's loam, never wet
+    return GJ.loam(damp=False)  # the flat ground's loam, never wet
 
 
 def all_mats():
     return {'cliff': basalt(), 'rubble': canyon_floor(), 'bed': bank(), 'water': water(),
-            'sand': TM.retarget(_loam()), 'track_ns': TM.track('track_ns', 'X', _loam),
-            'track_ew': TM.track('track_ew', 'Y', _loam), 'stone': FM.wet_rock('scree', moss=0.8, low=0.0)}
+            'sand': TM.retarget(_loam()), 'track_ns': TM.track('track_ns', _loam),
+            'track_ew': TM.track('track_ew', _loam), 'stone': FM.wet_rock('scree', moss=0.8, low=0.0)}

@@ -39,8 +39,8 @@ SETS = {
     'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder',
                 'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
                 'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
-    'desert': ['props', 'ground_desert', 'resources', 'wrecks', 'bridges'],
-    'jungle': ['ground_jungle', 'props_jungle', 'resources_jungle'],
+    'desert': ['props', 'rocks_desert', 'plants_desert', 'land_desert', 'ground_desert', 'resources', 'wrecks', 'bridges'],
+    'jungle': ['ground_jungle', 'props_jungle', 'trees_jungle', 'plants_jungle', 'land_jungle', 'resources_jungle'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 

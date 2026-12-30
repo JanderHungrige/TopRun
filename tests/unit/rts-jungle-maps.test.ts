@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CANOPY_MAP, DELTA_MAP, DELTA_RIVERS, FIREBREAK_MAP, FIREBREAK_RING, greenWith } from '../../src/data/rts/jungle-maps';
-import { HEART_MAP, HOLLOW_MAP, STILTS_MAP } from '../../src/data/rts/jungle-maps-2';
+import { greenWith } from '../../src/data/rts/jungle-maps';
+import { MAPS } from '../../src/data/rts/maps';
 import type { CellRect, MatchMap } from '../../src/data/rts/match-map';
 import { kindAt, terrainOf } from '../../src/game/rts/terrain';
 
 // World 2's maps (doc 225): their sizes, families and world; the green on open ground, at least a fifth of it, never on
 // or beside a main building, a patch, a vent or a heap; the firebreak's ring, the delta's arms, the hollow's low hive.
 
+const { canopy: CANOPY_MAP, firebreak: FIREBREAK_MAP, delta: DELTA_MAP, hollow: HOLLOW_MAP, stilts: STILTS_MAP, heart: HEART_MAP } = MAPS;
 const JUNGLE: readonly MatchMap[] = [CANOPY_MAP, FIREBREAK_MAP, DELTA_MAP, HOLLOW_MAP, STILTS_MAP, HEART_MAP];
 
 const cellsOf = ([x0, y0, x1, y1]: CellRect): [number, number][] => {
@@ -47,22 +48,42 @@ describe('Jungle maps (doc 225)', () => {
     for (const h of map.heaps ?? []) near(Math.floor(h.x), Math.floor(h.y), 1, `heap ${h.x},${h.y}`);
   });
 
-  it('the firebreak: every way north from the base crosses the ring of green', () => {
+  /** The cells reachable four ways from one cell without stepping on a cell `shut` names. */
+  const flood = (n: number, from: number, shut: (i: number) => boolean): Set<number> => {
+    const seen = new Set([from]);
+    const todo = [from];
+    for (let i = todo.pop(); i !== undefined; i = todo.pop()) {
+      const x = i % n;
+      for (const j of [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) {
+        if (j < 0 || j >= n * n || seen.has(j) || shut(j)) continue;
+        seen.add(j);
+        todo.push(j);
+      }
+    }
+    return seen;
+  };
+
+  it('the firebreak: every way out of the clearing crosses the ring of green (it wanders, doc 240, but nowhere breaks)', () => {
     const g = terrainOf(FIREBREAK_MAP);
     const n = FIREBREAK_MAP.cells;
-    // The ring's top runs unbroken across the clearing; its sides run to the map's south edge.
-    for (let x = 10; x <= 54; x++) for (const y of [28, 33]) expect(g.brush[y * n + x], `${x},${y}`).toBe(1);
-    for (const [x0, , x1] of FIREBREAK_RING.slice(0, 2)) for (let y = 28; y < n; y++) for (const x of [x0, x1]) expect(g.brush[y * n + x]).toBe(1);
+    const { cx, cy } = FIREBREAK_MAP.starts[0];
+    const inside = flood(n, cy * n + cx, (i) => g.brush[i] === 1);
+    expect([...inside].every((i) => Math.floor(i / n) > 24)).toBe(true);
+    const enemy = FIREBREAK_MAP.starts[1];
+    expect(inside.has(enemy.cy * n + enemy.cx)).toBe(false);
   });
 
   it('the delta: three arms from edge to edge, so every way east crosses a river', () => {
     const g = terrainOf(DELTA_MAP);
     const n = DELTA_MAP.cells;
-    for (const [x0, , x1] of DELTA_RIVERS) {
-      for (let y = 0; y < n; y++) {
-        const across = [...Array(x1 - x0 + 1).keys()].map((d) => kindAt(g, n, x0 + d, y));
-        expect(across.every((k) => k === 'river' || k === 'ford' || k === 'bridge'), `${x0},${y}: ${across.join()}`).toBe(true);
-      }
+    const wet = (i: number): boolean => ['river', 'ford', 'bridge'].includes(kindAt(g, n, i % n, Math.floor(i / n)));
+    // From the west edge three banks lie behind three arms: each flood stops before the next arm.
+    const west = flood(n, 32 * n + 1, wet);
+    const islands = [24, 38, 52].map((x) => flood(n, 32 * n + x, wet));
+    expect(west.size).toBeGreaterThan(n * 10);
+    for (const [k, isle] of islands.entries()) {
+      expect(isle.size, `bank ${k + 1}`).toBeGreaterThan(n * 6);
+      for (const other of [west, ...islands.filter((o) => o !== isle)]) expect([...isle].some((i) => other.has(i)), `bank ${k + 1}`).toBe(false);
     }
   });
 

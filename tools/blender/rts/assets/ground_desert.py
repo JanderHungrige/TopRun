@@ -58,24 +58,32 @@ def _pnoise(t, scale, detail=6.0, rough=0.6):
     return nz
 
 
+def _bent(t, phase, scale, crests):
+    """The ripples' phase pushed by a slow periodic noise: up to `crests` crests to and fro."""
+    bend = t.node('ShaderNodeMath', operation='MULTIPLY_ADD')
+    t.link(_pnoise(t, scale, 2.0, 0.5), 'Fac', bend, 0)
+    bend.inputs[1].default_value = crests
+    t.link(phase, 'Value', bend, 2)
+    return bend
+
+
 def _ripples(t, hard):
-    """Wind ripples with crests running north-south, so the westerly sun rakes them; flat on the hardpan. A saw wave with
-    CRESTS crests across the piece, its phase bent by a periodic noise (what Blender's wave texture does, made to tile)."""
+    """Wind ripples with crests running about north-south, so the westerly sun rakes them: they wind in long bends, fork
+    where two bends meet, and lie in fields with smooth sand between (doc 243); flat on the hardpan. A saw wave with
+    CRESTS crests across the piece, its phase bent by periodic noises (what Blender's wave texture does, made to tile)."""
     sep = t.node('ShaderNodeSeparateXYZ')
     t.link(t.coords(), 'Object', sep, 'Vector')
     phase = t.node('ShaderNodeMath', operation='MULTIPLY')
     t.link(sep, 'X', phase, 0)
     phase.inputs[1].default_value = CRESTS / CELLS
-    bend = t.node('ShaderNodeMath', operation='MULTIPLY_ADD')
-    t.link(_pnoise(t, 1.05, 2.0, 0.5), 'Fac', bend, 0)
-    bend.inputs[1].default_value = 5.0 / math.pi
-    t.link(phase, 'Value', bend, 2)
+    bend = _bent(t, _bent(t, phase, 0.3, 22.0), 1.05, 3.2)
     saw = t.node('ShaderNodeMath', operation='FRACT')
     t.link(bend, 'Value', saw, 0)
     calm = t.node('ShaderNodeMath', operation='MULTIPLY')
     t.link(saw, 'Value', calm, 0)
     inv = t.ramp(hard, 'Color', [(0.0, (1, 1, 1, 1)), (1.0, (0, 0, 0, 1))])
-    t.link(inv, 'Color', calm, 1)
+    field = t.ramp(_pnoise(t, 0.24, 3.0, 0.55), 'Fac', [(0.44, (0.06, 0.06, 0.06, 1)), (0.6, (1, 1, 1, 1))])
+    t.link(t.mix(inv, 'Color', field, 'Color', blend='MULTIPLY'), 'Result', calm, 1)
     bump = t.node('ShaderNodeBump', Strength=1.0, Distance=0.15)
     t.link(calm, 'Value', bump, 'Height')
     t.link(bump, 'Normal', t.bsdf, 'Normal')

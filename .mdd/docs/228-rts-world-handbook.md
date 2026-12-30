@@ -45,7 +45,7 @@ tools and their commands, the checks, how a wave ships and is checked live, the 
 owner's decisions that still hold. The feature docs stay the source of truth for what each part does; this doc says
 how the next world is made.
 
-## Where things stand (2026-12-29)
+## Where things stand (2026-12-30)
 - **Waves 1–22 complete and live** on https://topgun.questenterprise.de/. Wave 22 (world 2, the jungle) shipped in
   three deploys: the wave (`de651fc`), the camera start on the HQ (`fb38bcc`), the view kept on the map and each
   world's tone under the ground (`55fbf65`); live bundle `index-CQD4T1lP.js`. Branch `feat/ground-command-wave-22`.
@@ -56,7 +56,11 @@ how the next world is made.
 - **Wave 22c, the camp, complete** (docs 235–239; branch `feat/ground-command-wave-22c`): full or reduced pictures, tracks
   that last for minutes, every building on bare ground in several looks, lines that bend, clutter and trodden ways that
   gather in a camp. All of it works in any world without new art; what a world may add is clutter of its own (doc 239).
-- **Next: wave 22d, the land** (cliffs, plants, ruins, small animals; the owner's wishes in the initiative), then **wave 23, world 3, the steppe** — the same five parts as the jungle (below). Then 24 winter, 25 the city and
+- **Wave 22d, the land, complete** (docs 240–244; branch `feat/ground-command-wave-22d`): maps whose outlines wander, rock that
+  breaks in blocks, thirty trees and an undergrowth, ruins and formations, dunes and ground pieces, swaying plants and small
+  animals. What a new world must bring for it stands under *The land of a new world*.
+- **Next: wave 23, world 3, the steppe** — the same five parts as the jungle (below), plus the owner's wishes for it: a larger
+  map, a rescue mission that links up with another base, two enemy families allied against the commander. Then 24 winter, 25 the city and
   the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
   the campaign's Brutal beyond the second mission is for a very good player (docs 179, 226, 229; measured by the bots,
@@ -66,12 +70,21 @@ how the next world is made.
 | Part | The jungle's doc | What it holds |
 |---|---|---|
 | The world's own rule | 223 thickets | one mechanic that changes how the world plays, for every family, on the minimap, with its order and research (the jungle: the green hides, slows and burns; BURN; Incendiary Shells) |
-| The art | 224 jungle art | the Blender set (ground tile, props, resources), the terrain look per world, `MapArt` (ground, props, resources, `blockerScale`, `sparse`, `filler`, `groundFill`), minimap tones. Buildings need nothing: they stand on bare ground (doc 237) |
+| The art | 224 jungle art, 241–243 | the Blender set (ground tile, props, plants, land, resources), the terrain look per world, `MapArt` (ground, props, trees, plants, land, resources, `groundFill`), minimap tones. Buildings need nothing: they stand on bare ground (doc 237) |
 | The maps | 225 jungle maps | six maps with `world: '<id>'`, sizes, starts, patches; the skirmish's row |
 | The campaign | 226 jungle campaign | six missions (`c<world>m1–6`), unlocks, radio, the world's tab on the campaign map, the balance table |
 | The cinema | 227 jungle cinema | the world's camp (one notch darker), its Frontier Reel, its ribbon and the ceremony stage |
 Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's row, and the five lines in
 `.mdd/.startup.md`. All in English, both languages in the game (`ui-en`/`ui-de`, `lines-command-en`/`-de`).
+
+## The land of a new world (wave 22d)
+| What | Where | Notes |
+|---|---|---|
+| A seed for every map | `wild(MAP, seed)` in `src/data/rts/maps.ts` | the rectangles stay in the map's data, `terrainOf` bends them (doc 240); pick a seed whose outline neither folds nor runs straight, then the reachability tests and the terrain export |
+| Plants | `plants_<world>.py`, `SMALL`, `DENSITY` in `src/data/rts/plants.ts` | many kinds in small numbers; tall ones get `tall` |
+| Ground pieces | `land_<world>.py`, `LAND` in `plants.ts` | their colour close to the ground tile's, edges that thin out; anything paler reads as paving; `nodust` on their materials |
+| Formations and ruins | `rocks_<world>.py`/`ruins_<world>.py` with `kit/rockform.py`, `FORMS`, `RUINS_OF`, `RUINS` in `src/data/rts/ruins.ts` | they stand on the map's `rocks`, so nothing changes in play; at least two ruins a map |
+| Animals | `CRITTERS`, `LIVES_IN` in `src/data/rts/critters.ts`, drawn in `critter-look.ts` | drawn in code |
 
 ## The order that worked
 1. The five docs and the wave file first (draft), with the darkening notch decided up front (doc 227's *The notch*).
@@ -95,10 +108,11 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
   names the frames `done_v1` …; the number of looks stands in `src/render/rts/art-variant.ts`. **No slab under anything:** what
   is not building stays transparent, `footprints.ts` paints the trodden patch (doc 237).
 - `dev/rts/camp-view.ts` sets up a camp, lines and a patrol in the browser lab to look at new art in play.
-- **Terrain: one render at a time** — two at once run out of GPU memory. Buildings and lines go two at a time. A map's terrain takes 1–8 minutes (the jungle's six
-  about half an hour in a row).
+- **Terrain: one render at a time** — two at once run out of GPU memory; one sheet of small items beside it is fine. Buildings and
+  lines go two at a time. A map of 48 cells takes about 2 minutes, one of 64 cells up to 11, all thirteen about 1.6 hours. `--preview PNG --region x0,y0,x1,y1` shows a piece of a map in under a minute.
 - The packer's webp quality is per sheet (`q` in `kit/atlas.py`, `kit/sheets.py`; 88, the jungle's ground 66). The
-  art test (`rts-art-sets.test.ts`) holds every sheet's path and the 20 MB download budget.
+  art test (`rts-art-sets.test.ts`) holds every sheet's path and the 24 MB download budget. Frames laid edge to edge need
+  `bleed`, or the lossy colour draws hairlines between them (doc 241).
 - A ground tile wraps on a torus: compare the mean step across its wrap edge with the step between neighbouring
   columns (the jungle: 4.4 against 1.7, invisible in play). Set `groundFill` to the tile's mean tone.
 
@@ -153,9 +167,14 @@ on a map of the new world, not only on the first one.
 
 ## Pitfalls wave 22 found (check each in every new world)
 - **Scatter in rows:** a weak hash repeated every few cells and the green stood like a plantation — the integer mix
-  plus stray and size spread in `thicket-look.ts`.
+  in `thicket-look.ts`, a stray of 0.42 cells, sizes from half to one and a fifth, and a second plant on six cells of ten (0.22
+  cells and one plant a cell still showed rows, wave 22d).
+- **Nothing that catches the eye goes into the ground tile** (a puddle, a big stone): it comes round every 32 cells. It becomes a
+  loose piece of the `land` sheet (doc 243).
+- **Right angles in a map's data stay right angles** wherever bridges, fords, ramps or fields stand close: the wandering field is
+  nothing there. Draw rivers and canyons on the slant (doc 240).
 - **Fire too small:** a building's fire at a bush's size is a spark — `drawBushFire` in `burning.ts`.
-- **A tree on every blocked cell:** a wall of crowns — `MapArt.sparse` and the `filler` prop.
+- **A tree on every blocked cell:** a wall of crowns — one giant and something beside it a piece (`land-stands.ts`).
 - **A re-made plate's night light:** Camp Promise's tent glow sat beside Camp Patience's tent — `tentGlow` per camp.
 - **The camera start:** the skirmish opened in the south-west, on fog where a map's base sits elsewhere, and later
   over the map's edge — `startCamera` (on the HQ, the view on the map), tested on every map.

@@ -10,10 +10,14 @@ import { SALTPAN_MAP } from './saltpan-map';
 // mesas (the Swarm's) of the skirmish, the desert campaign's own four and the jungle's six (doc 225). A map names the
 // family that holds it and its world; each mission is played on one.
 
+/** A map whose plateaus, canyons, rivers and green wander (doc 240), each by its own seed. */
+const wild = (map: MatchMap, seed: number): MatchMap => (map.terrain ? { ...map, terrain: { ...map.terrain, wild: seed } } : map);
+
 export const MAPS: Readonly<Record<MapId, MatchMap>> = {
-  dunes: SKIRMISH_MAP, saltpan: SALTPAN_MAP, landing: LANDING_MAP, pass: PASS_MAP, vents: VENTS_MAP, flats: FLATS_MAP,
-  mesas: MESAS_MAP,
-  canopy: CANOPY_MAP, firebreak: FIREBREAK_MAP, delta: DELTA_MAP, hollow: HOLLOW_MAP, stilts: STILTS_MAP, heart: HEART_MAP,
+  dunes: wild(SKIRMISH_MAP, 65), saltpan: wild(SALTPAN_MAP, 225), landing: wild(LANDING_MAP, 180), pass: wild(PASS_MAP, 97),
+  vents: wild(VENTS_MAP, 144), flats: wild(FLATS_MAP, 97), mesas: wild(MESAS_MAP, 119),
+  canopy: wild(CANOPY_MAP, 201), firebreak: wild(FIREBREAK_MAP, 65), delta: wild(DELTA_MAP, 226), hollow: wild(HOLLOW_MAP, 226),
+  stilts: wild(STILTS_MAP, 85), heart: wild(HEART_MAP, 170),
 };
 
 export { MAP_IDS } from './map-ids';

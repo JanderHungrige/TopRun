@@ -125,6 +125,15 @@ function pixels(img: Drawable, w: number, h: number): ImageData | null {
   return data;
 }
 
+/** A place on the screen, in logical px. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** `v` moved onto a whole device pixel, for a canvas scaled by `k` and shifted by `o`. */
+export const onPixel = (v: number, k: number, o: number): number => (k === 0 ? v : (Math.round(v * k + o - 1e-6) - o) / k);
+
 export class Sheet {
   private img: SheetImage | null = null;
   private maskImg: SheetImage | null = null;
@@ -169,6 +178,22 @@ export class Sheet {
     if (!f || !src) return;
     const s = sheetScale(this.manifest, zoom);
     this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+  }
+
+  /** Draws frame `i` as one tile of a ground laid edge to edge, the next ones starting at `next`. Its edges lie on whole
+   * device pixels and one that reaches its neighbour ends where that starts (a tile's picture is a whole number of
+   * pixels, its cells are not), so no hairline shows between them (docs 186, 241); `shadow`: its shadow pass. */
+  drawTile(ctx: CanvasRenderingContext2D, i: number, at: Point, next: Point, zoom: number, shadow = false): void {
+    const f = this.manifest.frames[i];
+    const src = shadow ? this.shadowImg?.src : this.img?.src;
+    if (!f || !src || (!shadow && !this.ready)) return;
+    const s = sheetScale(this.manifest, zoom);
+    const t = ctx.getTransform();
+    const [x, y] = [at.x - f.ax * s, at.y - f.ay * s];
+    const end = (v: number, to: number): number => (Math.abs(v - to) < 1.5 * s ? to : v);
+    const [x0, x1] = [onPixel(x, t.a, t.e), onPixel(end(x + f.w * s, next.x), t.a, t.e)];
+    const [y0, y1] = [onPixel(y, t.d, t.f), onPixel(end(y + f.h * s, next.y), t.d, t.f)];
+    this.blit(ctx, src, f, x0, y0, x1 - x0, y1 - y0);
   }
 
   get ready(): boolean {

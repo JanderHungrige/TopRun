@@ -48,6 +48,11 @@ const firstContact = (p: StewardParams): StewardParams => ({
 const fullCamp = <T extends PackParams | StewardParams>(p: T, d: Difficulty): T =>
   (low(d) ? p : { ...p, firstWave: p.firstWave + 60, income: p.income * 0.85 });
 
+/** The desert's finale: the full camp on Hard; on Brutal its mines are held back by 7 % only (doc 240: on the new ground
+ * the steady bot won it with 15 %). */
+const lastCamp = (p: StewardParams, d: Difficulty): StewardParams =>
+  (d === 'brutal' ? { ...p, firstWave: p.firstWave + 60, income: p.income * 0.93 } : fullCamp(p, d));
+
 const DESERT_MISSIONS: readonly Mission[] = [
   {
     id: 'c1m1', world: 1, number: 1, map: 'landing', enemy: { family: 'warpack', tune: sleepy }, start: {},
@@ -101,7 +106,7 @@ const DESERT_MISSIONS: readonly Mission[] = [
     par: 25 * 60, name: 'rts.c.c1m5.name', brief: 'rts.c.c1m5.brief',
   },
   {
-    id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: fullCamp }, start: {},
+    id: 'c1m6', world: 1, number: 6, map: 'saltpan', enemy: { family: 'steward', tune: lastCamp }, start: {},
     unlocks: ['airfield', 'stomper', 'gunship', 'lifter', 'strafer', 'fusion'],
     goals: [{ type: 'destroy', kind: 'main', count: 1, text: 'rts.c.beacon' }],
     bonus: [{ type: 'destroy', kind: 'renewal', count: 1, text: 'rts.c.c1m6.b1' }, { type: 'within', text: 'rts.c.within' }],

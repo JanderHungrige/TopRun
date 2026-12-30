@@ -1,25 +1,31 @@
-"""A map's terrain as a heightfield in game cells (doc 186): z(gx, gy) from the per-cell ground the game exports
-(tools/blender/rts/maps/<map>.json, doc 184), sampled S times a cell. Pure numpy, no Blender.
+"""A map's terrain as a heightfield in game cells (docs 186, 241): z(gx, gy) from the per-cell ground the game exports
+(tools/blender/rts/maps/<map>.json), sampled S times a cell. Pure numpy, no Blender.
 
 The game draws every point of the ground at its cell whatever its height, so the mesh puts a point of height z at
-Blender (gx, -gy - z*cot(pitch), z): it projects back onto its cell. A plateau's cliff band falls linearly across its
-one row of cells, which makes the south face exactly vertical and one row tall (H = tan(pitch)); a canyon's far wall
-falls across D*cot(pitch) rows; detail is added to z only, which never moves a point on the screen.
-"""
+Blender (gx, -gy - z*cot(pitch), z): it projects back onto its cell. A wall that climbs H over H*cot(pitch) rows is then
+exactly vertical in the picture's south; a stretch that climbs faster hangs over, one that climbs slower is a ledge.
+Detail is added to z only, which never moves a point on the screen.
+
+The cells' stairs are smoothed into outlines first (kit/fields.py); every wall is measured from those, pushed in and out
+block by block, so rock breaks in slabs and notches instead of following the cells."""
 import json
 import math
 
 import numpy as np
 
+from kit import fields as F
+
 PITCH = 40.0
 COT = 1.0 / math.tan(math.radians(PITCH))
-H = math.tan(math.radians(PITCH))  # a level's height: one row of cells on the screen
-CANYON = 2.5  # a canyon's depth
-RIVER = 0.5  # a river bed's depth
-WATER = -0.35  # the water's surface
-S = 8  # samples a cell
-WALL = 3  # a ramp's side wall, drawn as cliff
-RAMP_INTO = {'s': 2.0, 'n': 1.0, 'e': 1.0, 'w': 1.0}  # how far a ramp's slope runs on into the top
+H = 1.05  # a level's height, in cells
+CANYON = 2.3  # a canyon's depth
+RIVER = 0.42  # a river bed's depth
+WATER = -0.26  # the water's surface
+S = 24  # samples a cell
+WALL = (-0.12, 1.12)  # where a plateau's wall runs, in cells inward from its outline
+# the wall's climb along its run: steep beds and the ledges between them (run, height), both 0 .. 1
+BEDS = ((0.0, 0.0), (0.3, 0.37), (0.41, 0.42), (0.68, 0.76), (0.79, 0.8), (1.0, 1.0))
+AWAY = ((0.0, 0.0), (0.35, 0.1), (0.62, 0.3), (0.72, 0.66), (0.86, 0.9), (1.0, 1.0))  # an edge facing north: a scarp
 
 
 def load(path):
@@ -31,77 +37,63 @@ def load(path):
 
 
 def sample_grid(n):
-    g = np.arange(n * S + 1) / S
-    gx, gy = np.meshgrid(g, g)
-    return gx, gy
+    return F.sample_grid(n, S)
 
 
-def _value_noise(gx, gy, scale, seed):
-    """Smooth value noise in [-1, 1] at the sample points (a random lattice, bicubic-smoothed)."""
-    rnd = np.random.default_rng(seed)
-    w = int(math.ceil(gx.max() * scale)) + 3
-    lat = rnd.uniform(-1, 1, (w, w))
-    x, y = gx * scale, gy * scale
-    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
-    fx, fy = x - x0, y - y0
-    sx, sy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    a, b = lat[y0, x0], lat[y0, x0 + 1]
-    c, d = lat[y0 + 1, x0], lat[y0 + 1, x0 + 1]
-    return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy
+def _climb(t, table):
+    xs, ys = zip(*table)
+    return np.interp(t, xs, ys)
 
 
-def noise(gx, gy, scales, seed):
-    out = np.zeros_like(gx)
-    amp = 1.0
-    for k, sc in enumerate(scales):
-        out += amp * _value_noise(gx, gy, sc, seed + k)
-        amp *= 0.5
-    return out / (2.0 - amp * 2)
+class Land:
+    """The fields the walls share: a coarse and a fine block pattern and two noises."""
+
+    def __init__(self, n):
+        self.gx, self.gy = sample_grid(n)
+        self.big, self.big2, self.crack, self.lean = F.blocks(self.gx, self.gy, 0.85, 31)
+        self.small, self.small2, self.crack2, self.lean2 = F.blocks(self.gx, self.gy, 0.34, 32)
+        self.slow = F.noise(self.gx, self.gy, (0.35, 0.8, 1.7), 33)
+        self.fine = F.noise(self.gx, self.gy, (3.0, 6.5, 13.0), 36)
+        self.push = (0.42 * (self.big - 0.5) + 0.45 * self.lean + 0.16 * (self.small - 0.5) + 0.24 * self.lean2
+                     + 0.14 * self.slow + 0.03 * self.fine)
+        self.push = F.blur(self.push, 0.055 * S)  # worn edges: a break takes a few samples, not one
+        self.lean2 = F.blur(self.lean2, 0.05 * S)
+        self.shape = self.gx.shape
 
 
-def dist_to(mask, gx, gy, reach=2):
-    """Each sample's distance in cells to the nearest cell of `mask` within `reach` cells (inf: none)."""
-    n = mask.shape[0]
-    cx = np.clip(np.floor(gx).astype(int), 0, n - 1)
-    cy = np.clip(np.floor(gy).astype(int), 0, n - 1)
-    best = np.full(gx.shape, np.inf)
-    for oy in range(-reach, reach + 1):
-        for ox in range(-reach, reach + 1):
-            nx, ny = cx + ox, cy + oy
-            ok = (nx >= 0) & (ny >= 0) & (nx < n) & (ny < n)
-            hit = np.zeros(gx.shape, dtype=bool)
-            hit[ok] = mask[ny[ok], nx[ok]]
-            dx = np.maximum(0, np.maximum(nx - gx, gx - (nx + 1)))
-            dy = np.maximum(0, np.maximum(ny - gy, gy - (ny + 1)))
-            d = np.hypot(dx, dy)
-            best = np.where(hit & (d < best), d, best)
-    return best
+def new_masks(shape):
+    """What the materials and the mesh read at every sample: fade (how opaque), stone (rock against sand), tone (its
+    block's own value; on a ramp its wheel ruts), way (1 a ramp north-south, 2 east-west), edge (a ramp's shoulders),
+    gravel (a ford's pebbles)."""
+    out = {k: np.zeros(shape) for k in ('fade', 'stone', 'tone', 'gravel', 'edge')}
+    out['way'] = np.zeros(shape, dtype=np.int8)
+    return out
 
 
-def cell_of(arr, gx, gy):
-    n = arr.shape[0]
-    return arr[np.clip(np.floor(gy).astype(int), 0, n - 1), np.clip(np.floor(gx).astype(int), 0, n - 1)]
-
-
-def plateaus(kind, level, gx, gy, jitter):
-    """The plateaus' height: full on the tops, falling linearly across their cliff band (ramps too, for now)."""
-    z = np.zeros_like(gx)
-    band_any = np.zeros_like(gx, dtype=bool)
-    for lv in (1, 2):
-        band = np.isin(kind, ['c', 'r']) & (level == lv)
-        if not (level >= lv).any():
-            continue
-        full = (level >= lv) & ~band
-        zero = level < lv
-        d_full = dist_to(full, gx, gy) + jitter
-        d_zero = dist_to(zero, gx, gy) - jitter
-        d_full = np.maximum(d_full, 0)
-        d_zero = np.maximum(d_zero, 0)
-        with np.errstate(invalid='ignore', divide='ignore'):
-            f = np.where(np.isinf(d_zero), 1.0, np.where(np.isinf(d_full), 0.0, d_zero / (d_full + d_zero + 1e-9)))
-        z += H * np.clip(f, 0, 1)
-        band_any |= cell_of(band, gx, gy)
-    return z, band_any
+def _plateau(land, z, masks, cells, lv):
+    """One level's plateau: its wall in beds and ledges, slabs along its rim, scree and drifts at its foot."""
+    s = F.outline(cells, land.gx, land.gy, S)
+    gyy, _ = np.gradient(s, 1 / S)
+    away = F.step(F.blur(gyy, 2.0), 0.35, 0.8)  # 1 where the edge faces north
+    d = s + land.push * (1 - 0.35 * away)
+    t = np.clip((d - WALL[0]) / (WALL[1] - WALL[0]) + 0.05 * land.slow, 0, 1)
+    wall = _climb(t, BEDS) * (1 - away) + _climb(t, AWAY) * away
+    top = F.step(d, 0.75, 1.0) * (1 - F.step(d, 1.25, 1.75))
+    rim = top * (0.04 + 0.22 * np.maximum(0, land.big2 - 0.35) + 0.1 * land.small2 + 0.3 * land.lean2) * F.step(land.crack2, 0.0, 0.05)
+    notch = -0.1 * (1 - F.step(land.crack, 0.0, 0.07)) * F.step(t, 0.05, 0.3) * (1 - F.step(d, 1.2, 1.6))
+    fan = np.clip(0.55 + 0.9 * land.slow - 0.5 * (land.big - 0.5), 0.08, 1.1) * (1 - 0.45 * away)
+    skirt = F.step(d, -0.95 * fan, 0.12)
+    scree, sv = F.stones(land.gx, land.gy, 0.13, 40 + lv, 0.7)
+    low = (1 - F.step(d, 0.1, 0.4)) * skirt
+    z += H * wall + rim + notch + low * (0.17 * skirt + 0.6 * scree)
+    on = np.clip((d + 0.8 * fan + 0.25 * land.fine) / 0.1, 0, 1) * np.clip((1.5 - d + 0.55 * land.fine + 0.3 * land.slow) / 0.14, 0, 1)
+    loose = (scree > 0.01) & (skirt > 0.12) & (d > -1.1 * fan) & (d < 0.3)
+    masks['fade'] = np.maximum(masks['fade'], np.maximum(on, loose * np.clip((skirt - 0.1) / 0.1, 0, 1)))
+    rock = np.maximum(F.step(d, -0.08, 0.06) * (1 - F.step(d, 1.05, 1.5) * (land.small2 < 0.6)), loose)
+    hit = d > -1.2
+    masks['stone'] = np.where(hit, np.maximum(masks['stone'], rock), masks['stone'])
+    tone = np.where(low > 0.5, sv, 0.55 * land.big + 0.45 * land.small)
+    masks['tone'] = np.where(hit & (d < 1.9), tone, masks['tone'])
 
 
 def _components(mask):
@@ -127,143 +119,153 @@ def _components(mask):
 
 
 def ramps(kind, level):
-    """Each ramp: its cell box, which way it falls ('s' falls to the south) and its top level."""
+    """Each ramp: its cell box, which way it falls ('s' falls to the south) and its top level. It falls to open ground a
+    level lower and starts from open ground on top: beside it, a wall whose corner is worn round is low as well."""
     out = []
     n = kind.shape[0]
+
+    def share(xs, ys, ok):
+        cells = [(x, y) for y in ys for x in xs if 0 <= x < n and 0 <= y < n]
+        return sum(kind[y, x] in '.b' and ok(level[y, x]) for x, y in cells) / max(1, len(cells))
+
     for cells in _components(kind == 'r'):
         xs, ys = [c[0] for c in cells], [c[1] for c in cells]
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
         lv = int(level[y0, x0])
-        low = {
-            's': y1 + 1 < n and (level[y1 + 1, x0:x1 + 1] < lv).all(),
-            'n': y0 - 1 >= 0 and (level[y0 - 1, x0:x1 + 1] < lv).all(),
-            'e': x1 + 1 < n and (level[y0:y1 + 1, x1 + 1] < lv).all(),
-            'w': x0 - 1 >= 0 and (level[y0:y1 + 1, x0 - 1] < lv).all(),
-        }
-        way = next((k for k in ('s', 'n', 'e', 'w') if low[k]), 's')
-        out.append({'box': (x0, y0, x1, y1), 'way': way, 'level': lv})
+        across, down = range(x0, x1 + 1), range(y0, y1 + 1)
+        ends = {'s': (across, [y1 + 1]), 'n': (across, [y0 - 1]), 'e': ([x1 + 1], down), 'w': ([x0 - 1], down)}
+        back = {'s': 'n', 'n': 's', 'e': 'w', 'w': 'e'}
+        score = {k: share(*ends[k], lambda v: v < lv) + share(*ends[back[k]], lambda v: v >= lv) for k in ends}
+        out.append({'box': (x0, y0, x1, y1), 'way': max(score, key=score.get), 'level': lv})
     return out
 
 
+OUT = {'s': 0.9, 'n': 0.9, 'e': 1.0, 'w': 1.0}  # how far a ramp runs out onto the low ground
+INTO = {'s': 1.7, 'n': 0.9, 'e': 1.1, 'w': 1.1}  # and into the top
+
+
 def _ramp_axes(r, gx, gy):
-    """A ramp's run from its foot (t 0) to its top (t 1) and how far a sample is inside its sides (0 at 0.12 cells
-    outside them, 1 from 0.28 cells inside)."""
+    """A ramp's run from its foot (0) to its top (1) and each sample's distance inside its sides, in cells."""
     x0, y0, x1, y1 = r['box']
-    into = RAMP_INTO[r['way']]
+    out, into = OUT[r['way']], INTO[r['way']]
     if r['way'] in ('s', 'n'):
-        a, b = (y1 + 1, y0 - into) if r['way'] == 's' else (y0, y1 + 1 + into)
-        t, along, edge = (gy - a) / (b - a), gy, np.minimum(gx - x0, x1 + 1 - gx)
-    else:
-        a, b = (x1 + 1, x0 - into) if r['way'] == 'e' else (x0, x1 + 1 + into)
-        t, along, edge = (gx - a) / (b - a), gx, np.minimum(gy - y0, y1 + 1 - gy)
-    inside = (along >= min(a, b)) & (along <= max(a, b))
-    return np.clip(t, 0, 1), inside, np.clip((edge + 0.12) / 0.4, 0, 1)
+        a, b = (y1 + 1 + out, y0 - into) if r['way'] == 's' else (y0 - out, y1 + 1 + into)
+        return (gy - a) / (b - a), (x1 + 1 - x0) / 2 - np.abs(gx - (x0 + x1 + 1) / 2)
+    a, b = (x1 + 1 + out, x0 - into) if r['way'] == 'e' else (x0 - out, x1 + 1 + into)
+    return (gx - a) / (b - a), (y1 + 1 - y0) / 2 - np.abs(gy - (y0 + y1 + 1) / 2)
 
 
-def apply_ramps(z, rlist, gx, gy):
-    """Each ramp a straight slope from its foot to its top, running on into the top by RAMP_INTO; its sides slope in
-    over 0.4 cells as rock walls. Returns which way each sample's ramp runs (1 north-south, 2 east-west, WALL on its
-    side walls, 0 none) and its fade: how opaque it is drawn, so it melts into the ground at its foot and top."""
-    way = np.zeros(gx.shape, dtype=np.int8)
-    fade = np.zeros(gx.shape)
-    for r in rlist:
-        t, inside, side = _ramp_axes(r, gx, gy)
-        lo, hi = H * (r['level'] - 1), H * r['level']
-        w = np.where(inside, side, 0.0)
-        z[:] = z * (1 - w) + np.minimum(z, lo + (hi - lo) * t) * w
-        foot = np.clip(t / 0.18, 0, 1)
-        floor = inside & (w >= 0.85)
-        wall = inside & (w > 0.02) & ~floor
-        way[floor] = 1 if r['way'] in ('s', 'n') else 2
-        way[wall] = WALL
-        f = np.minimum(foot, np.clip((1 - t) / 0.3, 0, 1))
-        fade = np.where(floor, np.maximum(fade, f), np.where(wall, np.maximum(fade, foot), fade))
-    return way, fade
+def _ruts(land, r):
+    """Wheel ruts up a ramp: a pair a lane, wandering, worn in here and blown over there (0 .. 1)."""
+    x0, y0, x1, y1 = r['box']
+    u = land.gx - (x0 + x1 + 1) / 2 if r['way'] in ('s', 'n') else land.gy - (y0 + y1 + 1) / 2
+    wide = (x1 - x0 if r['way'] in ('s', 'n') else y1 - y0) + 1
+    lanes = max(1, round(wide / 2.4))
+    out = np.zeros(land.shape)
+    for k in range(lanes):
+        mid = (k - (lanes - 1) / 2) * wide / lanes * 0.72
+        for wheel in (-0.24, 0.24):
+            out = np.maximum(out, np.exp(-((u - mid - wheel + 0.45 * land.slow) / 0.085) ** 2))
+    return out * F.step(land.fine + 0.6 * land.slow, -0.7, 0.2)
 
 
-def _runs(mask, axis):
-    """For each cell of `mask`: how many cells of the run it is in lie before it (along `axis`) and after it."""
-    m = mask if axis == 0 else mask.T
-    n = m.shape[0]
-    before = np.zeros(m.shape)
-    after = np.zeros(m.shape)
-    before[0] = np.where(m[0], 99, 0)  # a feature at the map's border runs on beyond it
-    after[n - 1] = np.where(m[n - 1], 99, 0)
-    for i in range(1, n):
-        before[i] = np.where(m[i] & m[i - 1], before[i - 1] + 1, 0)
-    for i in range(n - 2, -1, -1):
-        after[i] = np.where(m[i] & m[i + 1], after[i + 1] + 1, 0)
-    return (before, after) if axis == 0 else (before.T, after.T)
+def _ramp(land, z, masks, r):
+    """A slope of trodden earth between the wall's broken shoulders, wider at its foot, that runs out on the low ground."""
+    t, side = _ramp_axes(r, land.gx, land.gy)
+    tt = np.clip(t, 0, 1)
+    ragged = 0.42 * land.slow + 0.3 * (land.big - 0.5) + 0.16 * (land.small - 0.5) + 0.06 * land.fine
+    side = side + 0.1 + 0.55 * (1 - tt) ** 2 - 0.3 * (1 - tt) ** 8 + np.maximum(ragged, -0.3)
+    here = (t > -0.02) & (t < 1.02)
+    w = np.where(here, F.step(side, -0.35, 0.4), 0)
+    lo = H * (r['level'] - 1)
+    ruts = _ruts(land, r)
+    bank = 0.16 * (1 - F.step(side, 0.1, 0.75)) * tt * (1 - tt) * 4  # earth heaped along its sides
+    slope = lo + H * (0.75 * tt + 0.25 * tt * tt * (3 - 2 * tt)) + 0.03 * land.fine + bank - 0.05 * ruts
+    z[:] = z * (1 - w) + slope * w
+    floor = here & (w > 0.6)
+    wave = 0.3 * land.fine + 0.35 * land.slow
+    ends = F.step(tt + 0.22 * wave, 0.0, 0.26) * F.step(1 - tt + 0.22 * wave, 0.0, 0.3)
+    masks['way'][floor] = 1 if r['way'] in ('s', 'n') else 2
+    into = F.step(w, 0.35, 0.75)  # the wall's own look gives way to the ramp's over a few samples
+    for name, own in (('fade', ends), ('stone', 0.0), ('tone', ruts)):
+        masks[name] = masks[name] * (1 - into) + own * into
+    masks['edge'] = np.maximum(masks['edge'], F.step(side, -0.35, 0.0) * (1 - F.step(side, 0.15, 0.6)) * ends * here)
 
 
-def hollow(mask, depth, far, near, side, gx, gy, wobble=0.0, seed=0):
-    """A canyon or river bed: 0 at its lips, -depth inside. Its far (north) wall falls across `far` rows, the near
-    (south) one across `near`, the sides across `side` cells. Measured along the cell's own column and row; the lips
-    move inward by up to `wobble` cells, so they wander instead of following the cell edges."""
-    up, down = _runs(mask, 0)
-    left, right = _runs(mask, 1)
-    inside = cell_of(mask, gx, gy)
-    fy, fx = gy - np.floor(gy), gx - np.floor(gx)
-    w = wobble * (0.5 + 0.5 * noise(gx, gy, (0.9, 2.1, 4.7), seed))
-    a = np.maximum(0, cell_of(up, gx, gy) + fy - w)  # from the north lip
-    b = np.maximum(0, cell_of(down, gx, gy) + 1 - fy - w)  # to the south lip
-    c = np.maximum(0, np.minimum(cell_of(left, gx, gy) + fx, cell_of(right, gx, gy) + 1 - fx) - w)
-    prof = np.minimum(1, a / far) * np.minimum(1, b / near) * np.minimum(1, c / side)
-    return np.where(inside, -depth * prof, 0.0)
+def _reach(s, d):
+    """How far each sample lies into a cut, in cells, from its north, south and nearer east or west lip: measured on the
+    smooth outline `s`, then pushed like the lip itself (`d`), so a ragged lip doesn't comb the wall below it."""
+    inside = s > 0
+    up, down = F.runs(inside, S, 0)
+    left, right = F.runs(inside, S, 1)
+    return tuple(np.maximum(0, F.blur(np.minimum(v, 6.0), 0.08 * S) + (d - s)) for v in (up, down, np.minimum(left, right)))
 
 
-def ford_bed(kind, gx, gy):
-    """A ford's gravel bar: just breaking the water in patches across the ford, sinking into the bed over half a cell
-    past its ends (-inf away from fords)."""
-    d = dist_to(kind == 'f', gx, gy, reach=1)
-    bar = WATER - 0.01 + 0.07 * noise(gx, gy, (3.0, 7.0, 13.0), 9)
-    return np.where(np.isinf(d), -np.inf, bar - 0.5 * np.clip(d / 0.6, 0, 1))
+def _canyon(land, masks, cells):
+    """A canyon: 0 at its lips, -CANYON on its floor; its far wall in beds, its near wall hidden, slabs along the lips."""
+    s = F.outline(cells, land.gx, land.gy, S, 0.5)
+    d = s + 0.8 * land.push
+    inside = d > 0
+    up, down, across = _reach(s, d)
+    far = np.clip(up / (CANYON * COT) + 0.03 * land.slow, 0, 1)
+    side = np.clip(across / 0.95 + 0.08 * land.fine, 0, 1)
+    near = np.clip(down / 0.14, 0, 1)
+    split = (1 - F.step(land.crack, 0.0, 0.05)) + 0.5 * (1 - F.step(land.crack2, 0.0, 0.03)) * F.step(land.slow, 0.1, 0.4)
+    chip = 0.045 * land.lean2 + 0.05 * land.lean + 0.02 * land.fine - 0.03 * split
+    beds = 1 - _climb(np.clip(1 - np.minimum(far, side) + chip * near, 0, 1), BEDS)
+    h, sv = F.stones(land.gx, land.gy, 0.26, 60, 0.5)
+    deep = F.step(beds, 0.9, 1.0) * near
+    z = np.where(inside, -CANYON * beds * near + deep * h * 0.45, 0.0)
+    lip = (1 - F.step(np.abs(d), 0.0, 0.42 + 0.2 * land.slow)) * ~inside
+    z += lip * (0.03 + 0.14 * np.maximum(0, land.small2 - 0.3)) * F.step(land.crack2, 0.0, 0.05)
+    masks['fade'] = np.maximum(masks['fade'], np.where(inside, 1, np.clip((lip - 0.25 + 0.45 * land.fine) / 0.15, 0, 1)))
+    masks['stone'] = np.where(inside | (lip > 0.2), 1, masks['stone'])
+    masks['tone'] = np.where(inside | (lip > 0.1), np.where(deep > 0.5, sv, 0.55 * land.big + 0.45 * land.small), masks['tone'])
+    return z, deep
 
 
-def fades(kind, level, z, way, ramp_fade, gx, gy):
-    """How opaque each sample is drawn: a canyon's or river's lip melts into the ground until it is 0.12 deep (so the
-    wandering lips show), a cliff's foot over its lowest 0.12, a ramp by its own fade; the rest is opaque."""
-    k = cell_of(kind, gx, gy)
-    lv = cell_of(level, gx, gy)
-    hollow_ = np.isin(k, ['n', 'w', 'f'])
-    cliff = k == 'c'
-    out = np.ones_like(z)
-    out = np.where(hollow_, np.clip(-z / 0.12, 0, 1), out)
-    out = np.where(cliff, np.clip((z - H * (lv - 1)) / 0.12, 0, 1), out)
-    return np.where(way > 0, ramp_fade, out)
-
-
-def gravel(kind, gx, gy):
-    """How much of the bed is a ford's gravel: all of the ford, thinning out in patches over a cell past it."""
-    d = dist_to(kind == 'f', gx, gy, reach=2)
-    n = noise(gx, gy, (2.0, 5.0), 21)
-    return np.clip(1 - d / 0.9 + 0.35 * n, 0, 1)
-
-
-def smooth(z, passes=2):
-    for _ in range(passes):
-        p = np.pad(z, 1, mode='edge')
-        z = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:] + 4 * p[1:-1, 1:-1]) / 8.0
-    return z
+def _river(land, kind, masks):
+    """A river: soft banks to a bed under the water, bars and stones along it; a ford's gravel bar breaks the water."""
+    s = F.outline(np.isin(kind, ['w', 'f']), land.gx, land.gy, S, 0.45)
+    d = s + 0.2 * land.slow + 0.07 * land.fine
+    inside = d > 0
+    up, down, across = _reach(s, d)
+    prof = np.clip(up / (RIVER * COT), 0, 1) * np.clip(down / 0.3, 0, 1) * np.clip(across / 0.42, 0, 1)
+    z = np.where(inside, -RIVER * prof, 0.0)
+    bar = F.step(land.slow + 0.35 * land.fine, 0.3, 0.55) * F.step(d, 0.75, 0.2)
+    z = np.where(inside, np.maximum(z, np.minimum(0, (WATER + 0.05) * bar - RIVER * (1 - bar))), z)
+    h, sv = F.stones(land.gx, land.gy, 0.24, 70, 0.22)
+    z += np.where(inside, h * 0.9 * F.step(d, 0.9, 0.3), 0)
+    ford = F.outline(kind == 'f', land.gx, land.gy, S, 0.35)
+    gravel = F.step(ford + 0.35 * land.slow + 0.25 * land.fine, -0.5, 0.15) * inside
+    z = np.where(inside, z * (1 - gravel) + np.maximum(z, WATER - 0.02 + 0.07 * land.fine) * gravel, z)
+    bank = np.where(inside, np.clip((d + 0.04 + 0.1 * land.fine) / 0.16, 0, 1), 0)
+    masks['fade'] = np.maximum(masks['fade'], bank)
+    masks['gravel'] = np.maximum(gravel, np.where(inside, (h > 0.01) * 0.8, 0))
+    masks['tone'] = np.where(inside, sv, masks['tone'])
+    return z, inside
 
 
 def heights(kind, level):
-    """z at every sample, and masks: on a ramp's slope, in a cliff band, in a canyon, in a river, on a ford."""
-    n = kind.shape[0]
-    gx, gy = sample_grid(n)
-    jitter = 0.22 * noise(gx, gy, (0.8, 1.9, 4.3), 3) + 0.06 * noise(gx, gy, (9.0, 17.0), 5)
-    z, band = plateaus(kind, level, gx, gy, jitter)
-    on_ramp, fade = apply_ramps(z, ramps(kind, level), gx, gy)
-    canyon = np.isin(kind, ['n'])
-    river = np.isin(kind, ['w', 'f'])
-    z = z + hollow(canyon, CANYON, CANYON * COT, 0.15, 0.8, gx, gy, 0.3, 11)
-    z = z + hollow(river, RIVER, RIVER * COT, 0.15, 0.45, gx, gy, 0.6, 13)
-    z = np.where(cell_of(river, gx, gy), np.maximum(z, ford_bed(kind, gx, gy)), z)
-    z = smooth(z, 1)
-    fade = fades(kind, level, z, on_ramp, fade, gx, gy)
-    masks = {'ramp': on_ramp, 'band': band, 'canyon': cell_of(canyon, gx, gy), 'river': cell_of(river, gx, gy),
-             'ford': cell_of(kind == 'f', gx, gy), 'fade': fade, 'gravel': gravel(kind, gx, gy)}
-    return gx, gy, z, masks
+    """z at every sample, and the masks (`new_masks`) with 'canyon', 'deep' (its floor) and 'river'."""
+    land = Land(kind.shape[0])
+    z = np.zeros(land.shape)
+    masks = new_masks(land.shape)
+    for lv in (1, 2):
+        if (level >= lv).any():
+            _plateau(land, z, masks, level >= lv, lv)
+    for r in ramps(kind, level):
+        _ramp(land, z, masks, r)
+    masks['canyon'], masks['deep'], masks['river'] = (np.zeros(land.shape, dtype=bool) for _ in range(3))
+    if (kind == 'n').any():
+        cz, deep = _canyon(land, masks, kind == 'n')
+        z += cz
+        masks['canyon'], masks['deep'] = cz < -0.01, deep > 0.5
+    if np.isin(kind, ['w', 'f']).any():
+        rz, wet = _river(land, kind, masks)
+        z = np.where(wet, rz, z)
+        masks['river'] = wet
+    return land, z, masks
 
 
 def to_blender(gx, gy, z):

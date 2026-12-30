@@ -8,20 +8,22 @@ import random
 import bpy
 from mathutils import Vector
 
+from assets import terrain_desert as TD
 from kit import flora as F
 from kit import flora_mats as FM
 from kit import heightfield as HF
 
 
 def _lips(kind, level, rnd):
-    """(gx, lip z, Blender y of the face, length) for every creeper: plateau south cliffs and canyon far walls."""
+    """(gx, lip z, Blender y of the face, length) for every creeper: plateau south cliffs and canyon far walls. The wall
+    itself wanders off its cells (doc 241): `_drape` finds it by ray from well in front."""
     n = kind.shape[0]
     out = []
     for y in range(1, n - 1):
         for x in range(n):
             if kind[y, x] == 'c' and level[y + 1, x] < level[y, x] and kind[y + 1, x] != 'r':
                 lv = int(level[y, x])
-                out += [(x + rnd.random(), HF.H * lv, -y - lv, rnd.uniform(0.15, 0.78)) for _ in range(7)]
+                out += [(x + rnd.random(), HF.H * lv, -y - lv, rnd.uniform(0.2, 0.95)) for _ in range(7)]
             elif kind[y, x] == 'n' and kind[y - 1, x] != 'n':
                 out += [(x + rnd.random(), 0.0, -y, rnd.uniform(0.3, 1.8)) for _ in range(7)]
     return out
@@ -126,14 +128,15 @@ def _reeds(p, kind, z, rnd):
                    rnd.uniform(0.25, 0.48), 0.012, 4, rnd.random(), droop=0.3, fold=0.2, segs=4, shape=F.lance)
 
 
-def extras(scene, kind, level):
-    """Builds the creepers, ferns and reeds (after the terrain, which the creepers are draped on)."""
+def extras(scene, kind, level, field, mats, box=None):
+    """Builds the creepers, ferns and reeds (after the terrain, which the creepers are draped on), and the fallen blocks."""
     rnd = random.Random(224)
-    _gx, _gy, z, _m = HF.heights(kind, level)
+    _land, z, _masks = field
     p = F.Plant(224)
     _creepers(p, scene, kind, level, rnd)
     _ferns(p, kind, z, rnd)
     _reeds(p, kind, z, rnd)
+    TD.rocks(kind, level, field, mats['stone'], box, thick=6.0)
     return p.obj('jungle_growth', [FM.leaf('t_creeper', FM.BROAD, rough=0.5), FM.bark('t_vine', (0.06, 0.05, 0.03)),
                                    FM.leaf('t_fern', FM.FERN, rough=0.5), FM.leaf('t_fern_stalk', FM.FERN, trans=0.1),
                                    FM.leaf('t_reed', FM.REED, rough=0.45)])

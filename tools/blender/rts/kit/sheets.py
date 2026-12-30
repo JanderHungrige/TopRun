@@ -115,7 +115,7 @@ def _items(scene, sheet, tmp, opts, preview=None):
         SC.clear_models()
         target, ortho = setup()
         ortho += grow
-        res = round(ortho * SC.PX_PER_CELL * (getattr(opts, 'zoom', 1.0) if preview else 1.0))
+        res = round(ortho * sheet.get('px', SC.PX_PER_CELL) * (getattr(opts, 'zoom', 1.0) if preview else 1.0))
         SC.setup_render(scene, res, res, samples)
         SC.camera(scene, (target[0] + east, target[1], target[2]), ortho)
         ax, ay = SC.project(scene, (0.0, 0.0, 0.0))
@@ -138,7 +138,7 @@ def item_sheet(scene, sheet, opts):
     with tempfile.TemporaryDirectory() as tmp:
         entries = _items(scene, sheet, tmp, opts)
         A.pack(entries, os.path.join(opts.out_dir, sheet['name']), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': SC.PX_PER_CELL}, alpha_q=sheet.get('alpha_q', 100), q=sheet.get('q', 88))
+               meta={'dirs': 1, 'pxPerCell': sheet.get('px', SC.PX_PER_CELL)}, alpha_q=sheet.get('alpha_q', 100), q=sheet.get('q', 88))
     print(f'rendered {sheet["name"]}: {len(entries)} frames in {time.time() - started:.0f} s', flush=True)
 
 

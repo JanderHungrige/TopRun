@@ -3,7 +3,7 @@ id: 227-rts-jungle-cinema
 title: RTS Jungle Cinema - Camp Patience, the Jungle's Frontier Reel and the Jungle Frontier Ribbon, One Notch Darker
 edition: TopRun
 depends_on: [220-rts-field-base, 221-rts-newsreels, 222-rts-ribbon-ceremony, 226-rts-jungle-campaign]
-relates: [33-portrait-pipeline]
+relates: [33-portrait-pipeline, 259-rts-jungle-films]
 source_files:
   - src/assets/rts/field/
   - src/assets/rts/reels/
@@ -129,3 +129,5 @@ camouflage cut-outs (`stageOutfit('patience')` = `jungle`), then Camp Patience.
 ## Since then
 - 2026-12-31: Which camp opens follows the world chosen on the globe: Camp Promise is world 8's, Camp Patience world
   9's (doc 253). Its reel is on the hangar TV's tape for world 9.
+- 2026-12-31: The reel's four pictures were painted anew in the look of doc 221, and the jungle got a welcome reel of its
+  own (doc 259).

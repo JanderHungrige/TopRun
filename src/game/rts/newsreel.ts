@@ -68,6 +68,8 @@ export function afterDebrief(reel: ReelId | null, then: Route): Route {
   return w ? { to: 'newsreel', reel: w.reel, then: { to: 'ceremony', medals: [w.medal], stage: w.stage, then: { to: 'commandBase', world: Math.min(w.world + 1, WORLD_REELS.length) as WorldNo } } } : then;
 }
 
-/** The way into a field world: the desert's welcome reel until it has been seen (doc 221); no other world shows it, a
- *  world's pictures never mix with another's. */
-export const reelDue = (c: CommandSave, world: WorldNo): ReelId | null => (world !== 1 || reelSeen(c, 'welcome') ? null : 'welcome');
+/** Each world's welcome (docs 221, 259); a world's pictures never mix with another's. */
+const WELCOME: Readonly<Record<WorldNo, ReelId>> = { 1: 'welcome', 2: 'jwelcome' };
+
+/** The way into a field world: its welcome reel until it has been seen. */
+export const reelDue = (c: CommandSave, world: WorldNo): ReelId | null => (reelSeen(c, WELCOME[world]) ? null : WELCOME[world]);

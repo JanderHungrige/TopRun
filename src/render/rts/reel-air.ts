@@ -2,7 +2,7 @@ import type { ReelAir } from '../../data/rts/reels';
 import { WINDOW } from '../../game/intro';
 
 // What moves over the Frontier Reel's key frames (doc 221), on their own coarse grid: dust and blown sand, scraps of
-// paper over a parade, and the light of fires and engines, which flickers and throws sparks.
+// paper over a parade, rain, and the light of fires and engines, which flickers and throws sparks.
 
 type Ctx = CanvasRenderingContext2D;
 type Cam = { x: number; y: number };
@@ -37,6 +37,23 @@ function drawSand(ctx: Ctx, t: number): void {
     const y = 330 + hash(i * 3) ** 0.7 * 380 + Math.sin(t * 1.3 + i * 2) * 10;
     ctx.fillStyle = `rgba(236,206,170,${(0.26 * gust * (0.4 + 0.6 * hash(i * 7))).toFixed(3)})`;
     ctx.fillRect(snap(x), snap(y), PX * (2 + Math.floor(hash(i * 11) * 7)), PX);
+  }
+}
+
+/** Rain falling aslant in three depths, its drops springing up again where they hit the water and the mud. */
+function drawRain(ctx: Ctx, t: number): void {
+  for (let i = 0; i < 120; i++) {
+    const near = 0.45 + hash(i * 5) * 0.55;
+    const y = wrap(hash(i * 3) * 800 + t * 980 * near, 800) - 40;
+    const x = wrap(hash(i) * (W + 200) - y * 0.16, W + 200) - 100;
+    ctx.fillStyle = `rgba(196,214,222,${(0.1 + 0.2 * near * hash(i * 7)).toFixed(2)})`;
+    for (let k = 0; k < Math.round(3 + near * 4); k++) ctx.fillRect(snap(x - k), snap(y + k * PX), PX, PX);
+  }
+  const beat = Math.floor(t * 10);
+  for (let i = 0; i < 26; i++) {
+    const [x, y] = [hash(i * 13 + beat) * W, 470 + hash(i * 17 + beat) * 240];
+    ctx.fillStyle = 'rgba(210,222,226,0.3)';
+    ctx.fillRect(snap(x), snap(y), PX * 2, PX);
   }
 }
 
@@ -88,6 +105,7 @@ export function drawReelAir(ctx: Ctx, a: ReelAir, cam: Cam, t: number): void {
     case 'dust': return drawDust(ctx, cam, t);
     case 'sand': return drawSand(ctx, t);
     case 'paper': return drawPaper(ctx, t);
+    case 'rain': return drawRain(ctx, t);
     case 'none': return;
     default: throw new Error(`unhandled: ${a.drift satisfies never}`);
   }

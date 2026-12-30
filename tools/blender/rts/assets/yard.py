@@ -1,8 +1,10 @@
 """The scrapyard (doc 159): a crane over piled wrecks, a welder's blue-white glare, a scrap press thumping out
 plates, heaps all round. 3 × 3."""
 import math
+import random
 
 from kit import scrap as W
+from kit import scrap_camp as T
 from kit import shapes as S
 
 SET = 'warpack'
@@ -39,11 +41,26 @@ def _press(r, mat):
             S.box('press_out', (0.3, 0.3, 0.12), (x - 0.45, y + 0.05, 0.11), mat['iron'], r, rot=(0, 0, 0.3), bevel=0.01)]
 
 
-def model(r, mat):
-    parts = W.pad(r, 3, mat) + _crane(r, mat) + _wrecks(r, mat) + _press(r, mat)
-    parts += W.junk(r, 'heap_a', (-0.7, 0.75), 0.4, 12, mat, seed=7) + W.junk(r, 'heap_b', (0.95, -0.95), 0.3, 8, mat, seed=8)
-    parts += W.banner(r, 'flag', (1.15, 0.2), mat, 1.4)
+def _wing_hulk(r, mat):
+    """The other yard's catch: a glider on trestles, skinned down to its ribs."""
+    parts = [S.cyl('fuse', 0.13, 1.25, (0.1, -0.3, 0.42), mat['rust'], r, rot=(0, R90, 0.25), verts=16), S.sphere('fuse_nose', 0.13, (0.7, -0.14, 0.42), mat['iron'], r, scale=(1.5, 1, 1), seg=14)]
+    for i in range(7):
+        parts.append(S.box('wing_rib', (0.03, 0.5, 0.03), (-0.35 + i * 0.13, 0.05 + i * 0.03, 0.5), mat['metal'], r, bevel=0.0, rot=(0.06, 0, 0.25)))
+    parts += [S.box('wing', (0.85, 0.4, 0.03), (0.0, -0.68, 0.5), mat['rag'], r, bevel=0.0, rot=(-0.08, 0, 0.25)), S.pipe('wing_edge', [(-0.42, 0.26, 0.53), (0.5, 0.5, 0.53)], 0.018, mat['iron'], r), S.sphere('weld', 0.06, (0.32, 0.1, 0.52), mat['weld'], r, seg=8)]
+    for x in (-0.25, 0.42):
+        parts += [S.pipe('trestle', [(x, -0.5, 0.05), (x, -0.3, 0.32), (x, -0.08, 0.05)], 0.03, mat['iron'], r)]
     return parts
+
+
+def model(r, mat, v):
+    at, rnd = W.SUNK, random.Random(331 + v)
+    parts = _crane(r, mat) + (_wing_hulk(r, mat) if v else _wrecks(r, mat)) + _press(r, mat)
+    parts += W.junk(r, 'heap_a', (-0.75, 0.8), 0.38, 16, mat, seed=7 + v) + W.junk(r, 'heap_b', (1.0, -0.95), 0.3, 10, mat, seed=8 + v) + W.banner(r, 'flag', (1.22, 0.2), mat, 1.4)
+    parts += T.put(r, mat, T.fire_barrel, 0.22, 1.12, z=at) + T.put(r, mat, T.loot, -0.25, 1.18, 0.2, 0.9, z=at, piece=T.C.tyres) + T.put(r, mat, T.loot, 0.2, -1.12, 0.2, 0.9, z=at, piece=T.C.drums) + T.put(r, mat, T.totem, -1.2, 0.15, 0.4, 0.85, z=at)
+    parts += T.ragline(r, mat, (-0.9, -0.75, 1.35), (1.22, 0.2, 1.05), rnd, 0.2) + T.put(r, mat, T.rack, -1.12, -0.35, R90, 0.8, z=at)
+    if v:
+        return parts + T.put(r, mat, T.yurt, -0.42, -1.05, 0.2, 0.72, z=at) + T.put(r, mat, T.throne, 0.72, 0.28, -0.4, 0.8, z=at)
+    return parts + T.put(r, mat, T.loot, -0.3, 0.52, 0.9, 0.9, z=at, piece=T.C.jerrycans) + T.put(r, mat, T.cage, 0.62, -1.15, 0.2, 0.8, z=at)
 
 
 SHEETS = W.sheet('yard', 3, model, height=2.2)

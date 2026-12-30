@@ -5,7 +5,9 @@ import { BUILDING_ART, buildingSheets, hasSheet, PORTRAITS, portraitSheet, UNIT_
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
+import { sheetMemory, type Pictures } from '../../src/game/rts/pictures';
 import { isSquad } from '../../src/game/rts/squads';
+import { variantName, variantsOf } from '../../src/render/rts/art-variant';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
 
 // The Blender art of world 1 (docs 145–151): every unit and building has its sheets, each sheet exists and parses, its
@@ -15,6 +17,8 @@ import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts
 
 const ROOT = 'src/assets/rts';
 const ENEMY_SETS = ['hive', 'warpack', 'steward'];
+/** What one match may unpack, in MB (doc 235). */
+const MEMORY_MB: Readonly<Record<Pictures, number>> = { full: 1000, reduced: 250 };
 const POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1'];
 
 function manifest(id: string): SheetManifest {
@@ -74,17 +78,24 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('gives the bunker four types and the camo net four shapes, each frame where art-variant names it (docs 182, 183)', () => {
-    for (const [k, frames] of [['bunker', ['done', 'damaged']], ['net', ['done']]] as const) {
+  it('has a whole and a damaged frame for every look art-variant names (docs 182, 183, 237)', () => {
+    for (const k of buildings) {
+      if (BUILDING_ART[k].line) continue;
       const m = manifest(BUILDING_ART[k].sheet);
-      for (const f of frames) for (const v of ['', '_v1', '_v2', '_v3']) expect(frameIndex(m, f + v), `${k} ${f}${v}`).toBeGreaterThanOrEqual(0);
+      for (const f of BUILDINGS[k].targetable ? ['done', 'damaged'] : ['done']) {
+        for (let v = 0; v < variantsOf(k); v++) expect(frameIndex(m, variantName(f, v)), `${k} ${variantName(f, v)}`).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 
-  it('has every line piece the joins can ask for, sandbags in four looks and trenches in three (docs 180, 181)', () => {
-    const arms = ['post', 'n', 'e', 's', 'w'];
+  it('gives every building at least two looks (doc 237)', () => {
+    for (const k of buildings) if (!BUILDING_ART[k].line) expect(variantsOf(k), k).toBeGreaterThanOrEqual(2);
+  });
+
+  it('has every line piece the joins can ask for, in every look (docs 180, 181, 238)', () => {
+    const arms = ['post', 'n', 'e', 's', 'w', 'r5', 'r10', 'r3', 'r6', 'r12', 'r9'];
     const looks = (n: number): string[] => ['', ...Array.from({ length: n - 1 }, (_, i) => `_v${i + 1}`)];
-    for (const [k, n] of [['fence', 1], ['wall', 1], ['sandbags', 4]] as const) {
+    for (const [k, n] of [['fence', 3], ['wall', 3], ['sandbags', 4]] as const) {
       const m = manifest(BUILDING_ART[k].sheet);
       for (const v of looks(n)) {
         for (const a of arms) for (const d of ['', '_dmg']) expect(frameIndex(m, a + v + d), `${k} ${a}${v}${d}`).toBeGreaterThanOrEqual(0);
@@ -208,6 +219,20 @@ describe('RTS art sets (doc 145)', () => {
     const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
     for (const enemy of ENEMY_SETS) {
       expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(20 * 1024 * 1024);
+    }
+  });
+
+  it('keeps what one match unpacks inside the memory budget, full and reduced (doc 235)', () => {
+    const need = (set: string, p: Pictures, prefix = ''): number => readdirSync(join(ROOT, set))
+      .filter((f) => f.endsWith('.json') && f.startsWith(prefix))
+      .reduce((n, f) => n + sheetMemory(manifest(`${set}/${f.slice(0, -5)}`), p), 0) / 2 ** 20;
+    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    const match = (enemy: string, p: Pictures): number => need('army', p) + need(enemy, p)
+      + Math.max(need('desert', p), need('jungle', p) + need('desert', p, 'wrecks.') + need('desert', p, 'bridges.'))
+      + Math.max(...maps.map((id) => need('terrain', p, `${id}.`)));
+    for (const enemy of ENEMY_SETS) {
+      expect(match(enemy, 'full'), enemy).toBeLessThan(MEMORY_MB.full);
+      expect(match(enemy, 'reduced'), enemy).toBeLessThan(MEMORY_MB.reduced);
     }
   });
 });

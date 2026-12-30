@@ -1,5 +1,5 @@
-import { imageUrl, loadManifest, type Soil } from '../../data/rts/art';
-import { hasSkirt } from './resoil';
+import { imageUrl, loadManifest } from '../../data/rts/art';
+import type { Pictures } from '../../game/rts/pictures';
 import { parseSheet, Sheet } from './sheet';
 
 // The match's sprite sheets (doc 145), loaded the first time they are asked for: the manifest (a lazy chunk), then the
@@ -13,10 +13,17 @@ export type UrlOf = (set: string, file: string) => string | null;
 
 export class SheetStore {
   private readonly sheets = new Map<string, Entry>();
+  private pictures: Pictures = 'full';
 
-  /** `soil`: what the sand under the buildings becomes in this match's world (null: it stays). */
-  constructor(private readonly soil: Soil | null = null, private readonly load: ManifestLoader = loadManifest,
-    private readonly url: UrlOf = imageUrl) {}
+  constructor(private readonly load: ManifestLoader = loadManifest, private readonly url: UrlOf = imageUrl) {}
+
+  /** How large the pictures are kept (doc 235); a change lets every sheet go, and each comes back when it is asked for. */
+  setPictures(p: Pictures): void {
+    if (p === this.pictures) return;
+    this.pictures = p;
+    this.dropTints();
+    this.sheets.clear();
+  }
 
   /** Starts loading the sheets (nothing for those already asked for). */
   want(ids: Iterable<string>): void {
@@ -26,9 +33,7 @@ export class SheetStore {
   /** A sheet that can be drawn now, or null (asking for it starts the download). */
   ready(id: string): Sheet | null {
     const e = this.start(id);
-    if (typeof e === 'string' || !e.ready) return null;
-    if (this.soil && hasSkirt(id)) e.resoil(this.soil);
-    return e;
+    return typeof e === 'string' || !e.ready ? null : e;
   }
 
   /** How many sheets have arrived, and how many were asked for (both counted without the missing ones). */
@@ -57,14 +62,16 @@ export class SheetStore {
       return 'missing';
     }
     this.sheets.set(id, 'loading');
+    const pictures = this.pictures;
     const set = id.slice(0, id.indexOf('/'));
     pending.then((raw) => {
+      if (pictures !== this.pictures) return; // asked for before a change of quality
       const m = parseSheet(raw);
       const img = this.url(set, m.image);
       if (!img) throw new Error(`missing sprite image ${set}/${m.image}`);
       const mask = m.mask === undefined ? undefined : this.url(set, m.mask) ?? undefined;
       const shadow = m.shadow === undefined ? undefined : this.url(set, m.shadow) ?? undefined;
-      this.sheets.set(id, new Sheet(m, img, mask, shadow).load());
+      this.sheets.set(id, new Sheet(m, img, mask, shadow, pictures).load());
     }).catch((e: unknown) => {
       console.warn(`sprite sheet ${id} failed`, e);
       this.sheets.set(id, 'missing');

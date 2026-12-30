@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMO_SCHEMES, wearOf, type CamoScheme } from '../../src/data/rts/camo';
-import { duePrints, TRACK, trackPoints } from '../../src/game/rts/tracks';
+import { duePrints, type LastPrint, TRACK, trackPoints } from '../../src/game/rts/tracks';
 import { patternChannel, tintPixels } from '../../src/render/rts/tint';
 
 // Tread tracks (doc 122) and the camo tint of unit sprites (doc 121).
@@ -17,8 +17,8 @@ describe('Tread tracks (doc 122)', () => {
   });
 
   it('prints only after a tank has moved a step, and forgets tanks that are gone', () => {
-    const last = new Map<number, { x: number; y: number }>();
-    const tank = { id: 1, x: 2, y: 2, hull: 0 };
+    const last = new Map<number, LastPrint>();
+    const tank = { id: 1, kind: 'tank' as const, x: 2, y: 2, hull: 0 };
     expect(duePrints([tank], last)).toHaveLength(0); // first sight: nothing yet
     tank.y -= TRACK.step / 2;
     expect(duePrints([tank], last)).toHaveLength(0);

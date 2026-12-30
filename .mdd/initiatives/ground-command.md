@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 22
-hash: ec925f8d
+version: 23
+hash: 1fe3fdaf
 created: 2026-12-27
 ---
 
@@ -157,11 +157,53 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   being right shaken (*"über die 5 welten … sollte die Stimmung düsterer werden"*); the desert is the bright start, each
   later wave steps its world's base, reel and ribbon down a notch.
 
+## Owner's wishes, 2026-12-30 (planned as waves 22c and 22d, and into wave 23)
+Said after the second full test, *"für später"*. The state they were checked against:
+
+**The camp (wave 22c)**
+- Buildings and the MG nest have too little detail and only one look each. Today only sandbags (4), trench (3), bunker
+  (4) and camo net (4) have variants (`render/rts/art-variant.ts`). Goal: richer models, several looks of every one.
+- Transparent ground: every building sheet carries a rectangular slab of desert sand that `resoil.ts` only recolours
+  per world. Goal: sheets with the building alone; the ground under it is the map's own, worn by marks drawn apart.
+- Less right angles: trenches, walls and the slabs all follow the cell grid. Goal: softer runs, bends and diagonals,
+  ragged edges, small offsets and turns, while the cells the rules use stay as they are.
+- A camp that grows: where buildings stand together and units move, details appear over time: crates, drums, parcels,
+  containers, footprints, wheel ruts, trodden paths. Looks only: no effect on paths, sight or the replay.
+- Tracks last longer. Today only the light tank leaves any (`match-core.ts`), and they lose half their strength in
+  about 45 seconds (`ground-marks.ts`: 6 % every 4 s). Goal: every vehicle and squad leaves its own, for minutes, and
+  much-used ways stay.
+
+**The land (wave 22d)**
+- Cliffs, slopes and ramps: natural broken edges instead of the cell steps, rendered in large connected pieces.
+- Plants and ground with more care: about 30 jungle trees (today 3 trees, 4 bushes, 2 stump groups, 1 mossy rock), and
+  bushes, grass and ferns in the same spirit; ruins on the maps.
+- Desert: now and then a dead tree, shrubs, dunes, drifts.
+- Movement: swaying plants, flies, small animals. Looks only.
+- Limits to hold: 60 fps on the iPad with 300 units.
+
+**Two picture qualities (wave 22c, first, because the variants need the room)**
+- The 20 MB for one match (`rts-art-sets.test.ts`) is our own cap, raised twice already (docs 191, 212). What limits an
+  iPad is memory: unpacked, a match against the Swarm that shows every kind needs about 930 MB (army 445, hive 340,
+  desert 67, the largest terrain 77; measured 2026-12-30), for about 16 MB of picture files.
+- Owner: *"Voll (default), bei Problemen reduziert"*. **Full** is the default; **Reduced** draws the same sheets at half
+  the size, a quarter of the memory. A setting per device, offered by the game itself after a match that broke off.
+- The test then guards both numbers, the download and the unpacked size.
+
+**Play (wave 23, the steppe, where nothing else is said)**
+- Map sizes differ little today (2 maps of 48 × 48 cells, 11 of 64 × 64): a small and a clearly larger one, once path
+  finding, fog and the terrain download are measured at that size.
+- Two enemy families in one match, **allied against the player** (owner: *"die dürfen gerne zusammen gegen den Spieler
+  antreten"*). The match knows two sides (`Side = 0 | 1`) and one `family`: both families stand on side 1, each with its
+  own main and brain. No third side is needed.
+- A rescue mission: reach a cut-off base and join up with it. Needs a base that is handed over on contact and the
+  objectives `reach` and `keep`.
+
 ## Handover (2026-12-29, after wave 22)
-Waves 1–22 and 22b (the second full test, doc 229) are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
+Waves 1–22, 22b (the second full test, doc 229) and 22c (the camp, docs 235–239) are live. How the next world is built, checked and shipped — the five docs a world needs, the order that
 worked, the tools (Blender, Couch, the balance probe `dev/rts/world-balance.probe.ts`), the checks, the merge and the
 live check, wave 22's pitfalls and the owner's decisions still in force — is doc 228 (`228-rts-world-handbook`).
-Next is wave 23, the steppe.
+Next are wave 22d (the land), planned from the owner's wishes above, and wave 23, the steppe; the owner sets the order.
+The desert's own camp picture waits for the owner's choice (branch `feat/desert-camp-picture`).
 
 ## Waves
 | Wave | File | Demo-state | Status |
@@ -189,7 +231,9 @@ Next is wave 23, the steppe.
 | Wave 21 | waves/ground-command-wave-21.md | The enemies' static defences, two per family (doc 218), the hive buildings re-rendered, and the detail pass on the nineteen older enemy units (doc 219). Goes live. | complete |
 | Wave 22 | waves/ground-command-wave-22.md | World 2, the jungle: the green that hides, slows and burns (doc 223), the jungle set and terrain (doc 224), six jungle maps (doc 225), six missions against the Swarm and the Warpacks with the kit growing over them and Incendiary Shells (doc 226); Camp Patience, the jungle reel and ribbon one notch darker than the desert's (doc 227). Goes live. | complete |
 | Wave 22b | waves/ground-command-wave-22b.md | The second full test, asked for before the steppe: every map, family and level played by two bots and by hand; units that turn on their attacker and help each other, building sites that can be cancelled, matchups on the panel, attacks beaten off, a debrief and skirmish records, battlefield sound with field and fight music, doctrines opened by stars, an enemy that bleeds dry, balance re-measured (docs 229–234). Goes live. | complete |
-| Wave 23 | — | World 3, the steppe: the same (doc 228 is the recipe). | planned |
+| Wave 22c | waves/ground-command-wave-22c.md | The camp: every building and the MG nest richer and in several looks, on transparent ground; softer lines for trenches and walls; crates, drums, containers, paths and ruts that appear as a camp grows; tracks from every unit that last for minutes. | complete |
+| Wave 22d | — | The land: natural cliffs, slopes and ramps; about 30 jungle trees with bushes, ferns and grass to match; ruins; dead trees, shrubs, dunes and drifts in the desert; swaying plants, flies and small animals. | planned |
+| Wave 23 | — | World 3, the steppe: the same (doc 228 is the recipe), with a larger map, a rescue mission and a mission against two enemy families. | planned |
 | Wave 24 | — | World 4, winter: the same. | planned |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |
 | Wave 26 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish. | planned |

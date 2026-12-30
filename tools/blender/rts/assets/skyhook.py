@@ -2,8 +2,10 @@
 with a hook on a chain and a counterweight of sacks (base, 2 × 2), and a ganged flak mount of four short barrels with
 an ammo drum and a bent-pipe ring sight that turns in 16 directions (skyhook_gun)."""
 import math
+import random
 
 from kit import scrap as W
+from kit import scrap_camp as T
 from kit import shapes as S
 
 SET = 'warpack'
@@ -48,11 +50,18 @@ def _crane(r, mat):
     return parts
 
 
-def base(r, mat):
-    parts = W.pad(r, 2, mat) + _scaffold(r, mat) + _crane(r, mat)
-    parts += W.banner(r, 'flag', (0.62, -0.5), mat, 1.0) + W.junk(r, 'junk', (0.55, 0.55), 0.16, 5, mat, seed=7)
-    parts += W.fire(r, 'brazier', (-0.6, 0.55), mat, radius=0.08)
-    return parts
+def base(r, mat, v):
+    rnd, at = random.Random(371 + v), W.SUNK
+    parts = _scaffold(r, mat) + _crane(r, mat) + W.banner(r, 'sigil', (0.72, -0.62), mat, 1.05) + W.junk(r, 'junk', (0.62, 0.62), 0.2, 8, mat, seed=7 + v)
+    for i in range(7):  # hides and plates hung over the braces
+        a = (i % 4) * R90
+        z = rnd.uniform(0.3, 0.75)
+        k = FOOT + (HEAD - FOOT) * z / TOP + 0.03
+        t = rnd.uniform(-0.25, 0.25)
+        parts.append(S.box('hung', (rnd.uniform(0.2, 0.34), 0.02, rnd.uniform(0.2, 0.32)), (math.cos(a) * k - math.sin(a) * t, math.sin(a) * k + math.cos(a) * t, z), mat[rnd.choice(('hide', 'rag', 'rust', 'iron'))], r, bevel=0.004, rot=(0.15, rnd.uniform(-0.15, 0.15), a - R90)))
+    if v:
+        return parts + T.put(r, mat, T.yurt, 0.0, 0.0, 0.3, 0.72, z=at) + T.put(r, mat, T.fire_barrel, -0.72, 0.8, z=at) + T.put(r, mat, T.totem, 0.86, 0.15, -0.3, 0.7, z=at, faces=2) + T.put(r, mat, T.loot, 0.1, 0.92, 0.1, 0.7, z=at, piece=T.C.drums)
+    return parts + T.put(r, mat, T.fire_barrel, -0.72, 0.72, z=at) + T.put(r, mat, T.loot, -0.05, 0.86, 0.3, 0.7, z=at) + T.put(r, mat, T.bones, 0.35, 0.95, z=at) + T.put(r, mat, T.rack, -0.88, 0.1, R90, 0.7, z=at)
 
 
 def gun(r, mat):

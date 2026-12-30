@@ -1,3 +1,4 @@
+import { CLUTTER_SHEET } from '../../data/rts/camp-clutter';
 import { buildingSheets, mapSheets, PORTRAITS, portraitSheet, UNIT_ART, worn } from '../../data/rts/art';
 import type { CamoScheme } from '../../data/rts/camo';
 import type { UnitKind } from '../../data/rts/match-kinds';
@@ -13,7 +14,7 @@ import { terrainSheet } from './terrain-layer';
 /** The ground, the map's terrain and bridges, rocks, resources, wrecks, the two sides' portraits and the sheets of
  * everything on the map now (new paint for vehicles). */
 export function sheetsOnMap(m: Match): string[] {
-  const ids = new Set<string>([...mapSheets(m.map), PORTRAITS.army, PORTRAITS[m.family]]);
+  const ids = new Set<string>([...mapSheets(m.map), CLUTTER_SHEET, PORTRAITS.army, PORTRAITS[m.family]]);
   const terrain = terrainSheet(m);
   if (terrain) ids.add(terrain);
   if (m.ground.bridges.length) ids.add(BRIDGE_SHEET);

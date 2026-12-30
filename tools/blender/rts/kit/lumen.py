@@ -198,17 +198,31 @@ def damage(r, parts, mat, size, seed):
     return parts + out
 
 
-def hall_sheet(name, size, model, height=1.2):
-    """A building's items sheet, 'done' and 'damaged': `model(r, mat)` builds the parts facing north and returns them."""
-    def setup(damaged):
+def shoal(r, mat, size, seed):
+    """What drifts round the second form of a hall: splinters of hull standing on the air, each over its own small light."""
+    rnd = random.Random(seed)
+    out = []
+    for i in range(4 + round(size)):
+        a = i * 2 * math.pi / (4 + round(size)) + rnd.uniform(-0.25, 0.25)
+        d, z = size * rnd.uniform(0.38, 0.46), rnd.uniform(0.16, 0.4)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        out.append(blade(f'splinter{i}', rnd.uniform(0.22, 0.42), rnd.uniform(0.05, 0.09), 0.025, (x, y, z), mat['hull' if i % 2 else 'trim'], r, rot=(rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), a)))
+        out.append(S.sphere(f'spark{i}', 0.028, (x, y, z - 0.08), mat['core'], r, seg=8))
+    return out
+
+
+def hall_sheet(name, size, model, height=1.2, variants=2):
+    """A building's items sheet, 'done' and 'damaged', and the same of a second form: turned an eighth, a shoal of
+    splinters round it (doc 237). `model(r, mat)` builds the parts facing north and returns them."""
+    def setup(damaged, v):
         def run():
             r = S.root(name)
-            r.rotation_euler.z = math.pi
+            r.rotation_euler.z = math.pi + (math.radians(-24) if v else 0.0)
             M.set_reference(r)
             mat = materials(name)
-            parts = model(r, mat)
+            parts = model(r, mat) + (shoal(r, mat, size, seed=len(name)) if v else [])
             if damaged:
-                damage(r, parts, mat, size, seed=len(name) * 7)
+                damage(r, parts, mat, size, seed=len(name) * 7 + v)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'items': [('done', setup(False)), ('damaged', setup(True))]}]
+    return [{'name': name, 'items': [(f'{f}_v{v}' if v else f, setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]

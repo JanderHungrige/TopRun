@@ -29,7 +29,8 @@ SETS = {
     'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'squad_leader', 'artillery', 'gunship', 'crawler', 'medic',
              'sniper', 'buggy', 'ambulance', 'stomper', 'flamer', 'mortar', 'carrier', 'flak_tank',
              'commando', 'minelayer', 'lifter', 'strafer', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
-             'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'portraits_army'],
+             'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'clutter',
+             'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'burster', 'quill', 'delver', 'spinner', 'nurse',
              'borer', 'maw', 'feeler', 'thorn', 'bearer', 'drifter', 'hive', 'nest', 'tap', 'lasher', 'stalk', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner',
@@ -60,7 +61,7 @@ def _args():
     p.add_argument('--shadow', action='store_true', help='preview: the shadow pass (doc 151)')
     p.add_argument('--angle', type=float, default=None, help='preview: the turn in degrees (0 faces north)')
     p.add_argument('--zoom', type=float, default=1.0, help='preview: render this many times larger')
-    p.add_argument('--items', default=None, help='preview: only these items of an item sheet (comma-separated)')
+    p.add_argument('--items', default=None, help='with --preview or --out: only these items of an item sheet (comma-separated)')
     return p.parse_args(argv)
 
 
@@ -75,7 +76,7 @@ def _levels(mod, opts):
 
 def _render_sheet(scene, mod, model, sheet, level, opts, done):
     if 'items' in sheet:
-        if opts.preview and opts.items:
+        if opts.items and (opts.preview or opts.out):  # never into the game's own folder: the sheet would lose frames
             sheet = {**sheet, 'items': [i for i in sheet['items'] if i[0] in opts.items.split(',')]}
         if sheet['name'] not in done:
             SH.item_sheet(scene, sheet, opts)

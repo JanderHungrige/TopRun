@@ -1,22 +1,20 @@
 import type { Print } from '../../game/rts/tracks';
+import { GroundWear } from '../../game/rts/ground-wear';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { CRATER, craterStamp, earthStamp, gaitStamps, scorchStamp } from './mark-stamps';
 
-// The ground-marks layer (docs 122, 132): tread prints, shell craters and the scorch a fallen building leaves. It lies
-// on the ground, foreshortened like it, in tiles of TILE × TILE cells that exist only where something left a mark.
-// Marks build up where many units pass and fade away; craters and scorch are pressed in darker, so they last longer. A
-// tile nobody touched for FREE_AFTER seconds is freed.
+// The ground-marks layer (docs 122, 132, 236): tracks of every kind, trodden ways, shell craters and the scorch a fallen
+// building leaves. It lies on the ground, foreshortened like it, in tiles of TILE × TILE cells that exist only where
+// something left a mark. Marks fade over many minutes; where many units pass, the ground wears to bare earth instead of
+// piling up prints. A tile nobody touched for FREE_AFTER seconds is freed.
 
 const TILE = 8; // cells a tile
-const PX = 64; // layer px a cell, east–west
-const TILE_W = TILE * PX;
-const TILE_H = Math.ceil(TILE * PX * DEPTH);
-const ROW_PX = TILE_H / TILE; // layer px a cell, north–south
-const FADE_EVERY = 4; // seconds
-const FADE = 0.06; // share of a mark's strength lost each time
-const FREE_AFTER = 300; // seconds
-const PRINT = 0.17; // cells: a print's width and length (the track is 0.17 wide; prints overlap a little)
-const CRATER = 0.42; // cells: a shell crater's radius
+const FADE_EVERY = 15; // seconds
+const FADE = 0.028; // share of a mark's strength lost each time: half is gone after about six minutes
+const WEAR_FADE = 0.01; // the same for a worn way
+const FREE_AFTER = 1500; // seconds
 const SCORCH = 0.8; // of a fallen building's footprint: the scorch mark's radius
+const EARTH = 0.75; // cells: the radius of a dab of trodden earth
 
 interface Tile {
   canvas: HTMLCanvasElement;
@@ -24,71 +22,30 @@ interface Tile {
   last: number;
 }
 
-/** One tread print: a dark, slightly sunken patch with the track's cleats across it and a faint bright rim. */
-function treadStamp(): HTMLCanvasElement {
-  const s = Math.round(PRINT * PX);
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const g = c.getContext('2d');
-  if (!g) return c;
-  g.fillStyle = 'rgba(62,40,22,0.13)';
-  g.fillRect(0, 0, s, s);
-  g.fillStyle = 'rgba(48,30,16,0.16)';
-  for (let y = 1; y < s; y += 4) g.fillRect(1, y, s - 2, 2);
-  g.fillStyle = 'rgba(255,236,200,0.07)';
-  g.fillRect(0, 0, 1, s);
-  return c;
-}
-
-function round(r: number, paint: (g: CanvasRenderingContext2D, s: number) => void): HTMLCanvasElement {
-  const s = Math.ceil(r * 2 * PX);
-  const c = document.createElement('canvas');
-  [c.width, c.height] = [s, s];
-  const g = c.getContext('2d');
-  if (g) paint(g, s);
-  return c;
-}
-
-/** A shell crater: a dark bowl with a lighter thrown-up rim. */
-const craterStamp = (): HTMLCanvasElement => round(CRATER, (g, s) => {
-  const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grad.addColorStop(0, 'rgba(30,18,10,0.7)');
-  grad.addColorStop(0.55, 'rgba(52,34,20,0.5)');
-  grad.addColorStop(0.78, 'rgba(210,180,130,0.22)');
-  grad.addColorStop(1, 'rgba(210,180,130,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, s, s);
-});
-
-/** Scorched ground: soot, darkest in the middle, ragged at the edge. */
-const scorchStamp = (): HTMLCanvasElement => round(1, (g, s) => {
-  const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grad.addColorStop(0, 'rgba(12,8,6,0.75)');
-  grad.addColorStop(0.6, 'rgba(25,16,10,0.45)');
-  grad.addColorStop(1, 'rgba(25,16,10,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, s, s);
-  g.fillStyle = 'rgba(10,6,4,0.35)';
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    g.beginPath();
-    g.arc(s / 2 + Math.cos(a) * s * 0.3, s / 2 + Math.sin(a) * s * 0.3, s * (0.06 + (i % 3) * 0.03), 0, Math.PI * 2);
-    g.fill();
-  }
-});
+type Rgb = readonly [number, number, number];
+/** The desert's tone for trodden earth. */
+const SAND: Rgb = [96, 58, 34];
 
 export class GroundMarks {
   private readonly tiles = new Map<number, Tile>();
-  private readonly stamp = treadStamp();
-  private readonly crater = craterStamp();
-  private readonly scorch = scorchStamp();
+  private readonly stamps: ReturnType<typeof gaitStamps>;
+  private readonly crater: HTMLCanvasElement;
+  private readonly scorch: HTMLCanvasElement;
+  private readonly earth: HTMLCanvasElement;
+  readonly wear: GroundWear;
   private clock = 0;
   private fadeClock = 0;
   private readonly across: number;
+  private readonly rowPx: number;
 
-  constructor(cells: number) {
+  /** `earth`: the world's tone for trodden earth (`WorldLook`'s foot); `px`: layer pixels a cell, east–west (half with
+   * reduced pictures, doc 235). */
+  constructor(cells: number, earth: Rgb = SAND, private readonly px = 64) {
     this.across = Math.ceil(cells / TILE);
+    this.rowPx = Math.ceil(TILE * px * DEPTH) / TILE;
+    this.wear = new GroundWear(cells);
+    this.stamps = gaitStamps(px);
+    [this.crater, this.scorch, this.earth] = [craterStamp(px), scorchStamp(px), earthStamp(px, earth)];
   }
 
   get tileCount(): number {
@@ -101,8 +58,8 @@ export class GroundMarks {
     const have = this.tiles.get(key);
     if (have) return have;
     const canvas = document.createElement('canvas');
-    canvas.width = TILE_W;
-    canvas.height = TILE_H;
+    canvas.width = TILE * this.px;
+    canvas.height = TILE * this.rowPx;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     const made = { canvas, ctx, last: this.clock };
@@ -110,32 +67,27 @@ export class GroundMarks {
     return made;
   }
 
-  /** Presses tread prints into the layer (into every tile a print overlaps). */
+  /** Presses prints into the layer: fainter on worn ground, which shows its earth. */
   addPrints(prints: readonly Print[]): void {
-    const r = PRINT * 0.75;
     for (const p of prints) {
-      for (let ty = Math.floor((p.y - r) / TILE); ty <= Math.floor((p.y + r) / TILE); ty++) {
-        for (let tx = Math.floor((p.x - r) / TILE); tx <= Math.floor((p.x + r) / TILE); tx++) {
-          const t = this.tile(tx, ty);
-          if (!t) continue;
-          t.last = this.clock;
-          t.ctx.setTransform(1, 0, 0, ROW_PX / PX, (p.x - tx * TILE) * PX, (p.y - ty * TILE) * ROW_PX);
-          t.ctx.rotate(p.angle);
-          t.ctx.drawImage(this.stamp, -this.stamp.width / 2, -this.stamp.height / 2);
-        }
-      }
+      const { strength, dab } = this.wear.press(p.x, p.y, p.weight);
+      if (dab) this.press(this.earth, p.x, p.y, EARTH, (p.x * 5.1 + p.y * 3.7) % (Math.PI * 2));
+      if (strength > 0) this.press(this.stamps[p.kind], p.x, p.y, null, p.angle, strength * (p.faint ?? 1));
     }
   }
 
-  /** Presses a round mark of radius `r` cells centred on (x, y), turned by `angle`. */
-  private press(img: HTMLCanvasElement, x: number, y: number, r: number, angle: number): void {
-    const k = (r * 2 * PX) / img.width;
-    for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) {
-      for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+  /** Presses a mark centred on (x, y), turned by `angle`: a round one of radius `r` cells, or a print at its own size
+   * (null), into every tile it overlaps. */
+  private press(img: HTMLCanvasElement, x: number, y: number, r: number | null, angle: number, alpha = 1): void {
+    const k = r === null ? 1 : (r * 2 * this.px) / img.width;
+    const reach = r ?? Math.max(img.width, img.height) / this.px;
+    for (let ty = Math.floor((y - reach) / TILE); ty <= Math.floor((y + reach) / TILE); ty++) {
+      for (let tx = Math.floor((x - reach) / TILE); tx <= Math.floor((x + reach) / TILE); tx++) {
         const t = this.tile(tx, ty);
         if (!t) continue;
         t.last = this.clock;
-        t.ctx.setTransform(k, 0, 0, (k * ROW_PX) / PX, (x - tx * TILE) * PX, (y - ty * TILE) * ROW_PX);
+        t.ctx.globalAlpha = alpha;
+        t.ctx.setTransform(k, 0, 0, (k * this.rowPx) / this.px, (x - tx * TILE) * this.px, (y - ty * TILE) * this.rowPx);
         t.ctx.rotate(angle);
         t.ctx.drawImage(img, -img.width / 2, -img.height / 2);
       }
@@ -158,6 +110,7 @@ export class GroundMarks {
     this.fadeClock += dt;
     if (this.fadeClock < FADE_EVERY) return;
     this.fadeClock = 0;
+    this.wear.recover(WEAR_FADE);
     for (const [key, t] of this.tiles) {
       if (this.clock - t.last > FREE_AFTER) {
         t.canvas.width = 0;
@@ -165,9 +118,10 @@ export class GroundMarks {
         continue;
       }
       t.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      t.ctx.globalAlpha = 1;
       t.ctx.globalCompositeOperation = 'destination-out';
       t.ctx.fillStyle = `rgba(0,0,0,${FADE})`;
-      t.ctx.fillRect(0, 0, TILE_W, TILE_H);
+      t.ctx.fillRect(0, 0, t.canvas.width, t.canvas.height);
       t.ctx.globalCompositeOperation = 'source-over';
     }
   }

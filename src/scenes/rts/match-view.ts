@@ -1,6 +1,7 @@
 import { mapArt, type WorldLook } from '../../data/rts/art';
 import { wearOf, type CamoScheme } from '../../data/rts/camo';
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
+import type { CampLife } from '../../game/rts/camp-life';
 import { seesThing } from '../../game/rts/fog';
 import { isSquad, rank, squadSize } from '../../game/rts/squads';
 import { shieldMax } from '../../game/rts/shields';
@@ -24,7 +25,7 @@ import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
 import type { Ghost } from './match-place';
-import { drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
+import { campItems, drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import { drawBurnt } from '../../render/rts/thicket-look';
 import type { Box } from './touch-camera';
 import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
@@ -47,6 +48,7 @@ export interface MatchView {
   alpha: number;
   selected: ReadonlySet<number>;
   marks: GroundMarks;
+  camp: CampLife;
   fx: MatchFx;
   scheme: CamoScheme;
   ghosts: readonly Ghost[];
@@ -153,6 +155,7 @@ const buildingY = (b: Building): number => (b.kind === 'net' ? 900 + b.cy : BUIL
 function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: BuildingScene, buildings: readonly Building[]): Item[] {
   const out: Item[] = [];
   scenery(ctx, v.m, a, out);
+  campItems(ctx, v.camp, v.m.time, a, out);
   for (const b of buildings) {
     const draw = (): void => {
       ctx.save();

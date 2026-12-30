@@ -1,7 +1,9 @@
 import { mapArt, type WorldLook } from '../../data/rts/art';
+import { CLUTTER_SHEET } from '../../data/rts/camp-clutter';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { MAPS } from '../../data/rts/maps';
 import type { MapId } from '../../data/rts/match-map';
+import { pieceAlpha, type CampLife } from '../../game/rts/camp-life';
 import { explored, seesThing } from '../../game/rts/fog';
 import type { Building, Match, Target } from '../../game/rts/match';
 import { extractorOn } from '../../game/rts/match-sites';
@@ -112,6 +114,23 @@ export function scenery(ctx: CanvasRenderingContext2D, m: Match, a: ArtView, out
     out.push({ y: w.y - 0.2, draw: () => void (drawWreckArt(ctx, a, w) || drawWreck(ctx, cam, w)), shadow });
   }
   thicketItems(ctx, m, a, out);
+}
+
+/** The camp's clutter (doc 239): each piece fades in and out, its shadow stands while it does. */
+export function campItems(ctx: CanvasRenderingContext2D, camp: CampLife, time: number, a: ArtView, out: Item[]): void {
+  const sheet = a.store.ready(CLUTTER_SHEET);
+  if (!sheet) return;
+  for (const p of camp.pieces) {
+    const alpha = pieceAlpha(p, time);
+    if (alpha <= 0 || !onScreen(a.cam, p.x, p.y)) continue;
+    const draw = (): void => {
+      const g = worldToScreen(a.cam, p.x, p.y);
+      ctx.globalAlpha = alpha;
+      sheet.draw(ctx, frameIndex(sheet.manifest, p.kind), g.x, g.y, a.cam.zoom);
+      ctx.globalAlpha = 1;
+    };
+    out.push({ y: p.y, draw, shadow: alpha > 0.5 ? (g) => drawPropShadow(g, a, CLUTTER_SHEET, p.kind, p.x, p.y) : undefined });
+  }
 }
 
 /** Trodden ground under the buildings drawn and the rock areas (doc 151), over the ground and under its marks. */

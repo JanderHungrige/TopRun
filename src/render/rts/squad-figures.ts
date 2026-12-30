@@ -43,6 +43,9 @@ export function figureSpots(u: Pick<Unit, 'id' | 'kind' | 'hp' | 'hull'>, x: num
   return Array.from({ length: figures(u) }, (_, i) => slotSpot(n, i, x, y, u.hull, u.id, time));
 }
 
+/** Where each living figure walks, seen from its squad's middle (its boots' tracks, doc 236). */
+export const squadOffsets = (u: Pick<Unit, 'id' | 'kind' | 'hp' | 'hull'>): readonly FigureSpot[] => figureSpots(u, 0, 0, 0);
+
 export interface Fallen {
   kind: Unit['kind'];
   x: number;

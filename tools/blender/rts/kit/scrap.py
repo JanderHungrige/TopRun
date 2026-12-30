@@ -1,4 +1,4 @@
-"""Shared parts of the Warpacks' buildings (doc 159): their materials, a trodden earth pad with drifted sand, scrap
+"""Shared parts of the Warpacks' buildings (doc 159): their materials, scrap
 plates, banner poles with the family's sigil, and the items sheet ('done' and 'damaged') like the army's buildings
 (kit/build.py), broken and sooted the same way. Modelled facing +Y in cells and turned to face the camera."""
 import math
@@ -13,15 +13,12 @@ from kit import shapes as S
 def materials():
     mat = BF.materials()
     mat.update({'earth': M.plain('w_earth', (0.26, 0.17, 0.1), rough=0.95, noise=0.35), 'rock': M.rock('w_rock'),
-                'fire': M.light('w_fire', (1.0, 0.45, 0.08), 14.0), 'weld': M.light('w_weld', (0.75, 0.85, 1.0), 30.0)})
+                'fire': M.light('w_fire', (1.0, 0.36, 0.06), 5.0), 'weld': M.light('w_weld', (0.6, 0.8, 1.0), 12.0)})
     mat.update({'conc': mat['earth'], 'paint': mat['rust'], 'canvas': mat['hide']})  # what build.damage's rubble uses
     return mat
 
 
-def pad(r, size, mat):
-    s = size - 2 * B.MARGIN
-    B.drift(s * r.scale.x)
-    return [S.box('pad', (s, s, 0.05), (0.0, 0.0, 0.025), mat['earth'], r, bevel=0.03)]
+SUNK = 0.05  # the models stand on a pad this thick; without it they are let down by as much (doc 237)
 
 
 def plate(r, name, loc, size, mat, rnd, tilt=0.12):
@@ -31,18 +28,21 @@ def plate(r, name, loc, size, mat, rnd, tilt=0.12):
                  rot=(rnd.uniform(-tilt, tilt), rnd.uniform(-tilt, tilt), loc[3] if len(loc) > 3 else 0.0), bevel=0.01)
 
 
-def palisade(r, mat, half, gap, seed=5):
-    """Plates along the square's edge (`half` from the middle), a gap of `gap` in the front."""
+def palisade(r, mat, half, gap, seed=5, squash=1.0):
+    """Plates on a rounded, wandering line round the middle (`half` away from it), a gap of `gap` in the front."""
     rnd = random.Random(seed)
-    parts, n = [], int(2 * half / 0.26)
-    for side, (dx, dy, rz) in enumerate(((1, 0, 0.0), (0, 1, math.pi / 2), (1, 0, 0.0), (0, 1, math.pi / 2))):
-        for i in range(n + 1):
-            t = -half + i * 2 * half / n
-            x, y = (t, half if side == 0 else -half) if dx else (half if side == 1 else -half, t)
-            if side == 0 and abs(x) < gap / 2:
-                continue
-            h = rnd.uniform(0.45, 0.8)
-            parts.append(plate(r, f'wall{side}_{i}', (x, y, 0.04, rz), (0.27, 0.06, h), mat, rnd))
+    parts, a = [], 0.0
+    wander = [rnd.uniform(0, 6.28) for _ in range(3)]
+    while a < 2 * math.pi:
+        c, s = math.cos(a), math.sin(a)
+        k = half / (abs(c) ** 4 + abs(s) ** 4) ** 0.25 * (0.94 + 0.03 * math.sin(3 * a + wander[0]) + 0.025 * math.sin(7 * a + wander[1]))
+        x, y = c * k, s * k * squash
+        a += 0.25 / k
+        if y > 0 and abs(x) < gap / 2:
+            continue
+        parts.append(plate(r, f'wall{len(parts)}', (x, y, 0.04, math.atan2(s ** 3, c ** 3) + math.pi / 2), (0.27, 0.06, rnd.uniform(0.4, 0.82)), mat, rnd))
+        if rnd.random() < 0.2:
+            parts.append(S.cyl('wall_spike', 0.024, 0.34, (x * 1.05, y * 1.05, 0.62), mat['bone'], r, verts=8, r2=0.003, bevel=0.0, rot=(-s * 0.7, c * 0.7, 0)))
     return parts
 
 
@@ -82,30 +82,32 @@ def junk(r, name, centre, spread, n, mat, seed=1):
     return parts
 
 
-def sheet(name, size, model, height=1.2):
-    """The building's items sheet: 'done' and 'damaged'."""
-    def setup(damaged):
+def sheet(name, size, model, height=1.2, variants=2):
+    """The building's items sheet: 'done' and 'damaged' of each variant. `model(r, mat, v)`."""
+    def setup(damaged, v):
         def run():
             r = S.root(name)
-            r.rotation_euler.z = math.pi
+            r.rotation_euler.z = math.pi + (0.05 if v % 2 else -0.04)
+            r.location.z = -SUNK
             M.set_reference(r)
             mat = materials()
-            parts = model(r, mat)
+            parts = model(r, mat, v)
             if damaged:
-                B.damage(r, parts, size, mat, seed=len(name) * 7, height=height)
+                B.damage(r, parts, size, mat, seed=len(name) * 7 + v, height=height)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'items': [('done', setup(False)), ('damaged', setup(True))]}]
+    return [{'name': name, 'samples': 56, 'items': [(B.frame_name(f, v), setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]
 
 
-def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True):
+def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True, stand=0.0):
     """A Warpack gun (doc 218): like the army's turrets (kit/build.py B.turret) in scrap materials. The gun turns over a
-    still base, which catches its shadow; the gun sheet comes first because the base's items sheet clears the scene."""
+    still base, which catches its shadow, or over a plain round floor of radius `stand`, so that nothing of one look's
+    clutter gets into the gun's frames; the gun sheet comes first because the base's items sheet clears the scene."""
     def build():
         base = S.root(name + '_base')
         base.rotation_euler.z = math.pi
         M.set_reference(base)
-        hull = base_model(base, materials())
+        hull = [S.cyl('stand', stand, 0.04, (0, 0, pivot_z - 0.04), materials()['dark'], base, verts=40, bevel=0.0)] if stand else base_model(base, materials(), 0)
         gun = S.root(name + '_gun')
         M.set_reference(gun)
         return {'root': gun, 'hull': hull, 'turret': gun_model(gun, materials())}

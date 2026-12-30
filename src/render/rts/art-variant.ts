@@ -1,12 +1,18 @@
 import type { BuildingKind } from '../../data/rts/match-kinds';
 import { cellHash } from '../../game/rts/cell-hash';
 
-// Which of a piece's look variants a cell shows (docs 180–183), pure: a fixed hash of the cell, so a piece never
+// Which of a piece's look variants a cell shows (docs 180–183, 237, 238), pure: a fixed hash of the cell, so a piece never
 // flickers and needs no save, and pieces beside each other mostly differ. A frame a sheet lacks falls back to the
 // plain one, so a sheet without variants still draws.
 
 /** How many look variants a kind's sheet has (one when it is not listed). */
-export const VARIANTS: Readonly<Partial<Record<BuildingKind, number>>> = { sandbags: 4, trench: 3, bunker: 4, net: 4 };
+export const VARIANTS: Readonly<Partial<Record<BuildingKind, number>>> = {
+  sandbags: 4, trench: 3, fence: 3, wall: 3, bunker: 4, net: 4,
+  hq: 3, generator: 3, quarters: 3, pump: 3, barracks: 3, depot: 3, armoury: 3, lab: 3, airfield: 3, mg: 4, tower: 3, flak: 3,
+  hive: 2, nest: 2, tap: 2, lasher: 2, stalk: 2,
+  camp: 2, pit: 2, yard: 2, redoubt: 2, skyhook: 2,
+  beacon: 2, chamber: 2, spire: 2, cradle: 2, renewal: 2, rift: 2, ward: 2, corona: 2,
+};
 
 export const variantsOf = (kind: BuildingKind): number => VARIANTS[kind] ?? 1;
 

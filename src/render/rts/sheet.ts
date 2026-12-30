@@ -1,6 +1,6 @@
 import type { CamoScheme } from '../../data/rts/camo';
-import type { Soil } from '../../data/rts/art';
-import { resoilPixels } from './resoil';
+import { PICTURE_SCALE, type Pictures } from '../../game/rts/pictures';
+import { SheetImage, type Drawable } from './sheet-image';
 import { tintPixels } from './tint';
 
 // Sprite sheets rendered in Blender for the real-time strategy campaign (doc 121): one WebP atlas and its JSON manifest.
@@ -112,34 +112,23 @@ export const frameIndex = (m: SheetManifest, name: string): number => m.frames.f
 /** Logical px per sheet px at a zoom. */
 export const sheetScale = (m: SheetManifest, zoom: number): number => (CELL_PX * zoom) / m.pxPerCell;
 
-function image(url: string): HTMLImageElement {
-  const img = new Image();
-  img.decoding = 'async';
-  img.src = url;
-  return img;
-}
-
-const loaded = (img: HTMLImageElement | null): boolean => !!img && img.complete && img.naturalWidth > 0;
-
-/** An image's pixels, read through a scratch canvas that is let go at once (iPad Safari counts canvas memory). */
-function pixels(img: HTMLImageElement, w: number, h: number): ImageData | null {
+/** A picture's pixels, read through a scratch canvas that is let go at once (iPad Safari counts canvas memory). */
+function pixels(img: Drawable, w: number, h: number): ImageData | null {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true });
   if (!g) return null;
-  g.drawImage(img, 0, 0);
+  g.drawImage(img, 0, 0, w, h);
   const data = g.getImageData(0, 0, w, h);
   c.width = 0;
   return data;
 }
 
 export class Sheet {
-  private img: HTMLImageElement | null = null;
-  private maskImg: HTMLImageElement | null = null;
-  private shadowImg: HTMLImageElement | null = null;
-  /** The atlas on another world's soil, once made; it stands for the image from then on. */
-  private soiled: HTMLCanvasElement | null = null;
+  private img: SheetImage | null = null;
+  private maskImg: SheetImage | null = null;
+  private shadowImg: SheetImage | null = null;
   private readonly tints = new Map<string, HTMLCanvasElement>();
   private readonly variants = new Map<string, HTMLCanvasElement>();
 
@@ -148,14 +137,16 @@ export class Sheet {
     private readonly url: string,
     private readonly maskUrl?: string,
     private readonly shadowUrl?: string,
+    private readonly pictures: Pictures = 'full',
   ) {}
 
   /** Starts the download; drawing waits for it (the shadows only for themselves). */
   load(): this {
     if (!this.img && typeof Image !== 'undefined') {
-      this.img = image(this.url);
-      if (this.maskUrl) this.maskImg = image(this.maskUrl);
-      if (this.shadowUrl) this.shadowImg = image(this.shadowUrl);
+      const k = PICTURE_SCALE[this.pictures];
+      this.img = new SheetImage(this.url, k.image);
+      if (this.maskUrl) this.maskImg = new SheetImage(this.maskUrl, k.image);
+      if (this.shadowUrl) this.shadowImg = new SheetImage(this.shadowUrl, k.shadow);
     }
     return this;
   }
@@ -165,40 +156,34 @@ export class Sheet {
     return this.shadowUrl !== undefined;
   }
 
+  /** Draws frame `f` from a picture of the atlas, whatever share of the atlas's size it has (doc 235). */
+  private blit(ctx: CanvasRenderingContext2D, src: Drawable, f: SheetFrame, x: number, y: number, w: number, h: number): void {
+    const [kx, ky] = [src.width / this.manifest.width, src.height / this.manifest.height];
+    ctx.drawImage(src, f.x * kx, f.y * ky, f.w * kx, f.h * ky, x, y, w, h);
+  }
+
   /** Draws frame `i`'s shadow like the frame itself (into the shadow layer), once its image has arrived. */
   drawShadow(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number): void {
     const f = this.manifest.frames[i];
-    if (!f || !loaded(this.shadowImg) || !this.shadowImg) return;
+    const src = this.shadowImg?.src;
+    if (!f || !src) return;
     const s = sheetScale(this.manifest, zoom);
-    ctx.drawImage(this.shadowImg, f.x, f.y, f.w, f.h, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+    this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
   }
 
   get ready(): boolean {
-    return loaded(this.img) && (!this.maskUrl || loaded(this.maskImg));
-  }
-
-  /** Stands the sheet's pictures on another world's soil instead of desert sand (resoil.ts), made once when loaded. */
-  resoil(soil: Soil): void {
-    if (this.soiled || !this.ready || !this.img) return;
-    const { width: w, height: h } = this.manifest;
-    const px = pixels(this.img, w, h);
-    const out = document.createElement('canvas');
-    [out.width, out.height] = [w, h];
-    const g = out.getContext('2d');
-    if (!px || !g) return;
-    resoilPixels(px.data, soil);
-    g.putImageData(px, 0, 0);
-    this.soiled = out;
+    return !!this.img?.src && (!this.maskUrl || !!this.maskImg?.src);
   }
 
   /** The atlas tinted with a camo scheme, made once per key (null until loaded, or without a mask). */
   tinted(key: string, scheme: CamoScheme, fade: number): HTMLCanvasElement | null {
     const have = this.tints.get(key);
     if (have) return have;
-    const { width: w, height: h } = this.manifest;
-    if (!this.ready || !this.img || !this.maskImg) return null;
-    const base = pixels(this.img, w, h);
-    const mask = pixels(this.maskImg, w, h);
+    const [src, camo] = [this.img?.src, this.maskImg?.src];
+    if (!src || !camo) return null;
+    const [w, h] = [src.width, src.height];
+    const base = pixels(src, w, h);
+    const mask = pixels(camo, w, h);
     const out = document.createElement('canvas');
     out.width = w;
     out.height = h;
@@ -221,13 +206,14 @@ export class Sheet {
     const have = this.variants.get(key);
     if (have) return have;
     const f = this.manifest.frames[i];
-    if (!f || !this.img || !this.ready) return null;
+    const src = this.img?.src;
+    if (!f || !src || !this.ready) return null;
     const c = document.createElement('canvas');
     c.width = f.w;
     c.height = f.h;
     const g = c.getContext('2d');
     if (!g) return null;
-    g.drawImage(this.soiled ?? this.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    this.blit(g, src, f, 0, 0, f.w, f.h);
     paint(g, f.w, f.h);
     this.variants.set(key, c);
     return c;
@@ -244,18 +230,18 @@ export class Sheet {
   /** Draws frame `i` fitted into a box (a portrait), centred, from the atlas or a tinted copy of it. */
   drawFit(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, w: number, h: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.soiled ?? this.img;
+    const src = from ?? this.img?.src;
     if (!f || !src || !this.ready) return;
     const s = Math.min(w / f.w, h / f.h);
-    ctx.drawImage(src, f.x, f.y, f.w, f.h, x + (w - f.w * s) / 2, y + (h - f.h * s) / 2, f.w * s, f.h * s);
+    this.blit(ctx, src, f, x + (w - f.w * s) / 2, y + (h - f.h * s) / 2, f.w * s, f.h * s);
   }
 
   /** Draws frame `i` with its ground point at logical (x, y), from the atlas or a tinted copy of it. */
   draw(ctx: CanvasRenderingContext2D, i: number, x: number, y: number, zoom: number, from?: HTMLCanvasElement): void {
     const f = this.manifest.frames[i];
-    const src = from ?? this.soiled ?? this.img;
+    const src = from ?? this.img?.src;
     if (!f || !src || !this.ready) return;
     const s = sheetScale(this.manifest, zoom);
-    ctx.drawImage(src, f.x, f.y, f.w, f.h, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
+    this.blit(ctx, src, f, x - f.ax * s, y - f.ay * s, f.w * s, f.h * s);
   }
 }

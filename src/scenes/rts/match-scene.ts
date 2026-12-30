@@ -12,7 +12,7 @@ import type { GameContext } from '../../game/state';
 import { hit } from '../../ui/widgets';
 import { drawEnd, endButtons, type EndRecord } from './match-hud';
 import { MatchCore } from './match-core';
-import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
+import { difficultyOf, drawOverlay, overlayButtons, picturesOf } from './match-menu';
 import type { Tap } from './touch-camera';
 
 // The playable skirmish (docs 127, 132, 138, 139, 141–143): the player commands side 0 against an enemy family on the
@@ -99,7 +99,9 @@ export class MatchScene extends MatchCore {
   }
 
   protected overlayTap(p: Tap): void {
-    const b = overlayButtons(this.overlay, this.pick.d, this.opts !== null).find((x) => hit(p, x));
+    const b = overlayButtons(this.overlay, this.pick.d, this.opts !== null, this.game.settings.pictures).find((x) => hit(p, x));
+    const pictures = b && picturesOf(b.id);
+    if (pictures) this.setPictures(pictures);
     const d = b && difficultyOf(b.id);
     if (d) {
       this.pick.d = d;
@@ -125,7 +127,7 @@ export class MatchScene extends MatchCore {
   protected drawTop(ctx: CanvasRenderingContext2D): void {
     const skirmish = this.opts !== null;
     drawEnd(ctx, this.r.s.m, this.time, skirmish, this.record);
-    drawOverlay(ctx, this.overlay, this.pick.d, this.family, this.time, skirmish, 'rts.sk.notSaved');
+    drawOverlay(ctx, this.overlay, this.pick.d, this.family, this.time, skirmish, 'rts.sk.notSaved', this.game.settings.pictures);
   }
 }
 

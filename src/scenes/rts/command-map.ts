@@ -4,6 +4,7 @@ import type { MissionId } from '../../data/rts/mission-types';
 import { MISSION_IDS, missionOf } from '../../data/rts/missions';
 import { briefingActions, firstSelected, nodeState, worldOfMission, worldSelected } from '../../game/command-map';
 import { pickCamo, pickDoctrine, type CommandSave } from '../../game/command-save';
+import { offersReduced } from '../../game/rts/pictures';
 import type { LineRef } from '../../game/dialogue-scripts';
 import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
@@ -14,14 +15,16 @@ import { DOCTRINE_BUTTON, doctrineButtons, doctrineOf, drawDoctrineButton, drawD
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
 import { cycle, defaultChoice, skirmishRoute, type SkirmishChoice } from '../../game/rts/skirmish';
 import { MAP_IDS } from '../../data/rts/maps';
+import { drawPictureOffer, offerButtons } from './picture-offer';
 import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
 // The COMMAND campaign map (docs 177, 226): the selected mission's world with its six missions (a tap on an open world's
 // tab shows that one; left and right walk every open mission), the selected one's briefing, LAUNCH / CONTINUE, the
 // difficulty and the camo scheme; on the first visit the admiral and Major Brennan open the campaign and the difficulty
 // is picked. DOCTRINE opens the picker of doc 234, SKIRMISH the free skirmish's choice (doc 190), kept while the game runs.
+// After a match that broke off the map first offers reduced pictures (doc 235).
 
-type Overlay = 'opening' | 'difficulty' | 'camo' | 'doctrine' | 'skirmish' | null;
+type Overlay = 'opening' | 'difficulty' | 'camo' | 'doctrine' | 'skirmish' | 'pictures' | null;
 
 /** The skirmish last picked, kept while the game runs (not saved). */
 let lastSkirmish: SkirmishChoice | null = null;
@@ -65,6 +68,17 @@ export class CommandMapScene implements Scene {
   enter(): void {
     this.game.music.play('menu');
     if (this.overlay === 'opening') this.speech.say(OPENING_LINES);
+    const settings = this.game.settings;
+    if (this.overlay === null && offersReduced(settings)) this.overlay = 'pictures';
+    else if (settings.matchOpen) this.game.setSettings({ ...settings, matchOpen: false });
+  }
+
+  /** The offer after a match that broke off: either answer settles it. */
+  private offerTap(p: { x: number; y: number }): void {
+    const b = offerButtons().find((x) => hit(p, x));
+    if (!b) return;
+    this.game.setSettings({ ...this.game.settings, matchOpen: false, pictures: b.id === 'reduced' ? 'reduced' : 'full' });
+    this.overlay = null;
   }
 
   update(dt: number): void {
@@ -77,6 +91,7 @@ export class CommandMapScene implements Scene {
     }
     if (this.overlay === 'difficulty') return void input.taps.forEach((p) => this.chooseTap(p));
     if (this.overlay === 'camo') return void input.taps.forEach((p) => this.camoTap(p));
+    if (this.overlay === 'pictures') return void input.taps.forEach((p) => this.offerTap(p));
     if (this.overlay === 'doctrine') return this.doctrineInput();
     if (this.overlay === 'skirmish') return this.skirmishInput();
     if (input.pressed('back')) return this.game.go({ to: 'commandBase' });
@@ -173,5 +188,6 @@ export class CommandMapScene implements Scene {
     if (this.overlay === 'difficulty') drawOverlay(ctx, 'choose', this.level, 'warpack', this.time);
     if (this.overlay === 'camo') drawCamoPicker(ctx, c, this.time);
     if (this.overlay === 'doctrine') drawDoctrinePicker(ctx, c, this.time);
+    if (this.overlay === 'pictures') drawPictureOffer(ctx, this.time);
   }
 }

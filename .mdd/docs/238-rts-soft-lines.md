@@ -56,7 +56,8 @@ Frames: `r<mask>` (n 1, e 2, s 4, w 8: 5, 10, 3, 6, 12, 9), with `_v1` … and `
 
 ## One curve, two places
 `line-bends.ts` (the game: which cells cross, and the shadow's strips) and `kit/bends.py` (Blender: the models) hold the same
-numbers, `CONTROL` and `BOW`. A test reads both files and fails when they differ.
+numbers, `CONTROL` and `BOW`. A test reads both files and fails when they differ (it is skipped in the Docker
+build, which has no `tools/`).
 
 ## What the lines are made of now
 - **Walls** (three looks): three precast blocks a cell, each set down by hand and a degree or two off, with their own plates

@@ -136,6 +136,8 @@ probes in the page. After a reload the match may sit behind the Paused overlay: 
 - `npm test`, `npm run typecheck`, `npm run build`. The whole-match bot tests are slow; one timing out under load
   (`rts-hold-the-base`) passes on a rerun. CI runs them about twice as slow as a Mac.
 - `python3 dev/fnlen.py <changed .ts>` prints nothing when every function is within 50 lines; `wc -l` ≤ 300.
+- The deploy runs the tests **without** `tools/`, `dev/` and `.mdd/` (`.dockerignore`): a test that reads one of them needs
+  `skipIf(!existsSync(…))`, or the build fails after everything was green here (wave 22c).
 - Every variant of a line key carries the same `{placeholders}` (`i18n.test.ts`).
 - Any change to the simulation or its tables raises `RULES_VERSION` (`src/data/rts/rules-version.ts`, doc 231): a
   mission left half-way under other rules starts anew instead of replaying into nonsense.

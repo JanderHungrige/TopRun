@@ -1,5 +1,6 @@
-import { CAMO_SCHEMES } from '../data/rts/camo';
+import { CAMO_SCHEMES, WORLD_CAMO } from '../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
+import type { World } from '../data/rts/match-map';
 import type { MissionId } from '../data/rts/mission-types';
 import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
 import { RULES_VERSION } from '../data/rts/rules-version';
@@ -31,7 +32,9 @@ export interface MissionPlay {
 
 export interface CommandSave {
   difficulty: Difficulty | null;
+  /** The scheme the pilot picked; it counts once `camoPicked` is true, else the troops wear their world's own (`wornCamo`). */
   camo: string;
+  camoPicked: boolean;
   /** The doctrine that goes on the next mission (doc 234). */
   doctrine: DoctrineId | null;
   stars: Partial<Record<MissionId, number>>;
@@ -46,7 +49,7 @@ export interface CommandSave {
 }
 
 export const freshCommand = (): CommandSave => ({
-  difficulty: null, camo: 'desert', doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {},
+  difficulty: null, camo: 'desert', camoPicked: false, doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {},
 });
 
 /** The star total that opens each camo scheme (owner: three open, four by stars). */
@@ -62,7 +65,13 @@ export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
   CAMO_SCHEMES.map((s) => s.id).filter((id) => camoOpen(after, id) && !camoOpen(before, id));
 
 /** The scheme picked, when it is open; otherwise nothing changes. */
-export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id } : c);
+export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id, camoPicked: true } : c);
+
+/** Back to the world's own cloth: nothing picked. */
+export const unpickCamo = (c: CommandSave): CommandSave => ({ ...c, camo: 'desert', camoPicked: false });
+
+/** The scheme the troops wear in a world: the pilot's pick, else the world's own. */
+export const wornCamo = (c: CommandSave, world: World): string => (c.camoPicked ? c.camo : WORLD_CAMO[world]);
 
 /** Whether the stars so far have opened a doctrine (doc 234). */
 export const doctrineOpen = (c: CommandSave, id: DoctrineId): boolean =>
@@ -141,6 +150,12 @@ function parseStars(v: unknown): Partial<Record<MissionId, number>> {
   return out;
 }
 
+/** A saved scheme. Saves from before `camoPicked` hold `desert` for a pilot who never picked: that one is no pick. */
+function parseCamo(c: CommandSave, v: Record<string, unknown>): CommandSave {
+  const scheme = CAMO_SCHEMES.find((s) => s.id === v.camo);
+  return scheme && (v.camoPicked === true || (v.camoPicked === undefined && scheme.id !== 'desert')) ? pickCamo(c, scheme.id) : c;
+}
+
 export function parseCommand(v: unknown): CommandSave {
   if (!isRecord(v)) return freshCommand();
   const stars = parseStars(v.stars);
@@ -149,6 +164,5 @@ export function parseCommand(v: unknown): CommandSave {
     ...freshCommand(), difficulty: difficultyOf(v.difficulty), stars, opened: v.opened === true, play: parsePlay(v.play), reels,
     records: parseRecords(v.records),
   };
-  const camo = typeof v.camo === 'string' && CAMO_SCHEMES.some((s) => s.id === v.camo) ? v.camo : 'desert';
-  return pickDoctrine(pickCamo(base, camo), doctrineIdOf(v.doctrine));
+  return pickDoctrine(parseCamo(base, v), doctrineIdOf(v.doctrine));
 }

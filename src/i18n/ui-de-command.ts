@@ -21,6 +21,7 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.lockedHint': 'Gewinne Mission {n}, um diese zu öffnen.',
   'rts.c.lockedWorld': 'Gewinn jede Mission der Welt davor, um diese zu öffnen.',
   'rts.c.camoTitle': 'TARNMUSTER',
+  'rts.c.camoWorld': 'JE NACH WELT',
   'rts.c.camoNeeds': '★ {n}',
   'rts.c.done': 'FERTIG',
   'rts.c.loading': 'COMMAND WIRD GELADEN',

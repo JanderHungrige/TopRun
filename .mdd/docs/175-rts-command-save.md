@@ -6,6 +6,8 @@ depends_on: [173-rts-missions, 34-cloud-pilots]
 relates: [176-rts-mission-scene, 177-rts-command-map, 47-admin-pilot]
 source_files:
   - src/game/command-save.ts
+  - src/data/rts/camo.ts
+  - src/game/field-worlds.ts
   - src/game/rts/replay.ts
   - src/game/save.ts
   - src/main.ts
@@ -16,7 +18,7 @@ test_files:
   - tests/unit/rts-replay.test.ts
   - tests/unit/admin.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -45,7 +47,8 @@ bad parts, never a dropped save):
 | Field | What |
 |---|---|
 | `difficulty` | the difficulty picked at the world's start (`null` until then) |
-| `camo` | the camo scheme's id (`desert` by default; an id it does not know, or one not open, reads as `desert`) |
+| `camo` | the camo scheme the pilot picked (`desert` until then; an id it does not know, or one not open, reads as no pick) |
+| `camoPicked` | whether the pilot picked it; without a pick the troops wear their world's own scheme |
 | `stars` | best stars per mission id (1–3 for a won mission) |
 | `opened` | the opening was seen |
 | `play` | a mission in progress, or `null` |
@@ -61,6 +64,14 @@ open missions and camo schemes only.
 - Camo (owner: *"Mit Sternen freischalten"*): `desert`, `sand` and `olive` are open from the start; `steppe` at 3
   stars, `jungle` at 6, `urban` at 10, `winter` at 14. `pickCamo` refuses a scheme that is not open.
   The admin pilot has every scheme open (`camoOpen`).
+- **The world's own scheme** (owner, 2026-12-31: the troops of world 9 in jungle camo from the start): as long as the
+  pilot has picked nothing, the army wears what its world is made for — `WORLD_CAMO` in `src/data/rts/camo.ts`, desert
+  camo in the desert, jungle camo in the jungle, whatever the stars. `wornCamo(c, world)` answers what is worn; a pick
+  goes for every world until `unpickCamo` takes it back. A save from before `camoPicked` counts as picked only when it
+  holds another scheme than `desert`, which was everybody's default.
+- **The jungle scheme is the crew's foliage green** (doc 245): sage, pale khaki, dark leaf. The first jungle scheme (olive,
+  brown, near black) was darker than the jungle's wet earth itself (a rifleman's mean brightness 49 of 255 on ground of
+  57), so squads were lost on it; the new one stands at 67, close to the desert scheme's 73.
 - `recordResult(c, mission, stars)` keeps the best stars and clears the play.
 
 ## A mission in progress
@@ -87,7 +98,8 @@ mission in progress continues on the device it was left on.
 
 ## Tests
 - `rts-command-save.test.ts`: a fresh pilot; parsing junk, missing and partial fields; mission opening; next mission;
-  stars kept at best; camo opening at 3/6/10/14 stars and `pickCamo`; the play parsed (bad entries drop it); the cloud
+  stars kept at best; camo opening at 3/6/10/14 stars and `pickCamo`; the world's own scheme until a pick, the pick kept by the
+  save, old saves; every mission's map lies on its world's land; the play parsed (bad entries drop it); the cloud
   copy without the play; `parseSave` round-trips the field.
 - `admin.test.ts`: the admin's view opens all six missions and all seven camo schemes and starts at the first mission
   without stars; the stored save carries no flag; a stored `admin: true` is not parsed.

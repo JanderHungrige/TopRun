@@ -22,7 +22,7 @@ models: []
 test_files:
   - tests/unit/rts-skirmish.test.ts
 data_flow: reads-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -58,7 +58,7 @@ as they come (initiative, later decisions).
 - `{ to: 'commandSkirmish', map, family, level }` — a route of the COMMAND chunk (doc 177), like a mission. It opens
   the skirmish scene (`MatchScene`) with the picked difficulty: no difficulty question first.
 - **Everything is open:** every building, unit and research of the commander, as in the dev match.
-- The commander's camo is the pilot's scheme (doc 177), not always the desert's.
+- The commander's camo is the pilot's scheme, or the map's world's own while nothing is picked (doc 175).
 - **Pause menu:** the difficulty (it can be changed, as everywhere), RESUME, RESTART, LEAVE; LEAVE goes back to the
   campaign map, with the note *"A skirmish is not saved."* (*"Ein Gefecht wird nicht gespeichert."*).
 - **End:** WON or LOST with the time, trained and lost, and two buttons — AGAIN (the same choice, a new seed) and MAP

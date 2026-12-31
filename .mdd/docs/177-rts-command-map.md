@@ -72,7 +72,8 @@ as numbered nodes along a dashed route. A node is `locked` (grey, a padlock), `o
 stars under it) or `playing` (a mission left half-way: a pulsing CONTINUE tag). Worlds 2–5 sit as locked tabs along
 the top (Jungle, Steppe, Winter, City — "later").
 
-Top bar: BACK (the base), the total stars, the difficulty (opens the chooser), the camo scheme (opens the picker).
+Top bar: BACK (the base), the total stars, the difficulty (opens the chooser), the camo scheme worn in this
+world (opens the picker: *World's own* first, which follows the world, then the seven schemes of doc 175).
 
 **The briefing** (right-hand panel) for the selected node: the mission's number and name, Major Brennan's portrait with
 the brief, the goals and the bonus objectives, what the mission brings in (NEW: its unlocks' names), the par on the

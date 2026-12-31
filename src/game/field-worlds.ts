@@ -1,3 +1,4 @@
+import type { World } from '../data/rts/match-map';
 import type { MissionId, WorldNo } from '../data/rts/mission-types';
 import { MISSIONS as FIELD_MISSIONS, missionOf } from '../data/rts/missions';
 import { ALL_MISSIONS } from '../data/missions';
@@ -17,10 +18,13 @@ export const WORLD_IDS: readonly WorldId[] = Object.freeze([...CAMPAIGN_IDS, ...
 
 const FIELD_NO: Readonly<Record<FieldWorld, WorldNo>> = { 8: 1, 9: 2 };
 const WORLD_OF: Readonly<Record<WorldNo, FieldWorld>> = { 1: 8, 2: 9 };
+const LAND_OF: Readonly<Record<WorldNo, World>> = { 1: 'desert', 2: 'jungle' };
 export const isFieldWorld = (w: WorldId): w is FieldWorld => w === 8 || w === 9;
 /** COMMAND's own number of a field world, and back. */
 export const fieldNo = (w: FieldWorld): WorldNo => FIELD_NO[w];
 export const worldIdOf = (no: WorldNo): FieldWorld => WORLD_OF[no];
+/** The land a field world is fought on: its maps', its art's and its camouflage's name. */
+export const landOf = (no: WorldNo): World => LAND_OF[no];
 
 /** A field mission's number in the whole campaign: 211 is the desert's first. */
 export const missionNumber = (id: MissionId): number =>

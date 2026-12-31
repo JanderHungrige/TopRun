@@ -21,6 +21,7 @@ export const UI_EN_COMMAND = {
   'rts.c.lockedHint': 'Win mission {n} to open this one.',
   'rts.c.lockedWorld': 'Win every mission of the world before to open this one.',
   'rts.c.camoTitle': 'CAMO SCHEME',
+  'rts.c.camoWorld': "WORLD'S OWN",
   'rts.c.camoNeeds': '★ {n}',
   'rts.c.done': 'DONE',
   'rts.c.loading': 'LOADING COMMAND',

@@ -1,5 +1,6 @@
-import { CAMO_SCHEMES, type CamoScheme, type Rgb } from '../../data/rts/camo';
+import { CAMO_SCHEMES, schemeOf, WORLD_CAMO, type CamoScheme, type Rgb } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
+import type { World } from '../../data/rts/match-map';
 import type { Mission, Unlock } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
 import { RESEARCH_KINDS, type ResearchKind } from '../../data/rts/research';
@@ -18,7 +19,8 @@ import { nameKey, researchKey } from './match-panel-tech';
 import { objectiveText } from './mission-hud';
 
 // The COMMAND map's panels (doc 177): the briefing of the selected mission — Major Brennan with the brief, the
-// objectives, what is new, the par, LAUNCH or CONTINUE — and the camo picker (three schemes open, four by stars).
+// objectives, what is new, the par, LAUNCH or CONTINUE — and the camo picker (the world's own, three
+// schemes open, four by stars).
 
 const BRIEF = { x: 836, y: 76, w: 432, h: 632 } as const;
 const IN = BRIEF.x + 16;
@@ -94,17 +96,21 @@ export function drawBriefing(ctx: CanvasRenderingContext2D, c: CommandSave, m: M
   for (const b of briefingButtons(c, m)) drawButton(ctx, b, b.primary === true, time);
 }
 
-const SW = 100;
-const SW_GAP = 16;
+const SW = 90;
+const SW_GAP = 14;
 const SW_Y = 262;
 
 /** The schemes in the order they open: the three open ones, then by the stars each needs. */
 const BY_STARS = [...CAMO_SCHEMES].sort((a, b) => (CAMO_AT[a.id] ?? 0) - (CAMO_AT[b.id] ?? 0));
 
-/** The camo picker's swatches (`camo:<id>`) and DONE. */
+/** The first swatch: no pick, the troops wear their world's own scheme. */
+export const WORLD_SWATCH = 'camo:world';
+
+/** The camo picker's swatches (the world's own, then `camo:<id>`) and DONE. */
 export function camoButtons(): Button[] {
-  const x0 = 640 - (BY_STARS.length * SW + (BY_STARS.length - 1) * SW_GAP) / 2;
-  const swatches = BY_STARS.map((s, i) => ({ id: `camo:${s.id}`, label: '', x: x0 + i * (SW + SW_GAP), y: SW_Y, w: SW, h: SW }));
+  const ids = [WORLD_SWATCH, ...BY_STARS.map((s) => `camo:${s.id}`)];
+  const x0 = 640 - (ids.length * SW + (ids.length - 1) * SW_GAP) / 2;
+  const swatches = ids.map((id, i) => ({ id, label: '', x: x0 + i * (SW + SW_GAP), y: SW_Y, w: SW, h: SW }));
   return [...swatches, { id: 'done', label: t('rts.c.done'), x: 540, y: 470, w: 200, h: 54, primary: true }];
 }
 
@@ -134,27 +140,29 @@ function swatch(ctx: CanvasRenderingContext2D, s: CamoScheme, r: { x: number; y:
   ctx.restore();
 }
 
-export function drawCamoPicker(ctx: CanvasRenderingContext2D, c: CommandSave, time: number): void {
+/** One scheme to pick: its cloth, its name, the stars it still needs, a gold frame round the one worn. */
+function drawSwatch(ctx: CanvasRenderingContext2D, b: Button, s: CamoScheme, o: { name: string; open: boolean; worn: boolean }): void {
+  swatch(ctx, s, b);
+  if (!o.open) {
+    ctx.fillStyle = 'rgba(8,10,14,0.62)';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    text(ctx, t('rts.c.camoNeeds', { n: CAMO_AT[s.id] ?? 0 }), b.x + b.w / 2, b.y + b.h / 2 + 8, { size: 20, display: true, align: 'center', color: COLORS.gold });
+  }
+  ctx.strokeStyle = o.worn ? COLORS.gold : 'rgba(120,140,160,0.5)';
+  ctx.lineWidth = o.worn ? 4 : 2;
+  ctx.strokeRect(b.x, b.y, b.w, b.h);
+  text(ctx, o.name, b.x + b.w / 2, b.y + b.h + 22, { size: 13, align: 'center', color: o.open ? COLORS.ink : COLORS.faint, maxWidth: b.w + 10 });
+}
+
+export function drawCamoPicker(ctx: CanvasRenderingContext2D, c: CommandSave, world: World, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, 1280, 720);
   drawPanel(ctx, { x: 200, y: 170, w: 880, h: 380 }, { fill: COLORS.sheet, edge: COLORS.panelEdge });
   text(ctx, t('rts.c.camoTitle'), 640, 224, { size: 28, display: true, align: 'center', color: COLORS.gold, shadow: true });
   for (const b of camoButtons()) {
     const s = CAMO_SCHEMES.find((x) => `camo:${x.id}` === b.id);
-    if (!s) {
-      drawButton(ctx, b, true, time);
-      continue;
-    }
-    swatch(ctx, s, b);
-    const open = camoOpen(c, s.id);
-    if (!open) {
-      ctx.fillStyle = 'rgba(8,10,14,0.62)';
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      text(ctx, t('rts.c.camoNeeds', { n: CAMO_AT[s.id] ?? 0 }), b.x + b.w / 2, b.y + b.h / 2 + 8, { size: 20, display: true, align: 'center', color: COLORS.gold });
-    }
-    ctx.strokeStyle = c.camo === s.id ? COLORS.gold : 'rgba(120,140,160,0.5)';
-    ctx.lineWidth = c.camo === s.id ? 4 : 2;
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
-    text(ctx, t(s.label), b.x + b.w / 2, b.y + b.h + 22, { size: 13, align: 'center', color: open ? COLORS.ink : COLORS.faint, maxWidth: b.w + 10 });
+    if (b.id === WORLD_SWATCH) drawSwatch(ctx, b, schemeOf(WORLD_CAMO[world]), { name: t('rts.c.camoWorld'), open: true, worn: !c.camoPicked });
+    else if (s) drawSwatch(ctx, b, s, { name: t(s.label), open: camoOpen(c, s.id), worn: c.camoPicked && c.camo === s.id });
+    else drawButton(ctx, b, true, time);
   }
 }

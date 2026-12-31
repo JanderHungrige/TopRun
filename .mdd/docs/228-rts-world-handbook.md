@@ -64,7 +64,7 @@ how the next world is made.
   picture menus, building sites, sister buildings, manned trenches, defences seen from behind, **worlds 8 and 9 on the globe**,
   maps that end in the land, rally points. What a new world must bring for it: its place in `game/field-worlds.ts`, how
   each side of its maps ends (`RIMS` in `data/rts/rims.ts`) with what grows there (`rim-growth.ts`), a set of faces in its
-  own camouflage (doc 245), a storm of its own kind (doc 248), its packed earth (`WorldLook.way`).
+  own camouflage (doc 245), the scheme its army wears (`WORLD_CAMO`, doc 175), a storm of its own kind (doc 248), its packed earth (`WorldLook.way`).
 - **Next: wave 23, world 3 (world 10 on the globe), the steppe** — the same five parts as the jungle (below), plus the owner's wishes for it: a larger
   map, a rescue mission that links up with another base, two enemy families allied against the commander. Then 24 winter, 25 the city and
   the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).

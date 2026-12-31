@@ -1,4 +1,5 @@
-import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
+import { worldOf } from '../../data/rts/art';
+import { schemeOf, WORLD_CAMO, type CamoScheme } from '../../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import { FAMILIES, type Family } from '../../data/rts/families';
 import { mapFrom, MAPS } from '../../data/rts/maps';
@@ -85,10 +86,7 @@ export class MatchScene extends MatchCore {
   }
 
   protected get scheme(): CamoScheme {
-    const id = this.opts?.camo ?? 'desert';
-    const c = CAMO_SCHEMES.find((x) => x.id === id) ?? CAMO_SCHEMES[0];
-    if (!c) throw new Error('no camo schemes');
-    return c;
+    return schemeOf(this.opts?.camo ?? WORLD_CAMO[worldOf(this.map)]);
   }
 
   /** A new match, after the difficulty is picked again. */

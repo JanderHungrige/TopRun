@@ -1,7 +1,7 @@
 """Dresses the soldiers of the jungle's and the steppe's reels in their world's cloth (docs 245, 259, 265).
 
 usage: python3 -I dev/reel-cloth.py <plates dir> <out dir> <cloth.png> <plate ...>
-       e.g. dev/reel-cloth.py src/assets/rts/reels src/assets/rts/reels steppe-cloth.png steppea steppeb
+       e.g. dev/reel-cloth.py src/assets/rts/reels src/assets/rts/reels steppe-cloth.png steppea steppeb stepped
 Run it once a plate, after dev/reel-plates.py. The sleeves and trousers are outlined by hand below, in the plates' 320 x 180
 pixels; skin, straps and black gear inside an outline stay as they are. The cloth is laid at a third of its size, because
 these people stand far off, and takes on the scene's own light and shade.
@@ -50,6 +50,9 @@ SHOTS = {
         ((258, 93), (264, 92), (263, 108), (260, 128), (257, 129), (258, 108)),
         ((260, 122), (286, 121), (288, 131), (274, 132), (273, 149), (262, 149), (262, 131)), ((262, 160), (273, 160), (272, 169), (263, 168)),
         ((274, 132), (288, 132), (290, 150), (280, 151), (276, 142)), ((280, 161), (290, 161), (290, 169), (282, 169)))),
+    'stepped': (0.5, (1.1, 0.98, 0.9), (
+        ((241, 116), (254, 115), (259, 119), (261, 125), (262, 133), (259, 137), (262, 143), (265, 150), (264, 156), (259, 160), (247, 161), (246, 147),
+         (240, 146), (238, 140), (230, 140), (233, 132), (235, 125), (236, 120)), ((240, 110), (240, 106), (243, 103), (248, 103), (250, 106), (251, 110)))),
     'jungleb': (0.47, (0.98, 1.0, 1.04), (
         ((45, 85), (51, 87), (56, 97), (52, 99), (47, 97), (44, 90)), ((36, 108), (53, 108), (54, 135), (46, 137), (44, 122), (43, 137), (36, 134)),
         ((71, 84), (78, 86), (82, 97), (78, 98), (73, 96), (69, 88)), ((62, 108), (79, 108), (77, 134), (76, 141), (66, 141), (62, 130)),
@@ -58,6 +61,8 @@ SHOTS = {
         ((148, 85), (158, 87), (165, 99), (160, 101), (154, 98), (149, 91)), ((141, 112), (164, 112), (164, 142), (156, 143), (153, 122), (150, 143), (141, 144)),
         ((174, 84), (185, 85), (195, 96), (190, 99), (183, 97), (176, 91)), ((167, 110), (192, 110), (194, 143), (184, 143), (181, 122), (176, 143), (167, 141)))),
 }
+# A round helmet's brim goes, a headset's cup comes: x, y, width, height and the colour (or the column the grass is taken from)
+MEND = {'stepped': ((237, 109, 3, 4, 235), (252, 109, 2, 3, 255), (241, 107, 3, 5, (24, 26, 30)), (242, 108, 1, 2, (66, 74, 84)), (244, 111, 7, 1, (20, 20, 24)))}
 SKY = 2.1        # an outline drawn a little wide also holds sky: that much brighter than the cloth is not cloth
 FAR = {'steppea': 6}  # small figures wear a finer print: cloth pixels to a picture pixel
 NO_SKIN = ('steppea',)  # nothing bare inside the outlines, and a uniform as brown as skin
@@ -81,12 +86,19 @@ def dress(rgb, cloth, bright, tint, outlines, bare=True, scale=SCALE):
     return np.clip(out, 0, 255)
 
 
+def mend(rgb, patches):
+    for x, y, w, h, by in patches:
+        rgb[y:y + h, x:x + w] = rgb[y:y + h, by:by + 1] if isinstance(by, int) else by
+    return rgb
+
+
 def main(src, dst, cloth_path, *plates):
     cloth = np.asarray(Image.open(cloth_path).convert('RGB')).astype(float)
     for name in plates:
         bright, tint, outlines = SHOTS[name]
         rgb = np.asarray(Image.open(os.path.join(src, f'{name}.png')).convert('RGB')).astype(float)
-        art = Image.fromarray(dress(rgb, cloth, bright, tint, outlines, name not in NO_SKIN, FAR.get(name, SCALE)).round().astype('uint8'))
+        worn = dress(rgb, cloth, bright, tint, outlines, name not in NO_SKIN, FAR.get(name, SCALE))
+        art = Image.fromarray(mend(worn, MEND.get(name, ())).round().astype('uint8'))
         path = os.path.join(dst, f'{name}.png')
         art.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(path, optimize=True)
         print(path, os.path.getsize(path), 'bytes')

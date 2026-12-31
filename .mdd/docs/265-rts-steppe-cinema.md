@@ -59,14 +59,15 @@ kit; `dev/pixel-plate.py steppe-day …` lays the steppe's own skies behind it (
 
 ## The reels (realistic pixel art like doc 259)
 Drawn by the PC like doc 259's (workflow "Top Gun pixel scene 16:9", the raw at 1280 × 720), put on the 320 × 180 grid by `dev/reel-plates.py` with 96 colours;
-the eyes round the outpost keep their colour by `LIGHTS` there. `dev/reel-cloth.py` lays the camouflage on the soldiers of `steppea` and `steppeb`.
+the eyes round the outpost keep their colour by `LIGHTS` there. `dev/reel-cloth.py` lays the camouflage on the soldiers of `steppea`, `steppeb` and `stepped` (where it also turns
+a round old helmet into one of ours).
 
 **Welcome** (`steppew`, before the first mission): a grain field to the horizon; settlers' farmhouse with the door open and nobody there; a column on a dead
 straight road, past a car on blocks; the outpost at night, one lamp, and red and violet eyes all round it in the grass. Words: *"Fresh air! Wide open spaces! Four thousand farms, ready to move in — some
 hardly used."*
 **Victory** (`steppe`): the burnt plain with the first new fence; the relieved company, thin, saluting, one looks away; two kinds of wreck side by side in the grass, the
-Warpacks' and the Stewards'; the railway in the first snow, one train leaving full of our crystals, one
-coming back empty, and a single soldier waiting at the halt on a suitcase (no villagers and no grain: hungry farmers beside a grain train would be somebody's real history). Last line: *"Next week: snow. Bring a coat — headquarters is out of them."*
+Warpacks' and the Stewards'; the railway in the first snow, a train leaving full of our crystals and a
+single soldier in a parka waiting at the halt beside a suitcase; that the trains come back empty is only said (no villagers and no grain: hungry farmers beside a grain train would be somebody's real history). Last line: *"Next week: snow. Bring a coat — headquarters is out of them."*
 
 ## The Steppe Frontier Ribbon (`frontier3`)
 "For reopening the breadbasket." Straw, black earth, a thin steel blue. Ceremony on **Camp Confidence's** ground, stage `confidence`; of five soldiers four salute, the fifth stands and looks away.

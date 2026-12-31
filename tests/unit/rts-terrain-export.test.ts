@@ -41,19 +41,31 @@ export function exportOf(map: MatchMap, id?: MapId): string {
   const rocks = map.rocks;
   // The jungle's green (doc 223), a row a line, for the leafy soil under it; a map without green writes none.
   const green = t?.thickets === undefined ? {} : { world: map.world, green: rowsOf(n, (i) => String(g.brush[i] ?? 0)) };
-  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks, ...green, ...(id ? { rim: rimRows(map, id) } : {}) }, null, 1)}\n`;
+  const rail = t?.rail ? { rail: t.rail } : {}; // a dead railway's bed (doc 266)
+  return `${JSON.stringify({ id: map.id, cells: n, kind, level, bridges: t?.bridges ?? [], rocks, ...green, ...rail, ...(id ? { rim: rimRows(map, id) } : {}) }, null, 1)}\n`;
 }
 
 /** The map with the land beyond its edge (doc 254), a row a line: what the rim's chunks are rendered from. */
 function rimRows(map: MatchMap, id: MapId): { kind: string[]; level: string[] } {
   const r = rimOf(map, terrainOf(map), RIMS[id]);
   const letter = (j: number): string => LETTER[GROUND_KINDS[r.kind[j] ?? 0] ?? 'open'] ?? '.';
-  // a bridge near the edge as what lies under it, as in the map's own rows
-  const under = (j: number): string => (letter(j) === 'b' ? 'w' : letter(j));
+  // a bridge as what lies under it, as in the map's own rows: its gully, or water
+  const edge = (r.size - map.cells) / 2;
+  const at = (v: number): number => Math.min(map.cells - 1, Math.max(0, v - edge));
+  const cut = (j: number): boolean => inAny(map.terrain?.canyons ?? [], at(j % r.size), at(Math.floor(j / r.size)));
+  const under = (j: number): string => (letter(j) === 'b' ? (cut(j) ? 'n' : 'w') : letter(j));
   return { kind: rowsOf(r.size, under), level: rowsOf(r.size, (j) => String(r.level[j] ?? 0)) };
 }
 
 const exported: [string, MatchMap][] = [['hill', HILL], ...MAP_IDS.filter((id) => MAPS[id].terrain).map((id): [string, MatchMap] => [id, MAPS[id]])];
+
+it('shows a map in its rim export exactly as in its own rows, bridges over gullies too', () => {
+  for (const [name, map] of exported.slice(1)) {
+    const d = JSON.parse(exportOf(map, name as MapId)) as { cells: number; kind: string[]; rim: { kind: string[] } };
+    const edge = (d.rim.kind.length - d.cells) / 2;
+    expect(d.rim.kind.slice(edge, edge + d.cells).map((row) => row.slice(edge, edge + d.cells)), name).toEqual(d.kind);
+  }
+});
 
 // The image build has no tools/ (.dockerignore): the check runs where the art is made.
 describe.skipIf(!existsSync(DIR))('Terrain export for the art (doc 186)', () => {

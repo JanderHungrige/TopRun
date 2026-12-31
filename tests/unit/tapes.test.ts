@@ -28,7 +28,7 @@ describe('Hangar TV (doc 63)', () => {
     expect(tapeShelf({ ...defaultSave(), progress }).map(({ world, finished }) => ({ world, finished }))).toEqual([
       { world: 1, finished: true }, { world: 2, finished: false }, { world: 3, finished: false }, { world: 4, finished: false },
       { world: 5, finished: false }, { world: 6, finished: false }, { world: 7, finished: false },
-      { world: 8, finished: false }, { world: 9, finished: false }, // the ground worlds (doc 253)
+      { world: 8, finished: false }, { world: 9, finished: false }, { world: 10, finished: false }, // the ground worlds (doc 253)
     ]);
   });
 

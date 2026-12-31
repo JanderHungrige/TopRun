@@ -109,6 +109,8 @@ export interface UnitStats {
   sneaks?: boolean;
   /** Plants demolition charges on enemy buildings (the commando team, doc 196). */
   demolishes?: boolean;
+  /** Fires smoke shells once they are researched (mortar team, artillery; doc 260). */
+  smokes?: boolean;
   /** Beats a war drum: own units near it fire faster (the drummer, doc 199). */
   drums?: boolean;
   /** Cells round it in which own shields come back under fire (the weaver, doc 204). */

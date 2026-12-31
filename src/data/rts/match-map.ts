@@ -10,13 +10,14 @@ import { turnedTerrain } from './terrain-kit';
 // edges stay open.
 
 /** The maps (docs 165, 174, 187, 225): the wave-2 desert map, the salt pan, the campaign's landing zone, pass, vents and
- * glass desert, the mesas, and the jungle's six. */
+ * glass desert, the mesas, the jungle's six and the steppe's six (doc 263). */
 export type MapId =
   | 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats' | 'mesas'
-  | 'canopy' | 'firebreak' | 'delta' | 'hollow' | 'stilts' | 'heart';
+  | 'canopy' | 'firebreak' | 'delta' | 'hollow' | 'stilts' | 'heart'
+  | 'longgrass' | 'cutoff' | 'granary' | 'deadline' | 'cause' | 'horizon';
 
 /** The world a map lies in: what it is drawn with (doc 224). */
-export type World = 'desert' | 'jungle';
+export type World = 'desert' | 'jungle' | 'steppe';
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
@@ -33,6 +34,8 @@ export interface Terrain {
   bridges: readonly { rect: CellRect; along: 'ns' | 'ew' }[];
   /** The jungle's green (doc 223): open cells under thick undergrowth. */
   thickets?: readonly CellRect[];
+  /** A railway's bed along the top of a bank (doc 266): looks only. */
+  rail?: readonly CellRect[];
   /** The seed of the map's wandering outlines (doc 240); without one they stay the rectangles. */
   wild?: number;
 }
@@ -59,6 +62,8 @@ export interface MatchMap {
   heaps?: readonly { x: number; y: number; amount: number }[];
   /** Each side's main building (top-left cell). */
   starts: Readonly<Record<Side, { cx: number; cy: number }>>;
+  /** Where a second enemy family's main building stands, on maps that take two (doc 261). */
+  ally?: { cx: number; cy: number };
   workers: number;
   minerals: number;
 }

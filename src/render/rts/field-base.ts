@@ -41,6 +41,18 @@ const hash = (n: number): number => {
   return s - Math.floor(s);
 };
 
+/** What shows before the plate has loaded. */
+const GROUND: Readonly<Record<FieldCamp['weather'], string>> = { dust: '#c8945a', rain: '#3e4a34', chaff: '#8d8258' };
+
+function drawWeather(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
+  switch (camp.weather) {
+    case 'dust': return drawDust(ctx, time, light);
+    case 'rain': return drawRain(ctx, time, light);
+    case 'chaff': return drawChaff(ctx, time, light);
+    default: throw new Error(`unhandled: ${camp.weather satisfies never}`);
+  }
+}
+
 /** The camp's plate and its ambient life. */
 export function drawField(ctx: Ctx, camp: FieldCamp, light: BaseLight, time: number): void {
   const img = plate(camp, light);
@@ -48,13 +60,12 @@ export function drawField(ctx: Ctx, camp: FieldCamp, light: BaseLight, time: num
   ctx.imageSmoothingEnabled = false;
   if (img) ctx.drawImage(img, 0, 0, 1280, 720);
   else {
-    ctx.fillStyle = camp.weather === 'rain' ? '#3e4a34' : '#c8945a';
+    ctx.fillStyle = GROUND[camp.weather];
     ctx.fillRect(0, 0, 1280, 720);
   }
   ctx.restore();
   drawWisps(ctx, camp, time, light);
-  if (camp.weather === 'rain') drawRain(ctx, time, light);
-  else drawDust(ctx, time, light);
+  drawWeather(ctx, camp, time, light);
   drawLights(ctx, camp, time, light);
 }
 
@@ -90,6 +101,18 @@ function drawRain(ctx: Ctx, time: number, light: BaseLight): void {
     const y = snap(fall - 40);
     for (let k = 0; k < 3; k++) ctx.fillRect(x - k, y + k * PX, 2, PX);
     if (fall > 700) ctx.fillRect(x - 4, 712, 8, 2);
+  }
+}
+
+/** Straw blown over the yard in gusts (doc 265). */
+function drawChaff(ctx: Ctx, time: number, light: BaseLight): void {
+  const gust = 0.55 + 0.45 * Math.sin(time * 0.6) * Math.sin(time * 0.23 + 1);
+  ctx.fillStyle = `rgba(228,208,146,${((light === 'night' ? 0.2 : 0.5) * gust).toFixed(2)})`;
+  for (let i = 0; i < 34; i++) {
+    const x = (((hash(i) * 1400 + time * (90 + hash(i * 7) * 150)) % 1400) + 1400) % 1400 - 60;
+    const y = 330 + hash(i * 3) * 380 + Math.sin(time * 1.9 + i * 1.7) * 14;
+    const lying = Math.sin(time * 6 + i) > -0.2;
+    ctx.fillRect(snap(x), snap(y), lying ? PX * 2 : PX, PX);
   }
 }
 
@@ -193,18 +216,24 @@ export function drawReelShelf(ctx: Ctx, reels: readonly ReelId[], focus: number,
   pixelButton(ctx, CLOSE_BTN, t('base.c.close'), closeHot, 'ESC');
 }
 
+/** A ribbon's row on the board: its top and the medal's height, so that every world's ribbon fits above the panel's lower edge. */
+export function ribbonRow(i: number, count: number): { y: number; medal: number } {
+  const pitch = Math.min(150, Math.floor((PANEL.h - 100) / count));
+  return { y: PANEL.y + 76 + i * pitch, medal: Math.min(120, pitch - 12) };
+}
+
 /** The ribbon board: each Ground Command ribbon with its name and citation, or how to earn it. */
 export function drawRibbonBoard(ctx: Ctx, ribbons: readonly MedalId[], earned: readonly MedalId[], closeHot: boolean, time: number): void {
   frame(ctx, t('base.c.ribbonsTitle'));
   ribbons.forEach((id, i) => {
-    const y = PANEL.y + 96 + i * 150;
+    const { y, medal } = ribbonRow(i, ribbons.length);
     const has = earned.includes(id);
     ctx.save();
     if (!has) ctx.globalAlpha = 0.3;
-    drawMedal(ctx, id, PANEL.x + 110, y, 120, { shine: has ? (time * 0.3) % 1 : undefined });
+    drawMedal(ctx, id, PANEL.x + 110, y, medal, { shine: has ? (time * 0.3) % 1 : undefined });
     ctx.restore();
-    text(ctx, medalName(id), PANEL.x + 210, y + 30, { size: 22, display: true, color: has ? COLORS.gold : COLORS.dim, maxWidth: PANEL.w - 250 });
-    paragraph(ctx, has ? medalCitation(id) : t('base.c.locked'), PANEL.x + 210, y + 62, PANEL.w - 250, { size: 16, color: has ? '#f3ead2' : COLORS.dim });
+    text(ctx, medalName(id), PANEL.x + 210, y + 26, { size: 22, display: true, color: has ? COLORS.gold : COLORS.dim, maxWidth: PANEL.w - 250 });
+    paragraph(ctx, has ? medalCitation(id) : t('base.c.locked'), PANEL.x + 210, y + 54, PANEL.w - 250, { size: 16, color: has ? '#f3ead2' : COLORS.dim });
   });
   pixelButton(ctx, CLOSE_BTN, t('base.c.close'), closeHot, 'ESC');
 }

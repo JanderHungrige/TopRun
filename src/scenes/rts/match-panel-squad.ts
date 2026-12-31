@@ -2,6 +2,7 @@ import { refillShare } from '../../game/rts/doctrine';
 import { UNITS } from '../../data/rts/match-kinds';
 import type { Match, Unit } from '../../game/rts/match';
 import { flareWait } from '../../game/rts/recon';
+import { canSmoke, smokeWait } from '../../game/rts/smoke';
 import { aboardOf, carries } from '../../game/rts/carrier';
 import { chargeWait } from '../../game/rts/charges';
 import { burner } from '../../game/rts/burn-order';
@@ -38,6 +39,15 @@ export function flareSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[]
   if (wait === null) return [];
   const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
   return [{ id: 'flare', label: t('rts.m.flare'), hint, enabled: wait === 0, why: t('rts.m.flareNone'), primary: mode.type === 'flare' }];
+}
+
+/** Smoke when it is researched and the selection has a gun that fires it (doc 260); its wait in seconds. */
+export function smokeSpecs(m: Match, units: readonly Unit[], mode: Mode): Spec[] {
+  const ids = units.map((u) => u.id);
+  const wait = canSmoke(m, 0, ids) ? smokeWait(m, 0, ids) : null;
+  if (wait === null) return [];
+  const hint = wait > 0 ? t('rts.m.flareWait', { n: Math.ceil(wait) }) : undefined;
+  return [{ id: 'smoke', label: t('rts.m.smoke'), hint, enabled: wait === 0, why: t('rts.m.smokeNone'), primary: mode.type === 'smoke' }];
 }
 
 /** Bridge when the selection has pioneers and the map has bridges (doc 185): pressing it waits for a tap on one. */

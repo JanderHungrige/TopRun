@@ -1,6 +1,7 @@
 import { BUILDINGS, SUPPLY_MAX, UNITS, type Side } from '../../data/rts/match-kinds';
 import type { Match } from './match';
 import { powerOf } from './match-tech';
+import { CAMP_SUPPLY, mineBuilding, mineUnit } from './allies';
 import { podSupply } from './renewal';
 
 // Supply and power (doc 128): units draw supply, which the main building and quarters (nests for the hive) give;
@@ -10,15 +11,15 @@ import { podSupply } from './renewal';
 export function supply(m: Match, side: Side): { used: number; cap: number } {
   let used = 0;
   let cap = 0;
-  for (const u of m.units) if (u.side === side && u.hp > 0) used += UNITS[u.kind].supply;
+  for (const u of m.units) if (u.side === side && u.hp > 0 && !u.held && mineUnit(m, side, u.kind)) used += UNITS[u.kind].supply;
   used += podSupply(m, side); // the fallen waiting to be renewed (doc 163)
   for (const b of m.buildings) {
-    if (b.side !== side || b.hp <= 0) continue;
+    if (b.side !== side || b.hp <= 0 || b.held || !mineBuilding(m, side, b.kind)) continue;
     if (b.done) cap += BUILDINGS[b.kind].supply;
     const k = b.queue[0];
     if (b.training && k) used += UNITS[k].supply;
   }
-  return { used, cap: Math.min(SUPPLY_MAX, cap) };
+  return { used, cap: Math.min(side === 1 && m.camps.length > 0 ? CAMP_SUPPLY : SUPPLY_MAX, cap) };
 }
 
 /** Power made and drawn by a side's finished buildings. */
@@ -26,7 +27,7 @@ export function power(m: Match, side: Side): { made: number; drawn: number } {
   let made = 0;
   let drawn = 0;
   for (const b of m.buildings) {
-    if (b.side !== side || !b.done || b.hp <= 0) continue;
+    if (b.side !== side || !b.done || b.hp <= 0 || b.held) continue;
     const p = powerOf(m, side, b.kind);
     if (p > 0) made += p;
     else drawn -= p;

@@ -1,8 +1,9 @@
 import type { LineKey } from '../../i18n/lines-en';
 
-// The Ground Command's field bases (docs 220, 227): Camp Promise in the desert, Camp Patience in the jungle, each with a
-// layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own object, in logical px on the
-// 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right, the order ←/→ walks.
+// The Ground Command's field bases (docs 220, 227, 265): Camp Promise in the desert, Camp Patience in the jungle, Camp
+// Confidence in the steppe, each with a layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own
+// object, in logical px on the 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right,
+// the order ←/→ walks.
 
 export type FieldAreaId = 'ribbons' | 'map' | 'reels';
 
@@ -11,19 +12,19 @@ export interface FieldArea {
   hot: { x: number; y: number; w: number; h: number };
 }
 
-export type CampId = 'promise' | 'patience';
+export type CampId = 'promise' | 'patience' | 'confidence';
 export type WispKind = 'smoke' | 'pot' | 'steam';
 
 export interface FieldCamp {
   id: CampId;
   /** The plates' names in src/assets/rts/field/: `<prefix><light>.png`. */
-  prefix: '' | 'jungle-';
+  prefix: '' | 'jungle-' | 'steppe-';
   areas: readonly FieldArea[];
   /** Brennan's first greeting there and his hellos. */
   first: LineKey;
   hello: LineKey;
   /** What hangs in the air, and what rises: chimney smoke, the soup pot's steam, the jungle wall's steam. */
-  weather: 'dust' | 'rain';
+  weather: 'dust' | 'rain' | 'chaff';
   wisps: readonly { x: number; y: number; kind: WispKind }[];
   /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
   lamp: { x: number; y: number };
@@ -40,16 +41,16 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   promise: {
     id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust',
     areas: [
-      // The board with rows of little ribbons, under its own small roof.
-      { id: 'ribbons', hot: { x: 180, y: 380, w: 224, h: 172 } },
-      // The open-air cinema's screen: the Frontier Reel, watched from planks on crates.
-      { id: 'reels', hot: { x: 492, y: 232, w: 264, h: 156 } },
-      // The map table under the camouflage net.
-      { id: 'map', hot: { x: 868, y: 544, w: 396, h: 118 } },
+      // The board with rows of little ribbons on the command tent's front.
+      { id: 'ribbons', hot: { x: 26, y: 370, w: 138, h: 126 } },
+      // The cinema screen between its posts, behind the armoured car: the Frontier Reel.
+      { id: 'reels', hot: { x: 632, y: 284, w: 292, h: 136 } },
+      // The map table under the awning.
+      { id: 'map', hot: { x: 846, y: 482, w: 414, h: 186 } },
     ],
-    wisps: [{ x: 353, y: 238, kind: 'smoke' }, { x: 277, y: 246, kind: 'smoke' }, { x: 20, y: 304, kind: 'smoke' }, { x: 82, y: 456, kind: 'pot' }],
-    lamp: { x: 1052, y: 400 }, glow: 0.3, beacon: { x: 364, y: 118 }, screen: { x: 512, y: 248, w: 224, h: 128 },
-    tentGlows: [{ x: 312, y: 300, w: 96, h: 64 }, { x: 460, y: 312, w: 40, h: 60 }, { x: 884, y: 304, w: 84, h: 76 }],
+    wisps: [{ x: 590, y: 328, kind: 'smoke' }, { x: 1004, y: 372, kind: 'smoke' }],
+    lamp: { x: 1040, y: 440 }, glow: 0.4, beacon: { x: 460, y: 62 }, screen: { x: 650, y: 302, w: 254, h: 106 },
+    tentGlows: [{ x: 176, y: 324, w: 98, h: 180 }, { x: 912, y: 392, w: 156, h: 60 }],
   },
   patience: {
     id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain',
@@ -63,5 +64,19 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
     ],
     wisps: [{ x: 470, y: 236, kind: 'steam' }, { x: 590, y: 226, kind: 'steam' }, { x: 700, y: 240, kind: 'steam' }, { x: 790, y: 222, kind: 'steam' }],
     lamp: { x: 616, y: 466 }, glow: 1, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
+  },
+  confidence: {
+    id: 'confidence', prefix: 'steppe-', first: 'cmd.base.sfirst', hello: 'cmd.base.shello', weather: 'chaff',
+    areas: [
+      // The map table before the command truck, in its headlights.
+      { id: 'map', hot: { x: 252, y: 420, w: 260, h: 166 } },
+      // The cinema screen between its two posts, before the tents.
+      { id: 'reels', hot: { x: 484, y: 196, w: 284, h: 184 } },
+      // The big ribbon board before the tank's shed.
+      { id: 'ribbons', hot: { x: 772, y: 384, w: 340, h: 280 } },
+    ],
+    wisps: [{ x: 84, y: 292, kind: 'smoke' }, { x: 446, y: 296, kind: 'smoke' }],
+    lamp: { x: 380, y: 384 }, glow: 0.4, beacon: { x: 836, y: 130 }, screen: { x: 504, y: 236, w: 240, h: 124 },
+    tentGlows: [{ x: 6, y: 304, w: 108, h: 76 }, { x: 396, y: 306, w: 92, h: 74 }, { x: 756, y: 296, w: 104, h: 52 }],
   },
 };

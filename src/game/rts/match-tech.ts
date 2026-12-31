@@ -8,7 +8,7 @@ import { canPay, lack, pay, refund, researchPrice } from './match-cost';
 
 /** Whether a side meets a need: a finished building of the kind stands, or a research level is reached. */
 export function meets(m: Match, side: Side, need: Need): boolean {
-  if ('building' in need) return m.buildings.some((b) => b.side === side && b.kind === need.building && b.done && b.hp > 0);
+  if ('building' in need) return m.buildings.some((b) => b.side === side && b.kind === need.building && b.done && b.hp > 0 && !b.held);
   return m.levels[side][need.research] >= need.level;
 }
 

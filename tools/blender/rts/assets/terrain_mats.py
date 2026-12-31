@@ -223,10 +223,13 @@ def sand():
 
 
 def all_mats(world='desert'):
-    """The materials of a world's terrain: the desert's here, the jungle's in terrain_mats_jungle.py (doc 224)."""
+    """The materials of a world's terrain: the desert's here, the others' in terrain_mats_<world>.py (docs 224, 266)."""
     if world == 'jungle':
         from assets import terrain_mats_jungle as TJ
         return TJ.all_mats()
+    if world == 'steppe':
+        from assets import terrain_mats_steppe as TS
+        return TS.all_mats()
     return {'cliff': sandstone(), 'rubble': rubble(), 'bed': bed(), 'water': water(), 'sand': sand(),
             'track_ns': track('track_ns'), 'track_ew': track('track_ew'),
             'stone': M.rock('scree', (0.5, 0.3, 0.16))}

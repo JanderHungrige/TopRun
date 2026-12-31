@@ -1,9 +1,9 @@
-import { FAMILY } from '../../data/rts/families';
 import { UNITS, type Weapon } from '../../data/rts/match-kinds';
 import { sees } from './fog';
 import { angleOf } from './facing';
 import { LIT } from './glow';
 import type { Match, Unit } from './match';
+import { anyone } from './allies';
 
 // Burning the Stewards' glow (doc 162; owner: "Explosionen und Feuer"): every explosive hit of the commander burns the
 // cells round it dark for a while, and a commander unit with an explosive weapon that has nothing to fight shoots at
@@ -30,7 +30,7 @@ export function burnAt(m: Match, x: number, y: number, r: number): void {
 
 /** What a hit by side `side` with `w` at (x, y) does to the glow. */
 export function burnHit(m: Match, side: number, w: Weapon, x: number, y: number): void {
-  if (side !== GLOWING && FAMILY[m.family].glows && explosive(w)) burnAt(m, x, y, Math.max(w.splash ?? 0, 0.5) + 0.5);
+  if (side !== GLOWING && anyone(m, 'glows') && explosive(w)) burnAt(m, x, y, Math.max(w.splash ?? 0, 0.5) + 0.5);
 }
 
 /** The nearest lit cell the unit's side sees within its weapon's reach (outside its minimum range), if any. */
@@ -53,7 +53,7 @@ function glowInRange(m: Match, u: Unit, w: Weapon): { x: number; y: number } | n
 /** For a commander unit with nothing to fight that would look for a fight: once a second, a shot at glow in range.
  * True on the tick it fires. */
 export function burnNearby(m: Match, u: Unit, w: Weapon): boolean {
-  if (u.side === GLOWING || !FAMILY[m.family].glows || !explosive(w) || u.cooldown > 0) return false;
+  if (u.side === GLOWING || !anyone(m, 'glows') || !explosive(w) || u.cooldown > 0) return false;
   if ((m.tick + u.id) % BURN_EVERY !== 0) return false;
   const at = glowInRange(m, u, w);
   if (!at) return false;

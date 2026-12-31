@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../../data/rts/match-kinds';
-import { FAMILY } from '../../data/rts/families';
 import type { Building, Match } from './match';
 import { KIND } from './terrain';
+import { anyone } from './allies';
 
 // The Stewards' glowing ground (doc 162): their finished beacons and shield spires spread it cell by cell, it withers
 // where no source reaches, burnt cells stay dark for a while (glow-burn.ts), and each lit cell pays light. Stepped once a
@@ -92,7 +92,7 @@ export function stepGlow(m: Match): void {
 
 /** At the start of a match the glowing family's beacon has lit its whole round (they have lived there). */
 export function seedGlow(m: Match): void {
-  if (!FAMILY[m.family].glows) return;
+  if (!anyone(m, 'glows')) return;
   const reach = reachOf(m, sources(m));
   const blocked = bare(m);
   for (let i = 0; i < reach.length; i++) if ((reach[i] ?? 0) > 0 && blocked[i] === 0) m.glow[i] = 255;

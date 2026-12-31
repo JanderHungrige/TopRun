@@ -39,7 +39,7 @@ export function wedgeAt(c: Point, p: Point): RadialChoice | 'cancel' | null {
 export function radialOrders(m: Match, selected: readonly number[], choice: RadialChoice, at: Point): { ids: number[]; commands: Command[] } {
   const own = selected.filter((id) => {
     const u = m.byId.get(id);
-    return isUnit(u) && u.side === 0;
+    return isUnit(u) && u.side === 0 && !u.held;
   });
   const ids = choice === 'army' || own.length === 0 ? armyIds(m) : own;
   if (ids.length === 0) return { ids, commands: [] };

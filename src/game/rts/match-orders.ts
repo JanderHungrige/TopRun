@@ -23,6 +23,7 @@ import { carries, letOut } from './carrier';
 import { layMines } from './mines';
 import { plantCharge } from './charges';
 import { orderBurn } from './burn-order';
+import { orderSmoke } from './smoke';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -56,7 +57,8 @@ export type Command =
   | { type: 'bridge'; ids: readonly number[]; bridge: number }
   | { type: 'mines'; ids: readonly number[]; x: number; y: number }
   | { type: 'charge'; ids: readonly number[]; target: number }
-  | { type: 'burn'; ids: readonly number[]; x: number; y: number };
+  | { type: 'burn'; ids: readonly number[]; x: number; y: number }
+  | { type: 'smoke'; ids: readonly number[]; x: number; y: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -181,7 +183,7 @@ function riftAt(m: Match, side: Side, id: number): Refusal | null {
 }
 
 /** The orders of one role or family: sites, repairs, squads, trenches, the war cry, rifts, flares, bridges, mines, charges, burning. */
-type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' }>;
+type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' | 'smoke' }>;
 
 function special(m: Match, side: Side, c: Special): Refusal | null {
   switch (c.type) {
@@ -215,6 +217,8 @@ function special(m: Match, side: Side, c: Special): Refusal | null {
       return plantCharge(m, side, own(m, side, c.ids), c.target);
     case 'burn':
       return orderBurn(m, side, own(m, side, c.ids), c.x, c.y);
+    case 'smoke':
+      return orderSmoke(m, side, c.ids, c.x, c.y);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }
@@ -262,23 +266,7 @@ function carryOut(m: Match, side: Side, c: Command): Refusal | null {
       return research(m, side, c.id, c.kind);
     case 'cancelResearch':
       return stopResearch(m, side, c.id);
-    case 'rally':
-    case 'unrally':
-    case 'resume':
-    case 'repair':
-    case 'man':
-    case 'climb':
-    case 'reinforce':
-    case 'retreat':
-    case 'storm':
-    case 'rift':
-    case 'flare':
-    case 'bridge':
-    case 'mines':
-    case 'charge':
-    case 'burn':
+    default: // the rest are special()'s, which is exhaustive
       return special(m, side, c);
-    default:
-      throw new Error(`unhandled: ${c satisfies never}`);
   }
 }

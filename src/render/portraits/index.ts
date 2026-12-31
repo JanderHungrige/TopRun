@@ -22,9 +22,9 @@ export interface PortraitState {
 
 /** Per-character phase so the cast never blinks or bobs in sync. */
 const SEED: Readonly<Record<CharacterId, number>> = {
-  admiral: 0.3, chief: 1.9, shooter: 3.1, wingman: 4.6, major: 2.5, doc: 5.3, ortega: 0.9, novak: 3.7, reel: 4.1,
+  admiral: 0.3, chief: 1.9, shooter: 3.1, wingman: 4.6, major: 2.5, doc: 5.3, ortega: 0.9, novak: 3.7, reel: 4.1, halvorsen: 2.1,
 };
-const CAST: readonly CharacterId[] = ['admiral', 'shooter', 'chief', 'wingman', 'major', 'doc', 'ortega', 'novak', 'reel'];
+const CAST: readonly CharacterId[] = ['admiral', 'shooter', 'chief', 'wingman', 'major', 'doc', 'ortega', 'novak', 'reel', 'halvorsen'];
 /** The crew's other outfits (docs 76, 86, 97, 111); a missing one falls back to the carrier's. */
 const OUTFITS: readonly string[] = [
   'chief-sea', 'chief-space', 'chief-jungle', 'chief-steppe', 'shooter-sea', 'shooter-space', 'shooter-jungle', 'shooter-steppe',

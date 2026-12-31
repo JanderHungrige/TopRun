@@ -9,7 +9,7 @@ import type { MapId, World } from './match-map';
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
 // match first asks for it; the images are URLs.
 
-export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert' | 'jungle';
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert' | 'jungle' | 'steppe';
 
 export interface UnitArt {
   /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
@@ -135,6 +135,7 @@ export interface WorldLook {
 export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
   desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], way: [136, 95, 62], rim: [214, 178, 128] },
   jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], way: [56, 42, 29], rim: [92, 104, 60] }, // doc 224
+  steppe: { shadow: [34, 34, 44], shadowAlpha: 0.56, foot: [58, 46, 34], way: [72, 58, 42], rim: [156, 142, 98] }, // doc 266
 };
 
 /** A world's sheets that are not a unit's or a building's (docs 145, 224, 242, 243): the ground tile, what stands on the
@@ -161,6 +162,10 @@ export const WORLD_ART: Readonly<Record<World, MapArt>> = {
   jungle: {
     ground: 'jungle/ground_jungle', props: 'jungle/props', trees: 'jungle/trees', plants: 'jungle/plants', land: 'jungle/land',
     resources: 'jungle/resources', wrecks: 'desert/wrecks', groundFill: '#3f3325',
+  },
+  steppe: {
+    ground: 'steppe/ground_steppe', props: 'steppe/props', trees: 'steppe/trees', plants: 'steppe/plants', land: 'steppe/land',
+    resources: 'steppe/resources', wrecks: 'desert/wrecks', groundFill: '#7a7250',
   },
 };
 

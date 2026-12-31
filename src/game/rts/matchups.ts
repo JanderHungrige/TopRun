@@ -3,6 +3,7 @@ import { FAMILY, familyOfKind } from '../../data/rts/families';
 import { canHit, UNITS, type UnitKind } from '../../data/rts/match-kinds';
 import type { Match } from './match';
 import { banned } from './match-tech';
+import { enemies } from './allies';
 
 // What beats what, for the player (doc 231): the designed counters (doc 153) cut down to this match — the family on
 // this map, the kinds this mission allows. Hard counters come first. Pure.
@@ -12,7 +13,7 @@ export const NAMED = 3;
 
 const hardFirst = (list: Counter[]): Counter[] => [...list.filter((c) => c.kind === 'hard'), ...list.filter((c) => c.kind === 'soft')];
 const mine = (m: Match, k: UnitKind): boolean => familyOfKind(k) === null && !banned(m, 0, k);
-const theirs = (m: Match, k: UnitKind): boolean => FAMILY[m.family].units.includes(k);
+const theirs = (m: Match, k: UnitKind): boolean => enemies(m).some((f) => FAMILY[f].units.includes(k));
 
 /** How well a commander's kind is made for an enemy the table does not list (support and specialists), by its weapon:
  * against a flier what shoots up, against a large body its bonus, against the rest its bonus and its blast. */

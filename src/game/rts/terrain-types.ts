@@ -1,4 +1,5 @@
 import type { Side } from '../../data/rts/match-kinds';
+import type { GreenRule } from '../../data/rts/greens';
 import type { CellRect } from '../../data/rts/match-map';
 
 // The match's ground (doc 184): per-cell level, the level a cell counts as for sight, and what it is; the bridges'
@@ -44,4 +45,7 @@ export interface Ground {
   /** The green per cell (doc 223): 0 bare, 1 green, 2 burning, 3 burnt. */
   brush: Uint8Array;
   fires: Fire[];
+  /** What the world's green does (doc 260), and the burnt cells waiting to grow back. */
+  rule: GreenRule;
+  regrow: { i: number; t: number }[];
 }

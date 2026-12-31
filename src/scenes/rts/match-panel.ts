@@ -19,7 +19,7 @@ import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { infoLines } from './match-panel-info';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
 import {
-  bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, trenchSpecs, unitLine,
+  bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, smokeSpecs, squadSpecs, trenchSpecs, unitLine,
 } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
@@ -91,7 +91,7 @@ function rallySpecs(m: Match, b: Building, all: boolean): Spec[] {
 /** The buttons for this selection and mode. */
 export function panelButtons(m: Match, ids: readonly number[], mode: Mode): PanelButton[] {
   const things = selectedThings(m, ids);
-  const units = things.filter(isUnit).filter((u) => u.side === 0);
+  const units = things.filter(isUnit).filter((u) => u.side === 0 && !u.held);
   if (mode.type === 'place' || mode.type === 'line') return row([{ id: 'cancel', label: t('rts.m.cancel') }]);
   if (units.length > 0) {
     const engineers = units.some((u) => builds(u.kind));
@@ -107,11 +107,12 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
       ...minesSpecs(units, mode),
       ...chargeSpecs(units, mode),
       ...burnSpecs(m, units, mode),
+      ...smokeSpecs(m, units, mode),
     ];
     return row(engineers ? [...base, { id: 'build', label: t('rts.m.build') }, { id: 'defend', label: t('rts.m.defend') }] : base);
   }
   const b = things.find(isBuilding);
-  if (!b || b.side !== 0) return [];
+  if (!b || b.side !== 0 || b.held) return [];
   if (mode.type === 'rally' && rallies(b)) return row(rallySpecs(m, b, mode.all));
   return b.done ? buildingButtons(m, b) : row(siteSpecs(m, b));
 }
@@ -146,9 +147,10 @@ function summary(m: Match, things: Thing[]): string[] {
     const free = extractorOn(m, one) === null;
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
-  if (isUnit(one)) return [t(nameKey(one.kind)), unitLine(one) + carryLine(m, one)];
+  if (isUnit(one)) return [t(nameKey(one.kind)), one.held ? t('rts.m.cutOff') : unitLine(one) + carryLine(m, one)];
   if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
+  if (one.held) return [head, t('rts.m.cutOff')];
   if (one.side !== 0) return [head]; // what the enemy trains stays hidden
   const state = buildingState(m, one);
   return state ? [head, state] : [head];
@@ -179,6 +181,8 @@ function hintOf(m: Match, mode: Mode): string | null {
       return t('rts.m.chargeHint');
     case 'burn':
       return t('rts.m.burnHint');
+    case 'smoke':
+      return t('rts.m.smokeHint');
     case 'rally':
       return t(mode.all ? 'rts.m.rallyHintAll' : 'rts.m.rallyHint');
     case 'line': {

@@ -5,7 +5,7 @@ import type { BuildingKind, Side, UnitKind } from './match-kinds';
 
 export type ResearchKind =
   | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution'
-  | 'renown' | 'ascension' | 'incendiary';
+  | 'renown' | 'ascension' | 'incendiary' | 'smoke';
 
 export type Need = { building: BuildingKind } | { research: ResearchKind; level: number };
 
@@ -44,6 +44,8 @@ export const RESEARCH: Readonly<Record<ResearchKind, ResearchStats>> = {
   fusion: { side: 0, at: 'lab', levels: [{ cost: 100, fuel: 100, time: 50 }] },
   // The commander's explosives set the jungle's green alight (doc 223).
   incendiary: { side: 0, at: 'lab', levels: [{ cost: 125, fuel: 100, time: 50 }] },
+  // Mortars and artillery lay clouds that hide (doc 260).
+  smoke: { side: 0, at: 'lab', levels: [{ cost: 150, fuel: 75, time: 60 }] },
   evolution: {
     side: 1, at: 'hive', levels: [{ cost: 150, fuel: 100, time: 60 }, { cost: 200, fuel: 150, time: 90 }],
   },
@@ -61,7 +63,7 @@ export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
 export type Levels = Record<ResearchKind, number>;
 export const noLevels = (): Levels => ({
   infantryWeapons: 0, infantryArmour: 0, vehicleWeapons: 0, vehicleArmour: 0, ballistics: 0, fusion: 0, evolution: 0,
-  renown: 0, ascension: 0, incendiary: 0,
+  renown: 0, ascension: 0, incendiary: 0, smoke: 0,
 });
 
 /** What a building or unit needs before it can be built or trained (doc 134); missing means nothing. */

@@ -200,6 +200,38 @@ const frog: Look = (g, c, x, y, s) => {
   g.fillRect(x + k * 0.3, y - up - k * 1.05, k * 0.3, k * 0.3);
 };
 
+/** A grasshopper: a green-brown dash that jumps in an arc. */
+const hopper: Look = (g, c, x, y, s) => {
+  const k = s * 0.03;
+  const up = c.moving ? Math.sin(Math.min(1, c.turn / 0.26) * Math.PI) * s * 0.26 : 0;
+  const d = c.vx < 0 ? -1 : 1;
+  shade(g, x, y, k);
+  g.fillStyle = c.own > 0.5 ? '#8b8a3e' : '#6f7a34';
+  oval(g, x, y - up - k * 0.5, k * 1.3, k * 0.5, -0.2 * d);
+  g.strokeStyle = '#4c4a26';
+  g.lineWidth = Math.max(0.6, k * 0.3);
+  g.beginPath();
+  g.moveTo(x - d * k * 0.3, y - up - k * 0.4);
+  g.lineTo(x - d * k * 0.95, y - up - k * 1.35);
+  g.lineTo(x - d * k * 1.35, y - up + k * 0.15);
+  g.stroke();
+};
+
+/** A hare: sits up with its ears raised, or runs in long bounds. */
+const hare: Look = (g, c, x, y, s) => {
+  const k = s * (0.075 + c.own * 0.015);
+  const d = c.vx < 0 ? -1 : 1;
+  const leap = c.moving ? Math.abs(Math.sin(c.age * 11)) : 0;
+  const [px, py] = [x, y - k * 0.7 - leap * k * 1.1];
+  shade(g, x, y, k * 1.2);
+  g.fillStyle = c.own > 0.5 ? '#8a7350' : '#776446';
+  oval(g, px, py, k * (c.moving ? 1.3 : 0.85), k * (c.moving ? 0.55 : 0.8), c.moving ? -0.15 * d : 0.3 * d);
+  oval(g, px + d * k * (c.moving ? 1.35 : 0.65), py - k * (c.moving ? 0.35 : 0.85), k * 0.46, k * 0.38);
+  for (const e of [0, 0.26]) oval(g, px + d * k * (c.moving ? 0.85 - e : 0.55 - e), py - k * (c.moving ? 0.75 : 1.6), k * 0.13, k * 0.55, c.moving ? -1.1 * d : 0.1 * d);
+  g.fillStyle = '#e6dcc4';
+  oval(g, px - d * k * (c.moving ? 1.25 : 0.8), py + k * 0.05, k * 0.26, k * 0.26);
+};
+
 const ring: Look = (g, c, x, y, s) => {
   const t = c.age / (c.age + c.left);
   g.lineWidth = Math.max(0.7, s * 0.014);
@@ -220,11 +252,19 @@ const bird: Look = (g, c, x, y, s) => {
   birdShape(g, x, y - up, s * 0.13, facing(c), 0.3 + 0.7 * Math.abs(Math.sin(c.age * 13 + c.own * 6)));
 };
 
+/** Small and brown, straight up out of the grass. */
+const lark: Look = (g, c, x, y, s) => {
+  const up = s * (0.3 + c.age * (1.2 + c.own * 0.5));
+  shade(g, x, y, s * 0.035);
+  g.fillStyle = c.own > 0.5 ? '#6e5a3c' : '#84704c';
+  birdShape(g, x, y - up, s * 0.085, facing(c), 0.25 + 0.75 * Math.abs(Math.sin(c.age * 17 + c.own * 6)));
+};
+
 const LOOKS: Readonly<Record<CritterKind, Look>> = {
-  lizard, beetle, tumbleweed, dustdevil, raptor, flies, butterfly, midges, firefly, frog, ring, bird,
+  lizard, beetle, tumbleweed, dustdevil, raptor, flies, butterfly, midges, firefly, frog, ring, bird, hopper, hare, lark,
 };
 /** Those that fly over whatever stands there. */
-const HIGH: ReadonlySet<CritterKind> = new Set<CritterKind>(['raptor', 'bird', 'dustdevil']);
+const HIGH: ReadonlySet<CritterKind> = new Set<CritterKind>(['raptor', 'bird', 'lark', 'dustdevil']);
 
 /** Every one on the screen as an item of the ground order. */
 export function critterItems(ctx: G, cam: Camera, list: readonly Critter[], out: LandItem[]): void {

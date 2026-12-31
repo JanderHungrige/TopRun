@@ -59,3 +59,7 @@ life. Until now only the light tank left tracks, and half of their strength was 
   lines: the owner's *"schwarzer Strich"* on the first desert map.) Instead soft packed earth grows under it, only a
   little darker than the ground (`WorldLook.way`). Worn ways fade three times slower than single prints.
 - Reduced pictures (doc 235) keep the layer at half its size.
+
+## The tiles' edges (2026-12-31)
+The marks' tiles are drawn edge to edge on whole device pixels (`onPixel`), so their smooth scaling no longer lets a hairline of
+bare ground through between two.

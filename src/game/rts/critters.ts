@@ -1,5 +1,5 @@
 import { createRng, type Rng } from '../../core/rng';
-import { CRITTERS, CRITTERS_MOST, LIVES_IN, type CritterKind, type Haunt } from '../../data/rts/critters';
+import { BIRD_OF, CRITTERS, CRITTERS_MOST, LIVES_IN, type CritterKind, type Haunt } from '../../data/rts/critters';
 import { UNITS } from '../../data/rts/match-kinds';
 import { MAPS } from '../../data/rts/maps';
 import { sees, seesThing } from './fog';
@@ -97,10 +97,13 @@ function born(r: Rng, kind: CritterKind, x: number, y: number): Critter {
   return { kind, x, y, vx: 0, vy: 0, age: 0, left: between(r, s.life), turn: between(r, s.rest), moving: false, own: r.next() };
 }
 
-/** Points it another way: anywhere, except what the wind drives, which goes east. */
-function head(r: Rng, c: Critter, away?: number): void {
+/** Where the wind blows to: a world's own wind (doc 260), else east. */
+const windward = (m: Match): number => (m.wind ? ((m.wind.dir - 2) * Math.PI) / 4 : 0);
+
+/** Points it another way: anywhere, except what the wind drives, which goes with it (`lee`). */
+function head(r: Rng, c: Critter, lee: number, away?: number): void {
   const wind = c.kind === 'tumbleweed' || c.kind === 'dustdevil';
-  const a = away ?? (wind ? (r.next() - 0.5) * 0.9 : r.next() * Math.PI * 2);
+  const a = away ?? (wind ? lee + (r.next() - 0.5) * 0.9 : r.next() * Math.PI * 2);
   const v = CRITTERS[c.kind].speed * (0.8 + c.own * 0.4);
   [c.vx, c.vy] = [Math.cos(a) * v, Math.sin(a) * v];
 }
@@ -129,8 +132,8 @@ function burst(m: Match, w: Wildlife, x: number, y: number): void {
   const n = 2 + Math.floor(w.rng.next() * 4);
   const away = w.rng.next() * Math.PI * 2;
   for (let i = 0; i < n && w.list.length < CRITTERS_MOST; i++) {
-    const c = born(w.rng, 'bird', x + w.rng.next() - 0.5, y + w.rng.next() - 0.5);
-    head(w.rng, c, away + (w.rng.next() - 0.5) * 1.3);
+    const c = born(w.rng, BIRD_OF[MAPS[m.map].world ?? 'desert'], x + w.rng.next() - 0.5, y + w.rng.next() - 0.5);
+    head(w.rng, c, 0, away + (w.rng.next() - 0.5) * 1.3);
     w.list.push({ ...c, moving: true, turn: 9 });
   }
 }
@@ -155,12 +158,12 @@ function live(m: Match, w: Wildlife, c: Critter, units: readonly Unit[], dt: num
   c.turn -= dt;
   const foe = s.shy > 0 ? nearest(units, c.x, c.y, s.shy) : undefined;
   if (foe) {
-    head(w.rng, c, Math.atan2(c.y - foe.y, c.x - foe.x) + (w.rng.next() - 0.5) * 0.6);
+    head(w.rng, c, 0, Math.atan2(c.y - foe.y, c.x - foe.x) + (w.rng.next() - 0.5) * 0.6);
     [c.moving, c.turn, c.left] = [true, 0.3, Math.min(c.left, 1.6)]; // off, and into its hole
   } else if (c.turn <= 0) {
     c.moving = !c.moving || s.rest[1] === 0;
     c.turn = Math.max(0.05, between(w.rng, c.moving ? s.go : s.rest));
-    if (c.moving && c.kind !== 'bird') head(w.rng, c);
+    if (c.moving && c.kind !== 'bird' && c.kind !== 'lark') head(w.rng, c, windward(m));
   }
   if (!c.moving || s.speed === 0) return;
   const [x, y] = [c.x + c.vx * dt, c.y + c.vy * dt];

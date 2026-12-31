@@ -7,19 +7,20 @@ import { commandWorldWon, type CommandSave } from './command-save';
 import { mapOpen } from './progress';
 import type { SaveData } from './save';
 
-// The Ground Command's worlds as the campaign's next maps (doc 253), pure: the desert is world 8, the jungle world 9, each
-// opened by the world before and numbered on from its last mission. Inside COMMAND they keep their own count (1, 2).
+// The Ground Command's worlds as the campaign's next maps (doc 253), pure: the desert is world 8, the jungle world 9, the
+// steppe world 10 (doc 264), each opened by the world before and numbered on from its last mission. Inside COMMAND they
+// keep their own count (1, 2, 3).
 
-export type FieldWorld = 8 | 9;
+export type FieldWorld = 8 | 9 | 10;
 /** Every world on the globe, in order. */
 export type WorldId = CampaignId | FieldWorld;
-export const FIELD_WORLDS: readonly FieldWorld[] = Object.freeze([8, 9] as const);
+export const FIELD_WORLDS: readonly FieldWorld[] = Object.freeze([8, 9, 10] as const);
 export const WORLD_IDS: readonly WorldId[] = Object.freeze([...CAMPAIGN_IDS, ...FIELD_WORLDS]);
 
-const FIELD_NO: Readonly<Record<FieldWorld, WorldNo>> = { 8: 1, 9: 2 };
-const WORLD_OF: Readonly<Record<WorldNo, FieldWorld>> = { 1: 8, 2: 9 };
-const LAND_OF: Readonly<Record<WorldNo, World>> = { 1: 'desert', 2: 'jungle' };
-export const isFieldWorld = (w: WorldId): w is FieldWorld => w === 8 || w === 9;
+const FIELD_NO: Readonly<Record<FieldWorld, WorldNo>> = { 8: 1, 9: 2, 10: 3 };
+const WORLD_OF: Readonly<Record<WorldNo, FieldWorld>> = { 1: 8, 2: 9, 3: 10 };
+const LAND_OF: Readonly<Record<WorldNo, World>> = { 1: 'desert', 2: 'jungle', 3: 'steppe' };
+export const isFieldWorld = (w: WorldId): w is FieldWorld => w === 8 || w === 9 || w === 10;
 /** COMMAND's own number of a field world, and back. */
 export const fieldNo = (w: FieldWorld): WorldNo => FIELD_NO[w];
 export const worldIdOf = (no: WorldNo): FieldWorld => WORLD_OF[no];

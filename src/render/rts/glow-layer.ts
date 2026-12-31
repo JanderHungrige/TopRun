@@ -1,7 +1,7 @@
-import { FAMILY } from '../../data/rts/families';
 import { LIT } from '../../game/rts/glow';
 import type { Match } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { anyone } from '../../game/rts/allies';
 
 // The Stewards' glowing ground (docs 162, 166): a violet sheen over the cells it has reached (a faint first one where
 // it is still growing, burnt cells dark), one pixel a cell and stretched so its edges come out soft like the fog's; and
@@ -115,7 +115,7 @@ export class GlowLayer {
   }
 
   draw(ctx: CanvasRenderingContext2D, m: Match, cam: Camera): void {
-    if (!FAMILY[m.family].glows) return;
+    if (!anyone(m, 'glows')) return;
     this.refresh(m);
     const s = CELL_PX * cam.zoom;
     const o = worldToScreen(cam, 0, 0);

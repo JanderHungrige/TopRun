@@ -1,4 +1,5 @@
 import { plantAlpha, wind, type LandLife } from '../../game/rts/land-life';
+import { leanOf } from '../../game/rts/gusts';
 import { DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import type { ArtView } from './draw-unit';
 import { frameIndex, type Sheet } from './sheet';
@@ -83,7 +84,7 @@ export function standingItem(ctx: CanvasRenderingContext2D, a: ArtView, s: Stand
   const draw = (): void => {
     const g = worldToScreen(a.cam, s.x, s.y);
     ctx.globalAlpha = s.alpha;
-    drawLeaning(ctx, s.sheet, i, g.x, g.y, zoom, a.store.still ? 0 : s.sway * wind(a.time, s.x, s.y));
+    drawLeaning(ctx, s.sheet, i, g.x, g.y, zoom, a.store.still ? 0 : s.sway * (a.blow ? leanOf(a.blow, a.time, s.x, s.y) : wind(a.time, s.x, s.y)));
     ctx.globalAlpha = 1;
   };
   const shadow = (g: CanvasRenderingContext2D): void => {

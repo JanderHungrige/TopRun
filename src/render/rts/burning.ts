@@ -1,7 +1,10 @@
 // Fire and smoke over a burning building, or the Swarm's green ooze (doc 145), and the breathing glow of the Swarm's
 // growths (doc 150): flames at three points on its roof,
-// each flickering on its own, and puffs that rise and fade. Everything is a pure function of the match time and the
+// each flickering on its own, and a soft plume of smoke off each that leans, pales and fades. Everything is a pure function of the match time and the
 // building's id, so it needs no state and looks the same every frame it is drawn.
+
+import { drawFlame, FLAME_KINDS } from './flame-sprites';
+import { puff } from './puffs';
 
 export interface Spot {
   /** Across the footprint (−0.5 … 0.5 of its width) and up its height (0 … 1). */
@@ -24,70 +27,26 @@ export function fireSpots(id: number): Spot[] {
 /** A puff's rise (0 … 1 of its life) at a time, for puff k of a spot. */
 export const puffAge = (time: number, shift: number, k: number, life = 2.4): number => frac((time + shift) / life + k / 3);
 
-function flame(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, flicker: number): void {
-  const h = s * (0.9 + 0.35 * flicker);
-  const g = ctx.createRadialGradient(x, y - h * 0.3, 1, x, y - h * 0.3, h);
-  g.addColorStop(0, 'rgba(255,240,170,0.95)');
-  g.addColorStop(0.4, 'rgba(255,150,40,0.85)');
-  g.addColorStop(1, 'rgba(200,40,0,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x - s * 0.45, y);
-  ctx.quadraticCurveTo(x - s * 0.5, y - h * 0.6, x + (flicker - 0.5) * s * 0.4, y - h * 1.2);
-  ctx.quadraticCurveTo(x + s * 0.5, y - h * 0.6, x + s * 0.45, y);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function puffs(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot, ooze: boolean): void {
+/** The Swarm's ooze: bright drops that swell and run down. */
+function drops(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot): void {
   for (let k = 0; k < 3; k++) {
     const a = puffAge(time, sp.shift, k);
-    const rise = ooze ? -a * s * 0.6 : a * s * 3.2;
-    const r = s * (ooze ? 0.18 + a * 0.12 : 0.3 + a * 0.9);
-    const alpha = (ooze ? 0.75 : 0.45) * (1 - a);
-    ctx.fillStyle = ooze ? `rgba(150,255,60,${alpha.toFixed(3)})` : `rgba(48,44,40,${alpha.toFixed(3)})`;
+    ctx.fillStyle = `rgba(150,255,60,${(0.75 * (1 - a)).toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(x + (ooze ? 0 : Math.sin(time + k) * s * 0.3 * a), y - rise, r, 0, Math.PI * 2);
+    ctx.arc(x, y + a * s * 0.6, s * (0.18 + a * 0.12), 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-/** A tongue of flame: narrow and tall, swaying, hot at its root. */
-function tongue(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, flicker: number, sway: number): void {
-  const h = s * (1.7 + 0.9 * flicker);
-  const g = ctx.createLinearGradient(x, y, x, y - h);
-  g.addColorStop(0, 'rgba(255,236,160,0.95)');
-  g.addColorStop(0.35, 'rgba(255,150,40,0.9)');
-  g.addColorStop(1, 'rgba(190,40,0,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x - s * 0.32, y);
-  ctx.bezierCurveTo(x - s * 0.42, y - h * 0.45, x + sway * s - s * 0.1, y - h * 0.7, x + sway * s, y - h);
-  ctx.bezierCurveTo(x + sway * s + s * 0.08, y - h * 0.6, x + s * 0.4, y - h * 0.4, x + s * 0.32, y);
-  ctx.closePath();
-  ctx.fill();
-}
-
-/** A burning bush of the jungle's green (doc 224): an orange glow on the ground, five tongues of flame of their own
- * sizes standing in the leaves, each swaying and flickering on its own, and their smoke. Sized to the cell (`cell`
- * screen px across); a pure function of the time and the cell. */
-export function drawBushFire(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, cell: number,
-  time: number): void {
-  const glow = ctx.createRadialGradient(x, y - cell * 0.1, 0, x, y - cell * 0.1, cell * 0.75);
-  glow.addColorStop(0, `rgba(255,120,30,${(0.3 + 0.08 * Math.sin(time * 7 + id)).toFixed(3)})`);
-  glow.addColorStop(1, 'rgba(255,120,30,0)');
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = glow;
-  ctx.fillRect(x - cell * 0.75, y - cell * 0.85, cell * 1.5, cell * 1.5);
-  ctx.restore();
-  for (let k = 0; k < 5; k++) {
-    const h = frac(Math.sin(id * 12.9898 + k * 78.233) * 43758.5453);
-    const px = x + (k / 4 - 0.5) * cell * 0.7 + (h - 0.5) * cell * 0.12;
-    const py = y - cell * (0.08 + 0.18 * frac(h * 7.3));
-    const flicker = frac(Math.sin((time + h * 3) * 9.1) * 437.5);
-    tongue(ctx, px, py, cell * (0.12 + 0.1 * h), flicker, Math.sin(time * 3.1 + h * 6) * 0.35);
-    if (k % 2 === 0) puffs(ctx, px, py - cell * 0.4, cell * 0.2, time, { across: 0, up: 0, shift: h * 3 }, false);
+const PLUME = 6;
+/** Smoke off one burning spot: soft puffs, dark at the flame, paler and wider as they rise and lean downwind. */
+function plume(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot): void {
+  for (let k = PLUME - 1; k >= 0; k--) {
+    const a = frac((time + sp.shift) / 4.6 + k / PLUME);
+    const w = s * (1.7 + a * 5);
+    const lean = s * (2.6 * a * a + 0.35 * Math.sin(time * 0.9 + sp.shift * 3 + a * 5) * a);
+    const tone = a < 0.22 ? '70,60,52' : a < 0.5 ? '112,103,95' : '148,141,133';
+    puff(ctx, tone, x + lean, y - a * s * 7.6, w, w * 0.86, 1.3 * Math.min(1, a * 6) * (1 - a) ** 0.8);
   }
 }
 
@@ -118,7 +77,8 @@ export function drawBurning(ctx: CanvasRenderingContext2D, how: 'fire' | 'ooze',
   for (const sp of fireSpots(id)) {
     const px = x + sp.across * width;
     const py = y - sp.up * height;
-    if (how === 'fire') flame(ctx, px, py, s, frac(Math.sin((time + sp.shift) * 9.1) * 437.5));
-    puffs(ctx, px, how === 'fire' ? py - s : py, s, time, sp, how === 'ooze');
+    if (how === 'fire') drawFlame(ctx, Math.floor(sp.shift * 31) % FLAME_KINDS, px, py + s * 0.2, s * 1.7, s * 2.7, 0.06 * Math.sin(time * 1.9 + sp.shift), time, sp.shift);
+    if (how === 'fire') plume(ctx, px, py - s, s, time, sp);
+    else drops(ctx, px, py, s, time, sp);
   }
 }

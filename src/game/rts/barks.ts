@@ -25,6 +25,7 @@ export interface Topic {
 const WORLD_LINES: Readonly<Record<World, { troops: readonly BarkKey[]; staff: readonly BarkKey[] }>> = {
   desert: { troops: lines('desert'), staff: lines('staffDesert') },
   jungle: { troops: lines('jungle'), staff: lines('staffJungle') },
+  steppe: { troops: lines('steppe'), staff: lines('staffSteppe') },
 };
 
 /** Every line of a name with a number behind it: hq1, hq2, … */

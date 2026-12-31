@@ -7,6 +7,8 @@ import { newReport } from './field-report';
 import { makeGrid } from './flow';
 import { seedGlow } from './glow';
 import { blockGround, terrainOf } from './terrain';
+import { startWind } from './wind';
+import { openCamps, useCamp } from './allies';
 
 // One Ground Command match (docs 123, 154): the state and the helpers every part of the simulation shares. stepMatch
 // (match-step.ts) advances it by one 20 Hz tick; issue (match-orders.ts) applies the orders of a player or a brain.
@@ -46,7 +48,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     cat: 'unit', id: m.nextId++, side, kind, x, y, px: x, py: y, hp: UNITS[kind].hp, hull, turret: hull,
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, look: 0, breach: false, helping: false, post: null, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
-    dealt: 0, kills: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
+    held: false, dealt: 0, kills: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
     charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0, snared: 0, snaredBy: 0,
   };
   m.units.push(u);
@@ -58,7 +60,7 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
   const s = BUILDINGS[kind];
   const b: Building = {
     cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
-    hp: done ? s.hp : s.hp * SITE_HP, done, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
+    hp: done ? s.hp : s.hp * SITE_HP, done, held: false, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
     trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI, research: null,
     researchLeft: 0, shield: done ? s.shield ?? 0 : 0, calm: 0, life: 0, link: 0, pulled: 0, pods: [],
   };
@@ -94,6 +96,15 @@ export const startCrawlers = (workers: number): number => Math.ceil(workers * 0.
 
 const cellsOf = (n: number): [Uint8Array, Uint8Array] => [new Uint8Array(n * n), new Uint8Array(n * n)];
 
+/** A main building with `n` workers on the side of its patches (the commander's toward the west, the enemy's toward the east). */
+function settle(m: Match, side: Side, { cx, cy }: { cx: number; cy: number }, n: number): void {
+  const main = addBuilding(m, side, mainKind(m, side), cx, cy, true);
+  const worker: UnitKind = workerOf(m, side);
+  const toward = side === 0 || cx < m.cells / 3 ? -1 : 1;
+  for (let i = 0; i < n; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
+  if (side === 0 && n > 0) addUnit(m, side, builderOf(m, side), main.x, main.y + main.size / 2 + 0.9);
+}
+
 /** The match at its start: rocks, patches, vents, each side's main building and workers (side 1's by its family). */
 export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}): Match {
   const m: Match = {
@@ -104,9 +115,9 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     stats: { trained: [0, 0], lost: [0, 0] }, report: newReport(), result: null, cover: new Float32Array(map.cells * map.cells),
     share: [1, 1], lowPower: [false, false], fog: opts.fog ?? true, seen: cellsOf(map.cells),
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
-    family: opts.family ?? map.family ?? 'swarm', cry: { level: 0, storm: 0, leaders: [] },
+    family: opts.family ?? map.family ?? 'swarm', camps: [], camp: 0, cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
-    ground: terrainOf(map), mines: [], charges: [], calls: [], beats: [],
+    ground: terrainOf(map), wind: null, smokes: [], outpost: null, mines: [], charges: [], calls: [], beats: [],
     allowed: opts.allowed ?? null, doctrine: null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,
@@ -118,15 +129,15 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
   for (const p of map.patches) addPatch(m, p.cx, p.cy, p.amount);
   for (const v of map.vents) addVent(m, v.cx, v.cy);
   for (const h of map.heaps ?? []) addHeap(m, h.x, h.y, h.amount);
-  for (const side of [0, 1] as const) {
-    const { cx, cy } = map.starts[side];
-    const main = addBuilding(m, side, mainKind(m, side), cx, cy, true);
-    const worker: UnitKind = workerOf(m, side);
-    const toward = side === 0 ? -1 : 1; // workers stand on the side of the patches
-    const n = side === 0 ? startCrawlers(map.workers) : map.workers;
-    for (let i = 0; i < n; i++) addUnit(m, side, worker, main.x + toward * 2.1, main.y - 1.6 + i * 0.8);
-    if (side === 0 && n > 0) addUnit(m, side, builderOf(m, side), main.x, main.y + main.size / 2 + 0.9);
+  settle(m, 0, map.starts[0], startCrawlers(map.workers));
+  settle(m, 1, map.starts[1], map.workers);
+  if (opts.ally && map.ally) {
+    openCamps(m, [m.family, opts.ally]);
+    useCamp(m, 1);
+    settle(m, 1, map.ally, map.workers);
+    useCamp(m, 0);
   }
+  if (m.ground.rule.windy) m.wind = startWind(m.rng);
   seedGlow(m);
   m.fields.clear();
   return m;

@@ -46,7 +46,7 @@ describe('the jungle missions (doc 226)', () => {
     expect(allowedIn('c1m1').has('depot')).toBe(false);
     expect(sets.map((s) => s.has('incendiary'))).toEqual([false, false, false, true, true, true]);
     expect(MISSIONS.filter((m) => m.world === 1).some((m) => allowedIn(m.id).has('incendiary'))).toBe(false);
-    const research = (Object.keys(RESEARCH) as ResearchKind[]).filter((k) => RESEARCH[k].side === 0);
+    const research = (Object.keys(RESEARCH) as ResearchKind[]).filter((k) => RESEARCH[k].side === 0 && k !== 'smoke'); // smoke shells are the steppe's (doc 260)
     for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research]) expect(sets[5]!.has(k as never), k).toBe(true);
   });
 

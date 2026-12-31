@@ -1,7 +1,7 @@
 import type { World } from '../../data/rts/match-map';
 import { COLORS } from '../text';
 
-// The gust button (doc 248): wind over a dune in the desert, a cloud with rain in the jungle; while its storm blows, the
+// The gust button (doc 248): wind in the desert and the steppe, a cloud with rain in the jungle; while its storm blows, the
 // rim shows how much of it is left.
 
 type Ctx = CanvasRenderingContext2D;
@@ -56,7 +56,7 @@ export function drawGustSign(ctx: Ctx, r: Rect, world: World, gone: number | nul
     ctx.restore();
   }
   [ctx.strokeStyle, ctx.fillStyle, ctx.lineWidth, ctx.lineCap] = [color, color, 2, 'round'];
-  if (world === 'desert') wind(ctx, r.x + r.w / 2, r.y + r.h / 2 + 2);
-  else rain(ctx, r.x + r.w / 2, r.y + r.h / 2);
+  if (world === 'jungle') rain(ctx, r.x + r.w / 2, r.y + r.h / 2);
+  else wind(ctx, r.x + r.w / 2, r.y + r.h / 2 + 2);
   ctx.restore();
 }

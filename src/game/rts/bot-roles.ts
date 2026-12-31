@@ -29,6 +29,7 @@ const n = (m: Match, k: UnitKind): number => countWithQueued(m, SIDE, k);
 function barracksRole(m: Match, withTech: boolean): UnitKind | null {
   const squads = n(m, 'rifleman') + n(m, 'rocket') + n(m, 'sniper');
   if (n(m, 'medic') < Math.floor(squads / SQUADS_PER_MEDIC)) return 'medic';
+  if (m.wind && n(m, 'flamer') === 0 && n(m, 'rifleman') >= 4) return 'flamer'; // somebody has to light the grass (doc 260)
   if (withTech && m.family === 'swarm' && has(m, 'armoury') && n(m, 'sniper') * RIFLES_PER_SNIPER < n(m, 'rifleman')) return 'sniper';
   return null;
 }

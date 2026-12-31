@@ -2,15 +2,16 @@
 8 x 8 cells with their shadows, packed into src/assets/rts/terrain/<map> (a match loads only its own map's sheet).
 
   blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--rim] [--preview PNG
-      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle]
+      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle|steppe]
 
 A preview renders the given cell box (beauty and, beside it, _shadow) without packing. A jungle map (its export's
-"world") renders the jungle's basalt, mud and creepers (doc 224); --world overrides it; the desert is the default.
+"world") renders the jungle's basalt, mud and creepers (doc 224), a steppe map its clay banks, grass and railway (doc 266); --world overrides it; the desert is the default.
 The map always stands in the land beyond its edge (doc 254; the export's padded grid), so walls out there throw their
 shadow in and the light falls as if the land went on. --rim renders that land itself, <map>_rim: the ring of chunks round
 the map, named in the map's own cells (so from -8 on). A preview's region counts in the padded grid.
 """
 import argparse
+import importlib
 import os
 import sys
 import tempfile
@@ -43,7 +44,7 @@ def _args():
     p.add_argument('--samples', type=int, default=64)
     p.add_argument('--out', default=None)
     p.add_argument('--px', type=int, default=None)  # pixels a cell: 96, less than the sprites' 128 (the rim 64)
-    p.add_argument('--world', default=None, choices=('desert', 'jungle'))  # else the map's own, else the desert
+    p.add_argument('--world', default=None, choices=('desert', 'jungle', 'steppe'))  # else the map's own, else the desert
     return p.parse_args(argv)
 
 
@@ -107,10 +108,10 @@ def _groups(masks, fj, fi):
 LOOK = {'cliff': 'cliff', 'rubble': 'rubble', 'ramp_ns': 'track_ns', 'ramp_ew': 'track_ew', 'bed': 'bed', 'ground': 'sand'}
 
 
-def build(kind, level, mats, near):
+def build(kind, level, mats, near, clay=False):
     """The terrain's meshes by name (only those `near` what is rendered), and its height field for what stands on it."""
     n = kind.shape[0]
-    land, z, masks = HF.heights(kind, level, RIM)
+    land, z, masks = HF.heights(kind, level, RIM, clay)
     gx, gy = land.gx, land.gy
     attrs = {'gpos': np.stack([land.mx, -land.my, z], axis=-1).reshape(-1, 3)}
     attrs.update({k: masks[k].ravel() for k in ('fade', 'gravel', 'stone', 'tone')})
@@ -261,12 +262,10 @@ def main():
     mats = TM.all_mats(world)
     view = [int(v) for v in opts.region.split(',')] if opts.preview else None
     near = _near(view, n, opts.rim)
-    objs, field = build(kind, level, mats, near)
-    if world == 'jungle':
-        from assets import terrain_jungle as extras
-    else:
-        from assets import terrain_desert as extras
-    extras.extras(scene, kind, level, field, mats, near)
+    objs, field = build(kind, level, mats, near, world == 'steppe')
+    extras = importlib.import_module(f'assets.terrain_{world}')
+    more = {'rail': data.get('rail', ())} if world == 'steppe' else {}
+    extras.extras(scene, kind, level, field, mats, near, **more)
     res = _camera(scene, n, px)
 
     def box_of(x0, y0, x1, y1):

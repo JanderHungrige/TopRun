@@ -81,5 +81,12 @@ export const livingBuilding = (kind: BuildingKind): boolean => FAMILIES.some((f)
 export const lightBuilding = (kind: BuildingKind): boolean =>
   kind === 'rift' || FAMILIES.some((f) => FAMILY[f].glows && FAMILY[f].builds.includes(kind));
 
+const OF_UNIT = new Map<UnitKind, Family>(FAMILIES.flatMap((f) => FAMILY[f].units.map((k) => [k, f] as const)));
+const OF_BUILDING = new Map<BuildingKind, Family>([
+  ...FAMILIES.flatMap((f) => FAMILY[f].builds.map((k) => [k, f] as const)), ['rift', 'steward'],
+]);
+
 /** The family whose units include this kind (the commander's kinds have none). */
-export const familyOfKind = (kind: UnitKind): Family | null => FAMILIES.find((f) => FAMILY[f].units.includes(kind)) ?? null;
+export const familyOfKind = (kind: UnitKind): Family | null => OF_UNIT.get(kind) ?? null;
+/** The family that builds this kind (the commander's have none). */
+export const familyOfBuilding = (kind: BuildingKind): Family | null => OF_BUILDING.get(kind) ?? null;

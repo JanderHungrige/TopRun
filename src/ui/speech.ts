@@ -26,6 +26,7 @@ export const SPEAKER_NAMES: Readonly<Record<CharacterId, string>> = {
   ortega: 'CPT. ROSA "BASTION" ORTEGA',
   novak: 'DR. ILYA "SPARKS" NOVAK',
   reel: 'CONRAD BRANDT',
+  halvorsen: 'CPT. IDA "LANTERN" HALVORSEN',
 };
 
 const VOICE: Readonly<Record<CharacterId, { pitch: number; radio: boolean }>> = {
@@ -38,6 +39,7 @@ const VOICE: Readonly<Record<CharacterId, { pitch: number; radio: boolean }>> = 
   ortega: { pitch: 1.1, radio: true },
   novak: { pitch: 0.95, radio: false },
   reel: { pitch: 0.88, radio: false },
+  halvorsen: { pitch: 1, radio: true },
 };
 
 export interface SpeechLayout {

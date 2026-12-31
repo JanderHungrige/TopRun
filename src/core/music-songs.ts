@@ -1,6 +1,7 @@
 import type { MusicMood } from './music';
 import type { Section, Song } from './music-patterns';
 import { DESERT_FIELD, DESERT_FIGHT, JUNGLE_FIELD, JUNGLE_FIGHT } from './music-songs-field';
+import { STEPPE_FIELD, STEPPE_FIGHT } from './music-songs-steppe';
 
 /*
  * Original compositions in an '80s action-movie style (gated drums, power guitar, synth brass).
@@ -196,5 +197,5 @@ const DEFEAT: Song = {
 
 export const SONGS: Record<MusicMood, Song> = {
   menu: MENU, mission: MISSION, boss: BOSS, victory: VICTORY, defeat: DEFEAT, desertField: DESERT_FIELD, desertFight: DESERT_FIGHT,
-  jungleField: JUNGLE_FIELD, jungleFight: JUNGLE_FIGHT,
+  jungleField: JUNGLE_FIELD, jungleFight: JUNGLE_FIGHT, steppeField: STEPPE_FIELD, steppeFight: STEPPE_FIGHT,
 };

@@ -1,6 +1,7 @@
 import type { Print } from '../../game/rts/tracks';
 import { GroundWear } from '../../game/rts/ground-wear';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { onPixel } from './sheet';
 import { CRATER, craterStamp, earthStamp, gaitStamps, scorchStamp } from './mark-stamps';
 
 // The ground-marks layer (docs 122, 132, 236): tracks of every kind, trodden ways, shell craters and the scorch a fallen
@@ -133,17 +134,20 @@ export class GroundMarks {
     this.wear.clear();
   }
 
-  /** Draws the layer over the ground; `left`: how much of it still shows under a storm. */
+  /** Draws the layer over the ground, its tiles' edges on whole device pixels so that no hairline shows between them
+   * (doc 186); `left`: how much of it still shows under a storm. */
   draw(ctx: CanvasRenderingContext2D, cam: Camera, left = 1): void {
     if (left <= 0) return;
     ctx.save();
     ctx.globalAlpha *= left;
     const w = TILE * CELL_PX * cam.zoom;
     const h = TILE * CELL_PX * DEPTH * cam.zoom;
+    const { a, d, e, f } = ctx.getTransform();
     for (const [key, t] of this.tiles) {
       const p = worldToScreen(cam, (key % this.across) * TILE, Math.floor(key / this.across) * TILE);
       if (p.x > 1280 || p.y > 720 || p.x + w < 0 || p.y + h < 0) continue;
-      ctx.drawImage(t.canvas, p.x, p.y, w, h);
+      const [x0, y0, x1, y1] = [onPixel(p.x, a, e), onPixel(p.y, d, f), onPixel(p.x + w, a, e), onPixel(p.y + h, d, f)];
+      ctx.drawImage(t.canvas, x0, y0, x1 - x0, y1 - y0);
     }
     ctx.restore();
   }

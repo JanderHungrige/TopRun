@@ -46,6 +46,7 @@ export const UI_EN_RTS_NAMES = {
   'rts.r.ballistics': 'Ballistics',
   'rts.r.fusion': 'Fusion cells',
   'rts.r.incendiary': 'Incendiary shells',
+  'rts.r.smoke': 'Smoke shells',
   'rts.r.evolution': 'Evolution',
   'rts.u.rocket': 'Rocket squad',
   'rts.u.artillery': 'Artillery',

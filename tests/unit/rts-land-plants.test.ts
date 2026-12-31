@@ -27,7 +27,7 @@ describe('plant life (doc 242)', () => {
   });
 
   it('has a picture for every bush, stump, plant and flat piece', () => {
-    for (const world of ['desert', 'jungle'] as World[]) {
+    for (const world of ['desert', 'jungle', 'steppe'] as World[]) {
       const plants = names(WORLD_ART[world].plants);
       const land = names(WORLD_ART[world].land);
       expect(SMALL[world].map((k) => k.frame).filter((f) => !plants.includes(f))).toEqual([]);
@@ -52,7 +52,7 @@ describe('plant life (doc 242)', () => {
   });
 
   it('grows on open ground only, never on a site, and thicker in the jungle', () => {
-    const share: Record<World, number[]> = { desert: [], jungle: [] };
+    const share: Record<World, number[]> = { desert: [], jungle: [], steppe: [] };
     for (const id of MAP_IDS) {
       const [map, g] = [MAPS[id], terrainOf(MAPS[id])];
       const site = sitesOf(map);
@@ -88,6 +88,17 @@ describe('dunes and patches (doc 243)', () => {
         }
         expect(levels.size).toBe(1);
       }
+    }
+  });
+
+  it('never lays the same remembered shape twice in one view (doc 266)', () => {
+    for (const id of MAP_IDS.filter((m) => MAPS[m].world === 'steppe')) {
+      const pieces = landPieces(MAPS[id], terrainOf(MAPS[id]));
+      pieces.forEach((p, i) => {
+        const apart = LAND.steppe.find((k) => k.frame === p.frame)?.apart ?? 0;
+        const twin = pieces.slice(i + 1).find((q) => q.frame === p.frame && Math.hypot(q.x - p.x, q.y - p.y) < apart);
+        expect(twin, `${id} ${p.frame}`).toBeUndefined();
+      });
     }
   });
 });

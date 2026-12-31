@@ -8,12 +8,28 @@ export const BUSHES: readonly string[] = [
   'brush_a', 'brush_e', 'brush_b', 'brush_f', 'brush_c', 'brush_g', 'brush_d', 'brush_h', 'brush_i', 'brush_j', 'brush_k', 'brush_l', 'brush_m', 'brush_n',
 ];
 export const STUMPS: readonly string[] = ['stumps_a', 'snag_burnt_a', 'stumps_b', 'snag_burnt_b'];
+/** The steppe's tall grass (docs 260, 266), and what its fire leaves. */
+const GRASS: readonly string[] = [
+  'grass_a', 'grass_e', 'grass_b', 'grass_i', 'grass_c', 'grass_f', 'grass_l', 'grass_d', 'grass_g', 'grass_j', 'grass_h', 'grass_m', 'grass_k', 'grass_n',
+];
+
+/** What stands on a world's green cells, and on its burnt ones. */
+export const COVER_OF: Readonly<Record<World, { green: readonly string[]; burnt: readonly string[] }>> = {
+  desert: { green: BUSHES, burnt: STUMPS }, jungle: { green: BUSHES, burnt: STUMPS },
+  steppe: { green: GRASS, burnt: ['ash_a', 'stubble_a', 'ash_b', 'stubble_b'] },
+};
 
 /** The trees that rise out of deep green. */
 export const GREEN_TREES: readonly string[] = [
   'palm_fan', 'treefern_a', 'sapling_a', 'breadfruit', 'banana_a', 'palm_lean', 'pandanus', 'sapling_b', 'bloom_b', 'candelabra', 'palm_young',
   'treefern_b', 'bush_tree', 'snag_a', 'banana_b', 'palm_stilt', 'sapling_c', 'bamboo_b',
 ];
+
+/** The trees that rise out of a world's green, and how likely a cell deep in it has one. */
+export const TREES_OF: Readonly<Record<World, { frames: readonly string[]; often: number }>> = {
+  desert: { frames: GREEN_TREES, often: 0 }, jungle: { frames: GREEN_TREES, often: 0.3 },
+  steppe: { frames: ['thorntree_a', 'birch_a', 'snag_a', 'thorntree_b', 'birch_b', 'hedge_b'], often: 0.035 },
+};
 
 export interface PlantKind {
   frame: string;
@@ -35,12 +51,19 @@ export const SMALL: Readonly<Record<World, readonly PlantKind[]>> = {
     { frame: 'columns', share: 1, tall: true }, { frame: 'dead_a', share: 0.9, tall: true }, { frame: 'dead_b', share: 0.8, tall: true },
     { frame: 'dead_c', share: 0.9, tall: true }, { frame: 'umbrella', share: 0.9, tall: true }, { frame: 'bones_a', share: 0.35 }, { frame: 'bones_b', share: 0.35 },
   ],
+  steppe: [
+    { frame: 'tuft_a', share: 7 }, { frame: 'tuft_b', share: 7 }, { frame: 'tuft_c', share: 6 }, { frame: 'feather_a', share: 5 }, { frame: 'feather_b', share: 5 },
+    { frame: 'thistle_a', share: 2 }, { frame: 'thistle_b', share: 1.6 }, { frame: 'yarrow', share: 2 }, { frame: 'mullein', share: 0.9, tall: true },
+    { frame: 'dryshrub_a', share: 1.4 }, { frame: 'dryshrub_b', share: 1.2 }, { frame: 'molehills', share: 1.2 }, { frame: 'fencepost', share: 0.5, tall: true },
+    { frame: 'bale', share: 0.3 }, { frame: 'bones_a', share: 0.2 },
+  ],
 };
 
 /** How likely an open cell grows something: in the bare open, in a patch where it likes it, beside a cliff, water or green. */
 export const DENSITY: Readonly<Record<World, { bare: number; patch: number; edge: number }>> = {
   jungle: { bare: 0.03, patch: 0.12, edge: 0.42 },
   desert: { bare: 0.012, patch: 0.075, edge: 0.13 },
+  steppe: { bare: 0.09, patch: 0.3, edge: 0.4 },
 };
 
 /** Flat ground pieces (doc 243): their room in cells and the ground they lie on (−1 … 1 on the land's slow noise). */
@@ -52,6 +75,8 @@ export interface LandKind {
   to: number;
   /** It may lie under the green. */
   green?: true;
+  /** Cells to the next piece with the same picture: what has a shape one remembers must not look stamped. */
+  apart?: number;
 }
 
 export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
@@ -68,5 +93,11 @@ export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
     { frame: 'sward_a', w: 4, h: 3, from: -0.6, to: 0.3 }, { frame: 'sward_b', w: 3, h: 2, from: -0.6, to: 0.6 },
     { frame: 'puddle_a', w: 3, h: 2, from: 0.1, to: 1 }, { frame: 'puddle_b', w: 2, h: 1, from: 0.35, to: 1 }, { frame: 'puddle_c', w: 4, h: 2, from: 0.15, to: 1 },
     { frame: 'puddle_d', w: 2, h: 1, from: 0, to: 0.4 }, { frame: 'clay_a', w: 4, h: 3, from: -1, to: -0.1 },
+  ],
+  steppe: [
+    { frame: 'earth_a', w: 4, h: 3, from: -1, to: 0, apart: 8 }, { frame: 'earth_b', w: 3, h: 2, from: -1, to: 0.2, apart: 6 }, { frame: 'earth_c', w: 2, h: 2, from: -0.6, to: 0.4, apart: 5 },
+    { frame: 'furrows_a', w: 5, h: 3, from: -1, to: -0.15, apart: 14 }, { frame: 'furrows_b', w: 4, h: 3, from: -1, to: -0.1, apart: 14 }, { frame: 'mown_a', w: 4, h: 3, from: 0, to: 1, apart: 12 },
+    { frame: 'mown_b', w: 3, h: 2, from: -0.1, to: 1, apart: 12 }, { frame: 'lodged_a', w: 4, h: 3, from: 0.1, to: 1, apart: 9 }, { frame: 'lodged_b', w: 3, h: 2, from: 0, to: 1, apart: 8 },
+    { frame: 'gravel_a', w: 3, h: 2, from: -0.5, to: 0.2 }, { frame: 'mudpan_a', w: 3, h: 2, from: -1, to: -0.3 }, { frame: 'track_a', w: 5, h: 2, from: -0.4, to: 0.5, apart: 24 },
   ],
 };

@@ -11,7 +11,7 @@ type Ctx = CanvasRenderingContext2D;
 
 const PX = WINDOW.scale;
 /** How badly the broadcast comes in, world by world (0 … 1): the share of time a few rows slip. */
-const SIGNAL: Readonly<Record<ReelId, number>> = { welcome: 0.05, desert: 0.1, jwelcome: 0.22, jungle: 0.34 };
+const SIGNAL: Readonly<Record<ReelId, number>> = { welcome: 0.05, desert: 0.1, jwelcome: 0.22, jungle: 0.34, steppew: 0.4, steppe: 0.5 };
 
 const hash = (n: number): number => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;

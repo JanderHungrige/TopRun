@@ -1,3 +1,4 @@
+import type { World } from '../../data/rts/match-map';
 import { RIM } from '../../data/rts/rims';
 import { inMap, type Rim } from '../../game/rts/rim';
 import { KIND } from '../../game/rts/terrain';
@@ -15,9 +16,11 @@ const TOP_LIGHT = 0.11; // 0.07 read too faintly on the dunes (2026-12-29)
 const LIGHT: readonly [number, number, number] = [255, 238, 205];
 /** How much of its level a cliff or ramp cell has. */
 const EDGE = 0.45;
-/** The green's floor: its shade and how strong it is. */
-const FLOOR: readonly [number, number, number] = [14, 26, 12];
-const FLOOR_SHADE = 0.5;
+/** The green's floor by its world: its shade and how strong it is. Under the jungle it is dark and mossy, under the
+ * steppe's grass brown with last year's stalks. */
+const FLOOR: Readonly<Record<World, { shade: readonly [number, number, number]; strong: number }>> = {
+  desert: { shade: [14, 26, 12], strong: 0.5 }, jungle: { shade: [14, 26, 12], strong: 0.5 }, steppe: { shade: [40, 29, 15], strong: 0.46 },
+};
 
 /** The light a picture pixel gets, in levels; `g` is a map's ground or the padded one with its rim (doc 254). */
 export function topLight(g: Pick<Ground, 'level' | 'kind'>, n: number): Float32Array {
@@ -40,7 +43,7 @@ function light(g: Rim): HTMLCanvasElement | null {
 const floors = new WeakMap<Ground, { green: number; picture: HTMLCanvasElement | null }>();
 
 /** The green's shade, the forest's beyond the edge with it, painted anew when a fire has taken some of it. */
-function floor(g: Ground, n: number, rim: Rim): HTMLCanvasElement | null {
+function floor(g: Ground, n: number, rim: Rim, world: World): HTMLCanvasElement | null {
   let green = 0;
   for (const b of g.brush) if (b === GREEN) green++;
   const have = floors.get(g);
@@ -51,14 +54,15 @@ function floor(g: Ground, n: number, rim: Rim): HTMLCanvasElement | null {
     return inMap(n, x, y) ? g.brush[y * n + x] === GREEN : rim.wood[j] === 1;
   };
   const any = green > 0 || rim.wood.includes(1);
-  const picture = any ? maskPicture(rim.size, softMask(rim.size, (j) => (grown(j) ? 1 : 0)), FLOOR, FLOOR_SHADE) : null;
+  const { shade, strong } = FLOOR[world];
+  const picture = any ? maskPicture(rim.size, softMask(rim.size, (j) => (grown(j) ? 1 : 0)), shade, strong) : null;
   floors.set(g, { green, picture });
   return picture;
 }
 
 /** Lays the light and the shade over the map and its rim. */
-export function drawTops(ctx: CanvasRenderingContext2D, g: Ground, n: number, cam: Camera, rim: Rim): void {
+export function drawTops(ctx: CanvasRenderingContext2D, g: Ground, n: number, cam: Camera, rim: Rim, world: World): void {
   const s = CELL_PX * cam.zoom;
   const o = worldToScreen(cam, -RIM, -RIM);
-  for (const c of [light(rim), floor(g, n, rim)]) if (c) ctx.drawImage(c, o.x, o.y, rim.size * s, rim.size * s * DEPTH);
+  for (const c of [light(rim), floor(g, n, rim, world)]) if (c) ctx.drawImage(c, o.x, o.y, rim.size * s, rim.size * s * DEPTH);
 }

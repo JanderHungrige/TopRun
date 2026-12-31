@@ -1,5 +1,6 @@
 import { UNITS, type Side } from '../../data/rts/match-kinds';
 import { netsOf, underNet } from './camo-net';
+import { lookedInto, veiled } from './veil';
 import { isUnit, type Building, type Match, type Refusal, type Unit } from './match';
 
 // Recon (doc 169), pure: the scout buggy's flares that light the fog for a while, and the sniper team's camouflage —
@@ -91,6 +92,10 @@ const cloaked = (c: Cover, u: Unit): boolean =>
 export function markHidden(m: Match): void {
   const cover = coverOf(m);
   for (const u of m.units) {
+    if (u.hp > 0 && u.inside === 0 && veiled(m, u) && !lookedInto(m, u)) {
+      u.hidden = true; // grass or smoke (doc 260)
+      continue;
+    }
     if (!cloaked(cover, u)) {
       u.hidden = false;
       continue;
@@ -108,7 +113,7 @@ export function stepRecon(m: Match, dt: number): void {
   const cover = coverOf(m);
   for (const u of m.units) {
     const s = UNITS[u.kind];
-    if ((s.flare || s.demolishes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
+    if ((s.flare || s.demolishes || s.smokes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
     if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
     if (!cloaked(cover, u)) continue;
     u.still = u.moving && !s.sneaks ? 0 : u.still + dt; // a commando's quiet counts on the move (doc 196)

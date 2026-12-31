@@ -1,5 +1,5 @@
 import { FAMILY, mainKind } from '../../data/rts/families';
-import { BUILDINGS, UNITS, type Side } from '../../data/rts/match-kinds';
+import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { updateVision, VISION_EVERY } from './fog';
 import { DT, setCells, type Brain, type Match, type Unit } from './match';
 import { stepCombat } from './match-combat';
@@ -27,7 +27,11 @@ import { stepDrums } from './drums';
 import { stepSnares } from './snares';
 import { stepFires } from './thickets';
 import { stepBurn } from './burn-order';
+import { stepSmoke, stepSmokeOrder } from './smoke';
+import { stepWind } from './wind';
 import { stepCalls } from './retarget';
+import { anyone, enemyMains, turnOf, turnOfBuilding, turnOfUnit, useCamp } from './allies';
+import { stepOutpost } from './outpost';
 import { scrapBack } from './doctrine';
 import { noteFallen, noteRazed, stepReport } from './field-report';
 
@@ -88,8 +92,20 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepCharge(m, u, o, DT);
     case 'burn':
       return stepBurn(m, u, o, DT);
+    case 'smoke':
+      return stepSmokeOrder(m, u, o, DT);
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
+  }
+}
+
+/** The news of an allied camp's fall while the other stands (doc 261). */
+function tellFall(m: Match): void {
+  if (m.camps.length === 0) return;
+  for (const c of m.camps) {
+    const mains = m.buildings.filter((b) => b.side === 1 && b.kind === FAMILY[c.family].main);
+    const last = mains.find((b) => b.hp <= 0);
+    if (last && mains.every((b) => b.hp <= 0) && enemyMains(m).length > 0) m.events.push({ type: 'campFell', side: 1, family: c.family, x: last.x, y: last.y });
   }
 }
 
@@ -106,11 +122,12 @@ function bury(m: Match): void {
       m.stats.lost[u.side] += 1;
       noteFallen(m, u);
       scrapBack(m, u);
-      m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0 });
+      m.events.push({ type: 'death', side: u.side, kind: u.kind, x: u.x, y: u.y, building: false, size: 0, held: u.held });
     }
     m.units = m.units.filter((u) => u.hp > 0);
   }
   if (!m.buildings.some((b) => b.hp <= 0)) return;
+  tellFall(m);
   let cover = false;
   for (const b of m.buildings) {
     if (b.hp > 0) continue;
@@ -118,22 +135,24 @@ function bury(m: Match): void {
     if (s.holds) unload(m, b);
     if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its extractor
     cover ||= s.cover !== undefined;
+    turnOfBuilding(m, b.side, b.kind);
     wreckOfBuilding(m, b);
     noteRazed(m, b);
     cryOnDeath(m, b);
     gateFell(m, b);
     m.byId.delete(b.id);
-    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size });
+    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size, held: b.held });
   }
   m.buildings = m.buildings.filter((b) => b.hp > 0);
   if (cover) refreshCover(m);
 }
 
-const stands = (m: Match, side: Side): boolean => m.buildings.some((b) => b.side === side && b.kind === mainKind(m, side));
+/** The commander's HQ stands (one still held out by the outpost does not count, doc 262). */
+const stands = (m: Match): boolean => m.buildings.some((b) => b.side === 0 && b.kind === mainKind(m, 0) && !b.held);
 
 function judge(m: Match): void {
-  if (!stands(m, 0)) m.result = 'lost';
-  else if (!m.byGoals && !stands(m, 1)) m.result = 'won';
+  if (!stands(m)) m.result = 'lost';
+  else if (!m.byGoals && enemyMains(m).length === 0) m.result = 'won';
 }
 
 /** Forgets group moves no unit follows any more. */
@@ -141,6 +160,20 @@ function tidy(m: Match): void {
   const live = new Set<number>();
   for (const u of m.units) if (u.order.type === 'move' || u.order.type === 'retreat') live.add(u.order.group);
   for (const g of [...m.groups.keys()]) if (!live.has(g)) m.groups.delete(g);
+}
+
+/** Every building, then every unit, each in its own camp's turn (doc 261). */
+function stepAll(m: Match, b: ReturnType<typeof bucketsOf>): void {
+  for (const bd of m.buildings) {
+    turnOfBuilding(m, bd.side, bd.kind);
+    stepBuilding(m, bd, DT);
+    stepArmed(m, bd, DT, b);
+  }
+  for (const u of m.units) {
+    if (u.hp <= 0) continue;
+    turnOfUnit(m, u.side, u.kind);
+    stepUnit(m, u, b);
+  }
 }
 
 /** Advances the match by one tick (DT seconds); nothing happens once it is decided. */
@@ -154,7 +187,9 @@ export function stepMatch(m: Match): void {
   }
   if ((m.tick - 1) % VISION_EVERY === 0) updateVision(m);
   watchPower(m);
-  if (FAMILY[m.family].glows && m.tick % GLOW_EVERY === 0) {
+  const glowing = anyone(m, 'glows');
+  if (glowing) turnOf(m, 'steward');
+  if (glowing && m.tick % GLOW_EVERY === 0) {
     stepGlow(m);
     stepShields(m);
   }
@@ -164,17 +199,15 @@ export function stepMatch(m: Match): void {
   stepCry(m, b);
   stepDrums(m);
   stepSnares(m, DT);
-  if (FAMILY[m.family].glows) {
+  if (glowing) {
     stepRifts(m, DT);
     stepRenewal(m, DT);
   }
-  for (const bd of m.buildings) {
-    stepBuilding(m, bd, DT);
-    stepArmed(m, bd, DT, b);
-  }
-  for (const u of m.units) if (u.hp > 0) stepUnit(m, u, b);
+  stepAll(m, b);
   stepRoles(m);
   stepGround(m, DT);
+  stepWind(m, DT);
+  stepSmoke(m, DT);
   stepFires(m, DT);
   b.fill(m.units);
   separate(m, b);
@@ -182,7 +215,9 @@ export function stepMatch(m: Match): void {
   ride(m);
   stepMines(m); // after every unit has moved (doc 195)
   stepCharges(m, DT);
+  stepOutpost(m);
   bury(m);
+  useCamp(m, 0);
   judge(m);
   stepReport(m);
   if (m.tick % 100 === 0) tidy(m);

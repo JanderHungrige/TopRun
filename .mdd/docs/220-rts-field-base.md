@@ -21,19 +21,7 @@ source_files:
   - src/i18n/lines-command-en.ts
   - src/i18n/lines-command-de.ts
   - dev/field-plates.py
-  - dev/pixel-plate.py
-  - dev/plate_sky.py
-  - tools/blender/camp/camp_scene.py
-  - tools/blender/camp/cloth.py
-  - tools/blender/camp/chart.py
-  - tools/blender/camp/ground.py
-  - tools/blender/camp/landmarks.py
-  - tools/blender/camp/life.py
-  - tools/blender/camp/light.py
-  - tools/blender/camp/mats.py
-  - tools/blender/camp/noise2.py
-  - tools/blender/camp/people.py
-  - tools/blender/camp/props.py
+  - dev/camp-plates.py
   - src/assets/rts/field/day.png
   - src/assets/rts/field/evening.png
   - src/assets/rts/field/night.png
@@ -89,48 +77,28 @@ board.
   never preached — the limits above still hold. Each world's field base, reel and ribbon write their step into their
   own doc first.
 
-## The picture (built as a scene, 2026-12-30)
-Owner 2026-12-30: *"Die Base bei Wüste und Jungel sind gleich, nur einmal Wüsten- und einmal Jungel-Optik. … Kannst du
-die Wüste nochmal angehen, damit die Lager unterschiedlich sind? Ich mag die zwei Monde."* The first answer was a new
-plate from a prompt ("Top Gun pixel scene 16:9", chosen from twelve drafts, wanted: *"Tarnnetz, gemütlich, aber auch
-offen"*, *"mehr lager. Also noch weitere Zelte, turm, fahrzeugspuren"*). Seen in the game, the owner turned it down:
-*"Tarnnetze sehen wie wäscheleinen aus. Alles sieht sehr KI bild mäßig aus. Es soll pixelgrafik sein aber auf basis
-guter, nicht KI-slop bildern."* So the picture is no longer generated. It is **built in Blender, lit, rendered and then
-turned into pixels**, the way the painted backgrounds of early-90s adventure games were made:
+## The picture (an army desert fort, 2026-12-31)
+What a camp picture has to be, learnt on three of them for this camp:
+- **Nobody in it.** Owner, 2026-12-31, on the desert's and the steppe's camp built in Blender with the game's small soldiers: *"Das Lager finde ich nicht
+  ansprechend. Eigentlich das von der Wüste auch nicht sooo. Ich glaube die Roboter/Menschen stören. Sieht auch nicht wie ein Armeelager aus."*
+- **Few big shapes, army first:** a tent, a vehicle, a wall, a tower, the table; no scatter of small things. Camp Patience has always worked that way.
+- **No camouflage net** from a prompt (*"Tarnnetze sehen wie Wäscheleinen aus"*, 2026-12-30): an awning, a truck's hatch.
+- **Drawn like the films** (doc 259), not rendered: the Blender scene had the right things in it, but in 320 × 180 its many small parts turned to noise.
+  It is gone from the tree (last state in commit `d344ac1`: `tools/blender/camp`, `dev/pixel-plate.py`).
+- **Drafts first:** six pictures, three for each world; the owner picked *"3 und 5"*.
 
-1. **The scene** (`tools/blender/camp/camp_scene.py`, metres, its own perspective camera): the army's own models from
-   the game (tank, buggy, the infantry's figure, `tools/blender/rts/assets`) and its clutter kit, plus what only this
-   picture needs — wall tents with sagging roofs and sewn canvas that lets light through (`cloth.py`), dunes and
-   trodden sand with real ruts and boot prints (`ground.py`), the map table, ribbon board, field kitchen and cinema
-   (`props.py`), watchtower, clay-dome village and mesas (`landmarks.py`), odds and ends (`life.py`), the map itself
-   (`chart.py`).
-2. **The light** (`light.py`): one scene, three lights. Day, evening and night cannot drift apart, since only the sun,
-   the sky and the lamps change.
-3. **The pixels** (`dev/pixel-plate.py`): the sky with the two moons is drawn on the 320 × 180 grid
-   (`dev/plate_sky.py`); the render is calmed into flat dabs (Kuwahara), shrunk in linear light, its edges brought back,
-   reduced to 42 colours for the land and 14 for the sky (k-means in OKLab, strong rare colours weighted up), ordered
-   dither in the sky only, lone pixels tidied away. No black outlines: they were the loudest mark of the generated look.
+**What stands where**, left to right: the big sand-coloured **command tent** with the **ribbon board** on its front and a field radio on crates; a wall of
+sandbags; a steel **watchtower** on guy wires, its red light on; an **armoured car** on its own tracks; the **cinema screen** between two posts, on it the
+welcome reel's picture; the radio mast; low tents; in front on the right the **map table** under an awning; dunes, red mountains, two **moons**.
 
-```
-blender --background --factory-startup --python tools/blender/camp/camp_scene.py -- day OUT.png   # also evening, night
-python -I dev/pixel-plate.py day OUT.png src/assets/rts/field/day.png
-```
-Beside its picture the scene writes the points the game needs (chimneys, lamp, tower, pot, screen, table) as JSON.
-
-**No model in between.** A paint-over on Couch was tried as a step between 2 and 3 ("Top Gun camp – paint over a Blender
-render 16:9", FLUX.2 klein 4B, denoise 0.45): it moved nothing, but at 320 × 180 nobody could tell the two apart, and it
-would have had to be repeated for each light with the risk of drift. Left out; `--painted` still accepts such a picture.
-
-**What stands where**, left to right: the **field kitchen** under its fly with the soup pot; the **ribbon board** under
-a small roof; tents and the wooden **watchtower**, behind it the **village of clay domes** and its smoke; a buggy coming
-up the rutted track; the **open-air cinema**, a sheet laced into a pole frame with planks on crates before it, showing
-the welcome reel's own picture (it replaces the billboard: *"das ganze Lager schaut sie"*); on the right, in the shade of
-a big **camouflage net**, the **map table** with its lamp, chairs and two officers, a tank under a second net behind.
-Open sky with the two **moons**. At night strings of bulbs, lit tents, the stove, the film.
-
-**What the net needed** to read as one: a draped sheet held up by poles with broad heads and drawn in between its
-ties, a quarter of it holes, large flat blotches of dyed cloth (sheet and leaves share one pattern, or it glitters in
-pixels), sand and brown before green (green alone reads as a tree). Never scraps on a line.
+**How it is made**
+1. **The day:** Couch, "Top Gun pixel scene 16:9", 1280 × 720; the mistakes in it (a beach parasol, a night-blue sky) taken out with "relight from output
+   16:9" at denoise 1.0, naming everything that stays and then the few things that change.
+2. **Evening and night:** the same workflow at 0.8, both from the finished day, never one from the other; the prompt names the lamps that go on.
+3. **`dev/camp-plates.py <camp> <raw-dir> src/assets/rts/field`** lays over all three what the model cannot know: the map on the table (nobody's country, drawn
+   there) and the film on the screen, both in the picture's own light and behind whatever stands before them; takes out a moon too many; hangs the lamp
+   under the awning; keeps the day's ribbon board at night and makes the desert's night a night (it came out as a brown afternoon); then the 320 × 180
+   grid with 96 colours.
 
 ## The first picture (2026-12-29, replaced; its layout lives on in Camp Patience)
 "Top Gun pixel scene 16:9" (FLUX.2 klein 4B, 4 steps), 1280 × 720 → the 320 × 180 art grid, 48 colours

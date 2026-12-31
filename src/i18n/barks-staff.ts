@@ -24,6 +24,8 @@ export const STAFF_EN = {
   staffDesert3: 'New Promise is growing on schedule.',
   staffJungle1: 'The reports are wet. The truth is, too.', staffJungle2: 'The Fleet has stopped asking how we are.',
   staffJungle3: 'I read that we are winning.',
+  staffSteppe1: 'The post came. It was for the people before us.', staffSteppe2: 'We are down to one form. It covers everything.',
+  staffSteppe3: 'The Fleet has a new number. It is always engaged.',
 } as const;
 
 export const STAFF_DE: Readonly<Record<keyof typeof STAFF_EN, string>> = {
@@ -49,4 +51,6 @@ export const STAFF_DE: Readonly<Record<keyof typeof STAFF_EN, string>> = {
   staffDesert3: 'Neu-Verheißung wächst nach Plan.',
   staffJungle1: 'Die Berichte sind nass. Die Wahrheit auch.', staffJungle2: 'Die Flotte fragt nicht mehr, wie es uns geht.',
   staffJungle3: 'Ich lese gerade, dass wir gewinnen.',
+  staffSteppe1: 'Post ist da. Für die Leute vor uns.', staffSteppe2: 'Wir haben nur noch ein Formular. Es passt auf alles.',
+  staffSteppe3: 'Die Flotte hat eine neue Nummer. Sie ist immer besetzt.',
 };

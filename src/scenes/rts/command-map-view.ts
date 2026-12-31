@@ -86,7 +86,7 @@ function drawNode(ctx: CanvasRenderingContext2D, c: CommandSave, id: MissionId, 
     text(ctx, t('rts.c.continue'), x, y - NODE_R - 10, { size: 13, display: true, align: 'center', color: COLORS.cyan, shadow: true, alpha: 0.65 + Math.sin(time * 5) * 0.35 });
   }
   if (state !== 'locked') {
-    text(ctx, t(mission.name), x, y + NODE_R + (state === 'done' ? 50 : 26), { size: 14, align: 'center', color: ink, maxWidth: 170, shadow: mission.world !== 1 });
+    text(ctx, t(mission.name), x, y + NODE_R + (state === 'done' ? 50 : 26), { size: 14, align: 'center', color: ink, maxWidth: 170, shadow: mission.world === 2 });
   }
 }
 

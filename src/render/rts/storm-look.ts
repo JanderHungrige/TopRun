@@ -33,6 +33,12 @@ const WEATHER: Readonly<Record<World, Weather>> = {
     wall: { deep: [52, 68, 76], lit: [128, 148, 152], alpha: 0.42 },
     streaks: { tone: [206, 226, 234], alpha: 0.55, speed: 210, fall: 1350 },
   },
+  steppe: {
+    light: 'rgba(92,86,70,0.4)',
+    cloud: { tone: [170, 158, 128], alpha: 0.4, speed: 520 },
+    wall: { deep: [62, 54, 44], lit: [184, 170, 134], alpha: 0.72 },
+    streaks: { tone: [226, 210, 158], alpha: 0.5, speed: 1200, fall: 110 },
+  },
 };
 
 const rgba = (c: Rgb, a: number): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -168,8 +174,8 @@ class StormLayer {
     this.cut(g, tail, front);
     if (age < 2) this.wall(g, front, age);
     ctx.drawImage(g.canvas, 0, 0, 1280, 720);
-    if (this.world === 'desert') drawSandGrains(ctx, age, tail * 2, front * 2);
-    else drawRainOnGround(ctx, age, thickness(age));
+    if (this.world === 'jungle') drawRainOnGround(ctx, age, thickness(age));
+    else drawSandGrains(ctx, age, tail * 2, front * 2, this.world === 'steppe');
   }
 }
 

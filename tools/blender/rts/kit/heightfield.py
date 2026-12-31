@@ -25,6 +25,7 @@ S = 24  # samples a cell
 WALL = (-0.12, 1.12)  # where a plateau's wall runs, in cells inward from its outline
 # the wall's climb along its run: steep beds and the ledges between them (run, height), both 0 .. 1
 BEDS = ((0.0, 0.0), (0.3, 0.37), (0.41, 0.42), (0.68, 0.76), (0.79, 0.8), (1.0, 1.0))
+EARTH = ((0.0, 0.0), (0.2, 0.18), (0.5, 0.49), (0.76, 0.79), (0.85, 0.97), (1.0, 1.0))  # a bank of earth: slumped below, steep under its lip
 AWAY = ((0.0, 0.0), (0.35, 0.1), (0.62, 0.3), (0.72, 0.66), (0.86, 0.9), (1.0, 1.0))  # an edge facing north: a scarp
 
 
@@ -50,9 +51,9 @@ def _climb(t, table):
 class Land:
     """The fields the walls share: a coarse and a fine block pattern and two noises. `rim`: how many of the grid's cells
     on every side lie beyond the map (doc 254); the patterns are read at the map's own coordinates (mx, my), so a wall
-    that runs over the map's edge goes on without a seam."""
+    that runs over the map's edge goes on without a seam. `clay`: earth, not rock (doc 266)."""
 
-    def __init__(self, n, rim=0):
+    def __init__(self, n, rim=0, clay=False):
         self.gx, self.gy = sample_grid(n)
         self.mx, self.my = self.gx - rim, self.gy - rim
         self.big, self.big2, self.crack, self.lean = F.blocks(self.mx, self.my, 0.85, 31)
@@ -61,9 +62,24 @@ class Land:
         self.fine = F.noise(self.mx, self.my, (3.0, 6.5, 13.0), 36)
         self.push = (0.42 * (self.big - 0.5) + 0.45 * self.lean + 0.16 * (self.small - 0.5) + 0.24 * self.lean2
                      + 0.14 * self.slow + 0.03 * self.fine)
+        self.beds, self.wild = BEDS, 1.0
+        self.rag = 0.42 * self.slow + 0.3 * (self.big - 0.5) + 0.16 * (self.small - 0.5) + 0.06 * self.fine  # a ramp's shoulders
         self.push = F.blur(self.push, 0.055 * S)  # worn edges: a break takes a few samples, not one
         self.lean2 = F.blur(self.lean2, 0.05 * S)
+        if clay:
+            self._soften()
         self.shape = self.gx.shape
+
+    def _soften(self):
+        """Banks of earth: no blocks, no cracks and hardly a slab; their edge wanders slowly and is cut by runnels."""
+        runnel = np.clip(1 - np.abs(F.noise(self.mx, self.my, (1.3, 2.6), 71)) * 4.5, 0, 1)
+        self.push = F.blur(0.32 * self.slow + 0.09 * self.fine - 0.2 * runnel, 0.05 * S)
+        self.beds, self.wild = EARTH, 2.0  # ramps run out in rags
+        self.rag = self.rag * self.wild
+        self.big, self.small = 0.5 + 0.3 * (self.big - 0.5), 0.5 + 0.4 * (self.small - 0.5)
+        self.big2, self.small2 = self.big2 * 0.35, self.small2 * 0.45
+        self.lean, self.lean2 = self.lean * 0.15, self.lean2 * 0.2
+        self.crack, self.crack2 = np.ones(self.gx.shape), np.ones(self.gx.shape)
 
 
 def new_masks(shape):
@@ -82,7 +98,7 @@ def _plateau(land, z, masks, cells, lv):
     away = F.step(F.blur(gyy, 2.0), 0.35, 0.8)  # 1 where the edge faces north
     d = s + land.push * (1 - 0.35 * away)
     t = np.clip((d - WALL[0]) / (WALL[1] - WALL[0]) + 0.05 * land.slow, 0, 1)
-    wall = _climb(t, BEDS) * (1 - away) + _climb(t, AWAY) * away
+    wall = _climb(t, land.beds) * (1 - away) + _climb(t, AWAY) * away
     top = F.step(d, 0.75, 1.0) * (1 - F.step(d, 1.25, 1.75))
     rim = top * (0.04 + 0.22 * np.maximum(0, land.big2 - 0.35) + 0.1 * land.small2 + 0.3 * land.lean2) * F.step(land.crack2, 0.0, 0.05)
     notch = -0.1 * (1 - F.step(land.crack, 0.0, 0.07)) * F.step(t, 0.05, 0.3) * (1 - F.step(d, 1.2, 1.6))
@@ -179,8 +195,7 @@ def _ramp(land, z, masks, r):
     """A slope of trodden earth between the wall's broken shoulders, wider at its foot, that runs out on the low ground."""
     t, side = _ramp_axes(r, land.gx, land.gy)
     tt = np.clip(t, 0, 1)
-    ragged = 0.42 * land.slow + 0.3 * (land.big - 0.5) + 0.16 * (land.small - 0.5) + 0.06 * land.fine
-    side = side + 0.1 + 0.55 * (1 - tt) ** 2 - 0.3 * (1 - tt) ** 8 + np.maximum(ragged, -0.3)
+    side = side + 0.1 + 0.55 * (1 - tt) ** 2 - 0.3 * (1 - tt) ** 8 + np.maximum(land.rag, -0.3 * land.wild)
     here = (t > -0.02) & (t < 1.02)
     w = np.where(here, F.step(side, -0.35, 0.4), 0)
     lo = H * (r['level'] - 1)
@@ -190,7 +205,7 @@ def _ramp(land, z, masks, r):
     z[:] = z * (1 - w) + slope * w
     floor = here & (w > 0.6)
     wave = 0.3 * land.fine + 0.35 * land.slow
-    ends = F.step(tt + 0.22 * wave, 0.0, 0.26) * F.step(1 - tt + 0.22 * wave, 0.0, 0.3)
+    ends = F.step(tt + 0.22 * land.wild * wave, 0.0, 0.26) * F.step(1 - tt + 0.22 * land.wild * wave, 0.0, 0.3)
     masks['way'][floor] = 1 if r['way'] in ('s', 'n') else 2
     into = F.step(w, 0.35, 0.75)  # the wall's own look gives way to the ramp's over a few samples
     for name, own in (('fade', ends), ('stone', 0.0), ('tone', ruts)):
@@ -218,7 +233,7 @@ def _canyon(land, masks, cells):
     near = np.clip(down / 0.14, 0, 1)
     split = (1 - F.step(land.crack, 0.0, 0.05)) + 0.5 * (1 - F.step(land.crack2, 0.0, 0.03)) * F.step(land.slow, 0.1, 0.4)
     chip = 0.045 * land.lean2 + 0.05 * land.lean + 0.02 * land.fine - 0.03 * split
-    beds = 1 - _climb(np.clip(1 - np.minimum(far, side) + chip * near, 0, 1), BEDS)
+    beds = 1 - _climb(np.clip(1 - np.minimum(far, side) + chip * near, 0, 1), land.beds)
     h, sv = F.stones(land.mx, land.my, 0.26, 60, 0.5)
     deep = F.step(beds, 0.9, 1.0) * near
     z = np.where(inside, -CANYON * beds * near + deep * h * 0.45, 0.0)
@@ -252,9 +267,9 @@ def _river(land, kind, masks):
     return z, inside
 
 
-def heights(kind, level, rim=0):
+def heights(kind, level, rim=0, clay=False):
     """z at every sample, and the masks (`new_masks`) with 'canyon', 'deep' (its floor) and 'river'."""
-    land = Land(kind.shape[0], rim)
+    land = Land(kind.shape[0], rim, clay)
     z = np.zeros(land.shape)
     masks = new_masks(land.shape)
     for lv in (1, 2):

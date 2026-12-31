@@ -67,6 +67,7 @@ trees on a jungle map, doc 224).
   - an explosive weapon (doc 162's `explosive`: splash, cannon, rocket) of the commander hits in it once *Incendiary
     Shells* is researched — every green cell within its splash, at least the cell hit;
   - a fire next to it spreads.
+  (How flames, smoke and burnt ground look since wave 23: doc 260.)
   A fire burns `BURN = 8` s. Every ground unit in a burning cell, of any side, takes `FIRE_DPS = 6` a second (armour
   does not help; fliers and buildings are not hurt). After `SPREAD_AT = 3` s it spreads once: each of its four
   neighbours still green catches with chance `SPREAD = 0.3` (the match's seeded random), so fire runs through the green

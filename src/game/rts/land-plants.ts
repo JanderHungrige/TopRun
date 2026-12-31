@@ -1,4 +1,4 @@
-import { DENSITY, GREEN_TREES, LAND, SMALL, type LandKind, type PlantKind } from '../../data/rts/plants';
+import { DENSITY, LAND, SMALL, TREES_OF, type LandKind, type PlantKind } from '../../data/rts/plants';
 import type { MatchMap, World } from '../../data/rts/match-map';
 import { cellHash } from './cell-hash';
 import { KIND } from './terrain';
@@ -26,6 +26,7 @@ export interface LandPiece {
   y: number;
 }
 
+const worldOf = (map: MatchMap): World => map.world ?? 'desert';
 const roll = (x: number, y: number, salt: number): number => cellHash(x * 31 + salt * 7, y * 37 - salt * 11, 4096) / 4096;
 /** The land's slow noise, about −0.8 … 0.8: where dunes gather, where it is stony, where grass likes it. */
 export const lay = (x: number, y: number, salt: number): number => 0.7 * noise(x / 11, y / 11, salt) + 0.3 * noise(x / 4.5, y / 4.5, salt + 9);
@@ -60,11 +61,12 @@ const near = (n: number, have: ReadonlyMap<number, unknown>, x: number, y: numbe
 /** The trees in the green: only where green stands all round, never within three cells of another. */
 export function greenTrees(map: MatchMap, g: Ground): Map<number, Plant> {
   const n = map.cells;
+  const { frames, often } = TREES_OF[worldOf(map)];
   const out = new Map<number, Plant>();
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      if (roll(x, y, 1) > 0.3 || !round(n, x, y, (i) => g.brush[i] === 1) || near(n, out, x, y, 2)) continue;
-      const frame = GREEN_TREES[(out.size + cellHash(x, y, 3)) % GREEN_TREES.length];
+      if (roll(x, y, 1) > often || !round(n, x, y, (i) => g.brush[i] === 1) || near(n, out, x, y, 2)) continue;
+      const frame = frames[(out.size + cellHash(x, y, 3)) % frames.length];
       if (frame) out.set(y * n + x, plantAt(frame, x, y, true));
     }
   }
@@ -76,8 +78,6 @@ const blockedCells = (map: MatchMap): Uint8Array => {
   for (const [x0, y0, x1, y1] of map.rocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out[y * map.cells + x] = 1;
   return out;
 };
-
-const worldOf = (map: MatchMap): World => map.world ?? 'desert';
 
 /** What grows in the open: one a cell, none on a site. */
 export function smallGrowth(map: MatchMap, g: Ground): Map<number, Plant> {
@@ -115,6 +115,10 @@ function fits(map: MatchMap, g: Ground, taken: Uint8Array, k: LandKind, x0: numb
   return true;
 }
 
+/** Whether a piece with the same picture already lies closer than it may. */
+const stamped = (out: readonly LandPiece[], k: LandKind, x: number, y: number): boolean =>
+  k.apart !== undefined && out.some((p) => p.frame === k.frame && Math.hypot(p.x - x - k.w / 2, p.y - y - k.h / 2) < (k.apart ?? 0));
+
 /** Every how many cells a flat piece is tried. */
 const STEP = 3;
 const TRY = 0.62;
@@ -134,7 +138,7 @@ export function landPieces(map: MatchMap, g: Ground): LandPiece[] {
       for (let t = 0; t < 3; t++) {
         const k = fit[cellHash(gx + t * 5, gy + t * 3, fit.length)];
         const [x, y] = [gx + cellHash(gx, gy + t, 3), gy + cellHash(gy, gx + t, 3)];
-        if (!k || !fits(map, g, taken, k, x, y)) continue;
+        if (!k || stamped(out, k, x, y) || !fits(map, g, taken, k, x, y)) continue;
         for (let cy = y; cy < y + k.h; cy++) taken.fill(1, cy * n + x, cy * n + x + k.w);
         out.push({ frame: k.frame, x: x + k.w / 2, y: y + k.h / 2 });
         break;

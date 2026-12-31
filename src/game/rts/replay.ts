@@ -6,7 +6,7 @@ import { RULES_VERSION } from '../../data/rts/rules-version';
 import type { MissionPlay, PlayEntry } from '../command-save';
 import type { Brain, Match } from './match';
 import { issue, type Command } from './match-orders';
-import { makeMissionMatch, missionBrain, tickMission } from './mission';
+import { makeMissionMatch, missionBrains, tickMission } from './mission';
 import { newRun, noteDifficulty, type Run } from './objectives';
 
 // A mission's match rebuilt from its seed and command log (doc 175): the simulation is deterministic and the player
@@ -24,12 +24,22 @@ export interface MissionLive {
 
 export function startMission(mission: Mission, seed: number, d: Difficulty, doctrine: DoctrineId | null = null): MissionLive {
   const level = { d };
-  return { mission, m: makeMissionMatch(mission, seed, doctrine), brains: [missionBrain(mission, () => level.d)], level, run: newRun(mission, d) };
+  return { mission, m: makeMissionMatch(mission, seed, doctrine), brains: missionBrains(mission, () => level.d), level, run: newRun(mission, d) };
+}
+
+/** What side 1 has, both camps' purses together (doc 261). */
+function purses(m: Match): [number, number] {
+  let [minerals, fuel] = [m.minerals[1], m.fuel[1]];
+  m.camps.forEach((c, k) => {
+    if (k !== m.camp) [minerals, fuel] = [minerals + c.minerals, fuel + c.fuel];
+  });
+  return [minerals, fuel];
 }
 
 /** A checksum of the match: the tick, the purses, every unit's kind, health and cell. */
 export function matchCheck(m: Match): number {
-  let h = m.tick * 31 + Math.round(m.minerals[0]) * 7 + Math.round(m.minerals[1]) * 11 + Math.round(m.fuel[0] + m.fuel[1]) * 13;
+  const [ore, oil] = purses(m);
+  let h = m.tick * 31 + Math.round(m.minerals[0]) * 7 + Math.round(ore) * 11 + Math.round(m.fuel[0] + oil) * 13;
   for (const u of m.units) {
     const s = `${u.kind}:${Math.round(u.hp)}:${Math.floor(u.x)}:${Math.floor(u.y)}`;
     for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) + s.charCodeAt(i)) | 0;

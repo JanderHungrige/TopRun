@@ -1,4 +1,5 @@
 import type { Mission, Objective } from '../../data/rts/mission-types';
+import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Match } from '../../game/rts/match';
 import { objectiveMet, parSeconds, progressOf, type Run } from '../../game/rts/objectives';
 import { t } from '../../i18n/i18n';
@@ -32,7 +33,7 @@ export const RADIO_LAYOUT: SpeechLayout = {
   fontSize: 15, style: 'radio', persistent: false,
 };
 
-export type Mark = 'done' | 'open' | 'failed';
+export type Mark = 'done' | 'open' | 'danger' | 'failed';
 export interface Row {
   text: string;
   mark: Mark;
@@ -63,6 +64,8 @@ function extraOf(o: Objective, m: Match, run: Run, mission: Mission): string {
       return clock(Math.max(0, p.of - p.n));
     case 'within':
       return p.n <= p.of ? t('rts.c.left', { time: clock(p.of - p.n) }) : '';
+    case 'reach':
+    case 'keep':
     case 'noLoss':
       return '';
     default:
@@ -77,11 +80,18 @@ function bonusMark(o: Objective, m: Match, run: Run, mission: Mission): Mark {
   return ok ? 'done' : m.result ? 'failed' : 'open';
 }
 
+/** A goal to hold something is in danger while that stands at half or less (doc 262). */
+function inDanger(o: Objective, m: Match): boolean {
+  if (o.type !== 'keep' || !m.outpost) return false;
+  const core = m.byId.get(m.outpost.core);
+  return core?.cat === 'building' && core.hp <= BUILDINGS[core.kind].hp / 2;
+}
+
 /** The goals, then the bonuses, as rows. */
 export function objectiveRows(m: Match, mission: Mission, run: Run): Row[] {
   const goals = mission.goals.map((g, i): Row => ({
     text: objectiveText(g, mission, run), extra: run.met[i] ? '' : extraOf(g, m, run, mission), bonus: false,
-    mark: run.met[i] ? 'done' : m.result ? 'failed' : 'open',
+    mark: run.met[i] ? 'done' : m.result ? 'failed' : inDanger(g, m) ? 'danger' : 'open',
   }));
   const bonus = mission.bonus.map((b): Row => ({
     text: objectiveText(b, mission, run), extra: extraOf(b, m, run, mission), bonus: true, mark: bonusMark(b, m, run, mission),
@@ -92,6 +102,7 @@ export function objectiveRows(m: Match, mission: Mission, run: Run): Row[] {
 const MARK: Readonly<Record<Mark, { glyph: string; color: string }>> = {
   done: { glyph: '✓', color: COLORS.gold },
   open: { glyph: '☐', color: COLORS.ink },
+  danger: { glyph: '☐', color: COLORS.red },
   failed: { glyph: '✗', color: COLORS.red },
 };
 

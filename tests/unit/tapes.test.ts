@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { areaDef, BASE_AREA_IDS, BASE_AREAS } from '../../src/data/base-areas';
 import { campaignMissions } from '../../src/data/missions';
 import { areaAt, areaRoute } from '../../src/game/base-hangar';
-import { defaultSave } from '../../src/game/save';
-import { tapeShelf } from '../../src/game/tapes';
+import { defaultSave, type SaveData } from '../../src/game/save';
+import { tapeRoute, tapeShelf } from '../../src/game/tapes';
 
 // The hangar TV (doc 63): a base area in front of the rec room that opens the tape shelf of finished worlds.
 
@@ -30,5 +30,13 @@ describe('Hangar TV (doc 63)', () => {
       { world: 5, finished: false }, { world: 6, finished: false }, { world: 7, finished: false },
       { world: 8, finished: false }, { world: 9, finished: false }, // the ground worlds (doc 253)
     ]);
+  });
+
+  it('gives the jungle world its welcome side once its reel was seen (doc 259)', () => {
+    const save = defaultSave();
+    const tape = (reels: SaveData['command']['reels']) => tapeShelf({ ...save, command: { ...save.command, reels } })[8];
+    expect(tape(['welcome'])).toMatchObject({ world: 9, welcome: false });
+    expect(tape(['jwelcome'])).toMatchObject({ world: 9, welcome: true });
+    expect(tapeRoute(9, 'welcome')).toMatchObject({ to: 'newsreel', reel: 'jwelcome' });
   });
 });

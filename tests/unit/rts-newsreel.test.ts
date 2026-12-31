@@ -79,10 +79,13 @@ describe('Frontier Reel key frames (doc 221)', () => {
 });
 
 describe('Which reel plays (doc 221)', () => {
-  it('plays the welcome reel on the way into the desert until it was seen, and never into the jungle', () => {
+  it('plays each world its own welcome reel on the way in until it was seen (docs 221, 259)', () => {
     expect(reelDue(freshCommand(), 1)).toBe('welcome');
-    expect(reelDue(freshCommand(), 2)).toBeNull();
-    expect(reelDue(markReelSeen(freshCommand(), 'welcome'), 1)).toBeNull();
+    expect(reelDue(freshCommand(), 2)).toBe('jwelcome');
+    const seen = markReelSeen(freshCommand(), 'welcome');
+    expect(reelDue(seen, 1)).toBeNull();
+    expect(reelDue(seen, 2)).toBe('jwelcome');
+    expect(reelDue(markReelSeen(seen, 'jwelcome'), 2)).toBeNull();
   });
 
   it('brings the desert special edition with the win that first took the whole desert', () => {
@@ -116,7 +119,7 @@ describe('Which reel plays (doc 221)', () => {
   it('shelves the reels seen; the admin sees every one', () => {
     expect(shelfReels(freshCommand())).toEqual([]);
     expect(shelfReels(markReelSeen(freshCommand(), 'welcome'))).toEqual(['welcome']);
-    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jungle']);
+    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jwelcome', 'jungle']);
   });
 
   it('brings the jungle special edition with the win that first took the jungle, then its ribbon on Camp Patience (doc 227)', () => {

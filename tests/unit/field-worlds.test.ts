@@ -58,7 +58,7 @@ describe('Worlds 8 and 9 (doc 253)', () => {
     expect(shelf.map((tp) => tp.world)).toEqual([...WORLD_IDS]);
     expect(shelf.slice(-2).map(tapeSides)).toEqual([['welcome', 'victory'], []]);
     expect(tapeRoute(8, 'welcome')).toEqual({ to: 'newsreel', reel: 'welcome', then: { to: 'tapes' } });
-    expect(tapeRoute(9, 'welcome')).toBeNull();
+    expect(tapeRoute(9, 'welcome')).toEqual({ to: 'newsreel', reel: 'jwelcome', then: { to: 'tapes' } });
     expect(tapeRoute(3, 'victory')).toEqual({ to: 'celebration', world: 3, then: { to: 'tapes' } });
   });
 });

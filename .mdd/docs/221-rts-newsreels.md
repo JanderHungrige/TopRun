@@ -3,7 +3,7 @@ id: 221-rts-newsreels
 title: RTS Newsreels - The Frontier Reel, a Cheerful Propaganda Film at the Ground Command's Start and After the Desert World Is Won
 edition: TopRun
 depends_on: [220-rts-field-base, 97-world-intros, 64-world-celebrations]
-relates: [245-rts-field-voices, 222-rts-ribbon-ceremony, 176-rts-campaign-missions, 33-image-portraits]
+relates: [245-rts-field-voices, 222-rts-ribbon-ceremony, 176-rts-campaign-missions, 33-image-portraits, 259-rts-jungle-films]
 source_files:
   - src/game/state.ts
   - src/scenes/routes.ts
@@ -87,7 +87,7 @@ camera, small things moving over them in code.
   does not fit what the announcer says.
 - **One world a film.** Only the desert in the desert's films: sand, rock, clay, dry wood; no jungle green, no water.
 - **What moves** (`air` in `src/data/rts/reels.ts`, drawn by `src/render/rts/reel-air.ts` on the same coarse grid): dust
-  or blown sand, scraps of paper, and the light of fires and engines, which flickers and throws sparks.
+  or blown sand, scraps of paper, rain (doc 259), and the light of fires and engines, which flickers and throws sparks.
 - **Tried and turned down the same day:** the android CHET-7 and five busts and twelve moving shots built in Blender
   (*"too gimmicky, too comic like"*). The camp's own picture (doc 220) stays a Blender scene; the owner approved it.
 
@@ -119,8 +119,8 @@ people in simple cloth. Realistic proportions and light, never comic-like, never
 ## Seen once, replayed at the billboard
 - `CommandSave.reels: ReelId[]` — the reels seen (`'welcome' | 'desert'`, later one per world). Parsed tolerantly; old
   saves have none.
-- Welcome: while `reelDue(c, world)` is `'welcome'` (only on the way into the desert, world 8: another world's
-  pictures never mix with it) the `commandBase` route opens the reel first, `then` Camp Promise. The
+- Welcome: while `reelDue(c, world)` names the world's own welcome reel (the desert's `'welcome'`, the jungle's `'jwelcome'`,
+  doc 259; a world's pictures never mix with another's) the `commandBase` route opens the reel first, `then` Camp Promise. The
   reel counts as seen when it ends or is skipped with Esc (`markReelSeen`, kept in `REEL_IDS` order).
 - Desert: `reelAfterMission(before, after)` is `'desert'` for the result that first gives every desert mission a star
   (and the reel is unseen); the debrief keeps it, and its MAP / NEXT go `afterDebrief` → the reel → the ribbon ceremony

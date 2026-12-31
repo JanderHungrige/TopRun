@@ -19,9 +19,9 @@ export interface Tape {
 /** A tape's two recordings. */
 export type TapeSide = 'welcome' | 'victory';
 
-/** What a field world's tape plays; the jungle has no welcome film of its own. */
-const REEL: Readonly<Record<FieldWorld, Readonly<Record<TapeSide, ReelId | null>>>> = {
-  8: { welcome: 'welcome', victory: 'desert' }, 9: { welcome: null, victory: 'jungle' },
+/** What a field world's tape plays. */
+const REEL: Readonly<Record<FieldWorld, Readonly<Record<TapeSide, ReelId>>>> = {
+  8: { welcome: 'welcome', victory: 'desert' }, 9: { welcome: 'jwelcome', victory: 'jungle' },
 };
 export const tapeReel = (world: WorldId, side: TapeSide): ReelId | null => (isFieldWorld(world) ? REEL[world][side] : null);
 
@@ -29,8 +29,7 @@ function tapeOf(save: SaveData, world: WorldId): Tape {
   if (!isFieldWorld(world)) {
     return { world, finished: campaignComplete(save, world), welcome: INTRO_WORLDS.includes(world) && save.intros.includes(world) };
   }
-  const first = REEL[world].welcome;
-  return { world, finished: commandWorldWon(save.command, fieldNo(world)), welcome: first !== null && save.command.reels.includes(first) };
+  return { world, finished: commandWorldWon(save.command, fieldNo(world)), welcome: save.command.reels.includes(REEL[world].welcome) };
 }
 
 export const tapeShelf = (save: SaveData): Tape[] => WORLD_IDS.map((world) => tapeOf(save, world));

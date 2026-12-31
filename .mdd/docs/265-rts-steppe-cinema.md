@@ -70,7 +70,8 @@ Warpacks' and the Stewards'; the railway in the first snow, a train leaving full
 single soldier in a parka waiting at the halt beside a suitcase; that the trains come back empty is only said (no villagers and no grain: hungry farmers beside a grain train would be somebody's real history). Last line: *"Next week: snow. Bring a coat — headquarters is out of them."*
 
 ## The Steppe Frontier Ribbon (`frontier3`)
-"For reopening the breadbasket." Straw, black earth, a thin steel blue. Ceremony on **Camp Confidence's** ground, stage `confidence`; of five soldiers four salute, the fifth stands and looks away.
+"For reopening the breadbasket." Straw, black earth, a thin steel blue. Ceremony on **Camp Confidence's** ground, stage `confidence`; of five soldiers four salute, the fifth stands and looks away. The picture is `dev/ceremony-sets.py`'s
+like the others'; `dev/ceremony-cloth.py` then dresses the row, and its salute, in the steppe's cloth and gives the dark picture 112 colours instead of 48.
 
 ## The faces (doc 245)
 The same people in the steppe's camouflage: the owner's pick (2026-12-31): a dry-land pattern of big soft clouds — cream sand, stone grey-brown, dull olive, a little dark umber — fading into each other without a line; no splinter —, wind-burnt, dust goggles up, scarves in the

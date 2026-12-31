@@ -16,6 +16,7 @@ source_files:
   - src/i18n/ui-de-command.ts
   - src/assets/rts/reels/
   - dev/reel-plates.py
+  - dev/reel-cloth.py
 routes: []
 models: []
 test_files:
@@ -69,6 +70,9 @@ village, the horizon on fire.
   as before. The signal is worse than in the desert (`SIGNAL`), but better than in the jungle's victory reel.
 - Pictures: "Top Gun pixel scene 16:9" on the PC (soldiers of the near future, twenties, two moons named first in the prompt),
   96 colours a plate since the dusk's dark greens and reds turn grey in 48, `dev/reel-plates.py <raw-dir> src/assets/rts/reels jwelcome jungle`.
+- The soldiers in the flooded wood (`jwelcomeb`) and in the tired row (`jungleb`) wear the jungle's cloth of doc 245:
+  `dev/reel-cloth.py` lays it on their sleeves and trousers, which are outlined by hand in the script, at a third of its
+  size and paled by the rain. Run it once after the plates are made. The men in the mist stay grey.
 
 ## Test plan
 - `rts-newsreel.test.ts`: each world's welcome is due until seen; plates 320 × 180; fires in sight; the shelf's order.

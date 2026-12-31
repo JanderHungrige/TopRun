@@ -89,13 +89,14 @@ describe('portrait images', () => {
     expect(fixedFrames('admiral')?.blink).toBeUndefined(); // sunglasses: never a blink frame
   });
 
-  it('has a face, an open mouth and closed eyes for everybody who talks in the desert (doc 245)', () => {
-    const missing = CREW_IDS.filter((id) => Object.values(crewFrames(id, 'desert') ?? {}).filter(Boolean).length !== 3);
+  it.each(['desert', 'jungle'])('has a face, an open mouth and closed eyes for everybody who talks in the %s (doc 245)', (world) => {
+    const missing = CREW_IDS.filter((id) => Object.values(crewFrames(id, world) ?? {}).filter(Boolean).length !== 3);
     expect(missing).toEqual([]);
   });
 
   it('never shows a face of one world in another (doc 245)', () => {
-    expect(crewFrames('tank', 'jungle')).toBeNull();
+    expect(crewFrames('tank', 'jungle')?.base).not.toBe(crewFrames('tank', 'desert')?.base);
+    expect(crewFrames('tank', 'moon')).toBeNull(); // a world without pictures shows none
     expect(crewFrames('vera', 'jungle')?.base).toBe(crewFrames('vera', 'desert')?.base); // indoors, the same everywhere
   });
 

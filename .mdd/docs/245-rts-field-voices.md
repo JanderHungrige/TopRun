@@ -18,14 +18,16 @@ source_files:
   - src/assets/portraits/field/
   - dev/crew-faces.py
   - dev/crew-desert.py
+  - dev/jungle-cloth.py
+  - dev/crew-cloth.py
 routes: []
 models: []
 test_files:
   - tests/unit/rts-barks.test.ts
   - tests/unit/avatar-style.test.ts
 data_flow: reads-existing
-last_synced: 2026-12-30
-status: complete
+last_synced: 2026-12-31
+status: in_progress
 phase: all
 mdd_version: 11
 tags: [rts, portraits, radio, barks, crew, satire, atmosphere, comfyui, ground-command]
@@ -62,8 +64,16 @@ zur Einheit passen und entsprechend Wüstentarn und Hintergrund nutzen"*): the w
 the head and shoulders, and behind them the machine or weapon they talk for, standing in that world. It is an army, so
 they are young: Jonas, in his early forties, is the oldest below the command; only the headquarters may be older. The
 person stays the same from world to world; only clothes and background change. Worlds never mix. Vera and Kenji sit
-indoors at the base and have one picture for all worlds. Where a world has no pictures of the troops yet (the jungle),
-their box shows name and line without a face; the jungle's set comes with its reel in the new style.
+indoors at the base and have one picture for all worlds. Where a world has no pictures of the troops yet, their box
+shows name and line without a face.
+
+| World | Cloth | Behind them |
+|-------|-------|-------------|
+| Desert | pale sand with bars of reddish brown | their machine or weapon, dunes, a pale hazy sky |
+| Jungle | foliage green: on pale khaki big soft clouds of green with darker hearts and brownish olive shadows, sprayed rather than printed, no hard edge and no reddish brown (owner, 2026-12-31, with a reference picture) | the same machines in dark olive with mud on them, giant wet leaves, mist and thin rain |
+
+In the jungle everybody is damp and a little muddy, and some wear the cloth as a cape, a hood or a jungle hat as well.
+Whoever stands behind the speaker wears the same cloth, too, at half its size and darker.
 
 ## What they say
 `topicOf(match, selection)` (pure) finds who answers and about what: the kind; a group (`mixed`); a building still going up
@@ -103,6 +113,10 @@ troops are told apart at a glance.
 - `dev/crew-faces.py` cuts the run's strip (base | talk | blink), makes the 64-colour base and keeps only the mouth's
   and the eyes' change (`face-frames.py`).
 - The photo's prompt and seed stay the same for every world; the pixel edit dresses the person and sets the background.
+- **The jungle's cloth is laid on by a script**, because the model invents another pattern for every jacket. Its workflow
+  ("Top Gun field crew, jungle: …") paints the uniforms plain violet, which nothing else in the picture is;
+  `dev/jungle-cloth.py` draws the cloth and `dev/crew-cloth.py` puts it where the violet is, anew on every panel between
+  the seams, with the folds' light and shade kept. New worlds go the same way: only the cloth's colours change.
 - `src/assets/portraits/field/<world>/<who>{,-talk,-blink}.png` (`field/<who>` for the two indoors), 240 × 288, at most
   64 colours. Only the current world's load: when a match starts (the bases) and when somebody first speaks (the rest),
   not at the game's start.

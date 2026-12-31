@@ -216,18 +216,24 @@ export function drawReelShelf(ctx: Ctx, reels: readonly ReelId[], focus: number,
   pixelButton(ctx, CLOSE_BTN, t('base.c.close'), closeHot, 'ESC');
 }
 
+/** A ribbon's row on the board: its top and the medal's height, so that every world's ribbon fits above the panel's lower edge. */
+export function ribbonRow(i: number, count: number): { y: number; medal: number } {
+  const pitch = Math.min(150, Math.floor((PANEL.h - 100) / count));
+  return { y: PANEL.y + 76 + i * pitch, medal: Math.min(120, pitch - 12) };
+}
+
 /** The ribbon board: each Ground Command ribbon with its name and citation, or how to earn it. */
 export function drawRibbonBoard(ctx: Ctx, ribbons: readonly MedalId[], earned: readonly MedalId[], closeHot: boolean, time: number): void {
   frame(ctx, t('base.c.ribbonsTitle'));
   ribbons.forEach((id, i) => {
-    const y = PANEL.y + 96 + i * 150;
+    const { y, medal } = ribbonRow(i, ribbons.length);
     const has = earned.includes(id);
     ctx.save();
     if (!has) ctx.globalAlpha = 0.3;
-    drawMedal(ctx, id, PANEL.x + 110, y, 120, { shine: has ? (time * 0.3) % 1 : undefined });
+    drawMedal(ctx, id, PANEL.x + 110, y, medal, { shine: has ? (time * 0.3) % 1 : undefined });
     ctx.restore();
-    text(ctx, medalName(id), PANEL.x + 210, y + 30, { size: 22, display: true, color: has ? COLORS.gold : COLORS.dim, maxWidth: PANEL.w - 250 });
-    paragraph(ctx, has ? medalCitation(id) : t('base.c.locked'), PANEL.x + 210, y + 62, PANEL.w - 250, { size: 16, color: has ? '#f3ead2' : COLORS.dim });
+    text(ctx, medalName(id), PANEL.x + 210, y + 26, { size: 22, display: true, color: has ? COLORS.gold : COLORS.dim, maxWidth: PANEL.w - 250 });
+    paragraph(ctx, has ? medalCitation(id) : t('base.c.locked'), PANEL.x + 210, y + 54, PANEL.w - 250, { size: 16, color: has ? '#f3ead2' : COLORS.dim });
   });
   pixelButton(ctx, CLOSE_BTN, t('base.c.close'), closeHot, 'ESC');
 }

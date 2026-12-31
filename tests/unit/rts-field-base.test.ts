@@ -4,6 +4,7 @@ import { FIELD_CAMPS, type FieldAreaId } from '../../src/data/rts/field-base';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
 import { campOf, COMMAND_RIBBONS, fieldAction, fieldArea, fieldAreaAt, greetingKey, ribbonLine, stepArea } from '../../src/game/rts/field-base';
+import { PANEL, ribbonRow } from '../../src/render/rts/field-base';
 import { COMMAND_LINES_DE } from '../../src/i18n/lines-command-de';
 import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 
@@ -62,6 +63,14 @@ describe('Camp Promise (doc 220)', () => {
     expect(ribbonLine([])).toBe('cmd.base.ribbons');
     expect(ribbonLine(['pacific', 'frontier1'])).toBe('cmd.base.ribbon1');
     expect(ribbonLine(['frontier1', 'frontier2'])).toBe('cmd.base.ribbon2');
+  });
+
+  it('fits every ribbon on the board, now and with all five worlds', () => {
+    for (const count of [1, COMMAND_RIBBONS.length, 5]) {
+      const last = ribbonRow(count - 1, count);
+      expect(last.y + last.medal).toBeLessThanOrEqual(PANEL.y + PANEL.h - 12);
+      expect(ribbonRow(1, count).y - ribbonRow(0, count).y).toBeGreaterThan(last.medal);
+    }
   });
 
   it('is each world\'s own base (doc 253), the jungle\'s with its first greeting until a mission there is begun (doc 227)', () => {

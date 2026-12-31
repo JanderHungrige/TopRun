@@ -1,9 +1,10 @@
 // Fire and smoke over a burning building, or the Swarm's green ooze (doc 145), and the breathing glow of the Swarm's
 // growths (doc 150): flames at three points on its roof,
-// each flickering on its own, and puffs that rise and fade. Everything is a pure function of the match time and the
+// each flickering on its own, and a soft plume of smoke off each that leans, pales and fades. Everything is a pure function of the match time and the
 // building's id, so it needs no state and looks the same every frame it is drawn.
 
 import { drawFlame, FLAME_KINDS } from './flame-sprites';
+import { puff } from './puffs';
 
 export interface Spot {
   /** Across the footprint (−0.5 … 0.5 of its width) and up its height (0 … 1). */
@@ -26,16 +27,26 @@ export function fireSpots(id: number): Spot[] {
 /** A puff's rise (0 … 1 of its life) at a time, for puff k of a spot. */
 export const puffAge = (time: number, shift: number, k: number, life = 2.4): number => frac((time + shift) / life + k / 3);
 
-function puffs(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot, ooze: boolean): void {
+/** The Swarm's ooze: bright drops that swell and run down. */
+function drops(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot): void {
   for (let k = 0; k < 3; k++) {
     const a = puffAge(time, sp.shift, k);
-    const rise = ooze ? -a * s * 0.6 : a * s * 3.2;
-    const r = s * (ooze ? 0.18 + a * 0.12 : 0.3 + a * 0.9);
-    const alpha = (ooze ? 0.75 : 0.45) * (1 - a);
-    ctx.fillStyle = ooze ? `rgba(150,255,60,${alpha.toFixed(3)})` : `rgba(48,44,40,${alpha.toFixed(3)})`;
+    ctx.fillStyle = `rgba(150,255,60,${(0.75 * (1 - a)).toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(x + (ooze ? 0 : Math.sin(time + k) * s * 0.3 * a), y - rise, r, 0, Math.PI * 2);
+    ctx.arc(x, y + a * s * 0.6, s * (0.18 + a * 0.12), 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+const PLUME = 6;
+/** Smoke off one burning spot: soft puffs, dark at the flame, paler and wider as they rise and lean downwind. */
+function plume(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, time: number, sp: Spot): void {
+  for (let k = PLUME - 1; k >= 0; k--) {
+    const a = frac((time + sp.shift) / 4.6 + k / PLUME);
+    const w = s * (1.7 + a * 5);
+    const lean = s * (2.6 * a * a + 0.35 * Math.sin(time * 0.9 + sp.shift * 3 + a * 5) * a);
+    const tone = a < 0.22 ? '70,60,52' : a < 0.5 ? '112,103,95' : '148,141,133';
+    puff(ctx, tone, x + lean, y - a * s * 7.6, w, w * 0.86, 1.3 * Math.min(1, a * 6) * (1 - a) ** 0.8);
   }
 }
 
@@ -67,6 +78,7 @@ export function drawBurning(ctx: CanvasRenderingContext2D, how: 'fire' | 'ooze',
     const px = x + sp.across * width;
     const py = y - sp.up * height;
     if (how === 'fire') drawFlame(ctx, Math.floor(sp.shift * 31) % FLAME_KINDS, px, py + s * 0.2, s * 1.7, s * 2.7, 0.06 * Math.sin(time * 1.9 + sp.shift), time, sp.shift);
-    puffs(ctx, px, how === 'fire' ? py - s : py, s, time, sp, how === 'ooze');
+    if (how === 'fire') plume(ctx, px, py - s, s, time, sp);
+    else drops(ctx, px, py, s, time, sp);
   }
 }

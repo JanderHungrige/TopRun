@@ -72,6 +72,7 @@ Whoever fires out of the grass gives itself away as in the jungle.
   Calm: 0.28 to the four sides, like the jungle.
 - **Whose fire:** as in doc 223: the one who lit it; it burns friend and foe alike, 6 damage a second.
 - The Warpacks' torches light the grass too (they always could); the enemy never waits for the wind.
+- **Burning buildings** (doc 145) wear the same flames; each of the three burning spots sends up a soft plume that leans downwind and pales, so it shows on dark ground too.
 - **Dust:** the plume of a column behind the fog is a cloud of 34 puffs over its whole length that frays out downwind, no string of beads.
 - **Its look** (jungle and steppe alike): painted flames (`flame-sprites.ts`: three kinds, a loop of fourteen frames painted from climbing noise, stamped), two or
   three a cell, each of its own size and beat, leaning with the wind, with sparks; the smoke lies over everything that stands on the land and drifts downwind.

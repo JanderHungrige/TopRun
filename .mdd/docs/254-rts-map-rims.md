@@ -17,6 +17,8 @@ source_files:
   - tools/blender/rts/terrain_render.py
   - tools/blender/rts/kit/heightfield.py
   - tools/blender/rts/kit/fields.py
+  - tools/blender/rts/kit/edge_light.py
+  - src/render/rts/salt-layer.ts
 routes: []
 models: []
 test_files:
@@ -71,4 +73,7 @@ drop, a canyon, a river or deep forest (owner, 2026-12-30).
 - `terrain/<map>_rim`: the ring's chunks of 8 × 8 cells, rendered like the map's own terrain (doc 186) from one padded
   height field. The noise is read at the map's own coordinates, so a wall meets its continuation without a seam. 64 px a
   cell (the map: 96).
+- A map's own chunks are made to meet the rim when they are packed (`kit/edge_light.py`): the light that falls in from
+  behind on the north side is evened out, and the outermost pixels, half void, become as solid as their neighbours.
+- The salt pans' crust (doc 166) is painted over map and rim in one picture, so a patch at the edge runs out over it.
 - Trees, bushes, plants and rocks come from the sheets the match loads anyway.

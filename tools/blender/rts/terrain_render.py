@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from kit import atlas as A  # noqa: E402
+from kit import edge_light as EL  # noqa: E402
 from kit import heightfield as HF  # noqa: E402
 from kit import scene as SC  # noqa: E402
 from assets import terrain_mats as TM  # noqa: E402
@@ -241,6 +242,10 @@ def _pack(opts, scene, catcher, res, kind, box_of, px):
         chunks = _chunks(kind, rim > 0)
         jobs = [(os.path.join(tmp, f'c{cx}_{cy}.png'), box_of(cx, cy, cx + CHUNK, cy + CHUNK)) for cx, cy in chunks]
         _render(scene, catcher, res, jobs, opts.samples)
+        for (path, _box), (cx, cy) in zip(jobs, chunks):
+            sides = '' if rim else EL.sides_of(cx, cy, kind.shape[0], CHUNK)
+            if sides:
+                A.save_png(EL.at_edge(A.load(path), px, sides), path)
         entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx - rim},{cy - rim}'}
                    for (path, _box), (cx, cy) in zip(jobs, chunks)]
         A.pack(entries, os.path.join(out_dir, name), uniform=False,

@@ -21,7 +21,7 @@ const plain = (c: Rgb): readonly [Rgb, Rgb, Rgb] => [c, c, c];
 export const CAMO_SCHEMES: readonly CamoScheme[] = [
   { id: 'desert', label: 'rts.camo.desert', pattern: 'blotch', colors: [[214, 176, 120], [232, 204, 150], [150, 112, 72]] },
   { id: 'jungle', label: 'rts.camo.jungle', pattern: 'blotch', colors: [[158, 170, 112], [196, 186, 142], [86, 106, 58]] },
-  { id: 'steppe', label: 'rts.camo.steppe', pattern: 'blotch', colors: [[183, 173, 145], [219, 209, 182], [128, 124, 88]] },
+  { id: 'steppe', label: 'rts.camo.steppe', pattern: 'blotch', colors: [[216, 204, 166], [250, 240, 208], [146, 142, 94]] },
   { id: 'winter', label: 'rts.camo.winter', pattern: 'blotch', colors: [[236, 236, 232], [196, 200, 200], [120, 126, 96]] },
   { id: 'urban', label: 'rts.camo.urban', pattern: 'splinter', colors: [[186, 186, 182], [138, 140, 140], [92, 100, 114]] },
   { id: 'olive', label: 'rts.camo.olive', pattern: 'solid', colors: plain([122, 124, 80]) },

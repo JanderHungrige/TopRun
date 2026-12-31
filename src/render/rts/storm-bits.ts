@@ -7,8 +7,9 @@ type Ctx = CanvasRenderingContext2D;
 const fixed = (n: number): number => (((Math.sin(n * 78.233 + 1.7) * 43758.5453) % 1) + 1) % 1;
 
 const GRAINS = 120;
-/** Grains and twigs racing from west to east between the storm's tail and its front. */
-export function drawSandGrains(ctx: Ctx, age: number, tail: number, front: number): void {
+/** Grains and twigs racing from west to east between the storm's tail and its front; `straw`: torn grass whirls among them. */
+export function drawSandGrains(ctx: Ctx, age: number, tail: number, front: number, straw = false): void {
+  const [every, tone] = straw ? [3, 'rgba(222,200,124,0.85)'] : [9, 'rgba(96,62,34,0.75)'];
   ctx.save();
   ctx.lineCap = 'round';
   for (let i = 0; i < GRAINS; i++) {
@@ -17,11 +18,13 @@ export function drawSandGrains(ctx: Ctx, age: number, tail: number, front: numbe
     if (x < tail || x > front) continue;
     const y = fixed(i + 400) * 720 + Math.sin(age * 5 + i) * 9;
     const l = 9 + fixed(i + 600) * 30;
-    ctx.strokeStyle = i % 9 === 0 ? 'rgba(96,62,34,0.75)' : `rgba(255,236,200,${0.25 + fixed(i + 800) * 0.45})`;
-    ctx.lineWidth = i % 9 === 0 ? 2.2 : 0.9 + fixed(i + 1000);
+    const twig = i % every === 0;
+    ctx.strokeStyle = twig ? tone : `rgba(255,236,200,${0.25 + fixed(i + 800) * 0.45})`;
+    ctx.lineWidth = twig ? 2.2 : 0.9 + fixed(i + 1000);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + l, y + l * 0.06);
+    if (straw && twig) ctx.quadraticCurveTo(x + l * 0.5, y + Math.sin(age * 9 + i) * 12, x + l, y + Math.cos(age * 7 + i) * 8);
+    else ctx.lineTo(x + l, y + l * 0.06);
     ctx.stroke();
   }
   ctx.restore();

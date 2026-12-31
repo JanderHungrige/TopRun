@@ -6,7 +6,7 @@ import type { Plant } from '../../game/rts/land-plants';
 import type { Match } from '../../game/rts/match';
 import { BURNING, BURNT, GREEN } from '../../game/rts/thickets';
 import { CELL_PX, DEPTH, screenToWorld, worldToScreen, type Camera } from '../../game/rts/view';
-import { drawBushFire } from './burning';
+import { drawBushFire } from './bush-fire';
 import type { ArtView } from './draw-unit';
 import { crownAlpha, standingItem, SWAY, type LandItem, type Spot, type Standing } from './land-look';
 import { puff } from './puffs';
@@ -40,34 +40,30 @@ function onScreenCells(cam: Camera, n: number): [number, number, number, number]
   return [Math.max(0, Math.floor(a.x) - 1), Math.max(0, Math.floor(a.y) - 1), Math.min(n - 1, Math.ceil(z.x)), Math.min(n - 1, Math.ceil(z.y) + 2)];
 }
 
-/** Ash under the burnt cells on screen: over the ground, under its marks. */
+/** Soot under the burnt cells on screen, white ash here and there: soft patches that run into each other, over the ground
+ * and under its marks. */
 export function drawBurnt(ctx: CanvasRenderingContext2D, cam: Camera, m: Match): void {
   const g = m.ground;
   if (!g.brush.includes(BURNT)) return;
   const [x0, y0, x1, y1] = onScreenCells(cam, m.cells);
   const s = CELL_PX * cam.zoom;
-  ctx.fillStyle = 'rgba(30,24,20,0.5)';
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = y * m.cells + x;
       if (g.brush[i] !== BURNT) continue;
       const p = worldToScreen(cam, x + 0.5, y + 0.5);
       const h = hash(i);
-      ctx.beginPath();
-      ctx.ellipse(p.x + ((h % 7) - 3) * s * 0.02, p.y, s * (0.56 + (h % 5) * 0.02), s * DEPTH * 0.58, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const [px, py] = [p.x + ((h % 17) / 16 - 0.5) * s * 0.5, p.y + ((h % 13) / 12 - 0.5) * s * 0.36];
+      puff(ctx, '24,18,14', px, py, s * (1.9 + (h % 5) * 0.14), s * DEPTH * (1.9 + (h % 7) * 0.1), 0.66);
+      if (h % 6 === 0) puff(ctx, '142,134,124', py > p.y ? px - s * 0.3 : px + s * 0.3, py, s * 0.9, s * 0.42, 0.3);
     }
   }
 }
 
-/** The fire over a burning cell's plant, its foot at screen `p`. */
-function drawBurning(ctx: CanvasRenderingContext2D, a: ArtView, i: number, p: { x: number; y: number }): void {
-  const s = CELL_PX * a.cam.zoom;
-  ctx.fillStyle = 'rgba(24,14,8,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(p.x, p.y - s * 0.2, s * 0.42, s * 0.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  drawBushFire(ctx, i, p.x, p.y, s, a.time);
+/** The fire over a burning cell's plant that stands at `at`. */
+function drawBurning(ctx: CanvasRenderingContext2D, a: ArtView, i: number, at: Spot): void {
+  const p = worldToScreen(a.cam, at.x, at.y);
+  drawBushFire(ctx, i, p.x, p.y, CELL_PX * a.cam.zoom, a.time, a.store.still ? null : a.blow, [at.x, at.y]);
 }
 
 /** The plant on a green, burning or burnt cell: a tree where one rises, else a bush; a stump on some burnt cells. */
@@ -127,7 +123,7 @@ export function thicketItems(ctx: CanvasRenderingContext2D, m: Match, a: ArtView
       const s = plantOn(a, cover, m.cells, i, state, trees.get(i), units);
       const it = s && standingItem(ctx, a, s);
       if (!s || !it) continue;
-      const over = state === BURNING ? (): void => drawBurning(ctx, a, i, worldToScreen(a.cam, s.x, s.y)) : state === GREEN ? gustOn(ctx, a, s) : null;
+      const over = state === BURNING ? (): void => drawBurning(ctx, a, i, s) : state === GREEN ? gustOn(ctx, a, s) : null;
       out.push(!over ? it : { ...it, draw: () => {
         it.draw();
         over();

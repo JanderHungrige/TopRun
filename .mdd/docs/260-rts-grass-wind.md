@@ -16,12 +16,15 @@ source_files:
   - src/render/rts/wind-look.ts
   - src/game/rts/gusts.ts
   - src/render/rts/puffs.ts
+  - src/render/rts/flame-sprites.ts
+  - src/render/rts/bush-fire.ts
 routes: []
 models: []
 test_files:
   - tests/unit/rts-wind.test.ts
   - tests/unit/rts-smoke.test.ts
   - tests/unit/rts-thickets.test.ts
+  - tests/unit/rts-flames.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
 status: draft
@@ -69,6 +72,9 @@ Whoever fires out of the grass gives itself away as in the jungle.
   Calm: 0.28 to the four sides, like the jungle.
 - **Whose fire:** as in doc 223: the one who lit it; it burns friend and foe alike, 6 damage a second.
 - The Warpacks' torches light the grass too (they always could); the enemy never waits for the wind.
+- **Its look** (jungle and steppe alike): painted flames (`flame-sprites.ts`: three kinds, a loop of fourteen frames painted from climbing noise, stamped), two or
+  three a cell, each of its own size and beat, leaning with the wind, with sparks; the smoke lies over everything that stands on the land and drifts downwind.
+  Behind the front the ground is soot, run together without a grid, with white ash here and there. Burning buildings wear the same flames.
 
 ## Smoke Shells (research, the lab)
 - `smoke`: 150 minerals, 75 fuel, 60 s, one level; only where the campaign unlocks it (world 3, mission 3), always in the

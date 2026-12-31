@@ -35,6 +35,7 @@ export const UI_EN_RTS = {
   'rts.m.restart': 'RESTART',
   'rts.m.sandstorm': 'Sandstorm! It covers every track.',
   'rts.m.cloudburst': 'Cloudburst! It washes every track away.',
+  'rts.m.dustwall': 'A wall of dust! The wind takes every track with it.',
   'rts.m.army': 'ARMY',
   'rts.m.menu': 'MENU',
   'rts.m.resume': 'RESUME',

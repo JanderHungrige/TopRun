@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD_ART } from '../../src/data/rts/art';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import type { CellRect } from '../../src/data/rts/match-map';
-import { FORMS, GROVE_BESIDE, GROVE_TREES, RUIN_SIZE, RUINS, RUINS_OF } from '../../src/data/rts/ruins';
+import { FORMS, GROVE_BESIDE, GROVE_TREES, RUIN_SIZE, RUINS, RUINS_OF, WINDBREAK } from '../../src/data/rts/ruins';
 import { piecesOf, split, standsOf } from '../../src/game/rts/land-stands';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
 
@@ -55,5 +55,8 @@ describe('ruins and formations (doc 243)', () => {
     for (const f of RUINS_OF.jungle) expect(frameIndex(jungle, f), f).toBeGreaterThanOrEqual(0);
     for (const f of GROVE_TREES) expect(frameIndex(trees, f), f).toBeGreaterThanOrEqual(0);
     for (const b of GROVE_BESIDE) expect(frameIndex(b.sheet === 'trees' ? trees : jungle, b.frame), b.frame).toBeGreaterThanOrEqual(0);
+    const [steppe, rows] = [sheet(WORLD_ART.steppe.props), sheet(WORLD_ART.steppe.trees ?? '')];
+    for (const f of [...Object.values(FORMS).flat(), ...RUINS_OF.steppe]) expect(frameIndex(steppe, f), f).toBeGreaterThanOrEqual(0);
+    for (const f of WINDBREAK) expect(frameIndex(rows, f), f).toBeGreaterThanOrEqual(0);
   });
 });

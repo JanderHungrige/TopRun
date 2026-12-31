@@ -37,6 +37,7 @@ import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles'
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
 import { drawGhosts } from '../../render/rts/ghost-look';
 import { drawPennants, HELD_ALPHA } from '../../render/rts/held-look';
+import { drawFireSmoke } from '../../render/rts/bush-fire';
 import { drawDust, drawSmokes } from '../../render/rts/wind-look';
 import type { Ghost } from './match-place';
 import { campItems, drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
@@ -268,6 +269,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawShadows(ctx, v, sc, list, buildings);
   drawRings(ctx, v);
   for (const it of list) it.draw();
+  drawFireSmoke(ctx, v.m, v.cam);
   drawSmokes(ctx, v.m, v.cam);
   drawStorm(ctx, worldOf(v.m.map), v.cam, stormAge(v.storm, v.m.time));
   v.fog.draw(ctx, v.m, v.cam);

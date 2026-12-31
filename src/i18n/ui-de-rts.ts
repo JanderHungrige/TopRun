@@ -36,6 +36,7 @@ export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   'rts.m.restart': 'NEU STARTEN',
   'rts.m.sandstorm': 'Sandsturm! Er deckt alle Spuren zu.',
   'rts.m.cloudburst': 'Wolkenbruch! Er spült alle Spuren fort.',
+  'rts.m.dustwall': 'Eine Staubwand! Der Wind nimmt alle Spuren mit.',
   'rts.m.army': 'ARMEE',
   'rts.m.menu': 'MENÜ',
   'rts.m.resume': 'WEITER',

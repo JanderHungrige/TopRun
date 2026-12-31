@@ -3,7 +3,7 @@ import type { Match } from '../../game/rts/match';
 import { CELL_PX, worldToScreen, type Camera } from '../../game/rts/view';
 import { buildingHeight } from './standins';
 
-// The people of a cut-off outpost (doc 262): paler than ours, a grey pennant over each of their buildings, until somebody
+// The people of a cut-off outpost (doc 262): paler than ours, a slate-grey, frayed pennant over each of their buildings, until somebody
 // of ours stands at their gate.
 
 export const HELD_ALPHA = 0.8;
@@ -23,11 +23,13 @@ export function drawPennants(ctx: CanvasRenderingContext2D, m: Match, cam: Camer
     ctx.moveTo(x, y + s * 0.42);
     ctx.lineTo(x, y);
     ctx.stroke();
-    ctx.fillStyle = '#b9bec2';
+    ctx.fillStyle = '#6d7680';
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + s * 0.2, y + s * 0.02 + wave, x + s * 0.42, y + s * 0.11 + wave);
-    ctx.lineTo(x, y + s * 0.2);
+    ctx.lineTo(x + s * 0.31, y + s * 0.13 + wave * 0.8);
+    ctx.lineTo(x + s * 0.36, y + s * 0.19 + wave);
+    ctx.lineTo(x, y + s * 0.22);
     ctx.fill();
   }
 }

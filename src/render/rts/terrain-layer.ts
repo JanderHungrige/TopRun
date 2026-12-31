@@ -1,4 +1,4 @@
-import { hasSheet } from '../../data/rts/art';
+import { hasSheet, worldOf } from '../../data/rts/art';
 import { RIM } from '../../data/rts/rims';
 import type { Match } from '../../game/rts/match';
 import { inMap, type Rim } from '../../game/rts/rim';
@@ -78,7 +78,7 @@ function drawChunks(ctx: CanvasRenderingContext2D, store: SheetStore, id: string
 
 /** The terrain over the ground, the map's and its rim's: lighter tops, the cliffs and water, then the bridges. */
 export function drawTerrain(ctx: CanvasRenderingContext2D, store: SheetStore, m: Match, cam: Camera, rim: Rim): void {
-  drawTops(ctx, m.ground, m.cells, cam, rim);
+  drawTops(ctx, m.ground, m.cells, cam, rim, worldOf(m.map));
   if (!drawChunks(ctx, store, rimSheet(m), cam)) drawPlain(ctx, rim.kind, rim.size, -RIM, cam, (x, y) => !inMap(m.cells, x, y));
   if (!drawChunks(ctx, store, terrainSheet(m), cam)) drawPlain(ctx, m.ground.kind, m.cells, 0, cam, () => true);
   drawBridges(ctx, store, m, cam);

@@ -55,7 +55,7 @@ grass everywhere, cooler and greyer light, dark soil wherever something drove, d
 | shadow | cool `34,34,44` at 0.56 |
 
 ## The army's camouflage
-The scheme `steppe` (doc 121) becomes a `blotch`: stone sand `183,173,145`, cream `219,209,182`, grey olive `128,124,88`; `WORLD_CAMO.steppe` wears it (doc 175). The troops must stay
+The scheme `steppe` (doc 121) becomes a `blotch`: stone sand `216,204,166`, cream `250,240,208`, grey olive `146,142,94`; `WORLD_CAMO.steppe` wears it (doc 175). The troops must stay
 clearly lighter than the ground.
 
 ## Sheets (set `steppe`, the camera, sun and scale of docs 121 and 224)

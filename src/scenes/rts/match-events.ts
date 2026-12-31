@@ -168,7 +168,7 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
   if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
-  if (e.type === 'burnt') s.marks.addScorch(e.x, e.y, 1); // burnt green stays black, seen or not (doc 224)
+  if (e.type === 'burnt') s.marks.addScorch(e.x + 0.4 * Math.sin(e.x * 7 + e.y * 3), e.y + 0.4 * Math.sin(e.x * 5 - e.y * 11), 1.45); // seen or not (doc 224)
   const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
   const line = message(s, e);

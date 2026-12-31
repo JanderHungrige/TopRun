@@ -1,19 +1,28 @@
 import { worldOf } from '../../data/rts/art';
+import type { World } from '../../data/rts/match-map';
 import { startStorm, STORM_TIME, stormAge, wipeDue } from '../../game/rts/ground-storm';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
+import type { UiKey } from '../../i18n/ui-en';
 import { drawGustSign } from '../../render/rts/gust-sign';
 import { HUD_BUTTONS } from './match-hud';
 import { say, type Session } from './match-session';
 
-// The gust button (doc 248): it sends a sandstorm over the desert or a cloudburst over the jungle, and the ground is clean.
+// The gust button (doc 248): it sends a sandstorm over the desert, a cloudburst over the jungle or a wall of dust and torn
+// grass over the steppe (doc 266), and the ground is clean.
+
+const STORM_OF = {
+  desert: { sound: 'sandstorm', line: 'rts.m.sandstorm' },
+  jungle: { sound: 'cloudburst', line: 'rts.m.cloudburst' },
+  steppe: { sound: 'sandstorm', line: 'rts.m.dustwall' },
+} as const satisfies Readonly<Record<World, { sound: string; line: UiKey }>>;
 
 /** The button was pressed: one storm at a time. */
 export function sendStorm(game: GameContext, s: Session): void {
   if (!startStorm(s.storm, s.m.time)) return;
-  const desert = worldOf(s.m.map) === 'desert';
-  game.audio.play(desert ? 'sandstorm' : 'cloudburst', { volume: 0.8 });
-  say(s, t(desert ? 'rts.m.sandstorm' : 'rts.m.cloudburst'));
+  const { sound, line } = STORM_OF[worldOf(s.m.map)];
+  game.audio.play(sound, { volume: 0.8 });
+  say(s, t(line));
 }
 
 /** The marks on the ground, a step further: fading over the minutes, wiped by a storm. */

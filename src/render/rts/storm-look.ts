@@ -174,8 +174,8 @@ class StormLayer {
     this.cut(g, tail, front);
     if (age < 2) this.wall(g, front, age);
     ctx.drawImage(g.canvas, 0, 0, 1280, 720);
-    if (this.world === 'desert') drawSandGrains(ctx, age, tail * 2, front * 2);
-    else drawRainOnGround(ctx, age, thickness(age));
+    if (this.world === 'jungle') drawRainOnGround(ctx, age, thickness(age));
+    else drawSandGrains(ctx, age, tail * 2, front * 2, this.world === 'steppe');
   }
 }
 

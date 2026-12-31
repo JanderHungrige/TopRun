@@ -15,6 +15,9 @@ const GROW = 5.5;
 const ROUND = 2;
 const ROUNDER = 6;
 
+/** A railway's bank is built, not grown: it runs straight this far to each side of the line (doc 263). */
+const RAIL_KEEP = 4.6;
+
 /** Where a cell's middle takes its ground from, and how wild it is there (0 by a fixed thing … 1). */
 export interface Source {
   x: number;
@@ -40,6 +43,7 @@ export function fixedThings(map: MatchMap): { rect: CellRect; keep: number }[] {
   return [
     ...all(t?.ramps ?? [], 2.2), ...all((t?.bridges ?? []).map((b) => b.rect), 2.6), ...all(t?.fords ?? [], 1.6),
     ...all(([0, 1] as const).map((s): CellRect => [map.starts[s].cx, map.starts[s].cy, map.starts[s].cx + 2, map.starts[s].cy + 2]), 3),
+    ...all((map.ally ? [map.ally] : []).map((s): CellRect => [s.cx, s.cy, s.cx + 2, s.cy + 2]), 3), ...all(t?.rail ?? [], RAIL_KEEP),
     ...all(map.patches.map((p): CellRect => [p.cx, p.cy, p.cx, p.cy]), 1.6),
     ...all(map.vents.map((v): CellRect => [v.cx, v.cy, v.cx + 1, v.cy + 1]), 1.6),
     ...all((map.heaps ?? []).map((h): CellRect => [Math.floor(h.x), Math.floor(h.y), Math.floor(h.x), Math.floor(h.y)]), 1.6),

@@ -14,6 +14,7 @@ import { cryDamage } from './cry-state';
 import { rawFor, soak } from './shields';
 import { burnHit, burnNearby } from './glow-burn';
 import { igniteHit } from './thickets';
+import { veiled } from './veil';
 import { AMBUSH_FOR, ambushScale } from './recon';
 import { drumPace } from './drums';
 import { snareHit } from './snares';
@@ -176,7 +177,7 @@ function leap(m: Match, by: Unit | Building, w: Weapon, first: Unit, scale: numb
 }
 
 function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
-  if (u.hidden) u.ambush = AMBUSH_FOR; // the shot from hiding opens an ambush (doc 183)
+  if (u.hidden && !veiled(m, u)) u.ambush = AMBUSH_FOR; // the shot from hiding opens an ambush (doc 183), from grass or smoke not
   shoot(m, u, w, t, buckets);
   // a shot gives a sniper away (doc 169); the drummer's beat cools it faster (doc 199)
   [u.cooldown, u.still, u.hidden] = [w.cooldown * drumPace(m, u), 0, false];

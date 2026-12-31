@@ -22,11 +22,11 @@ export function infoLines(m: Match, things: readonly Thing[], met: Met): string[
   const one = things[0];
   if (isUnit(one)) {
     if (!things.every((x) => isUnit(x) && x.kind === one.kind) || UNITS[one.kind].worker) return [];
-    if (one.side === 0) return ownLines(m, one.kind);
+    if (one.side === 0 && !one.held) return ownLines(m, one.kind);
     const best = beatenBy(m, one.kind);
     return best.length > 0 ? [t('rts.m.beaten', { list: names(best) })] : [];
   }
-  if (!isBuilding(one) || one.side !== 0 || !one.done) return [];
+  if (!isBuilding(one) || one.side !== 0 || one.held || !one.done) return [];
   const a = adviceFor(m, BUILDINGS[one.kind].trains, met);
   return a ? [t('rts.m.advice', { foe: t(nameKey(a.foe)), list: names(a.best) })] : [];
 }

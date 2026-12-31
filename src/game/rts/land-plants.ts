@@ -1,4 +1,4 @@
-import { DENSITY, GREEN_TREES, LAND, SMALL, type LandKind, type PlantKind } from '../../data/rts/plants';
+import { DENSITY, LAND, SMALL, TREES_OF, type LandKind, type PlantKind } from '../../data/rts/plants';
 import type { MatchMap, World } from '../../data/rts/match-map';
 import { cellHash } from './cell-hash';
 import { KIND } from './terrain';
@@ -26,6 +26,7 @@ export interface LandPiece {
   y: number;
 }
 
+const worldOf = (map: MatchMap): World => map.world ?? 'desert';
 const roll = (x: number, y: number, salt: number): number => cellHash(x * 31 + salt * 7, y * 37 - salt * 11, 4096) / 4096;
 /** The land's slow noise, about −0.8 … 0.8: where dunes gather, where it is stony, where grass likes it. */
 export const lay = (x: number, y: number, salt: number): number => 0.7 * noise(x / 11, y / 11, salt) + 0.3 * noise(x / 4.5, y / 4.5, salt + 9);
@@ -60,11 +61,12 @@ const near = (n: number, have: ReadonlyMap<number, unknown>, x: number, y: numbe
 /** The trees in the green: only where green stands all round, never within three cells of another. */
 export function greenTrees(map: MatchMap, g: Ground): Map<number, Plant> {
   const n = map.cells;
+  const { frames, often } = TREES_OF[worldOf(map)];
   const out = new Map<number, Plant>();
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      if (roll(x, y, 1) > 0.3 || !round(n, x, y, (i) => g.brush[i] === 1) || near(n, out, x, y, 2)) continue;
-      const frame = GREEN_TREES[(out.size + cellHash(x, y, 3)) % GREEN_TREES.length];
+      if (roll(x, y, 1) > often || !round(n, x, y, (i) => g.brush[i] === 1) || near(n, out, x, y, 2)) continue;
+      const frame = frames[(out.size + cellHash(x, y, 3)) % frames.length];
       if (frame) out.set(y * n + x, plantAt(frame, x, y, true));
     }
   }
@@ -76,8 +78,6 @@ const blockedCells = (map: MatchMap): Uint8Array => {
   for (const [x0, y0, x1, y1] of map.rocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out[y * map.cells + x] = 1;
   return out;
 };
-
-const worldOf = (map: MatchMap): World => map.world ?? 'desert';
 
 /** What grows in the open: one a cell, none on a site. */
 export function smallGrowth(map: MatchMap, g: Ground): Map<number, Plant> {

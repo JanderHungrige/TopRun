@@ -5,7 +5,7 @@ import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
 import { camoOpened, doctrinesOpened, missionOpen, recordResult, wornCamo, type PlayEntry } from '../../game/command-save';
 import { randomLight } from '../../game/base-light';
-import { majorLine, ortegaLine } from '../../game/dialogue-scripts';
+import { halvorsenLine, majorLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
 import { dueCues, type Cue } from '../../game/rts/mission-cues';
 import { afterDebrief, reelAfterMission } from '../../game/rts/newsreel';
@@ -38,6 +38,9 @@ const DEBRIEF_AFTER = 2.5;
 const PRAISE_EVERY = 150;
 
 const newSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
+
+/** Who speaks a cue. */
+const LINE_OF = { major: majorLine, ortega: ortegaLine, halvorsen: halvorsenLine } as const;
 
 export class RtsMissionScene extends MatchCore {
   private live: MissionLive;
@@ -125,8 +128,7 @@ export class RtsMissionScene extends MatchCore {
   }
 
   private speak(c: Cue): void {
-    const line = c.speaker === 'ortega' ? ortegaLine(c.key, c.params) : majorLine(c.key, c.params);
-    this.radio.say(line, c.id === 'won' || c.id === 'lost');
+    this.radio.say(LINE_OF[c.speaker](c.key, c.params), c.id === 'won' || c.id === 'lost');
   }
 
   /** An attack thrown back: Ortega says so, unless she did a short while ago (doc 233). */

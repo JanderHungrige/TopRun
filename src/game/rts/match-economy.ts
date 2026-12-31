@@ -41,7 +41,7 @@ function nearestPatch(m: Match, x: number, y: number, within: number, free: (p: 
 /** The patch lies near one of the side's drop-offs: a gatherer whose crystal is mined out goes on to such a one, never
  * from field to field across the map and into the other side's towers (doc 229). */
 const served = (m: Match, side: Side, p: Patch): boolean =>
-  m.buildings.some((b) => b.side === side && b.hp > 0 && BUILDINGS[b.kind].dropOff && Math.hypot(b.x - p.x, b.y - p.y) < FIELD);
+  m.buildings.some((b) => b.side === side && b.hp > 0 && !b.held && BUILDINGS[b.kind].dropOff && Math.hypot(b.x - p.x, b.y - p.y) < FIELD);
 
 /** Someone else is mining the patch right now. */
 function taken(m: Match, p: Patch, u: Unit): boolean {

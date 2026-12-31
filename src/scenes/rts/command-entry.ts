@@ -30,7 +30,7 @@ export function commandScene(game: GameContext, route: CommandRoute): Scene {
     case 'commandMission':
       return new RtsMissionScene(game, missionOf(route.mission));
     case 'commandSkirmish':
-      return new MatchScene(game, route.family, route.map, { level: route.level, camo: wornCamo(game.save.command, worldOf(route.map)) });
+      return new MatchScene(game, route.family, route.map, { level: route.level, camo: wornCamo(game.save.command, worldOf(route.map)) }, route.ally ?? null);
     default:
       throw new Error(`unhandled: ${route satisfies never}`);
   }

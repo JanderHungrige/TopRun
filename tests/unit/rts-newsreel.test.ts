@@ -119,7 +119,7 @@ describe('Which reel plays (doc 221)', () => {
   it('shelves the reels seen; the admin sees every one', () => {
     expect(shelfReels(freshCommand())).toEqual([]);
     expect(shelfReels(markReelSeen(freshCommand(), 'welcome'))).toEqual(['welcome']);
-    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jwelcome', 'jungle']);
+    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe']);
   });
 
   it('brings the jungle special edition with the win that first took the jungle, then its ribbon on Camp Patience (doc 227)', () => {
@@ -132,7 +132,7 @@ describe('Which reel plays (doc 221)', () => {
     expect(reelAfterMission(upTo(jungle.length - 1), markReelSeen(upTo(jungle.length), 'jungle'))).toBeNull();
     expect(afterDebrief('jungle', { to: 'command', select: 'c2m6' })).toEqual({
       to: 'newsreel', reel: 'jungle',
-      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase', world: 2 } },
+      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase', world: 3 } },
     });
     expect(REELS.jungle).toMatchObject({ issue: 'reel.special2', slogan: 'reel.slogan.jungle' });
   });

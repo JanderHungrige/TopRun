@@ -1,6 +1,7 @@
 import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
 import { FAMILY } from '../../data/rts/families';
-import { other, type Match, type Unit } from './match';
+import { other, type Building, type Match, type Unit } from './match';
+import { heldCore } from './outpost';
 import { attackMove, homeStaging, levelAt, mainOf, staging, strengthOf, threat, unengaged } from './brain-kit';
 import { knownDefences } from './wave-intel';
 import { bledDry } from './hive-expand';
@@ -42,18 +43,25 @@ export const newWaves = (p: HiveParams): WaveState => ({
   next: p.firstWave, sent: 0, phase: 'home', since: 0, size: 0, level: 0, ids: new Set(), siegeFrom: 0, due: -1,
 });
 
-/** Whether the commander's HQ stands above the muster point: a wave that has to climb a ramp against an army waits
+/** What the wave goes for: the commander's HQ, or — while our outpost is still cut off (doc 262) — its command post, the
+ * first time and every second time after. */
+export function preyOf(m: Match, s: Pick<WaveState, 'phase' | 'sent'>): Building | null {
+  const n = s.phase === 'attack' ? s.sent - 1 : s.sent;
+  return (n % 2 === 0 ? heldCore(m) : null) ?? mainOf(m, other(SIDE));
+}
+
+/** Whether what the wave goes for stands above the muster point: a wave that has to climb a ramp against an army waits
  * until it is stronger. */
-function uphill(m: Match): boolean {
-  const target = mainOf(m, other(SIDE));
-  return !!target && levelAt(m, target) > levelAt(m, staging(m, SIDE, MUSTER));
+function uphill(m: Match, target: Building | null): boolean {
+  return !!target && levelAt(m, target) > levelAt(m, staging(m, SIDE, MUSTER, target));
 }
 
 /** A due wave goes when it is big and strong enough — or, against a base too well held for that, once it has waited
  * its difficulty's patience with at least its first wave's size: it waits to be stronger, not for ever (Brutal does,
  * doc 216). Bled dry it goes with whatever it has: the last storm (doc 229). */
 function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[], known: number): void {
-  const against = (known + knownDefences(m)) * p.dare * (uphill(m) ? UPHILL : 1);
+  const prey = preyOf(m, s);
+  const against = (known + knownDefences(m)) * p.dare * (uphill(m, prey) ? UPHILL : 1);
   const ready = army.length >= p.minWave + s.sent * p.waveGrow && strengthOf(army) >= against;
   if (s.due < 0) s.due = m.time;
   const tired = p.patience !== null && m.time - s.due >= p.patience && army.length >= p.minWave;
@@ -61,15 +69,15 @@ function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[], known: n
     s.next = m.time + RETRY;
     return;
   }
-  const at = staging(m, SIDE, MUSTER);
+  const at = staging(m, SIDE, MUSTER, prey);
   attackMove(m, SIDE, army, at.x, at.y);
   const ids = new Set(army.map((u) => u.id));
   Object.assign(s, { phase: 'muster', since: m.time, size: army.length, ids, siegeFrom: 0, due: -1 });
 }
 
 function pushWave(m: Match, p: HiveParams, s: WaveState, army: Unit[]): void {
-  const target = mainOf(m, other(SIDE));
-  const at = staging(m, SIDE, MUSTER);
+  const target = preyOf(m, s);
+  const at = staging(m, SIDE, MUSTER, target);
   const there = army.filter((u) => Math.hypot(u.x - at.x, u.y - at.y) < 5).length;
   if (target && (there >= army.length * 0.8 || m.time - s.since > MUSTER_WAIT)) {
     attackMove(m, SIDE, army, target.x, target.y);
@@ -97,8 +105,8 @@ function out(m: Match, p: HiveParams, s: WaveState, army: Unit[], danger: Unit |
     return attackMove(m, SIDE, wave, home.x, home.y);
   }
   if (s.phase === 'muster') return pushWave(m, p, s, wave);
-  if (siege(m, wave, uphill(m), s.siegeFrom, (t) => (s.siegeFrom = t))) return;
-  const target = mainOf(m, other(SIDE));
+  const target = preyOf(m, s);
+  if (siege(m, wave, uphill(m, target), s.siegeFrom, (t) => (s.siegeFrom = t))) return;
   const idle = wave.filter((u) => u.order.type === 'idle');
   if (target && idle.length > 0) attackMove(m, SIDE, idle, target.x, target.y);
   if (m.time >= s.next) s.phase = 'home';

@@ -10,7 +10,7 @@ import { VOICES } from './music-voices';
 
 export type MusicMood = 'menu' | 'mission' | 'boss' | 'victory' | 'defeat' | FieldMood;
 /** The Ground Command's songs (doc 233): a calm and a hard one for each world. */
-export type FieldMood = 'desertField' | 'desertFight' | 'jungleField' | 'jungleFight';
+export type FieldMood = 'desertField' | 'desertFight' | 'jungleField' | 'jungleFight' | 'steppeField' | 'steppeFight';
 
 const LOOKAHEAD = 0.2;
 const FADE = 0.6;

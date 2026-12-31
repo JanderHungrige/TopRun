@@ -35,6 +35,13 @@ export interface ChargeOrder {
   t: number;
 }
 
+/** The SMOKE order: into range of the point, then one smoke shell (doc 260). */
+export interface SmokeOrder {
+  type: 'smoke';
+  x: number;
+  y: number;
+}
+
 /** The BURN order: into range of a green cell, then a shot at the ground there (doc 223). */
 export interface BurnOrder {
   type: 'burn';

@@ -8,6 +8,8 @@ export interface MatchOptions {
   fog?: boolean;
   /** Side 1's enemy family (default the Swarm, doc 154). */
   family?: Family;
+  /** A second family allied with it, on a map with a second start (doc 261). */
+  ally?: Family;
   /** What side 0 may make (a campaign mission, doc 173). */
   allowed?: ReadonlySet<Makeable>;
   fresh?: ReadonlySet<Makeable>;

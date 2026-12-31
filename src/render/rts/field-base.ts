@@ -41,6 +41,18 @@ const hash = (n: number): number => {
   return s - Math.floor(s);
 };
 
+/** What shows before the plate has loaded. */
+const GROUND: Readonly<Record<FieldCamp['weather'], string>> = { dust: '#c8945a', rain: '#3e4a34', chaff: '#8d8258' };
+
+function drawWeather(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
+  switch (camp.weather) {
+    case 'dust': return drawDust(ctx, time, light);
+    case 'rain': return drawRain(ctx, time, light);
+    case 'chaff': return drawChaff(ctx, time, light);
+    default: throw new Error(`unhandled: ${camp.weather satisfies never}`);
+  }
+}
+
 /** The camp's plate and its ambient life. */
 export function drawField(ctx: Ctx, camp: FieldCamp, light: BaseLight, time: number): void {
   const img = plate(camp, light);
@@ -48,13 +60,12 @@ export function drawField(ctx: Ctx, camp: FieldCamp, light: BaseLight, time: num
   ctx.imageSmoothingEnabled = false;
   if (img) ctx.drawImage(img, 0, 0, 1280, 720);
   else {
-    ctx.fillStyle = camp.weather === 'rain' ? '#3e4a34' : '#c8945a';
+    ctx.fillStyle = GROUND[camp.weather];
     ctx.fillRect(0, 0, 1280, 720);
   }
   ctx.restore();
   drawWisps(ctx, camp, time, light);
-  if (camp.weather === 'rain') drawRain(ctx, time, light);
-  else drawDust(ctx, time, light);
+  drawWeather(ctx, camp, time, light);
   drawLights(ctx, camp, time, light);
 }
 
@@ -90,6 +101,18 @@ function drawRain(ctx: Ctx, time: number, light: BaseLight): void {
     const y = snap(fall - 40);
     for (let k = 0; k < 3; k++) ctx.fillRect(x - k, y + k * PX, 2, PX);
     if (fall > 700) ctx.fillRect(x - 4, 712, 8, 2);
+  }
+}
+
+/** Straw blown over the yard in gusts (doc 265). */
+function drawChaff(ctx: Ctx, time: number, light: BaseLight): void {
+  const gust = 0.55 + 0.45 * Math.sin(time * 0.6) * Math.sin(time * 0.23 + 1);
+  ctx.fillStyle = `rgba(228,208,146,${((light === 'night' ? 0.2 : 0.5) * gust).toFixed(2)})`;
+  for (let i = 0; i < 34; i++) {
+    const x = (((hash(i) * 1400 + time * (90 + hash(i * 7) * 150)) % 1400) + 1400) % 1400 - 60;
+    const y = 330 + hash(i * 3) * 380 + Math.sin(time * 1.9 + i * 1.7) * 14;
+    const lying = Math.sin(time * 6 + i) > -0.2;
+    ctx.fillRect(snap(x), snap(y), lying ? PX * 2 : PX, PX);
   }
 }
 

@@ -11,10 +11,11 @@ import type { ResearchKind } from './research';
 
 export type MissionId =
   | 'c1m1' | 'c1m2' | 'c1m3' | 'c1m4' | 'c1m5' | 'c1m6'
-  | 'c2m1' | 'c2m2' | 'c2m3' | 'c2m4' | 'c2m5' | 'c2m6';
+  | 'c2m1' | 'c2m2' | 'c2m3' | 'c2m4' | 'c2m5' | 'c2m6'
+  | 'c3m1' | 'c3m2' | 'c3m3' | 'c3m4' | 'c3m5' | 'c3m6';
 
-/** The campaign's worlds by number: the desert, the jungle (doc 226). */
-export type WorldNo = 1 | 2;
+/** The campaign's worlds by number: the desert, the jungle (doc 226), the steppe (doc 264). */
+export type WorldNo = 1 | 2 | 3;
 
 /** A kind the campaign unlocks: a building, a unit or a research. */
 export type Unlock = BuildingKind | UnitKind | ResearchKind;
@@ -29,6 +30,10 @@ export type ObjectiveRule =
   | { type: 'kill'; kind: UnitKind; count: number }
   | { type: 'hold'; seconds: number }
   | { type: 'burn'; count: number }
+  /** Our cut-off outpost is reached (doc 262). */
+  | { type: 'reach' }
+  /** The outpost's core still stands; losing it loses the mission. */
+  | { type: 'keep' }
   | { type: 'noLoss'; what: LossKind }
   | { type: 'within' };
 
@@ -51,12 +56,26 @@ export interface MissionStart {
   units?: readonly { kind: UnitKind; x: number; y: number }[];
 }
 
+/** A base of ours that is cut off (doc 262): its core and what stands and holds out round it, and what it has saved up. */
+export interface Outpost {
+  core: { kind: BuildingKind; cx: number; cy: number };
+  buildings: readonly { kind: BuildingKind; cx: number; cy: number }[];
+  units: readonly { kind: UnitKind; x: number; y: number }[];
+  minerals: number;
+  fuel: number;
+}
+
 export interface Mission {
   id: MissionId;
   world: WorldNo;
   number: number;
   map: MapId;
   enemy: EnemyTune;
+  /** A second family allied with the first, at the map's second start (doc 261). */
+  ally?: EnemyTune;
+  outpost?: Outpost;
+  /** What the enemy has standing already, besides its main building and workers (doc 264): its guard and pickets. */
+  guard?: { minerals?: number; buildings?: readonly { kind: BuildingKind; cx: number; cy: number }[]; units?: readonly { kind: UnitKind; x: number; y: number }[] };
   start: MissionStart;
   /** What this mission adds to what the missions before it unlocked. */
   unlocks: readonly Unlock[];

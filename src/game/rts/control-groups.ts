@@ -11,7 +11,7 @@ export const newGroups = (): Groups => Array.from({ length: GROUPS }, () => []);
 
 /** The live own units among ids. */
 const ownUnits = (m: Match, ids: readonly number[]): Unit[] =>
-  ids.map((id) => m.byId.get(id)).filter((u): u is Unit => isUnit(u) && u.side === 0 && u.hp > 0);
+  ids.map((id) => m.byId.get(id)).filter((u): u is Unit => isUnit(u) && u.side === 0 && u.hp > 0 && !u.held);
 
 /** Group n (1–9): its live own units' ids. */
 export const groupOf = (m: Match, g: Groups, n: number): number[] => ownUnits(m, g[n - 1] ?? []).map((u) => u.id);
@@ -42,7 +42,7 @@ export function middleOf(m: Match, ids: readonly number[]): { x: number; y: numb
 }
 
 /** Every own fighter (ARMY, key 0). */
-export const armyIds = (m: Match): number[] => m.units.filter((u) => u.side === 0 && !UNITS[u.kind].worker).map((u) => u.id);
+export const armyIds = (m: Match): number[] => m.units.filter((u) => u.side === 0 && !u.held && !UNITS[u.kind].worker).map((u) => u.id);
 
 /** The panel's hotkeys by button place. */
 export const HOTKEYS: readonly string[] = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];

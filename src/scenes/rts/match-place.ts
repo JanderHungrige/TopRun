@@ -24,6 +24,7 @@ export type Mode =
   | { type: 'mines' }
   | { type: 'charge' }
   | { type: 'burn' }
+  | { type: 'smoke' }
   | { type: 'rally'; all: boolean }
   | { type: 'menu'; menu: Menu }
   | { type: 'place'; kind: BuildingKind; worker: number; at: Cell | null }

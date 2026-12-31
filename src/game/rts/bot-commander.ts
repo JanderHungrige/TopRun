@@ -1,4 +1,4 @@
-import { other, type Brain, type Match } from './match';
+import type { Brain, Match } from './match';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import { fortify, type FortState } from './bot-fortify';
@@ -12,6 +12,7 @@ import { priceOf } from './match-cost';
 import { escortHealers, spot } from './bot-roles';
 import { newIntel, scout, type BotIntel } from './bot-mix';
 import { carry, mineTheWayIn, raid } from './bot-carry';
+import { burnFields, marchTo } from './bot-goals';
 import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
 
 // A scripted commander for headless playtests (docs 126, 131, 137): a steady, average player who mines, pumps fuel,
@@ -137,7 +138,7 @@ function war(m: Match, p: BotParams, s: WarState): void {
     const front = homeStaging(m, SIDE, 8);
     return attackMove(m, SIDE, army, front.x, front.y);
   }
-  const target = mainOf(m, other(SIDE));
+  const target = marchTo(m);
   if (!s.attacking || !target || m.time - s.last < 10) return;
   s.last = m.time;
   attackMove(m, SIDE, army.filter((u) => u.order.type !== 'move' || !u.order.attack || u.target === 0), target.x, target.y);
@@ -148,6 +149,7 @@ export function commanderBot(p: BotParams = BOT_STEADY): Brain {
   const state: WarState = { attacking: false, last: -99, at: 0, peak: 0, peakAt: 0 };
   const fort: FortState = { bags: false };
   const intel = newIntel();
+  const fires = { lit: 0 };
   return (m) => {
     if (m.tick % THINK_EVERY !== 13 || m.result) return;
     economy(m, p);
@@ -163,5 +165,6 @@ export function commanderBot(p: BotParams = BOT_STEADY): Brain {
     carry(m, state.attacking);
     mineTheWayIn(m, state.attacking);
     raid(m);
+    burnFields(m, fires);
   };
 }

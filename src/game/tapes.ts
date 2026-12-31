@@ -21,7 +21,7 @@ export type TapeSide = 'welcome' | 'victory';
 
 /** What a field world's tape plays. */
 const REEL: Readonly<Record<FieldWorld, Readonly<Record<TapeSide, ReelId>>>> = {
-  8: { welcome: 'welcome', victory: 'desert' }, 9: { welcome: 'jwelcome', victory: 'jungle' },
+  8: { welcome: 'welcome', victory: 'desert' }, 9: { welcome: 'jwelcome', victory: 'jungle' }, 10: { welcome: 'steppew', victory: 'steppe' },
 };
 export const tapeReel = (world: WorldId, side: TapeSide): ReelId | null => (isFieldWorld(world) ? REEL[world][side] : null);
 

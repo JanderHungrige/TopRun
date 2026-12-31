@@ -1,4 +1,5 @@
-import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
+import { familyOfKind } from '../../data/rts/families';
+import { BUILDINGS, UNITS, type UnitKind } from '../../data/rts/match-kinds';
 import { seesThing } from './fog';
 import { DT, isUnit, type Building, type Match, type Refusal, type Unit } from './match';
 import { steerTo } from './match-move';
@@ -52,12 +53,15 @@ export function stepCry(m: Match, buckets: Buckets): void {
 function breakPacks(m: Match, at: Unit): void {
   let n = 0;
   for (const u of m.units) {
-    if (u.side !== 1 || u.hp <= 0 || !isSquad(u.kind) || Math.hypot(u.x - at.x, u.y - at.y) > BREAK_REACH) continue;
+    if (u.side !== 1 || u.hp <= 0 || !isSquad(u.kind) || !ofPacks(m, u.kind) || Math.hypot(u.x - at.x, u.y - at.y) > BREAK_REACH) continue;
     [u.fear, u.fearX, u.fearY] = [BREAK_TIME, at.x, at.y];
     n += 1;
   }
   m.events.push({ type: 'broke', side: 1, x: at.x, y: at.y, n });
 }
+
+/** An ally's units neither feed the war cry nor break with it (doc 261). */
+const ofPacks = (m: Match, k: UnitKind): boolean => m.camps.length === 0 || familyOfKind(k) === 'warpack';
 
 const priceOfThing = (t: Unit | Building): number => {
   const s = isUnit(t) ? UNITS[t.kind] : BUILDINGS[t.kind];
@@ -68,7 +72,7 @@ const priceOfThing = (t: Unit | Building): number => {
 export function cryOnDeath(m: Match, t: Unit | Building): void {
   if (!cries(m) || m.cry.storm > 0) return;
   if (t.side === 0) return raise(m, priceOfThing(t) / KILL_PER);
-  if (!isUnit(t) || UNITS[t.kind].worker || UNITS[t.kind].weapon.once) return;
+  if (!isUnit(t) || UNITS[t.kind].worker || UNITS[t.kind].weapon.once || !ofPacks(m, t.kind)) return;
   raise(m, -priceOfThing(t) / LOSS_PER);
   if (t.kind !== 'ringleader') return;
   raise(m, -LEADER_DROP);

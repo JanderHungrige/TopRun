@@ -1,6 +1,7 @@
 import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import { addUnit, type Building, type Match, type Unit } from './match';
 import { spawnSpot } from './match-sites';
+import { mineBuilding } from './allies';
 
 // The renewal gate (doc 163): a fallen Steward fighter waits in the nearest gate with a free pod and steps out again
 // after 20 s + 5 s for each supply it draws, whole and without its rank. The gate destroyed, the waiting are lost.
@@ -51,6 +52,6 @@ export function gateFell(m: Match, b: Building): void {
 /** The supply the pods of a side's gates hold (they are coming back, doc 128). */
 export function podSupply(m: Match, side: number): number {
   let n = 0;
-  for (const b of m.buildings) if (b.side === side) for (const p of b.pods) n += UNITS[p.kind].supply;
+  for (const b of m.buildings) if (b.side === side && mineBuilding(m, side, b.kind)) for (const p of b.pods) n += UNITS[p.kind].supply;
   return n;
 }

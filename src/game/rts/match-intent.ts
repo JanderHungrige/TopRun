@@ -52,14 +52,14 @@ export function boxSelect(m: Match, side: Side, x0: number, y0: number, x1: numb
   const [ax, bx] = [Math.min(x0, x1), Math.max(x0, x1)];
   const [ay, by] = [Math.min(y0, y1), Math.max(y0, y1)];
   const inside = (x: number, y: number): boolean => x >= ax && x <= bx && y >= ay && y <= by;
-  const units = m.units.filter((u) => u.side === side && u.hp > 0 && u.inside === 0 && inside(u.x, u.y)).map((u) => u.id);
+  const units = m.units.filter((u) => u.side === side && u.hp > 0 && u.inside === 0 && !u.held && inside(u.x, u.y)).map((u) => u.id);
   if (units.length > 0) return units;
-  return m.buildings.filter((b) => b.side === side && inside(b.x, b.y)).map((b) => b.id);
+  return m.buildings.filter((b) => b.side === side && !b.held && inside(b.x, b.y)).map((b) => b.id);
 }
 
 /** Own units of a kind inside a world rectangle (a double tap: all of that kind on screen). */
 export function sameKind(m: Match, side: Side, kind: UnitKind, x0: number, y0: number, x1: number, y1: number): number[] {
-  return m.units.filter((u) => u.side === side && u.kind === kind && u.hp > 0 && u.inside === 0 && u.x >= x0 && u.x <= x1 &&
+  return m.units.filter((u) => u.side === side && u.kind === kind && u.hp > 0 && u.inside === 0 && !u.held && u.x >= x0 && u.x <= x1 &&
     u.y >= y0 && u.y <= y1).map((u) => u.id);
 }
 
@@ -70,7 +70,7 @@ export function siteAt(kind: BuildingKind, x: number, y: number): { cx: number; 
 }
 
 function ownUnits(m: Match, side: Side, ids: readonly number[]): Unit[] {
-  return ids.map((id) => m.byId.get(id)).filter((t): t is Unit => isUnit(t) && t.side === side && t.hp > 0 && t.inside === 0);
+  return ids.map((id) => m.byId.get(id)).filter((t): t is Unit => isUnit(t) && t.side === side && t.hp > 0 && t.inside === 0 && !t.held);
 }
 
 export interface LinePlan {
@@ -138,7 +138,7 @@ function siteOrder(m: Match, side: Side, ids: readonly number[], hit: Thing | nu
 
 function ownBuilding(m: Match, side: Side, ids: readonly number[]): Building | null {
   const t = ids.length === 1 ? m.byId.get(ids[0] ?? 0) : undefined;
-  return isBuilding(t) && t.side === side ? t : null;
+  return isBuilding(t) && t.side === side && !t.held ? t : null;
 }
 
 function unitOrder(m: Match, side: Side, units: Unit[], hit: Thing | null, x: number, y: number, attack: boolean): Intent {
@@ -162,12 +162,13 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   const units = ownUnits(m, side, selected);
   const goOn = o.attack ? null : siteOrder(m, side, selected, hit, x, y);
   if (goOn) return goOn;
-  const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(m, units, hit) : null;
+  const held = (hit?.cat === 'building' || hit?.cat === 'unit') && hit.held; // the cut-off outpost's: a place to go to (doc 262)
+  const work = hit?.cat === 'building' && hit.side === side && !held && !o.attack ? ownBuildingOrder(m, units, hit) : null;
   if (work) return work;
-  const mend = hit?.cat === 'unit' && !o.attack ? (vehicleMend(side, units, hit) ?? carrierOrder(side, units, hit)) : null;
+  const mend = hit?.cat === 'unit' && !held && !o.attack ? (vehicleMend(side, units, hit) ?? carrierOrder(side, units, hit)) : null;
   if (mend) return mend;
   // With units chosen, an own camo net under the tap, or for vehicles a trench, is ground to go to (docs 149, 183), not a pick.
-  const flat = hit?.cat === 'building' && units.length > 0 && !BUILDINGS[hit.kind].solid;
+  const flat = units.length > 0 && (held || (hit?.cat === 'building' && !BUILDINGS[hit.kind].solid));
   const own = !flat && (hit?.cat === 'unit' || hit?.cat === 'building') && hit?.side === side;
   if (own && hit && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };
   if (units.length > 0) return unitOrder(m, side, units, own ? null : hit, x, y, o.attack);

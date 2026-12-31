@@ -1,6 +1,7 @@
 import type { MapId } from './match-map';
 
-// How each side of a map ends (doc 254): a mountain range, a drop, a canyon, a river or deep forest, passing nobody.
+// How each side of a map ends (doc 254): a mountain range, a drop, a canyon, a river or deep forest (in
+// the steppe: the settlers' windbreaks, doc 266), passing nobody.
 
 /** Cells of land drawn beyond the map on every side. */
 export const RIM = 8;
@@ -28,4 +29,10 @@ export const RIMS: Readonly<Record<MapId, RimSides>> = {
   hollow: { n: 'mountain', e: 'forest', s: 'river', w: 'forest' },
   stilts: { n: 'forest', e: 'forest', s: 'river', w: 'forest' },
   heart: { n: 'mountain', e: 'forest', s: 'river', w: 'forest' },
+  longgrass: { n: 'forest', e: 'canyon', s: 'river', w: 'forest' },
+  cutoff: { n: 'drop', e: 'forest', s: 'forest', w: 'river' },
+  granary: { n: 'forest', e: 'forest', s: 'canyon', w: 'forest' },
+  deadline: { n: 'canyon', e: 'forest', s: 'river', w: 'forest' },
+  cause: { n: 'forest', e: 'canyon', s: 'drop', w: 'canyon' },
+  horizon: { n: 'mountain', e: 'forest', s: 'river', w: 'forest' },
 };

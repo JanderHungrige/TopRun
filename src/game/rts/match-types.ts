@@ -1,20 +1,26 @@
 import type { DoctrineId } from '../../data/rts/doctrines';
-import type { BuildingKind, Side, UnitKind, Weapon } from '../../data/rts/match-kinds';
+import type { BuildingKind, Side, UnitKind } from '../../data/rts/match-kinds';
 import type { Family } from '../../data/rts/families';
 import type { MapId } from '../../data/rts/match-map';
 import type { Levels, ResearchKind } from '../../data/rts/research';
 import type { Rng } from '../../core/rng';
 import type { FlowField, Grid } from './flow';
 import type { Ground } from './terrain-types';
-import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder, SmokeOrder } from './raid-types';
+import type { Smoke } from './smoke';
+import type { Wind } from './wind';
+import type { OutpostState } from './outpost';
 import type { Patch, Vent, Wreck } from './ground-things';
 import type { Beat } from './drums-types';
+import type { MatchEvent } from './event-types';
+import type { Camp } from './allies';
 import type { Call } from './retarget';
 import type { FieldReport } from './field-report';
 
-export type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder } from './raid-types';
+export type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder, SmokeOrder } from './raid-types';
 export type { Patch, Vent, Wreck, WreckLook } from './ground-things';
 export type { Beat } from './drums-types';
+export type { MatchEvent, Refusal } from './event-types';
 export type { Brain, MatchOptions } from './match-options';
 
 // The state of a Ground Command match (docs 123, 154, 161–170, 183, 195, 196): its things, orders, events and the match.
@@ -40,7 +46,8 @@ export type Order =
   | { type: 'bridge'; bridge: number }
   | MinesOrder
   | ChargeOrder
-  | BurnOrder;
+  | BurnOrder
+  | SmokeOrder;
 
 /** A fallen Steward waiting in a renewal gate (doc 163): its kind and the seconds until it steps out. */
 export interface Pod {
@@ -93,6 +100,8 @@ export interface Unit {
   born: number;
   /** The bunker it sits in (0 = outside, doc 129). */
   inside: number;
+  /** One of the cut-off outpost's, not ours to command yet (doc 262). */
+  held: boolean;
   /** A squad's damage dealt (its rank), and its reinforcing (doc 152): off, wanted, or waiting for money (warned
    * once); the piece being refilled, its seconds left and its health. */
   dealt: number;
@@ -139,6 +148,8 @@ export interface Building {
   y: number;
   hp: number;
   done: boolean;
+  /** Part of our cut-off outpost and not ours to command yet (doc 262). */
+  held: boolean;
   progress: number;
   /** The tick an engineer last built on it (one engineer's worth a tick). */
   builtAt: number;
@@ -169,38 +180,6 @@ export interface Building {
 
 export type Thing = Unit | Building | Patch | Vent | Wreck;
 export type Target = Unit | Building;
-
-export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind' | 'wait' | 'land';
-
-export type MatchEvent =
-  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number }
-  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number }
-  | { type: 'built'; side: Side; kind: BuildingKind; id: number }
-  | { type: 'trained'; side: Side; kind: UnitKind; id: number }
-  | { type: 'researched'; side: Side; kind: ResearchKind; level: number }
-  | { type: 'supply'; side: Side }
-  | { type: 'lowPower'; side: Side }
-  | { type: 'refused'; side: Side; reason: Refusal }
-  /** Hit at home (a building, a worker, near its main building) or only troops in the field (doc 231). */
-  | { type: 'attacked'; side: Side; x: number; y: number; base: boolean }
-  /** A squad reached a rank (doc 232). */
-  | { type: 'ranked'; side: Side; kind: UnitKind; x: number; y: number; rank: number }
-  | { type: 'storm'; side: Side }
-  | { type: 'broke'; side: Side; x: number; y: number; n: number }
-  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
-  | { type: 'rift'; side: Side; x: number; y: number }
-  | { type: 'riftClosed'; side: Side; x: number; y: number }
-  | { type: 'stepped'; side: Side; x: number; y: number }
-  | { type: 'renewed'; side: Side; kind: UnitKind; x: number; y: number }
-  | { type: 'podsLost'; side: Side; x: number; y: number; n: number }
-  | { type: 'healed'; side: Side; x: number; y: number }
-  | { type: 'flare'; side: Side; x0: number; y0: number; x: number; y: number }
-  | { type: 'bridge'; side: Side; x: number; y: number; up: boolean }
-  | { type: 'mine'; side: Side; x: number; y: number }
-  | { type: 'charge'; side: Side; x: number; y: number; blast: boolean }
-  /** A cell of green catches fire, and burns out (doc 223); the side whose fire it is. */
-  | { type: 'fire'; side: Side; x: number; y: number }
-  | { type: 'burnt'; side: Side; x: number; y: number };
 
 export interface Group {
   x: number;
@@ -256,8 +235,11 @@ export interface Match {
   /** Path grids by lane (side, and side + 2 for striding units), made when first asked for after the grid changed
    * (docs 140, 170). */
   paths: (Grid | null)[];
-  /** Side 1's enemy family (doc 154). */
+  /** Side 1's enemy family (doc 154); with two, the camp whose turn it is: its purse is the one above (doc 261). */
   family: Family;
+  /** The allied camps, one entry a family, and whose turn it is; empty with one family (doc 261). */
+  camps: Camp[];
+  camp: number;
   /** The Warpacks' war cry (doc 156): the meter, the storm's seconds left, where the ringleaders stand this tick. */
   cry: { level: number; storm: number; leaders: { x: number; y: number }[] };
   /** The Stewards' glowing ground (doc 162): each cell's glow (lit at 128), the seconds a burnt cell stays dark, and
@@ -270,6 +252,11 @@ export interface Match {
   /** Flares burning (doc 169); the ground's height, water and bridges (docs 184, 185). */
   flares: Flare[];
   ground: Ground;
+  /** The steppe's wind and the clouds of smoke drifting in it (doc 260); no wind elsewhere. */
+  wind: Wind | null;
+  smokes: Smoke[];
+  /** Our cut-off outpost in a rescue mission (doc 262). */
+  outpost: OutpostState | null;
   /** Mines laid and charges burning (docs 195, 196). */
   mines: Mine[];
   charges: Charge[];

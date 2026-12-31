@@ -1,9 +1,9 @@
 import type { CellRect, MatchMap } from '../../data/rts/match-map';
-import { FORMS, GROVE_BESIDE, GROVE_TREES, RUINS } from '../../data/rts/ruins';
+import { FORMS, GROVE_BESIDE, GROVE_TREES, RUINS, WINDBREAK } from '../../data/rts/ruins';
 import { cellHash } from './cell-hash';
 
 // What stands on a map's blocked areas (doc 243), pure: every area is cut into pieces of at most three cells, and each
-// piece carries a rock formation of its size, a grove's big tree with a neighbour, or the ruin the map puts there. The
+// piece carries a rock formation of its size, a grove's big tree with a neighbour, a row of the steppe's windbreak (doc 266), or the ruin the map puts there. The
 // same on every device. Looks only: what is blocked is the map's `rocks`.
 
 export interface Stand {
@@ -53,6 +53,18 @@ function grove(piece: CellRect, k: number, salt: number): Stand[] {
   return out;
 }
 
+/** A strip one cell wide in the steppe is a windbreak: a tree a cell, none quite in line with the last. */
+function windbreak([x0, y0, x1, y1]: CellRect, salt: number): Stand[] {
+  const out: Stand[] = [];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const frame = pick(WINDBREAK, x + y + salt);
+      if (frame) out.push({ sheet: 'trees', frame, x: x + 0.35 + cellHash(x, y, 7) * 0.05, y: y + 0.5 + cellHash(y, x, 7) * 0.05 });
+    }
+  }
+  return out;
+}
+
 /** Everything that stands on the map's blocked areas. */
 export function standsOf(map: MatchMap): Stand[] {
   const ruins = RUINS[map.id];
@@ -63,6 +75,7 @@ export function standsOf(map: MatchMap): Stand[] {
     const ruin = ruins.find((r) => r.at[0] === p[0] && r.at[1] === p[1]);
     if (ruin) return [{ sheet: 'props', frame: ruin.ruin, ...at }];
     if (map.world === 'jungle') return grove(p, k, salt);
+    if (map.world === 'steppe' && (p[0] === p[2] || p[1] === p[3])) return windbreak(p, salt);
     const forms = FORMS[`${p[2] - p[0] + 1}x${p[3] - p[1] + 1}`] ?? [];
     const form = pick(forms, k);
     return form ? [{ sheet: 'props', frame: form, ...at }] : [];

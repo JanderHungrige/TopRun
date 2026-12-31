@@ -35,6 +35,9 @@ import { drawRally } from '../../render/rts/rally-look';
 import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
+import { drawGhosts } from '../../render/rts/ghost-look';
+import { drawPennants, HELD_ALPHA } from '../../render/rts/held-look';
+import { drawDust, drawSmokes } from '../../render/rts/wind-look';
 import type { Ghost } from './match-place';
 import { campItems, drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import { drawBurnt } from '../../render/rts/thicket-look';
@@ -124,12 +127,12 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
 /** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
 const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
 
-const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, loads: v.loads, dug: v.dug });
+const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, blow: v.m.wind, loads: v.loads, dug: v.dug });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
-  if (!u.hidden) return drawUnitBody(ctx, v, a, u);
+  if (!u.hidden && !u.held) return drawUnitBody(ctx, v, a, u);
   ctx.save();
-  ctx.globalAlpha *= HIDDEN_ALPHA;
+  ctx.globalAlpha *= u.hidden ? HIDDEN_ALPHA : HELD_ALPHA;
   drawUnitBody(ctx, v, a, u);
   ctx.restore();
 }
@@ -178,6 +181,7 @@ function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: Buil
     const draw = (): void => {
       ctx.save();
       if (b.kind === 'net') ctx.globalAlpha = NET_ALPHA;
+      else if (b.held) ctx.globalAlpha = HELD_ALPHA;
       if (!drawBuildingArt(ctx, a, b, sc)) drawBuilding(ctx, v.cam, b);
       ctx.restore();
     };
@@ -243,19 +247,6 @@ function drawRallies(ctx: CanvasRenderingContext2D, v: MatchView): void {
   }
 }
 
-function drawGhosts(ctx: CanvasRenderingContext2D, v: MatchView): void {
-  for (const gh of v.ghosts) {
-    const size = BUILDINGS[gh.kind].size;
-    const a = worldToScreen(v.cam, gh.cx, gh.cy);
-    const b = worldToScreen(v.cam, gh.cx + size, gh.cy + size);
-    ctx.fillStyle = gh.ok ? 'rgba(90,255,120,0.28)' : 'rgba(255,80,80,0.32)';
-    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-    ctx.strokeStyle = gh.ok ? '#6fff8a' : '#ff5a5a';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-  }
-}
-
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const buildings = drawnBuildings(v.m, v.cam);
   v.loads.update(v.m);
@@ -277,11 +268,14 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawShadows(ctx, v, sc, list, buildings);
   drawRings(ctx, v);
   for (const it of list) it.draw();
+  drawSmokes(ctx, v.m, v.cam);
   drawStorm(ctx, worldOf(v.m.map), v.cam, stormAge(v.storm, v.m.time));
   v.fog.draw(ctx, v.m, v.cam);
+  drawDust(ctx, v.m, v.cam);
+  drawPennants(ctx, v.m, v.cam);
   drawBars(ctx, v);
   drawRallies(ctx, v);
-  drawGhosts(ctx, v);
+  drawGhosts(ctx, v.cam, v.ghosts);
   drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v));
   v.fx.draw(ctx, v.cam);
   if (v.box) {

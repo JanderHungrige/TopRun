@@ -2,6 +2,7 @@ import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, CARRY, haulOf, MINE_TIME, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { Building, Match, Order, Unit, Wreck, WreckLook } from './match-types';
 import { steerTo } from './match-move';
+import { anyone } from './allies';
 
 // Wrecks and scrap (doc 157): what dead vehicles and buildings leave, and the scrap heaps of the map. Workers gather
 // from them like from a patch: the Warpacks' scavs bring scrap (their second resource), the commander's engineers
@@ -50,7 +51,7 @@ export function wreckOfUnit(m: Match, u: Unit): void {
 /** A fallen building's rubble: 25 % of its price; none for line pieces, sites or the Swarm's living buildings. */
 export function wreckOfBuilding(m: Match, b: Building): void {
   const s = BUILDINGS[b.kind];
-  if (s.line || !b.done || (b.side === 1 && !FAMILY[m.family].scavenges)) return;
+  if (s.line || !b.done || (b.side === 1 && !anyone(m, 'scavenges'))) return;
   addWreck(m, b.x, b.y, Math.round(RUBBLE_SHARE * (s.cost + s.fuel)), 'rubble', 0);
 }
 

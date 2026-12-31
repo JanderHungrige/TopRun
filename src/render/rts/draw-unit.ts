@@ -17,6 +17,7 @@ import { poseFrame, type Sheet } from './sheet';
 import type { SheetStore } from './sheet-store';
 import { fallenAlpha, type Fallen } from './squad-figures';
 import type { DugFigures } from './trench-figures';
+import type { Blow } from '../../game/rts/wind';
 
 // A unit from its Blender sheets (doc 145): the body in its pose and heading (a vehicle's hull), the turret at its own
 // heading, and a flier's rotors (rotor-look.ts). Camo-masked sheets draw from a copy tinted with the scheme. Returns false while a
@@ -32,6 +33,8 @@ export interface ArtView {
   scheme: CamoScheme;
   /** The match clock, for poses, rotors and fire. */
   time: number;
+  /** The wind of a world that has one (doc 260); null elsewhere. */
+  blow: Blow | null;
   /** What the mining crawlers show in their hoppers (doc 247). */
   loads: CrawlerLoads;
   /** Who stands in a trench (doc 252). */

@@ -133,6 +133,8 @@ export function chiefLine(ev: ChiefEvent, params?: Params): LineRef {
 export const majorLine = (key: LineKey, params?: Params): LineRef => ref('major', key, 'happy', 'point', params);
 /** Captain Ortega on the radio in a defence (doc 106). */
 export const ortegaLine = (key: LineKey, params?: Params): LineRef => ref('ortega', key, 'stern', 'point', params);
+/** Captain Halvorsen, whose outpost was cut off in the steppe (doc 262). */
+export const halvorsenLine = (key: LineKey, params?: Params): LineRef => ref('halvorsen', key, 'stern', 'none', params);
 /** Dr. Novak in the steppe lab (doc 107). */
 export const novakLine = (key: LineKey, params?: Params): LineRef => ref('novak', key, 'happy', 'none', params);
 export const docLine = (key: LineKey, params?: Params): LineRef => ref('doc', key, 'happy', 'none', params);

@@ -1,6 +1,9 @@
+import { worldOf } from '../data/rts/art';
+import type { MapId } from '../data/rts/match-map';
 import type { MissionId, WorldNo } from '../data/rts/mission-types';
 import { MISSIONS, missionOf } from '../data/rts/missions';
 import { missionOpen, nextMission, type CommandSave } from './command-save';
+import { landOf } from './field-worlds';
 
 // The COMMAND campaign map (docs 177, 226): where each world's missions sit, what each node shows, which one is selected
 // first, which worlds' tabs are open and what a briefing offers. Pure.
@@ -9,7 +12,8 @@ export type NodeState = 'locked' | 'open' | 'done' | 'playing';
 export type BriefingAction = 'launch' | 'continue' | 'restart';
 
 /** The missions' places on their world's map (logical px): the desert's from the landing zone in the south-west to the
- * gate in the north-east, the jungle's from the south-east landing up the rivers to the heart in the north-east. */
+ * gate in the north-east, the jungle's from the south-east landing up the rivers to the heart in the north-east, the
+ * steppe's from the west along the railway to the horizon in the east. */
 export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c1m1: { x: 150, y: 580 },
   c1m2: { x: 318, y: 470 },
@@ -23,6 +27,12 @@ export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c2m4: { x: 196, y: 384 },
   c2m5: { x: 430, y: 330 },
   c2m6: { x: 628, y: 218 },
+  c3m1: { x: 116, y: 470 },
+  c3m2: { x: 250, y: 280 },
+  c3m3: { x: 372, y: 486 },
+  c3m4: { x: 486, y: 330 },
+  c3m5: { x: 604, y: 548 },
+  c3m6: { x: 726, y: 236 },
 };
 export const NODE_R = 34;
 
@@ -61,6 +71,13 @@ export function worldSelected(c: CommandSave, world: number): MissionId | null {
   const play = c.play?.mission;
   if (play && open.includes(play)) return play;
   return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? null;
+}
+
+/** Where a free battle on a map leads back to: its world's map, or — while that world is still closed — wherever the pilot
+ * would be anyway. */
+export function wayBack(c: CommandSave, map: MapId): { to: 'command'; world?: WorldNo } {
+  const world = CAMPAIGN_WORLDS.find((w) => landOf(w) === worldOf(map));
+  return world !== undefined && worldOpen(c, world) ? { to: 'command', world } : { to: 'command' };
 }
 
 /** A world's missions in order. */

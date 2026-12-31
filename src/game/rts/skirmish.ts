@@ -1,13 +1,17 @@
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
 import type { MapId } from '../../data/rts/match-map';
+import { ALLY_MAPS } from '../../data/rts/map-ids';
 import type { Route } from '../state';
 
-// The free skirmish's choice (doc 190): a map, an enemy family and a difficulty, picked on the campaign map.
+// The free skirmish's choice (doc 190): a map, an enemy family — two allied ones on a map with a second start (doc 261) —
+// and a difficulty, picked on the campaign map.
 
 export interface SkirmishChoice {
   map: MapId;
   family: Family;
+  /** A second family allied with the first, only on a map with room for it; the two always in SKIRMISH_FAMILIES' order. */
+  ally: Family | null;
   level: Difficulty;
 }
 
@@ -17,10 +21,35 @@ export type SkirmishRoute = Extract<Route, { to: 'commandSkirmish' }>;
 export const SKIRMISH_FAMILIES: readonly Family[] = ['warpack', 'steward', 'swarm'];
 
 /** The first choice: the dunes and the Warpacks, at the pilot's campaign difficulty. */
-export const defaultChoice = (level: Difficulty): SkirmishChoice => ({ map: 'dunes', family: 'warpack', level });
+export const defaultChoice = (level: Difficulty): SkirmishChoice => ({ map: 'dunes', family: 'warpack', ally: null, level });
+
+/** Whether a map has room for two enemies. */
+export const takesTwo = (map: MapId): boolean => ALLY_MAPS.includes(map);
+
+/** The choice with these enemies, in their fixed order: the order of tapping does not matter. */
+function against(c: SkirmishChoice, families: readonly Family[]): SkirmishChoice {
+  const [family, ally] = SKIRMISH_FAMILIES.filter((f) => families.includes(f));
+  return { ...c, family: family ?? c.family, ally: ally ?? null };
+}
+
+/** The choice on another map: a second enemy stays only where there is room for it. */
+export const onMap = (c: SkirmishChoice, map: MapId): SkirmishChoice => ({ ...c, map, ally: takesTwo(map) ? c.ally : null });
+
+/** A tap on an enemy: it takes the other's place, or — where the map has room for two — joins it; a tap on one of two takes
+ * it off again, never the last. */
+export function tapFamily(c: SkirmishChoice, f: Family): SkirmishChoice {
+  if (!takesTwo(c.map)) return { ...c, family: f, ally: null };
+  if (c.ally === null) return f === c.family ? c : against(c, [c.family, f]);
+  const both = [c.family, c.ally];
+  return against(c, both.includes(f) ? both.filter((x) => x !== f) : [c.family, f]);
+}
+
+/** Every pair of families a map with room for two can bring. */
+export const PAIRS: readonly (readonly [Family, Family])[] = [['warpack', 'steward'], ['warpack', 'swarm'], ['steward', 'swarm']];
 
 /** The route that opens the skirmish. */
-export const skirmishRoute = (c: SkirmishChoice): SkirmishRoute => ({ to: 'commandSkirmish', map: c.map, family: c.family, level: c.level });
+export const skirmishRoute = (c: SkirmishChoice): SkirmishRoute =>
+  ({ to: 'commandSkirmish', map: c.map, family: c.family, ...(c.ally ? { ally: c.ally } : {}), level: c.level });
 
 /** The next item of a list after `current` (or before it), wrapping round. */
 export function cycle<T>(list: readonly T[], current: T, dir: -1 | 1): T {

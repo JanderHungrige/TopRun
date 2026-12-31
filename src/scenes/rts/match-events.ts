@@ -1,6 +1,7 @@
 import { bledDry } from '../../game/rts/hive-expand';
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
+import type { Family } from '../../data/rts/families';
 import { UNITS, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import { sees, seesThing } from '../../game/rts/fog';
 import type { Match, MatchEvent } from '../../game/rts/match';
@@ -31,6 +32,15 @@ function shown(m: Match, e: MatchEvent): boolean {
   return true;
 }
 
+/** An alert on the minimap; a fight the player watches needs no words (doc 231). */
+function attacked(s: Session, e: Extract<MatchEvent, { type: 'attacked' }>): string | null {
+  s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }];
+  if (e.base) return t('rts.m.underAttack');
+  return onScreen(s, e.x, e.y) ? null : t('rts.m.contact');
+}
+
+const FELL: Readonly<Record<Family, UiKey>> = { warpack: 'rts.m.packsFell', steward: 'rts.m.stewardsFell', swarm: 'rts.m.swarmFell' };
+
 function message(s: Session, e: MatchEvent): string | null {
   switch (e.type) {
     case 'refused':
@@ -40,9 +50,7 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'lowPower':
       return t('rts.m.noPower');
     case 'attacked':
-      s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }];
-      if (e.base) return t('rts.m.underAttack');
-      return onScreen(s, e.x, e.y) ? null : t('rts.m.contact'); // a fight the player watches needs no words (doc 231)
+      return attacked(s, e);
     case 'built':
       return t('rts.m.built', { name: t(nameKey(e.kind)) });
     case 'researched':
@@ -73,7 +81,14 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'mine':
     case 'fire':
     case 'burnt':
+    case 'smoke':
       return null;
+    case 'relieved':
+      return t('rts.m.relieved');
+    case 'campFell':
+      return t(FELL[e.family]);
+    case 'wind':
+      return e.force === 2 ? t('rts.m.windStrong') : null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
   }
@@ -132,6 +147,8 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'flare':
     case 'healed':
       return e.type;
+    case 'smoke':
+      return 'mortar';
     case 'shield':
       return e.broke ? 'shieldBreak' : null;
     case 'bridge':

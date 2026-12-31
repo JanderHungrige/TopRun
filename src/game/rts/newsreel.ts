@@ -44,6 +44,7 @@ interface WorldReel { world: WorldNo; reel: ReelId; medal: MedalId; stage: Cerem
 const WORLD_REELS: readonly WorldReel[] = [
   { world: 1, reel: 'desert', medal: 'frontier1', stage: 'field' },
   { world: 2, reel: 'jungle', medal: 'frontier2', stage: 'patience' },
+  { world: 3, reel: 'steppe', medal: 'frontier3', stage: 'confidence' },
 ];
 
 /** The reel a finished mission brings: the special edition of the world this result first won, if not seen. */
@@ -68,8 +69,8 @@ export function afterDebrief(reel: ReelId | null, then: Route): Route {
   return w ? { to: 'newsreel', reel: w.reel, then: { to: 'ceremony', medals: [w.medal], stage: w.stage, then: { to: 'commandBase', world: Math.min(w.world + 1, WORLD_REELS.length) as WorldNo } } } : then;
 }
 
-/** Each world's welcome (docs 221, 259); a world's pictures never mix with another's. */
-const WELCOME: Readonly<Record<WorldNo, ReelId>> = { 1: 'welcome', 2: 'jwelcome' };
+/** Each world's welcome (docs 221, 259, 265); a world's pictures never mix with another's. */
+const WELCOME: Readonly<Record<WorldNo, ReelId>> = { 1: 'welcome', 2: 'jwelcome', 3: 'steppew' };
 
 /** The way into a field world: its welcome reel until it has been seen. */
 export const reelDue = (c: CommandSave, world: WorldNo): ReelId | null => (reelSeen(c, WELCOME[world]) ? null : WELCOME[world]);

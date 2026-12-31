@@ -52,7 +52,7 @@ describe('plant life (doc 242)', () => {
   });
 
   it('grows on open ground only, never on a site, and thicker in the jungle', () => {
-    const share: Record<World, number[]> = { desert: [], jungle: [] };
+    const share: Record<World, number[]> = { desert: [], jungle: [], steppe: [] };
     for (const id of MAP_IDS) {
       const [map, g] = [MAPS[id], terrainOf(MAPS[id])];
       const site = sitesOf(map);

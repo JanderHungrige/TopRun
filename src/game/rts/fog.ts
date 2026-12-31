@@ -3,6 +3,7 @@ import { other, type Building, type Match, type Target, type Unit } from './matc
 import { FLARE_RADIUS, markHidden } from './recon';
 import { AIR_VIEW, REVEAL, sightAt } from './terrain';
 import { greenHides, greenHidesPoint, inGreen } from './thickets';
+import { veiled } from './veil';
 
 // Fog of war (docs 139, 169, 184): what each side sees now and has explored, and the enemy buildings it remembers as it
 // last saw them. Worked out every VISION_EVERY ticks from every live unit's and building's sight; no line of sight, but
@@ -95,7 +96,7 @@ export function spotted(m: Match, side: Side, x: number, y: number): boolean {
 export function giveAway(m: Match, by: Unit | Building, t: Target): void {
   const from = by.cat === 'unit' ? viewOf(m, by) : viewOfBuilding(m, by);
   const high = from !== AIR_VIEW && from > sightAt(m.ground, m.cells, t.x, t.y);
-  if (!high && !(by.cat === 'unit' && inGreen(m, by))) return;
+  if (!high && !(by.cat === 'unit' && (inGreen(m, by) || veiled(m, by)))) return;
   const have = m.ground.reveals.find((r) => r.id === by.id && r.side === t.side);
   if (have) have.t = REVEAL;
   else m.ground.reveals.push({ id: by.id, side: t.side, t: REVEAL });

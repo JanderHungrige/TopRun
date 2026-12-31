@@ -54,6 +54,8 @@ const EN = {
   desert4: 'They said it is a dry heat.', desert5: 'Smile, the reel is filming!', desert6: 'Orders are orders. Good ones, even!',
   jungle1: 'My boots have grown something.', jungle2: 'Sure. Why not. Mud again.', jungle3: 'It rained on the leaflet, too.',
   jungle4: 'Did they live here before us?', jungle5: 'Going. Nobody asks where.', jungle6: 'Tell them I liked it. The reel wants that.',
+  steppe1: 'There was a table laid in that farmhouse.', steppe2: 'All this sky, and nothing in it for us.', steppe3: 'Walking. You can see where we will be on Friday.',
+  steppe4: 'My coat is somebody else\'s. It still has his name in it.', steppe5: 'Who are we holding this for again?', steppe6: 'Fine. At least the wind is behind us.',
 } as const;
 
 export type BarkText = keyof typeof EN;
@@ -107,6 +109,8 @@ const DE: Readonly<Record<BarkText, string>> = {
   desert4: 'Ist ja eine trockene Hitze.', desert5: 'Lächeln, die Rundschau filmt!', desert6: 'Befehl ist Befehl. Sogar ein guter!',
   jungle1: 'In meinen Stiefeln wächst was.', jungle2: 'Klar. Warum nicht. Wieder Matsch.', jungle3: 'Aufs Flugblatt hat es auch geregnet.',
   jungle4: 'Haben die hier vor uns gewohnt?', jungle5: 'Gehen schon. Fragt ja keiner, wohin.', jungle6: 'Sagt, mir gefällt es. Die Rundschau will das so.',
+  steppe1: 'In dem Hof war noch der Tisch gedeckt.', steppe2: 'So viel Himmel, und nichts darin für uns.', steppe3: 'Wir laufen. Man sieht schon, wo wir am Freitag sind.',
+  steppe4: 'Mein Mantel gehört wem anders. Der Name steht noch drin.', steppe5: 'Für wen halten wir das hier noch mal?', steppe6: 'Gut. Wenigstens haben wir Rückenwind.',
 };
 
 export const BARKS = gameText<BarkText>(EN, DE);

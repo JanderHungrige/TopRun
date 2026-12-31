@@ -48,6 +48,7 @@ export const UI_DE_RTS_NAMES: Readonly<Record<keyof typeof UI_EN_RTS_NAMES, stri
   'rts.r.ballistics': 'Ballistik',
   'rts.r.fusion': 'Fusionszellen',
   'rts.r.incendiary': 'Brandgranaten',
+  'rts.r.smoke': 'Rauchgranaten',
   'rts.r.evolution': 'Evolution',
   'rts.u.rocket': 'Raketentrupp',
   'rts.u.artillery': 'Artillerie',

@@ -4,14 +4,16 @@ import { PACKS } from '../../data/rts/difficulty-packs';
 import { STEWARDS } from '../../data/rts/difficulty-stewards';
 import { MAPS } from '../../data/rts/maps';
 import type { DoctrineId } from '../../data/rts/doctrines';
-import type { Mission } from '../../data/rts/mission-types';
+import type { EnemyTune, Mission } from '../../data/rts/mission-types';
 import { allowedIn, newIn } from '../../data/rts/missions';
+import { campBrain } from './allies';
 import { putIdleToWork } from './brain-kit';
 import { adopt } from './doctrine';
 import { hiveBrain } from './hive-ai';
 import { addBuilding, addUnit, makeMatch, type Brain, type Match } from './match';
 import { tickMatch } from './match-step';
 import { stepMission, type Run } from './objectives';
+import { raiseOutpost } from './outpost';
 import { packBrain } from './pack-ai';
 import { stewardBrain } from './steward-ai';
 
@@ -23,11 +25,15 @@ import { stewardBrain } from './steward-ai';
 export function makeMissionMatch(mission: Mission, seed: number, doctrine: DoctrineId | null = null): Match {
   // In mission 1 everything is new, so nothing is tagged.
   const fresh = mission.number > 1 ? newIn(mission.id) : new Set<never>();
-  const m = makeMatch(MAPS[mission.map], seed, { family: mission.enemy.family, allowed: allowedIn(mission.id), fresh, byGoals: true });
+  const m = makeMatch(MAPS[mission.map], seed, { family: mission.enemy.family, ally: mission.ally?.family, allowed: allowedIn(mission.id), fresh, byGoals: true });
   const s = mission.start;
   if (s.minerals !== undefined) m.minerals[0] = s.minerals;
   for (const b of s.buildings ?? []) addBuilding(m, 0, b.kind, b.cx, b.cy, true);
   for (const u of s.units ?? []) addUnit(m, 0, u.kind, u.x, u.y);
+  if (mission.outpost) raiseOutpost(m, mission.outpost);
+  m.minerals[1] += mission.guard?.minerals ?? 0;
+  for (const b of mission.guard?.buildings ?? []) addBuilding(m, 1, b.kind, b.cx, b.cy, true);
+  for (const u of mission.guard?.units ?? []) addUnit(m, 1, u.kind, u.x, u.y);
   adopt(m, doctrine);
   m.fields.clear();
   putIdleToWork(m, 0);
@@ -36,7 +42,14 @@ export function makeMissionMatch(mission: Mission, seed: number, doctrine: Doctr
 
 /** The family's brain on the table of the difficulty picked now, tuned for the mission. */
 export function missionBrain(mission: Mission, level: () => Difficulty): Brain {
-  const e = mission.enemy;
+  return tunedBrain(mission.enemy, level);
+}
+
+/** The mission's enemy brains: one, or one a camp of the two allies (doc 261). */
+export const missionBrains = (mission: Mission, level: () => Difficulty): Brain[] =>
+  (mission.ally ? [mission.enemy, mission.ally].map((e, k) => campBrain(k, tunedBrain(e, level))) : [missionBrain(mission, level)]);
+
+function tunedBrain(e: EnemyTune, level: () => Difficulty): Brain {
   switch (e.family) {
     case 'warpack':
       return packBrain(() => e.tune(PACKS[level()], level()));

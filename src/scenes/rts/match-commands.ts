@@ -32,7 +32,7 @@ export const panelShown = (s: Session): boolean => s.selected.length > 0 || s.mo
 /** A second tap on the same unit selects every own unit of its kind on screen. */
 function select(s: Session, ids: number[]): void {
   const one = ids.length === 1 ? s.m.byId.get(ids[0] ?? 0) : undefined;
-  const again = isUnit(one) && one.side === 0 && s.lastPick.id === one.id && s.time - s.lastPick.time < DOUBLE_TAP;
+  const again = isUnit(one) && one.side === 0 && !one.held && s.lastPick.id === one.id && s.time - s.lastPick.time < DOUBLE_TAP;
   s.lastPick = { id: one?.id ?? 0, time: s.time };
   if (!again || !isUnit(one)) {
     s.selected = ids;
@@ -45,9 +45,10 @@ function select(s: Session, ids: number[]): void {
 
 /** A tap (or right click, `alt`) on the ground at world point w. */
 export function ground(s: Session, w: Point, alt: boolean): void {
-  if (s.mode.type === 'flare') {
+  if (s.mode.type === 'flare' || s.mode.type === 'smoke') {
+    const type = s.mode.type;
     s.mode = { type: 'normal' };
-    if (!alt) order(s, { type: 'flare', ids: s.selected, x: w.x, y: w.y });
+    if (!alt) order(s, { type, ids: s.selected, x: w.x, y: w.y });
     return;
   }
   if (s.mode.type === 'bridge') return bridgeTap(s, w, alt);
@@ -108,7 +109,7 @@ function burnTap(s: Session, w: Point, alt: boolean): void {
 /** The selected building that sends its troops to a rally point. */
 export function rallying(s: Pick<Session, 'm' | 'selected'>): Building | null {
   const b = s.selected.length === 1 ? s.m.byId.get(s.selected[0] ?? 0) : undefined;
-  return isBuilding(b) && b.side === 0 && rallies(b) ? b : null;
+  return isBuilding(b) && b.side === 0 && !b.held && rallies(b) ? b : null;
 }
 
 /** A tap in rally mode: the troops of the building, or of all of its kind, gather there (doc 258). */
@@ -170,9 +171,7 @@ function cancel(s: Session): void {
 
 function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'attack') return mode.type === 'attack' ? { type: 'normal' } : { type: 'attack' };
-  if (id === 'flare') return mode.type === 'flare' ? { type: 'normal' } : { type: 'flare' };
-  if (id === 'bridge') return mode.type === 'bridge' ? { type: 'normal' } : { type: 'bridge' };
-  if (id === 'mines' || id === 'charge' || id === 'burn') return mode.type === id ? { type: 'normal' } : { type: id };
+  if (id === 'flare' || id === 'bridge' || id === 'mines' || id === 'charge' || id === 'burn' || id === 'smoke') return mode.type === id ? { type: 'normal' } : { type: id };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   if (id === 'rally') return { type: 'rally', all: false };

@@ -6,6 +6,8 @@ import { MINIMAP, viewOf, worldToMinimap } from '../../game/rts/minimap';
 import { GROUND_KINDS } from '../../game/rts/terrain-types';
 import { under } from './bridge-look';
 import type { Camera } from '../../game/rts/view';
+import { puff } from './puffs';
+import { dustNow } from './wind-look';
 
 // The minimap (doc 142): ground with its plateaus, cliffs, canyons, rivers and bridges (doc 184) in its world's tones,
 // the jungle's green, fires and burnt ground (doc 223), rocks, patches and vents as explored, the fog, buildings and
@@ -34,6 +36,11 @@ const TONES: Readonly<Record<World, { ground: readonly Rgb[]; rock: Rgb }>> = {
       [92, 112, 92], [120, 96, 62], ...BRUSH],
     rock: [30, 52, 30],
   },
+  steppe: {
+    ground: [[126, 118, 84], [146, 136, 98], [164, 154, 114], [66, 54, 42], [108, 94, 66], [44, 38, 32], [74, 92, 106],
+      [128, 134, 126], [112, 92, 66], [176, 156, 92], [214, 112, 40], [44, 38, 34]],
+    rock: [84, 84, 80],
+  },
 };
 
 /** Each cell's index into TONES: its level on open ground, else what it is; a fallen bridge shows what lies under it. */
@@ -56,6 +63,8 @@ function groundTones(m: Match): Uint8Array {
 }
 const OWN = '#62e07c';
 const FOE = '#ff5a4a';
+/** The cut-off outpost's people (doc 262). */
+const HELD = '#7fb08a';
 
 export class Minimap {
   private readonly canvas: HTMLCanvasElement;
@@ -99,8 +108,14 @@ export class Minimap {
   private building(ctx: CanvasRenderingContext2D, b: Building, color: string): void {
     const a = worldToMinimap(b.cx, b.cy, this.map.cells);
     const z = worldToMinimap(b.cx + b.size, b.cy + b.size, this.map.cells);
+    const [w, h] = [Math.max(2, z.x - a.x), Math.max(2, z.y - a.y)];
+    if (b.held && b.size > 1) { // the cut-off outpost: hollow (doc 262)
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      return ctx.strokeRect(a.x + 0.5, a.y + 0.5, w - 1, h - 1);
+    }
     ctx.fillStyle = color;
-    ctx.fillRect(a.x, a.y, Math.max(2, z.x - a.x), Math.max(2, z.y - a.y));
+    ctx.fillRect(a.x, a.y, w, h);
   }
 
   private things(ctx: CanvasRenderingContext2D, m: Match): void {
@@ -109,8 +124,16 @@ export class Minimap {
     for (const u of m.units) {
       if (u.hp <= 0 || u.inside !== 0 || (u.side !== 0 && !seesThing(m, 0, u))) continue;
       const p = worldToMinimap(u.x, u.y, this.map.cells);
-      ctx.fillStyle = u.side === 0 ? '#b8ffc4' : FOE;
+      ctx.fillStyle = u.side !== 0 ? FOE : u.held ? HELD : '#b8ffc4';
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    }
+  }
+
+  /** The dust of columns behind the fog (doc 260). */
+  private dust(ctx: CanvasRenderingContext2D, m: Match): void {
+    for (const d of dustNow(m)) {
+      const p = worldToMinimap(d.x, d.y, this.map.cells);
+      puff(ctx, '226,206,160', p.x, p.y - 2, 22, 18, 0.9 * d.alpha);
     }
   }
 
@@ -143,6 +166,7 @@ export class Minimap {
     ctx.beginPath();
     ctx.rect(MINIMAP.x, MINIMAP.y, MINIMAP.w, MINIMAP.h);
     ctx.clip();
+    this.dust(ctx, m);
     this.things(ctx, m);
     this.overlays(ctx, cam, alerts, time);
     ctx.restore();

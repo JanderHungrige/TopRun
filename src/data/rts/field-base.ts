@@ -1,6 +1,7 @@
 import type { LineKey } from '../../i18n/lines-en';
 
-// The Ground Command's field bases (docs 220, 227): Camp Promise in the desert, Camp Patience in the jungle, each with a
+// The Ground Command's field bases (docs 220, 227, 265): Camp Promise in the desert, Camp Patience in the jungle, Camp
+// Confidence in the steppe, each with a
 // layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own object, in logical px on the
 // 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right, the order ←/→ walks.
 
@@ -11,19 +12,19 @@ export interface FieldArea {
   hot: { x: number; y: number; w: number; h: number };
 }
 
-export type CampId = 'promise' | 'patience';
+export type CampId = 'promise' | 'patience' | 'confidence';
 export type WispKind = 'smoke' | 'pot' | 'steam';
 
 export interface FieldCamp {
   id: CampId;
   /** The plates' names in src/assets/rts/field/: `<prefix><light>.png`. */
-  prefix: '' | 'jungle-';
+  prefix: '' | 'jungle-' | 'steppe-';
   areas: readonly FieldArea[];
   /** Brennan's first greeting there and his hellos. */
   first: LineKey;
   hello: LineKey;
   /** What hangs in the air, and what rises: chimney smoke, the soup pot's steam, the jungle wall's steam. */
-  weather: 'dust' | 'rain';
+  weather: 'dust' | 'rain' | 'chaff';
   wisps: readonly { x: number; y: number; kind: WispKind }[];
   /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
   lamp: { x: number; y: number };
@@ -63,5 +64,14 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
     ],
     wisps: [{ x: 470, y: 236, kind: 'steam' }, { x: 590, y: 226, kind: 'steam' }, { x: 700, y: 240, kind: 'steam' }, { x: 790, y: 222, kind: 'steam' }],
     lamp: { x: 616, y: 466 }, glow: 1, beacon: { x: 836, y: 168 }, tentGlows: [{ x: 190, y: 300, w: 140, h: 230 }],
+  },
+  confidence: {
+    id: 'confidence', prefix: 'steppe-', first: 'cmd.base.sfirst', hello: 'cmd.base.shello', weather: 'chaff',
+    areas: [
+      { id: 'map', hot: { x: 300, y: 500, w: 330, h: 170 } },
+      { id: 'ribbons', hot: { x: 660, y: 380, w: 130, h: 130 } },
+      { id: 'reels', hot: { x: 860, y: 250, w: 250, h: 160 } },
+    ],
+    wisps: [{ x: 500, y: 300, kind: 'smoke' }], lamp: { x: 460, y: 430 }, glow: 1, beacon: { x: 200, y: 120 }, tentGlows: [],
   },
 };

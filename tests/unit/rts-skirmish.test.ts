@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES } from '../../src/data/rts/difficulty';
 import { FAMILY, mainKind } from '../../src/data/rts/families';
+import { ALLY_MAPS } from '../../src/data/rts/map-ids';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { makeMatch } from '../../src/game/rts/match';
 import { cycle, defaultChoice, SKIRMISH_FAMILIES, skirmishRoute } from '../../src/game/rts/skirmish';
@@ -12,7 +13,7 @@ import { pickFrom, skirmishButtons } from '../../src/scenes/rts/skirmish-panel';
 describe('Free skirmish: the choice (doc 190)', () => {
   it('starts on the dunes against the Warpacks at the pilot level, and its route carries the choice', () => {
     const c = defaultChoice('hard');
-    expect(c).toEqual({ map: 'dunes', family: 'warpack', level: 'hard' });
+    expect(c).toEqual({ map: 'dunes', family: 'warpack', ally: null, level: 'hard' });
     expect(skirmishRoute({ ...c, map: 'mesas' })).toEqual({ to: 'commandSkirmish', map: 'mesas', family: 'warpack', level: 'hard' });
   });
 
@@ -22,12 +23,12 @@ describe('Free skirmish: the choice (doc 190)', () => {
     expect(cycle(MAP_IDS, 'dunes', -1)).toBe(MAP_IDS[MAP_IDS.length - 1]);
   });
 
-  it('offers thirteen maps in a row a world, three enemies and four levels, and each button picks just its own part', () => {
+  it('offers nineteen maps in a row a world, three enemies and four levels, and each button picks just its own part', () => {
     const c = defaultChoice('normal');
     const ids = skirmishButtons(c).map((b) => b.id);
-    expect(ids.filter((id) => id.startsWith('map:'))).toHaveLength(13);
+    expect(ids.filter((id) => id.startsWith('map:'))).toHaveLength(19);
     const rows = new Set(skirmishButtons(c).filter((b) => b.id.startsWith('map:')).map((b) => b.y));
-    expect(rows.size).toBe(2);
+    expect(rows.size).toBe(3);
     expect(skirmishButtons(c).find((b) => b.id === 'map:canopy')?.x).toBe(skirmishButtons(c).find((b) => b.id === 'map:dunes')?.x);
     expect(ids.filter((id) => id.startsWith('fam:'))).toHaveLength(3);
     expect(ids.filter((id) => id.startsWith('lvl:'))).toHaveLength(4);
@@ -38,6 +39,22 @@ describe('Free skirmish: the choice (doc 190)', () => {
     expect(pickFrom(c, 'start')).toEqual(c);
     expect(skirmishButtons(pickFrom(c, 'fam:steward')).filter((b) => b.primary).map((b) => b.id))
       .toEqual(['map:dunes', 'fam:steward', 'lvl:normal', 'start']);
+  });
+
+  it('takes a second enemy only where there is room, in one order whatever is tapped first, and never none (doc 261)', () => {
+    expect([...ALLY_MAPS]).toEqual(MAP_IDS.filter((id) => MAPS[id].ally !== undefined));
+    const alone = defaultChoice('normal');
+    expect(pickFrom(alone, 'fam:swarm')).toMatchObject({ family: 'swarm', ally: null });
+    const two = { ...alone, map: 'cause' as const };
+    const a = pickFrom({ ...two, family: 'steward' }, 'fam:warpack');
+    expect(a).toEqual(pickFrom(two, 'fam:steward'));
+    expect(a).toMatchObject({ family: 'warpack', ally: 'steward' });
+    expect(skirmishRoute(a)).toEqual({ to: 'commandSkirmish', map: 'cause', family: 'warpack', ally: 'steward', level: 'normal' });
+    expect(pickFrom(a, 'fam:warpack')).toMatchObject({ family: 'steward', ally: null });
+    expect(pickFrom(a, 'fam:swarm')).toMatchObject({ family: 'warpack', ally: 'swarm' });
+    expect(pickFrom(two, 'fam:warpack')).toEqual(two);
+    expect(pickFrom(a, 'map:dunes')).toMatchObject({ family: 'warpack', ally: null });
+    expect(pickFrom(a, 'map:horizon').ally).toBe('steward');
   });
 
   it('lays no two buttons over each other', () => {

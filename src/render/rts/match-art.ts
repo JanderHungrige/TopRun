@@ -4,6 +4,7 @@ import { CRANE_SHEET, SITE_SHEET } from '../../data/rts/site-art';
 import type { CamoScheme } from '../../data/rts/camo';
 import { buildsOf } from '../../data/rts/families';
 import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { enemies } from '../../game/rts/allies';
 import type { Match } from '../../game/rts/match';
 import { frameIndex } from './sheet';
 import type { KindPicture } from './tile-look';
@@ -17,7 +18,7 @@ import { rimSheet, terrainSheet } from './terrain-layer';
 /** The ground, the map's terrain and bridges, rocks, resources, wrecks, the two sides' portraits and the sheets of
  * everything on the map now (new paint for vehicles). */
 export function sheetsOnMap(m: Match): string[] {
-  const ids = new Set<string>([...mapSheets(m.map), CLUTTER_SHEET, SITE_SHEET, CRANE_SHEET, BUILDING_PICTURES, PORTRAITS.army, PORTRAITS[m.family]]);
+  const ids = new Set<string>([...mapSheets(m.map), CLUTTER_SHEET, SITE_SHEET, CRANE_SHEET, BUILDING_PICTURES, PORTRAITS.army, ...enemies(m).map((f) => PORTRAITS[f])]);
   for (const terrain of [terrainSheet(m), rimSheet(m)]) if (terrain) ids.add(terrain);
   if (m.ground.bridges.length) ids.add(BRIDGE_SHEET);
   for (const u of m.units) {
@@ -36,7 +37,8 @@ const SETTLED = 60; // ticks
 /** Once a match runs, fetches the pictures of whatever either side may still build, so none has to be waited for. */
 export function wantBuildings(store: SheetStore, m: Match): void {
   if (m.tick < SETTLED || m.tick % SETTLED !== 0) return;
-  for (const side of [0, 1] as const) for (const kind of buildsOf(m, side)) store.want(buildingSheets(kind));
+  for (const kind of buildsOf(m, 0)) store.want(buildingSheets(kind));
+  for (const family of enemies(m)) for (const kind of buildsOf({ family }, 1)) store.want(buildingSheets(kind));
 }
 
 /** The one unit kind a selection holds, with its side, or null. */

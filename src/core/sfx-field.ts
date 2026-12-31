@@ -2,11 +2,12 @@ import { arp, hiss, thump, tone, type Layer } from './sfx-layers';
 
 // The Ground Command's battlefield (doc 233): its guns, short and dry so a line of them stays a texture; what happens
 // at home (work finished, a unit ready, the base alarm, a promotion, an attack beaten off, a building coming down); and
-// the air of its worlds — wind over sand, insects, a far bird, rain dripping from leaves.
+// the air of its worlds — wind over sand, insects, a far bird, rain dripping from leaves; dry
+// grass, a wind wheel that nobody oils and a lark (doc 265); grass on fire.
 
 export type FieldSfx =
   | 'rifle' | 'mgBurst' | 'tankGun' | 'flakGun' | 'slugs' | 'claw' | 'spit' | 'collapse' | 'built' | 'ready' | 'baseAlarm'
-  | 'promoted' | 'repelled' | 'record' | 'wind' | 'insects' | 'bird' | 'drip' | 'farGuns' | 'sandstorm' | 'cloudburst';
+  | 'promoted' | 'repelled' | 'record' | 'wind' | 'insects' | 'bird' | 'drip' | 'farGuns' | 'grass' | 'creak' | 'lark' | 'sandstorm' | 'cloudburst';
 
 const shots = (n: number, step: number, v: number): Layer[] =>
   Array.from({ length: n }, (_, i) => hiss('bandpass', 1900, 700, 0.05, v * (1 - i * 0.08), { q: 0.5, at: i * step, a: 0.001 }));
@@ -39,6 +40,14 @@ export const FIELD_SFX: Record<FieldSfx, Layer[]> = {
   insects: [0, 0.16, 0.32, 0.55, 0.71].flatMap((at) => [hiss('bandpass', 5200, 5000, 0.05, 0.42, { q: 14, at, a: 0.02, h: 0.05 })]),
   bird: [tone('sine', 1500, 2100, 0.12, 0.05, { a: 0.02, h: 0.05 }), tone('sine', 2100, 1250, 0.3, 0.05, { at: 0.24, a: 0.02, h: 0.04 })],
   drip: [tone('sine', 900, 1500, 0.06, 0.13, { a: 0.002 }), tone('sine', 760, 1300, 0.06, 0.09, { at: 0.21, a: 0.002 }), hiss('bandpass', 2400, 1800, 0.5, 0.025, { q: 0.7, a: 0.2 })],
+  grass: [
+    hiss('highpass', 4600, 6200, 0.9, 0.1, { a: 0.7, h: 0.4, sw: 1.4 }), hiss('bandpass', 2600, 3400, 0.7, 0.07, { q: 0.8, at: 0.5, a: 0.5, h: 0.2 }),
+  ],
+  creak: [
+    tone('sawtooth', 188, 236, 0.18, 0.022, { a: 0.12, h: 0.22 }), tone('sawtooth', 242, 176, 0.24, 0.018, { at: 0.62, a: 0.1, h: 0.2 }),
+    hiss('bandpass', 1500, 1900, 0.3, 0.05, { q: 9, at: 0.1, a: 0.1 }),
+  ],
+  lark: [0, 0.09, 0.17, 0.3, 0.38, 0.52].map((at, i) => tone('sine', 2500 + (i % 3) * 420, 3100 - (i % 2) * 500, 0.05, 0.03, { at, a: 0.01, h: 0.02 })),
   // the five seconds of a storm that wipes the ground (doc 248): sand rushing by; a downpour with one far thunder
   sandstorm: [
     hiss('bandpass', 260, 760, 1.5, 0.6, { q: 0.8, a: 1.2, h: 2.1, sw: 2.6 }), hiss('highpass', 3600, 5400, 1.3, 0.16, { a: 1.4, h: 1.8, sw: 3 }),

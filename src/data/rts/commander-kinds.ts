@@ -42,7 +42,7 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   }),
   mortar: unit({
     side: 0, cost: 150, fuel: 50, time: 32, supply: 2, hp: 120, squad: 2, armour: 0, speed: 1.9, radius: 0.45, sight: 8,
-    madeBy: 'barracks',
+    madeBy: 'barracks', smokes: true,
     weapon: { damage: 18, range: 9, minRange: 2.5, cooldown: 3, splash: 1.2, vsBuilding: 6, perLevel: 2, look: 'mortar' },
   }),
   commando: unit({
@@ -57,7 +57,7 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   artillery: unit({
     side: 0, cost: 150, fuel: 100, time: 40, supply: 3, hp: 140, armour: 1, speed: 1.4, radius: 0.55, sight: 8, madeBy: 'depot',
     weapon: { damage: 40, range: 11, minRange: 3, cooldown: 3.5, splash: 1.2, vsBuilding: 20, perLevel: 5, look: 'cannon' },
-    vehicle: true, large: true,
+    vehicle: true, large: true, smokes: true,
   }),
   buggy: unit({
     side: 0, cost: 75, fuel: 25, time: 18, supply: 2, hp: 110, armour: 1, speed: 4.2, radius: 0.45, sight: 12, madeBy: 'depot',

@@ -1,3 +1,4 @@
+import { GREENS } from '../../data/rts/greens';
 import type { CellRect, MatchMap } from '../../data/rts/match-map';
 import { GROUND_KINDS, type Ground, type GroundKind } from './terrain-types';
 import { sitesOf, sources, within, type Source } from './wild-ground';
@@ -112,7 +113,8 @@ export function terrainOf(map: MatchMap): Ground {
   const level = levels(map, lay);
   const kind = kinds(map, level, lay);
   const bridges = (map.terrain?.bridges ?? []).map((b) => ({ rect: b.rect, along: b.along, up: true, fuse: 0, work: 0, paid: false }));
-  return { level, sight: sights(level, kind), kind, bridges, reveals: [], brush: brushOf(map, kind, lay), fires: [] };
+  const rule = GREENS[map.world ?? 'desert'];
+  return { level, sight: sights(level, kind), kind, bridges, reveals: [], brush: brushOf(map, kind, lay), fires: [], rule, regrow: [] };
 }
 
 /** Whether a kind of ground is blocked for ground units (a bridge cell: while its bridge is down). */

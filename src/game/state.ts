@@ -69,7 +69,7 @@ export type Route =
    * skirmish picked there (doc 190). */
   | { to: 'command'; select?: MissionId; world?: WorldNo }
   | { to: 'commandMission'; mission: MissionId }
-  | { to: 'commandSkirmish'; map: MapId; family: Family; level: Difficulty }
+  | { to: 'commandSkirmish'; map: MapId; family: Family; ally?: Family; level: Difficulty }
   /** A field world's base: Camp Promise or Camp Patience (docs 220, 227), and a Frontier Reel played there or on its own (doc 221). */
   | { to: 'commandBase'; world: WorldNo }
   | { to: 'newsreel'; reel: ReelId; then: Route };

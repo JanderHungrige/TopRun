@@ -48,6 +48,7 @@ export function working(u: PoseUnit): boolean {
     case 'enter':
     case 'man':
     case 'retreat':
+    case 'smoke':
     case 'burn': // firing at the green is shooting, not work (doc 223)
       return false;
     default:

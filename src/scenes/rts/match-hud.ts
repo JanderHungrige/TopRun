@@ -3,10 +3,11 @@ import { power, supply } from '../../game/rts/match-power';
 import { t } from '../../i18n/i18n';
 import { drawPurse, FUEL_COLOR } from '../../render/rts/price-look';
 import { drawReport } from '../../render/rts/report-look';
+import { drawVane, VANE_ROOM } from '../../render/rts/wind-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
-// The match's top bar (with the difficulty beside the clock), its messages and the end screen (docs 127, 128, 138, 143,
+// The match's top bar (the windsock where there is a wind, the difficulty beside the clock), its messages and the end screen (docs 127, 128, 138, 143,
 // 190).
 
 export const HUD_BUTTONS = {
@@ -45,7 +46,8 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
     { purse: 'power', s: t('rts.m.power', { drawn, made }), color: drawn > made ? COLORS.red : COLORS.amber },
   ] as const;
   const size = 17;
-  let x = 16;
+  drawVane(ctx, m, time);
+  let x = m.wind ? 16 + VANE_ROOM : 16;
   for (const p of parts) {
     drawPurse(ctx, p.purse, x + 7, 30, 9); // the same signs as in a price (doc 246)
     x += 20;

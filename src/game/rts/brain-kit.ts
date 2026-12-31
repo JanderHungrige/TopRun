@@ -7,20 +7,23 @@ import { issue } from './match-orders';
 import { power } from './match-power';
 import { findSite } from './match-sites';
 import { locked } from './match-tech';
+import { enemyMains, mineBuilding, mineUnit } from './allies';
 import { alongRoute, levelReach, routeBetween } from './brain-route';
 
 // Helpers for brains (docs 125, 126): what a side has, where the enemy is, and the chores every brain does (keep
 // workers mining, put up a building near a point). Brains only act through issue(), like a player.
 
 export const unitsOf = (m: Match, side: Side, kind?: UnitKind): Unit[] =>
-  m.units.filter((u) => u.side === side && u.hp > 0 && (kind === undefined || u.kind === kind));
+  m.units.filter((u) => u.side === side && u.hp > 0 && !u.held && (kind === undefined || u.kind === kind) && mineUnit(m, side, u.kind));
 
 export const buildingsOf = (m: Match, side: Side, kind?: BuildingKind): Building[] =>
-  m.buildings.filter((b) => b.side === side && b.hp > 0 && (kind === undefined || b.kind === kind));
+  m.buildings.filter((b) => b.side === side && b.hp > 0 && !b.held && (kind === undefined || b.kind === kind) && mineBuilding(m, side, b.kind));
 
 export const armyOf = (m: Match, side: Side): Unit[] => unitsOf(m, side).filter((u) => !UNITS[u.kind].worker);
 
-export const mainOf = (m: Match, side: Side): Building | null => buildingsOf(m, side, mainKind(m, side))[0] ?? null;
+/** A side's first main building; an allied camp whose own has fallen takes its ally's (doc 261). */
+export const mainOf = (m: Match, side: Side): Building | null =>
+  buildingsOf(m, side, mainKind(m, side))[0] ?? (side === 1 && m.camps.length > 0 ? enemyMains(m)[0] : undefined) ?? null;
 
 /** Units of a kind alive plus those queued in buildings. */
 export function countWithQueued(m: Match, side: Side, kind: UnitKind): number {
@@ -63,10 +66,10 @@ export function putIdleToWork(m: Match, side: Side): void {
 }
 
 /** A point `ahead` cells from the side's main building toward the enemy's: along the way on foot (doc 187), or, for a
- * point behind the base (`ahead` below 0), straight back from where that way leaves. */
-export function staging(m: Match, side: Side, ahead: number): { x: number; y: number } {
+ * point behind the base (`ahead` below 0), straight back from where that way leaves. `prey`: another goal than the main. */
+export function staging(m: Match, side: Side, ahead: number, prey: Building | null = null): { x: number; y: number } {
   const home = mainOf(m, side);
-  const foe = mainOf(m, other(side));
+  const foe = prey ?? mainOf(m, other(side));
   if (!home) return { x: m.cells / 2, y: m.cells / 2 };
   if (!foe) return { x: home.x, y: home.y };
   const route = routeBetween(m, home, foe);

@@ -26,4 +26,11 @@ export const WORLD_SOUND: Readonly<Record<World, WorldSound>> = {
       { sfx: 'bird', every: [9, 20], volume: 0.6 },
     ],
   },
+  steppe: {
+    field: 'steppeField', fight: 'steppeFight',
+    air: [
+      { sfx: 'wind', every: [4, 9], volume: 0.5 }, { sfx: 'grass', every: [2.5, 6], volume: 0.6 },
+      { sfx: 'creak', every: [11, 26], volume: 0.4 }, { sfx: 'lark', every: [9, 22], volume: 0.45 },
+    ],
+  },
 };

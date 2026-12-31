@@ -3,9 +3,10 @@ import { onlyMix, type PackParams } from './difficulty-packs';
 import { onlyStewards, type StewardParams } from './difficulty-stewards';
 import type { Mission, MissionId, Unlock } from './mission-types';
 import { JUNGLE_MISSIONS } from './missions-jungle';
+import { STEPPE_MISSIONS } from './missions-steppe';
 
 // World 1 of the COMMAND campaign (doc 173): six missions in the desert, the Warpacks in 1–4 and the Stewards in 5–6
-// (owner); then world 2's, the jungle's (doc 226, missions-jungle.ts). Each tunes the family's difficulty table to its
+// (owner); then world 2's, the jungle's (doc 226, missions-jungle.ts) and world 3's, the steppe's (doc 264, missions-steppe.ts). Each tunes the family's difficulty table to its
 // lesson, so the difficulty picked still counts.
 
 /** A wave or a step that never comes. */
@@ -114,7 +115,7 @@ const DESERT_MISSIONS: readonly Mission[] = [
   },
 ];
 
-export const MISSIONS: readonly Mission[] = [...DESERT_MISSIONS, ...JUNGLE_MISSIONS];
+export const MISSIONS: readonly Mission[] = [...DESERT_MISSIONS, ...JUNGLE_MISSIONS, ...STEPPE_MISSIONS];
 
 export const MISSION_IDS: readonly MissionId[] = MISSIONS.map((m) => m.id);
 

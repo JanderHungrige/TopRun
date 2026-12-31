@@ -115,6 +115,10 @@ function fits(map: MatchMap, g: Ground, taken: Uint8Array, k: LandKind, x0: numb
   return true;
 }
 
+/** Whether a piece with the same picture already lies closer than it may. */
+const stamped = (out: readonly LandPiece[], k: LandKind, x: number, y: number): boolean =>
+  k.apart !== undefined && out.some((p) => p.frame === k.frame && Math.hypot(p.x - x - k.w / 2, p.y - y - k.h / 2) < (k.apart ?? 0));
+
 /** Every how many cells a flat piece is tried. */
 const STEP = 3;
 const TRY = 0.62;
@@ -134,7 +138,7 @@ export function landPieces(map: MatchMap, g: Ground): LandPiece[] {
       for (let t = 0; t < 3; t++) {
         const k = fit[cellHash(gx + t * 5, gy + t * 3, fit.length)];
         const [x, y] = [gx + cellHash(gx, gy + t, 3), gy + cellHash(gy, gx + t, 3)];
-        if (!k || !fits(map, g, taken, k, x, y)) continue;
+        if (!k || stamped(out, k, x, y) || !fits(map, g, taken, k, x, y)) continue;
         for (let cy = y; cy < y + k.h; cy++) taken.fill(1, cy * n + x, cy * n + x + k.w);
         out.push({ frame: k.frame, x: x + k.w / 2, y: y + k.h / 2 });
         break;

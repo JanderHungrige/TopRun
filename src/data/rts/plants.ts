@@ -75,6 +75,8 @@ export interface LandKind {
   to: number;
   /** It may lie under the green. */
   green?: true;
+  /** Cells to the next piece with the same picture: what has a shape one remembers must not look stamped. */
+  apart?: number;
 }
 
 export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
@@ -93,9 +95,9 @@ export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
     { frame: 'puddle_d', w: 2, h: 1, from: 0, to: 0.4 }, { frame: 'clay_a', w: 4, h: 3, from: -1, to: -0.1 },
   ],
   steppe: [
-    { frame: 'earth_a', w: 4, h: 3, from: -1, to: 0 }, { frame: 'earth_b', w: 3, h: 2, from: -1, to: 0.2 }, { frame: 'earth_c', w: 2, h: 2, from: -0.6, to: 0.4 },
-    { frame: 'furrows_a', w: 5, h: 3, from: -1, to: -0.15 }, { frame: 'furrows_b', w: 4, h: 3, from: -1, to: -0.1 }, { frame: 'mown_a', w: 4, h: 3, from: 0, to: 1 },
-    { frame: 'mown_b', w: 3, h: 2, from: -0.1, to: 1 }, { frame: 'lodged_a', w: 4, h: 3, from: 0.1, to: 1 }, { frame: 'lodged_b', w: 3, h: 2, from: 0, to: 1 },
-    { frame: 'gravel_a', w: 3, h: 2, from: -0.5, to: 0.2 }, { frame: 'mudpan_a', w: 3, h: 2, from: -1, to: -0.3 }, { frame: 'track_a', w: 5, h: 2, from: -0.4, to: 0.5 },
+    { frame: 'earth_a', w: 4, h: 3, from: -1, to: 0, apart: 8 }, { frame: 'earth_b', w: 3, h: 2, from: -1, to: 0.2, apart: 6 }, { frame: 'earth_c', w: 2, h: 2, from: -0.6, to: 0.4, apart: 5 },
+    { frame: 'furrows_a', w: 5, h: 3, from: -1, to: -0.15, apart: 14 }, { frame: 'furrows_b', w: 4, h: 3, from: -1, to: -0.1, apart: 14 }, { frame: 'mown_a', w: 4, h: 3, from: 0, to: 1, apart: 12 },
+    { frame: 'mown_b', w: 3, h: 2, from: -0.1, to: 1, apart: 12 }, { frame: 'lodged_a', w: 4, h: 3, from: 0.1, to: 1, apart: 9 }, { frame: 'lodged_b', w: 3, h: 2, from: 0, to: 1, apart: 8 },
+    { frame: 'gravel_a', w: 3, h: 2, from: -0.5, to: 0.2 }, { frame: 'mudpan_a', w: 3, h: 2, from: -1, to: -0.3 }, { frame: 'track_a', w: 5, h: 2, from: -0.4, to: 0.5, apart: 24 },
   ],
 };

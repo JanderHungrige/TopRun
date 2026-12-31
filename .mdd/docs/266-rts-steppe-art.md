@@ -82,6 +82,7 @@ is the same bank with ballast, sleepers and one broken rail on its crown (the ma
   `hollow`, `pass` and `vents` (doc 254). They are written as gully now, the five sheets are rendered anew, and a test compares each export with its map.
 
 ## In the game
+Flat pieces with a shape one remembers (furrows, mown and lodged grass, the farm track) keep `apart` cells from their like, so none looks stamped (doc 243).
 `World` gets `steppe`; `WORLD_LOOK`, `WORLD_ART`, `SMALL`, `DENSITY` (the densest of the three), `LAND`, `RUINS_OF`, `RUINS`, `LIVES_IN` (lark, grasshopper, hare, harrier, butterfly, flies, tumbleweed), minimap tones, the storm
 (doc 248: a wall of dust and torn grass racing with the wind).
 The floor under tall green is shaded a world its own way (`FLOOR`: the jungle's cool dark, the steppe's brown), and a burnt cell is soot run together, not a grid of discs.

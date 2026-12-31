@@ -27,7 +27,7 @@ test_files:
   - tests/unit/rts-land-stands.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
-status: draft
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, art, blender, steppe, grass, farm, railway, world-look, ground-command]

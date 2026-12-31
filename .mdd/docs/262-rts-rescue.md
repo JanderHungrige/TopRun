@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-outpost.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
-status: draft
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, mission, rescue, outpost, objective, link-up, ground-command]

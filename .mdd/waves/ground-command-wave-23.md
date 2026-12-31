@@ -7,7 +7,7 @@ status: in_progress
 depends_on: ground-command-wave-22e
 demo_state: "On the live site world 10 stands on the globe behind the jungle: six steppe missions on maps of up to 96 cells where infantry hides in tall grass and fire runs with the wind, an outpost that must be reached and kept, and two enemy families that attack together; Camp Confidence, two reels, a ribbon and the crew in the steppe's camouflage frame it."
 created: 2026-12-31
-hash: 85498c1e
+hash: 5c22ae13
 ---
 
 # Wave 23: World 3, the steppe
@@ -27,13 +27,13 @@ hash: 85498c1e
 ## Features
 | Feature | Doc | Depends on | Status |
 |---------|-----|------------|--------|
-| Tall grass, wind, fire that runs, smoke shells, dust on the horizon | 260-rts-grass-wind | 223, 139, 169 | draft |
-| Two families allied | 261-rts-two-enemies | 154, 126 | draft |
-| The outpost: reach and keep | 262-rts-rescue | 173, 176 | draft |
-| Six steppe maps, up to 96 cells | 263-rts-steppe-maps | 184, 240, 260 | draft |
-| The steppe campaign, world 10 | 264-rts-steppe-campaign | 226, 253, 260–263 | draft |
-| Camp Confidence, reels, ribbon, faces, sound | 265-rts-steppe-cinema | 220–222, 245, 259 | draft |
-| The steppe's art and land | 266-rts-steppe-art | 224, 242, 243, 254 | draft |
+| Tall grass, wind, fire that runs, smoke shells, dust on the horizon | 260-rts-grass-wind | 223, 139, 169 | complete |
+| Two families allied | 261-rts-two-enemies | 154, 126 | complete |
+| The outpost: reach and keep | 262-rts-rescue | 173, 176 | complete |
+| Six steppe maps, up to 96 cells | 263-rts-steppe-maps | 184, 240, 260 | complete |
+| The steppe campaign, world 10 | 264-rts-steppe-campaign | 226, 253, 260–263 | complete |
+| Camp Confidence, reels, ribbon, faces, sound | 265-rts-steppe-cinema | 220–222, 245, 259 | complete |
+| The steppe's art and land | 266-rts-steppe-art | 224, 242, 243, 254 | complete |
 
 ## Order
 Docs → the rules with tests (grass and wind, two families, the outpost) beside the Blender land set (in the background) → the maps, the terrain

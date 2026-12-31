@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-skirmish.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
-status: draft
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, enemy, alliance, family, warpack, steward, swarm, ai, skirmish, ground-command]

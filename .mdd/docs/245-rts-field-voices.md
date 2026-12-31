@@ -19,6 +19,7 @@ source_files:
   - dev/crew-faces.py
   - dev/crew-desert.py
   - dev/jungle-cloth.py
+  - dev/steppe-cloth.py
   - dev/crew-cloth.py
 routes: []
 models: []
@@ -71,6 +72,7 @@ shows name and line without a face.
 |-------|-------|-------------|
 | Desert | pale sand with bars of reddish brown | their machine or weapon, dunes, a pale hazy sky |
 | Jungle | foliage green: on pale khaki big soft clouds of green with darker hearts and brownish olive shadows, sprayed rather than printed, no hard edge and no reddish brown (owner, 2026-12-31, with a reference picture) | the same machines in dark olive with mud on them, giant wet leaves, mist and thin rain |
+| Steppe | dry land: big soft clouds of cream sand, stone grey-brown, dull olive and a little umber, fading into each other without a line (owner, 2026-12-31, with a reference picture) | the same machines dusty in a flat plain of straw, a slate-grey sky with far smoke |
 
 In the jungle everybody is damp and a little muddy, and some wear the cloth as a cape, a hood or a jungle hat as well.
 Whoever stands behind the speaker wears the same cloth, too, at half its size and darker.
@@ -116,7 +118,7 @@ troops are told apart at a glance.
 - **The jungle's cloth is laid on by a script**, because the model invents another pattern for every jacket. Its workflow
   ("Top Gun field crew, jungle: …") paints the uniforms plain violet, which nothing else in the picture is;
   `dev/jungle-cloth.py` draws the cloth and `dev/crew-cloth.py` puts it where the violet is, anew on every panel between
-  the seams, with the folds' light and shade kept. New worlds go the same way: only the cloth's colours change.
+  the seams, with the folds' light and shade kept. The steppe's comes from `dev/steppe-cloth.py`. New worlds go the same way: only the cloth's colours change.
 - `src/assets/portraits/field/<world>/<who>{,-talk,-blink}.png` (`field/<who>` for the two indoors), 240 × 288, at most
   64 colours. Only the current world's load: when a match starts (the bases) and when somebody first speaks (the rest),
   not at the game's start.

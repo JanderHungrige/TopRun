@@ -32,7 +32,7 @@ CAMPS = {
     'desert': {'prefix': '', 'film': 'welcomea', 'seed': 2,
                'table': ((880, 535), (1072, 494), (1232, 536), (1048, 600)), 'screen': ((648, 300), (906, 297), (904, 411), (648, 408)),
                'moon': (1003, 86, 22), 'sky': (0.78, 0.92, 1.03),
-               'lamp': (1036, 384), 'board': (34, 376, 156, 492), 'dark': (0.55, 0.57, 0.72)},
+               'lamp': (1036, 384), 'board': (34, 376, 156, 492), 'gun': (528, 352, 704, 440), 'dark': (0.55, 0.57, 0.72)},
 }
 # The film shines by itself once the sun is gone: how much of its light does not come from the cloth.
 SHINE = {'day': 0.0, 'evening': 0.45, 'night': 0.8}
@@ -122,6 +122,18 @@ def fewer_moons(out, x, y, r):
         out[row, x - half:x + half + 1] = out[row, x - half - 3] * (1 - k) + out[row, x + half + 3] * k
 
 
+def from_day(out, day, box, reach=70):
+    """What the evening and the night turned into something else (the car's gun into a lamp), from the day, in the light round it."""
+    x0, y0, x1, y1 = box
+    round_it = np.zeros((720, 1280), bool)
+    round_it[y0 - reach:y1 + reach, x0 - reach:x1 + reach] = True
+    round_it[y0:y1, x0:x1] = False
+    tint = soft(out, round_it, 40) / np.maximum(soft(day, round_it, 40), 1)
+    y, x = np.mgrid[0:720, 0:1280]
+    inside = np.clip(np.minimum(np.minimum(x - x0, x1 - x), np.minimum(y - y0, y1 - y)) / 14, 0, 1)[..., None]
+    return out * (1 - inside) + day * tint * inside
+
+
 def pool(x, y, wide, high):
     """A lamp's light on what lies round (x, y), 1 in the middle."""
     return np.exp(-(((np.arange(1280)[None] - x) / wide) ** 2 + ((np.arange(720)[:, None] - y) / high) ** 2))[..., None]
@@ -155,6 +167,8 @@ def dress(raw, day, camp, light):
         there = np.zeros((720, 1280), bool)
         there[y0:y1, x0:x1] = True
         out[there] = (day * soft(out, there, 40) / np.maximum(soft(day, there, 40), 1) * 1.25)[there]
+    if light != 'day' and 'gun' in camp:
+        out = from_day(out, day, camp['gun'])
     if light == 'night' and 'dark' in camp:
         out = deep_night(out, camp)
     if 'sky' in camp and light == 'day':  # the day came out greenish: bluer from the top down to the haze

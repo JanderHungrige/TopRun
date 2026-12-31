@@ -18,7 +18,7 @@ export const CREW: Readonly<Record<CrewId, CrewMember>> = {
   mara: { name: 'SGT. MARA SANTOS', pitch: 1.1 },
   jonas: { name: 'JONAS RECK', pitch: 0.94 },
   crawler: { name: 'TILDA KASK', pitch: 1.25 },
-  engineer: { name: 'BRUNO HALVORSEN', pitch: 0.82 },
+  engineer: { name: 'BRUNO EKDAHL', pitch: 0.82 },
   rocket: { name: 'CPL. AMA BOATENG', pitch: 1.08 },
   medic: { name: 'ELIF AYDIN', pitch: 1.2 },
   sniper: { name: 'INES FALK', pitch: 1.12 },

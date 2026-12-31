@@ -113,5 +113,5 @@ describe('Two camps (doc 261)', () => {
     const fighters = new Set(m.units.filter((u) => u.side === 1 && !UNITS[u.kind].worker).map((u) => familyOfKind(u.kind)));
     expect(m.result === 'lost' || fighters.size === 2, `${m.result} ${[...fighters].join()}`).toBe(true);
     expect(m.stats.trained[1]).toBeGreaterThan(20);
-  });
+  }, 30_000); // eight minutes of two camps: 2.3 s here, over 5 s on the CI runner
 });

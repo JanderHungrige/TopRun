@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { CAMO_SCHEMES, schemeOf, WORLD_CAMO } from '../../src/data/rts/camo';
+import { worldOf } from '../../src/data/rts/art';
+import { MISSIONS } from '../../src/data/rts/missions';
 import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import {
   camoOpen, camoOpened, cloudCopy, commandStars, freshCommand, missionOpen, nextMission, parseCommand, parsePlay, pickCamo,
-  recordResult, type CommandSave, type MissionPlay,
+  recordResult, unpickCamo, wornCamo, type CommandSave, type MissionPlay,
 } from '../../src/game/command-save';
+import { landOf } from '../../src/game/field-worlds';
 import { defaultSave, parseSave } from '../../src/game/save';
 
 // The pilot's COMMAND progress (doc 175): parsing, opening missions and camo by stars, the play, the cloud copy.
@@ -15,15 +19,15 @@ const play: MissionPlay = {
 const withStars = (stars: CommandSave['stars']): CommandSave => ({ ...freshCommand(), stars });
 
 describe('the COMMAND save (doc 175)', () => {
-  it('a fresh pilot has no difficulty, the desert camo, no stars, no play', () => {
-    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {} });
+  it('a fresh pilot has no difficulty, no camo picked, no stars, no play', () => {
+    expect(defaultSave().command).toEqual({ difficulty: null, camo: 'desert', camoPicked: false, doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {} });
   });
 
   it('parses junk, missing and partial fields to defaults, keeps what is good', () => {
     expect(parseCommand(undefined)).toEqual(freshCommand());
     expect(parseCommand('x')).toEqual(freshCommand());
     const c = parseCommand({ difficulty: 'hard', camo: 'nope', stars: { c1m1: 3, c1m2: 9, c1m3: 0, x: 2 }, opened: true, play: 4 });
-    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', doctrine: null, stars: { c1m1: 3 }, opened: true, play: null, reels: [], records: {} });
+    expect(c).toEqual({ difficulty: 'hard', camo: 'desert', camoPicked: false, doctrine: null, stars: { c1m1: 3 }, opened: true, play: null, reels: [], records: {} });
     expect(parseCommand({ difficulty: 'mega' }).difficulty).toBeNull();
   });
 
@@ -32,6 +36,34 @@ describe('the COMMAND save (doc 175)', () => {
     expect(parseCommand({ camo: 'olive' }).camo).toBe('olive');
     const rich = { c1m1: 3, c1m2: 3, c1m3: 3, c1m4: 3, c1m5: 2 } as const;
     expect(parseCommand({ camo: 'winter', stars: rich }).camo).toBe('winter');
+  });
+
+  it('troops wear their world\'s own camo until the pilot picks one, and again after the pick is taken back', () => {
+    const fresh = freshCommand();
+    expect([wornCamo(fresh, 'desert'), wornCamo(fresh, 'jungle')]).toEqual(['desert', 'jungle']);
+    const olive = pickCamo(fresh, 'olive');
+    expect([wornCamo(olive, 'desert'), wornCamo(olive, 'jungle')]).toEqual(['olive', 'olive']);
+    expect(wornCamo(pickCamo(fresh, 'desert'), 'jungle')).toBe('desert');
+    expect(wornCamo(pickCamo(fresh, 'winter'), 'jungle')).toBe('jungle');
+    expect(unpickCamo(olive)).toEqual(fresh);
+  });
+
+  it('a pick survives the save; an old save counts as picked only with another scheme than the desert\'s', () => {
+    const stored = (c: CommandSave): CommandSave => parseCommand(JSON.parse(JSON.stringify(c)));
+    expect(wornCamo(stored(pickCamo(freshCommand(), 'desert')), 'jungle')).toBe('desert');
+    expect(wornCamo(stored(freshCommand()), 'jungle')).toBe('jungle');
+    expect(wornCamo(parseCommand({ camo: 'desert' }), 'jungle')).toBe('jungle');
+    expect(wornCamo(parseCommand({ camo: 'sand' }), 'jungle')).toBe('sand');
+    expect(wornCamo(parseCommand({ camo: 'winter', camoPicked: true }), 'jungle')).toBe('jungle');
+    expect(parseCommand({ camo: 'nope', camoPicked: true })).toEqual(freshCommand());
+  });
+
+  it('every world has a scheme of its own, and its missions are fought on its land', () => {
+    const own = Object.values(WORLD_CAMO);
+    expect(new Set(own).size).toBe(own.length);
+    for (const id of own) expect(schemeOf(id).id).toBe(id);
+    expect(schemeOf('nope')).toBe(CAMO_SCHEMES[0]);
+    for (const m of MISSIONS) expect(worldOf(m.map), m.id).toBe(landOf(m.world));
   });
 
   it('opens missions one after another by a star', () => {

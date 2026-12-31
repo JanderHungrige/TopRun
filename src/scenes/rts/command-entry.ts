@@ -1,6 +1,8 @@
 import type { Scene } from '../../core/scene';
+import { worldOf } from '../../data/rts/art';
 import { missionOf } from '../../data/rts/missions';
 import { firstSelected, worldOfMission } from '../../game/command-map';
+import { wornCamo } from '../../game/command-save';
 import { reelDue } from '../../game/rts/newsreel';
 import type { GameContext } from '../../game/state';
 import type { CommandRoute } from '../command-load';
@@ -28,7 +30,7 @@ export function commandScene(game: GameContext, route: CommandRoute): Scene {
     case 'commandMission':
       return new RtsMissionScene(game, missionOf(route.mission));
     case 'commandSkirmish':
-      return new MatchScene(game, route.family, route.map, { level: route.level, camo: game.save.command.camo });
+      return new MatchScene(game, route.family, route.map, { level: route.level, camo: wornCamo(game.save.command, worldOf(route.map)) });
     default:
       throw new Error(`unhandled: ${route satisfies never}`);
   }

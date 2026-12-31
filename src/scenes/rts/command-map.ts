@@ -3,15 +3,15 @@ import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId, WorldNo } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
 import { briefingActions, firstSelected, nodeState, worldMissions, worldOfMission, worldSelected } from '../../game/command-map';
-import { pickCamo, pickDoctrine, type CommandSave } from '../../game/command-save';
-import { fieldNo, isFieldWorld, worldIdOf, type FieldWorld, type WorldId } from '../../game/field-worlds';
+import { pickCamo, pickDoctrine, unpickCamo, type CommandSave } from '../../game/command-save';
+import { fieldNo, isFieldWorld, landOf, worldIdOf, type FieldWorld, type WorldId } from '../../game/field-worlds';
 import { nextMissionOn } from '../../game/progress';
 import { offersReduced } from '../../game/rts/pictures';
 import type { LineRef } from '../../game/dialogue-scripts';
 import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
-import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker } from './command-map-panels';
+import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker, WORLD_SWATCH } from './command-map-panels';
 import { MENU_BTN, WorldPicker } from '../map-top';
 import { GLOBE } from '../map-globe';
 import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
@@ -186,7 +186,7 @@ export class CommandMapScene implements Scene {
   private camoTap(p: { x: number; y: number }): void {
     const b = camoButtons().find((x) => hit(p, x));
     if (b?.id === 'done') this.overlay = null;
-    else if (b) this.setCommand(pickCamo(this.command, b.id.slice('camo:'.length)));
+    else if (b) this.setCommand(b.id === WORLD_SWATCH ? unpickCamo(this.command) : pickCamo(this.command, b.id.slice('camo:'.length)));
   }
 
   /** The doctrine picker: a tap picks an open one or NONE; DONE and Escape close it. */
@@ -215,7 +215,7 @@ export class CommandMapScene implements Scene {
     }
     if (this.overlay === 'opening') this.speech.render(ctx);
     if (this.overlay === 'difficulty') drawOverlay(ctx, 'choose', this.level, 'warpack', this.time);
-    if (this.overlay === 'camo') drawCamoPicker(ctx, c, this.time);
+    if (this.overlay === 'camo') drawCamoPicker(ctx, c, landOf(worldOfMission(this.selected)), this.time);
     if (this.overlay === 'doctrine') drawDoctrinePicker(ctx, c, this.time);
     if (this.overlay === 'pictures') drawPictureOffer(ctx, this.time);
   }

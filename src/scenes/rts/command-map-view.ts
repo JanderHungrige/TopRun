@@ -1,10 +1,10 @@
-import { CAMO_SCHEMES } from '../../data/rts/camo';
+import { schemeOf } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId, WorldNo } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
 import { NODE_R, NODES, nodeState, worldMissions, worldOfMission, type NodeState } from '../../game/command-map';
-import type { CommandSave } from '../../game/command-save';
-import { missionNumber, worldIdOf } from '../../game/field-worlds';
+import { wornCamo, type CommandSave } from '../../game/command-save';
+import { landOf, missionNumber, worldIdOf } from '../../game/field-worlds';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
 import { drawStars } from '../../render/photos/polaroid';
@@ -98,11 +98,10 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, game: GameContext, pic
   const stars = ids.reduce((n, id) => n + (c.stars[id] ?? 0), 0);
   const progress = t('map.progress', { done: won, of: ids.length, stars, max: ids.length * 3 });
   drawMapTop(ctx, game, { world: worldIdOf(no), progress, won: won === ids.length }, picker, time);
-  const scheme = CAMO_SCHEMES.find((s) => s.id === c.camo);
   const buttons: Button[] = [
     { ...TOP_BUTTONS.skirmish, label: t('rts.sk.button') },
     { ...TOP_BUTTONS.level, label: t('rts.c.level', { name: difficultyName(level) }) },
-    { ...TOP_BUTTONS.camo, label: t('rts.c.camo', { name: scheme ? t(scheme.label) : '' }) },
+    { ...TOP_BUTTONS.camo, label: t('rts.c.camo', { name: t(schemeOf(wornCamo(c, landOf(no))).label) }) },
   ];
   for (const b of buttons) drawButton(ctx, b, false, time);
 }

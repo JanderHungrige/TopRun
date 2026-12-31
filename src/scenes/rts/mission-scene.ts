@@ -1,8 +1,9 @@
-import { CAMO_SCHEMES, type CamoScheme } from '../../data/rts/camo';
+import { worldOf } from '../../data/rts/art';
+import { schemeOf, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
-import { camoOpened, doctrinesOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
+import { camoOpened, doctrinesOpened, missionOpen, recordResult, wornCamo, type PlayEntry } from '../../game/command-save';
 import { randomLight } from '../../game/base-light';
 import { majorLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
@@ -182,10 +183,7 @@ export class RtsMissionScene extends MatchCore {
   }
 
   protected get scheme(): CamoScheme {
-    const id = this.game.save.command.camo;
-    const c = CAMO_SCHEMES.find((x) => x.id === id) ?? CAMO_SCHEMES[0];
-    if (!c) throw new Error('no camo schemes');
-    return c;
+    return schemeOf(wornCamo(this.game.save.command, worldOf(this.mission.map)));
   }
 
   protected overlayTap(p: Tap): void {

@@ -23,7 +23,7 @@ test_files:
   - tests/unit/tapes.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
-status: in_progress
+status: complete
 phase: all
 mdd_version: 11
 tags: [rts, newsreel, frontier-reel, jungle, satire, comfyui, tapes, ground-command]

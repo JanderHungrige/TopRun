@@ -21,6 +21,7 @@ models: []
 test_files:
   - tests/unit/rts-newsreel.test.ts
   - tests/unit/tapes.test.ts
+  - tests/unit/field-worlds.test.ts
 data_flow: writes-existing
 last_synced: 2026-12-31
 status: complete

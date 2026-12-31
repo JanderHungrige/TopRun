@@ -6,8 +6,9 @@
 
 A preview renders the given cell box (beauty and, beside it, _shadow) without packing. A jungle map (its export's
 "world") renders the jungle's basalt, mud and creepers (doc 224); --world overrides it; the desert is the default.
---rim renders the land beyond the map's edge instead (doc 254), <map>_rim: the export's padded grid, only the ring of
-chunks round the map, named in the map's own cells (so from -8 on); a preview's region counts in the padded grid.
+The map always stands in the land beyond its edge (doc 254; the export's padded grid), so walls out there throw their
+shadow in and the light falls as if the land went on. --rim renders that land itself, <map>_rim: the ring of chunks round
+the map, named in the map's own cells (so from -8 on). A preview's region counts in the padded grid.
 """
 import argparse
 import os
@@ -22,7 +23,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from kit import atlas as A  # noqa: E402
-from kit import edge_light as EL  # noqa: E402
 from kit import heightfield as HF  # noqa: E402
 from kit import scene as SC  # noqa: E402
 from assets import terrain_mats as TM  # noqa: E402
@@ -107,10 +107,10 @@ def _groups(masks, fj, fi):
 LOOK = {'cliff': 'cliff', 'rubble': 'rubble', 'ramp_ns': 'track_ns', 'ramp_ew': 'track_ew', 'bed': 'bed', 'ground': 'sand'}
 
 
-def build(kind, level, mats, near=None, rim=0):
+def build(kind, level, mats, near):
     """The terrain's meshes by name (only those `near` what is rendered), and its height field for what stands on it."""
     n = kind.shape[0]
-    land, z, masks = HF.heights(kind, level, rim)
+    land, z, masks = HF.heights(kind, level, RIM)
     gx, gy = land.gx, land.gy
     attrs = {'gpos': np.stack([land.mx, -land.my, z], axis=-1).reshape(-1, 3)}
     attrs.update({k: masks[k].ravel() for k in ('fade', 'gravel', 'stone', 'tone')})
@@ -207,65 +207,61 @@ def _off_itself(path):
     A.save_png(arr, shadow)
 
 
-def _chunks(kind, ring=False):
-    """The 8 x 8 chunks with terrain in them or within a cell of them; with `ring` only those round the map."""
+def _chunks(kind, ring):
+    """The 8 x 8 chunks with terrain in them or within a cell of them: the map's own, or with `ring` those round it."""
     n = kind.shape[0]
     feat = kind != '.'
     out = []
     for cy in range(0, n, CHUNK):
         for cx in range(0, n, CHUNK):
-            if ring and 0 < cx < n - CHUNK and 0 < cy < n - CHUNK:
+            if ring == (0 < cx < n - CHUNK and 0 < cy < n - CHUNK):
                 continue
             if feat[max(0, cy - 1):cy + CHUNK + 1, max(0, cx - 1):cx + CHUNK + 1].any():
                 out.append((cx, cy))
     return out
 
 
-def _near(view, n, rim):
-    """Which cells of the grid count: a preview's box and three cells round it, a rim's ring and three cells of the map
-    beside it, else all (None)."""
+def _near(view, n, ring):
+    """Which cells of the grid count: a preview's box, the ring round the map or the map itself, each with the three cells
+    beside it."""
     if view is not None:
         x0, y0, x1, y1 = view[0] - 3, view[1] - 3, view[2] + 3, view[3] + 3
         return lambda x, y: (x >= x0) & (y >= y0) & (x <= x1) & (y <= y1)
-    if rim:
-        lo, hi = rim + 3, n - rim - 4
+    if ring:
+        lo, hi = RIM + 3, n - RIM - 4
         return lambda x, y: (x < lo) | (y < lo) | (x > hi) | (y > hi)
-    return None
+    lo, hi = RIM - 3, n - RIM + 2
+    return lambda x, y: (x >= lo) & (y >= lo) & (x <= hi) & (y <= hi)
 
 
 def _pack(opts, scene, catcher, res, kind, box_of, px):
     """Renders the chunks and packs them into the map's sheet, each named by its north-west cell on the map."""
-    rim = RIM if opts.rim else 0
-    name = f'{opts.map}_rim' if rim else opts.map
+    name = f'{opts.map}_rim' if opts.rim else opts.map
     out_dir = opts.out or os.path.join(REPO, 'src', 'assets', 'rts', 'terrain')
     with tempfile.TemporaryDirectory() as tmp:
-        chunks = _chunks(kind, rim > 0)
+        chunks = _chunks(kind, opts.rim)
         jobs = [(os.path.join(tmp, f'c{cx}_{cy}.png'), box_of(cx, cy, cx + CHUNK, cy + CHUNK)) for cx, cy in chunks]
         _render(scene, catcher, res, jobs, opts.samples)
-        for (path, _box), (cx, cy) in zip(jobs, chunks):
-            sides = '' if rim else EL.sides_of(cx, cy, kind.shape[0], CHUNK)
-            if sides:
-                A.save_png(EL.at_edge(A.load(path), px, sides), path)
-        entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx - rim},{cy - rim}'}
+        entries = [{'path': path, 'shadow': path.replace('.png', '_shadow.png'), 'ax': 0.0, 'ay': 0.0, 'name': f'{cx - RIM},{cy - RIM}'}
                    for (path, _box), (cx, cy) in zip(jobs, chunks)]
         A.pack(entries, os.path.join(out_dir, name), uniform=False,
-               meta={'dirs': 1, 'pxPerCell': px, 'chunk': CHUNK, 'cells': kind.shape[0] - 2 * rim}, alpha_q=70, bleed=8)
+               meta={'dirs': 1, 'pxPerCell': px, 'chunk': CHUNK, 'cells': kind.shape[0] - 2 * RIM}, alpha_q=70, bleed=8)
     return name, len(entries)
 
 
 def main():
     opts = _args()
     started = time.time()
-    data, kind, level = HF.load(os.path.join(HERE, 'maps', f'{opts.map}.json'), opts.rim)
-    n, rim, px = kind.shape[0], RIM if opts.rim else 0, opts.px or (64 if opts.rim else 96)
+    data, kind, level = HF.load(os.path.join(HERE, 'maps', f'{opts.map}.json'), True)
+    n, px = kind.shape[0], opts.px or (64 if opts.rim else 96)
     scene = SC.reset()
     scene.render.use_persistent_data = True
     SC.sun(scene)
     world = opts.world or data.get('world') or 'desert'
     mats = TM.all_mats(world)
     view = [int(v) for v in opts.region.split(',')] if opts.preview else None
-    near = _near(view, n, rim)
-    objs, field = build(kind, level, mats, near, rim)
+    near = _near(view, n, opts.rim)
+    objs, field = build(kind, level, mats, near)
     if world == 'jungle':
         from assets import terrain_jungle as extras
     else:

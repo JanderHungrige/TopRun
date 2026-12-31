@@ -2,6 +2,7 @@ import { BUILDINGS, UNITS, type UnitKind } from '../../data/rts/match-kinds';
 import { isBuilding, isUnit, type Building, type Match, type Order, type Unit } from './match';
 import { footprintClear, steerTo } from './match-move';
 import { edgeDist, rectDist } from './match-sites';
+import { siteNear } from './site-help';
 
 // Builders' other work (docs 129, 167): repairing damaged buildings and the commander's ground vehicles, going on with
 // the next unfinished site nearby (so a line of walls gets built one cell after another), and the pioneers' own mending
@@ -17,13 +18,7 @@ export const MEND_REACH = 6;
 
 /** After a site or a repair: the nearest unfinished own site within a few cells, else idle. */
 export function nextSite(m: Match, u: Unit): void {
-  let best = null;
-  let bestD = NEXT_SITE;
-  for (const b of m.buildings) {
-    if (b.side !== u.side || b.done || b.hp <= 0) continue;
-    const d = rectDist(u.x, u.y, b);
-    if (d < bestD) [best, bestD] = [b, d];
-  }
+  const best = siteNear(m, u, NEXT_SITE);
   u.order = best ? { type: 'build', kind: best.kind, cx: best.cx, cy: best.cy, site: best.id, paid: false } : { type: 'idle' };
 }
 
@@ -88,11 +83,20 @@ function mostHurt(m: Match, u: Unit): Building | Unit | null {
   return best;
 }
 
-/** Idle pioneers (builders only, doc 167) mend the most damaged thing near them while no enemy is close to them or it. */
+/** The player's idle pioneers go on with a site left standing near them (doc 251). */
+function takeUp(m: Match, u: Unit): boolean {
+  const site = u.side === 0 ? siteNear(m, u, MEND_REACH) : null;
+  if (!site || foeNear(m, u.side, site.x, site.y)) return false;
+  u.order = { type: 'build', kind: site.kind, cx: site.cx, cy: site.cy, site: site.id, paid: false };
+  return true;
+}
+
+/** Idle pioneers (builders only, doc 167) go on with a site, else mend the most damaged thing near them, while no enemy
+ * is close to them or it. */
 export function mendIdle(m: Match): void {
   for (const u of m.units) {
     if (u.hp <= 0 || u.inside !== 0 || u.order.type !== 'idle' || UNITS[u.kind].job !== 'build') continue;
-    if (m.minerals[u.side] < 1 || foeNear(m, u.side, u.x, u.y)) continue;
+    if (foeNear(m, u.side, u.x, u.y) || takeUp(m, u) || m.minerals[u.side] < 1) continue;
     const t = mostHurt(m, u);
     if (t) u.order = { type: 'repair', target: t.id };
   }

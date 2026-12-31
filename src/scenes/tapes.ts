@@ -1,30 +1,31 @@
 import type { Scene } from '../core/scene';
-import type { CampaignId } from '../data/types';
-import { tapeShelf, tapeSides, type Tape, type TapeSide } from '../game/tapes';
+import { isFieldWorld, type WorldId } from '../game/field-worlds';
+import { tapeReel, tapeRoute, tapeShelf, tapeSides, type Tape, type TapeSide } from '../game/tapes';
 import type { GameContext } from '../game/state';
 import { t } from '../i18n/i18n';
 import type { UiKey } from '../i18n/ui-en';
 import { drawPlate, preloadWorld } from '../render/celebration';
 import { drawIntroPlate, preloadIntro } from '../render/intro';
+import { drawReelStill, preloadReel } from '../render/rts/reel-plates';
 import { BACK_BTN, backButton } from '../render/rooms-chrome';
 import { COLORS, text } from '../render/text';
 import { hit, type Rect } from '../ui/widgets';
+import { WORLD_TITLE } from './map-top';
 
 // The hangar TV's tape shelf (doc 63): an old TV showing the picked tape, a VHS tape per world beside it — side A the
 // world's welcome film once seen (doc 97), side B its celebration once finished (doc 64); a blank one is "not recorded
 // yet". ↑/↓ pick a tape, ←/→ or a tap on a side label pick the side, ENTER / tap plays, ESC or BACK back to the base.
 
-const WORLD_NAME: Readonly<Record<CampaignId, UiKey>> = {
-  1: 'map.title', 2: 'map.title2', 3: 'map.title3', 4: 'map.title4', 5: 'map.title5', 6: 'map.title6', 7: 'map.title7',
+const SLEEVE: Readonly<Record<WorldId, string>> = {
+  1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e', 8: '#c08a4a', 9: '#1f4a34',
 };
-const SLEEVE: Readonly<Record<CampaignId, string>> = { 1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e' };
 const SCREEN: Rect = { x: 160, y: 168, w: 400, h: 225 };
 
-/** Seven tapes in a column (doc 110): 70 px a row, so the last one ends above the floor. */
-const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 100 + i * 70, w: 470, h: 62 });
+/** Nine tapes in a column (docs 110, 253): 56 px a row, so the last one ends on the floor. */
+const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 94 + i * 56, w: 470, h: 50 });
 const SIDE_KEY: Readonly<Record<TapeSide, UiKey>> = { welcome: 'tapes.welcome', victory: 'tapes.victory' };
 /** A side's label on the tape (it picks the side when tapped). */
-const sideRect = (r: Rect, k: number): Rect => ({ x: r.x + 136 + k * 150, y: r.y + 35, w: 142, h: 20 });
+const sideRect = (r: Rect, k: number): Rect => ({ x: r.x + 136 + k * 150, y: r.y + 26, w: 142, h: 19 });
 
 export class TapesScene implements Scene {
   private time = 0;
@@ -38,8 +39,12 @@ export class TapesScene implements Scene {
     const first = this.tapes.findIndex((tp) => tapeSides(tp).length > 0);
     this.pick = Math.max(0, first);
     for (const tp of this.tapes) {
-      if (tp.finished) preloadWorld(tp.world);
-      if (tp.welcome) preloadIntro(tp.world);
+      const { world } = tp;
+      if (isFieldWorld(world)) for (const sd of tapeSides(tp)) preloadReel(tapeReel(world, sd) ?? 'welcome');
+      else {
+        if (tp.finished) preloadWorld(world);
+        if (tp.welcome) preloadIntro(world);
+      }
     }
   }
 
@@ -102,9 +107,10 @@ export class TapesScene implements Scene {
   private play(): void {
     const tape = this.tapes[this.pick];
     const on = this.sides().on;
-    if (!tape || !on) return this.game.audio.play('denied');
+    const route = tape && on ? tapeRoute(tape.world, on) : null;
+    if (!route) return this.game.audio.play('denied');
     this.game.audio.play('uiSelect');
-    this.game.go({ to: on === 'welcome' ? 'intro' : 'celebration', world: tape.world, then: { to: 'tapes' } });
+    this.game.go(route);
   }
 
   private drawTv(ctx: CanvasRenderingContext2D): void {
@@ -118,7 +124,7 @@ export class TapesScene implements Scene {
     ctx.fillRect(SCREEN.x - 8, SCREEN.y - 8, SCREEN.w + 16, SCREEN.h + 16);
     const tape = this.tapes[this.pick];
     const on = this.sides().on;
-    const shown = tape && on && (on === 'welcome' ? drawIntroPlate(ctx, tape.world, SCREEN) : drawPlate(ctx, tape.world, 0, 1, SCREEN));
+    const shown = tape && on && this.drawStill(ctx, tape.world, on);
     if (!shown) this.snow(ctx);
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     for (let y = SCREEN.y; y < SCREEN.y + SCREEN.h; y += 4) ctx.fillRect(SCREEN.x, y, SCREEN.w, 1);
@@ -132,6 +138,13 @@ export class TapesScene implements Scene {
     ctx.fillRect(140, 446, 520, 30);
     ctx.fillStyle = Math.floor(this.time * 2) % 2 === 0 ? '#80d890' : '#1a4a28';
     ctx.fillRect(560, 456, 40, 8);
+  }
+
+  /** The first picture of a recording on the TV's screen; false while it loads. */
+  private drawStill(ctx: CanvasRenderingContext2D, world: WorldId, side: TapeSide): boolean {
+    if (!isFieldWorld(world)) return side === 'welcome' ? drawIntroPlate(ctx, world, SCREEN) : drawPlate(ctx, world, 0, 1, SCREEN);
+    const reel = tapeReel(world, side);
+    return reel !== null && drawReelStill(ctx, reel, SCREEN);
   }
 
   private snow(ctx: CanvasRenderingContext2D): void {
@@ -155,17 +168,17 @@ export class TapesScene implements Scene {
     ctx.fillStyle = recorded ? '#f0efea' : '#8a90aa';
     ctx.fillRect(r.x + 120, r.y + 6, r.w - 140, r.h - 12);
     ctx.fillStyle = '#120b14';
-    ctx.fillRect(r.x + 16, r.y + 9, 88, 44);
+    ctx.fillRect(r.x + 16, r.y + 7, 88, 36);
     for (const cx of [r.x + 38, r.x + 82]) {
       ctx.fillStyle = '#f0efea';
       ctx.beginPath();
-      ctx.arc(cx, r.y + 31, 11, 0, Math.PI * 2);
+      ctx.arc(cx, r.y + 25, 10, 0, Math.PI * 2);
       ctx.fill();
     }
     const ink = recorded ? '#120b14' : '#3a3f48';
-    const title = recorded ? `${t('tapes.world', { n: tape.world })} · ${t(WORLD_NAME[tape.world])}` : t('tapes.world', { n: tape.world });
-    text(ctx, title, r.x + 136, r.y + 27, { size: 18, display: true, color: ink, maxWidth: r.w - 170 });
-    if (!recorded) text(ctx, t('tapes.blank'), r.x + 136, r.y + 49, { size: 14, color: ink, maxWidth: r.w - 170 });
+    const title = recorded ? `${t('tapes.world', { n: tape.world })} · ${t(WORLD_TITLE[tape.world])}` : t('tapes.world', { n: tape.world });
+    text(ctx, title, r.x + 136, r.y + 22, { size: 17, display: true, color: ink, maxWidth: r.w - 170 });
+    if (!recorded) text(ctx, t('tapes.blank'), r.x + 136, r.y + 40, { size: 13, color: ink, maxWidth: r.w - 170 });
     sides.forEach((sd, k) => this.drawSide(ctx, sideRect(r, k), sd, on && sides[Math.min(this.side, sides.length - 1)] === sd));
     if (on) {
       ctx.strokeStyle = COLORS.gold;

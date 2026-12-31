@@ -5,6 +5,7 @@ import { MISSIONS } from '../../data/rts/missions';
 import { RESEARCH_KINDS, type ResearchKind } from '../../data/rts/research';
 import { briefingActions, replacesPlay } from '../../game/command-map';
 import { CAMO_AT, camoOpen, type CommandSave } from '../../game/command-save';
+import { missionNumber } from '../../game/field-worlds';
 import { newRun, parSeconds } from '../../game/rts/objectives';
 import { t } from '../../i18n/i18n';
 import { drawPortrait } from '../../render/portraits';
@@ -19,7 +20,7 @@ import { objectiveText } from './mission-hud';
 // The COMMAND map's panels (doc 177): the briefing of the selected mission — Major Brennan with the brief, the
 // objectives, what is new, the par, LAUNCH or CONTINUE — and the camo picker (three schemes open, four by stars).
 
-const BRIEF = { x: 836, y: 62, w: 432, h: 646 } as const;
+const BRIEF = { x: 836, y: 76, w: 432, h: 632 } as const;
 const IN = BRIEF.x + 16;
 const WIDTH = BRIEF.w - 32;
 
@@ -29,13 +30,15 @@ const unlockName = (k: Unlock): string => t(isResearch(k) ? researchKey(k) : nam
 export function briefingButtons(c: CommandSave, m: Mission): Button[] {
   const y = BRIEF.y + BRIEF.h - 66;
   const actions = briefingActions(c, m.id);
+  const base = { id: 'base', label: t('map.base'), x: IN + WIDTH - 96, y, w: 96, h: 54 };
   if (actions.includes('continue')) {
     return [
-      { id: 'continue', label: t('rts.c.continue'), x: IN, y, w: 232, h: 54, primary: true },
-      { id: 'restart', label: t('rts.c.restart'), x: IN + 244, y, w: WIDTH - 244, h: 54 },
+      { id: 'continue', label: t('rts.c.continue'), x: IN, y, w: 164, h: 54, primary: true },
+      { id: 'restart', label: t('rts.c.restart'), x: IN + 172, y, w: WIDTH - 276, h: 54 },
+      base,
     ];
   }
-  return actions.includes('launch') ? [{ id: 'launch', label: t('rts.c.launch'), x: IN, y, w: WIDTH, h: 54, primary: true }] : [];
+  return [{ id: 'launch', label: t('rts.c.launch'), x: IN, y, w: WIDTH - 104, h: 54, primary: true, enabled: actions.includes('launch') }, base];
 }
 
 /** The brief beside Brennan's portrait for three lines, then the full width. */
@@ -75,12 +78,13 @@ function drawFooter(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, l
 
 export function drawBriefing(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, level: Difficulty, time: number): void {
   drawPanel(ctx, BRIEF, { fill: COLORS.panel, edge: COLORS.panelEdge });
-  text(ctx, t('rts.c.mission', { n: m.number }), IN, BRIEF.y + 30, { size: 13, display: true, color: COLORS.dim });
+  text(ctx, t('rts.c.mission', { n: missionNumber(m.id) }), IN, BRIEF.y + 30, { size: 13, display: true, color: COLORS.dim });
   text(ctx, t(m.name), IN, BRIEF.y + 60, { size: 24, display: true, color: COLORS.gold, maxWidth: WIDTH });
   const y0 = BRIEF.y + 76;
   if (briefingActions(c, m.id).length === 0) {
-    const hint = m.number === 1 ? t('rts.c.lockedWorld') : t('rts.c.lockedHint', { n: m.number - 1 });
+    const hint = m.number === 1 ? t('rts.c.lockedWorld') : t('rts.c.lockedHint', { n: missionNumber(m.id) - 1 });
     text(ctx, hint, IN, y0 + 40, { size: 16, color: COLORS.dim, maxWidth: WIDTH });
+    for (const b of briefingButtons(c, m)) drawButton(ctx, b, false, time);
     return;
   }
   drawPortrait(ctx, 'major', { x: IN, y: y0 + 10, w: 84, h: 100 }, { t: time, mouth: 0, mood: 'neutral', gesture: 'none' });

@@ -2,10 +2,13 @@ import { BASE_KINDS, BUILDINGS, type BuildingKind, type UnitKind } from '../../d
 import type { ResearchKind } from '../../data/rts/research';
 import { armyIds } from '../../game/rts/control-groups';
 import { bridgeNear } from '../../game/rts/bridges';
-import { isBuilding, isUnit } from '../../game/rts/match';
+import { isBuilding, isUnit, type Building } from '../../game/rts/match';
 import { carries } from '../../game/rts/carrier';
 import { brushAt, GREEN } from '../../game/rts/thickets';
 import { boxSelect, intentAt, sameKind, thingAt } from '../../game/rts/match-intent';
+import { rallies, ralliesOf, rallyThing } from '../../game/rts/rally';
+import { builderFor } from '../../game/rts/site-help';
+import { fitsTrench, trenchNear } from '../../game/rts/trench-duty';
 import { screenToWorld, type Point } from '../../game/rts/view';
 import { panelButtons, PANEL_TOP } from './match-panel';
 import { placeTap, placing, startPlacing, type Mode } from './match-place';
@@ -50,6 +53,7 @@ export function ground(s: Session, w: Point, alt: boolean): void {
   if (s.mode.type === 'bridge') return bridgeTap(s, w, alt);
   if (s.mode.type === 'mines' || s.mode.type === 'charge') return raidTap(s, s.mode.type, w, alt);
   if (s.mode.type === 'burn') return burnTap(s, w, alt);
+  if (s.mode.type === 'rally') return rallyTap(s, s.mode.all, w, alt);
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -101,11 +105,50 @@ function burnTap(s: Session, w: Point, alt: boolean): void {
   s.fx.ping(w.x, w.y, true);
 }
 
+/** The selected building that sends its troops to a rally point. */
+export function rallying(s: Pick<Session, 'm' | 'selected'>): Building | null {
+  const b = s.selected.length === 1 ? s.m.byId.get(s.selected[0] ?? 0) : undefined;
+  return isBuilding(b) && b.side === 0 && rallies(b) ? b : null;
+}
+
+/** A tap in rally mode: the troops of the building, or of all of its kind, gather there (doc 258). */
+function rallyTap(s: Session, all: boolean, w: Point, alt: boolean): void {
+  s.mode = { type: 'normal' };
+  const b = rallying(s);
+  if (alt || !b) return;
+  const patch = rallyThing(s.m, 0, w.x, w.y);
+  for (const x of ralliesOf(s.m, b, all)) order(s, { type: 'rally', id: x.id, x: w.x, y: w.y, patch });
+  s.fx.ping(w.x, w.y, false);
+}
+
+/** The buttons of rally mode: for all of the kind, and no rally point any more. */
+function rallyPress(s: Session, id: string): void {
+  const b = rallying(s);
+  if (!b || s.mode.type !== 'rally') return;
+  if (id === 'rallyAll') return void (s.mode = { type: 'rally', all: !s.mode.all });
+  for (const x of ralliesOf(s.m, b, s.mode.all)) order(s, { type: 'unrally', id: x.id });
+  s.mode = { type: 'normal' };
+}
+
 export function boxed(s: Session, b: Box): void {
   const a = screenToWorld(s.cam, b.x0, b.y0);
   const z = screenToWorld(s.cam, b.x1, b.y1);
   s.selected = boxSelect(s.m, 0, a.x, a.y, z.x, z.y);
   s.mode = { type: 'normal' };
+}
+
+/** The selected infantry gets down into the nearest trench (doc 252). */
+function intoTrench(s: Session): void {
+  const units = s.m.units.filter((u) => s.selected.includes(u.id) && fitsTrench(u) && u.order.type !== 'man');
+  const near = trenchNear(s.m, units);
+  if (near) order(s, { type: 'man', ids: units.map((u) => u.id), trench: near.id });
+}
+
+/** The site's own button: the nearest free builder goes on with it (doc 251). */
+function goOn(s: Session, id: number): void {
+  const site = s.m.byId.get(id);
+  const u = isBuilding(site) ? builderFor(s.m, 0, site) : null;
+  if (u) order(s, { type: 'resume', ids: [u.id], site: id });
 }
 
 /** The selected bunkers and carriers UNLOAD empties. */
@@ -117,7 +160,7 @@ function unloadable(s: Session): number[] {
 }
 
 function cancel(s: Session): void {
-  if (placing(s.mode)) {
+  if (placing(s.mode) || s.mode.type === 'rally') {
     s.mode = { type: 'normal' };
     return;
   }
@@ -132,6 +175,7 @@ function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'mines' || id === 'charge' || id === 'burn') return mode.type === id ? { type: 'normal' } : { type: id };
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
+  if (id === 'rally') return { type: 'rally', all: false };
   return null;
 }
 
@@ -143,9 +187,13 @@ export function press(s: Session, id: string, enabled: boolean, why: string | un
   const b = s.selected[0] ?? 0;
   if (kind === 't') return order(s, { type: 'train', id: b, kind: arg as UnitKind });
   if (kind === 'r') return order(s, { type: 'research', id: b, kind: arg as ResearchKind });
+  if (id === 'resume') return goOn(s, b);
+  if (id === 'rallyAll' || id === 'unrally') return rallyPress(s, id);
   if (id === 'scrap') return order(s, { type: 'scrap', id: b });
   if (id === 'stopResearch') return order(s, { type: 'cancelResearch', id: b });
   s.mode = modeFor(id, s.mode) ?? s.mode;
+  if (id === 'man') return intoTrench(s);
+  if (id === 'climb') return order(s, { type: 'climb', ids: s.selected });
   if (id === 'stop') order(s, { type: 'stop', ids: s.selected });
   if (id === 'reinforce' || id === 'retreat') order(s, { type: id, ids: s.selected });
   if (id === 'cancel') cancel(s);

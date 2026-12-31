@@ -6,11 +6,14 @@
 export interface FrameSet { base: string; talk?: string; half?: string; blink?: string }
 
 const FIXED = import.meta.glob<string>('../../assets/portraits/*.png', { eager: true, query: '?url', import: 'default' });
+const FIELD = import.meta.glob<string>('../../assets/portraits/field/**/*.png', { eager: true, query: '?url', import: 'default' });
 const CUSTOM = import.meta.glob<string>('../../assets/portraits/custom/*.png', { eager: true, query: '?url', import: 'default' });
 
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.png$/, '');
 
 const fixed = new Map(Object.entries(FIXED).map(([path, url]) => [fileName(path), url]));
+/** `vera`, `desert/tank`, … */
+const field = new Map(Object.entries(FIELD).map(([path, url]) => [path.slice(path.indexOf('/field/') + 7).replace(/\.png$/, ''), url]));
 const custom = new Map(Object.entries(CUSTOM).map(([path, url]) => [fileName(path), url]));
 
 function frames(files: ReadonlyMap<string, string>, name: string): FrameSet | null {
@@ -21,6 +24,12 @@ function frames(files: ReadonlyMap<string, string>, name: string): FrameSet | nu
 
 /** The frames of a fixed character or preset pilot (`admiral`, `pilot2`, …), or null while its image is missing. */
 export const fixedFrames = (id: string): FrameSet | null => frames(fixed, id);
+
+/**
+ * The frames of one of the Ground Command's field crew (doc 245): dressed for the world they fight in, or, for the staff
+ * indoors, the one picture they have. Null while the image is missing.
+ */
+export const crewFrames = (id: string, world: string): FrameSet | null => frames(field, `${world}/${id}`) ?? frames(field, id);
 
 /** The builder's portraits that exist, by name (`kid-fair-blond-long`, …). */
 export const CUSTOM_KEYS: readonly string[] = Object.freeze([...custom.keys()].filter((k) => !/-(talk|half|blink)$/.test(k)).sort());

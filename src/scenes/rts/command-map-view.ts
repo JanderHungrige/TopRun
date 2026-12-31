@@ -1,31 +1,28 @@
 import { CAMO_SCHEMES } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId, WorldNo } from '../../data/rts/mission-types';
-import { MISSION_IDS, missionOf } from '../../data/rts/missions';
-import {
-  CAMPAIGN_WORLDS, NODE_R, NODES, nodeState, worldMissions, worldOfMission, worldOpen, type NodeState,
-} from '../../game/command-map';
-import { commandStars, type CommandSave } from '../../game/command-save';
+import { missionOf } from '../../data/rts/missions';
+import { NODE_R, NODES, nodeState, worldMissions, worldOfMission, type NodeState } from '../../game/command-map';
+import type { CommandSave } from '../../game/command-save';
+import { missionNumber, worldIdOf } from '../../game/field-worlds';
+import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
-import type { UiKey } from '../../i18n/ui-en';
 import { drawStars } from '../../render/photos/polaroid';
 import { COLORS, measure, text } from '../../render/text';
-import { drawButton, drawPanel, hit, type Button } from '../../ui/widgets';
+import { drawButton, type Button } from '../../ui/widgets';
+import { drawMapTop, type WorldPicker } from '../map-top';
 import { INK, MAP, mapGround } from './command-map-ground';
 import { difficultyName } from './match-menu';
 
-// The COMMAND map's picture (docs 177, 226): a tactical map of the world shown, drawn in code (command-map-ground.ts),
-// with its six missions as nodes along a dashed route, the five worlds as tabs (open ones can be tapped) and the top
-// bar (with SKIRMISH, doc 190).
+// The picture of a Ground Command world's map (docs 177, 226, 253): a tactical map drawn in code (command-map-ground.ts), its
+// six missions as nodes along a dashed route, numbered on through the whole campaign, under the top bar of every world.
 
 export { MAP } from './command-map-ground';
-const WORLD_KEYS: readonly UiKey[] = ['rts.c.w1', 'rts.c.w2', 'rts.c.w3', 'rts.c.w4', 'rts.c.w5'];
-
+/** The row of choices under the top bar (skirmish, doctrine, difficulty, camo; the doctrine's in doctrine-panel.ts). */
 export const TOP_BUTTONS = {
-  back: { id: 'back', x: 12, y: 8, w: 130, h: 42 },
-  skirmish: { id: 'skirmish', x: 548, y: 8, w: 160, h: 42 },
-  level: { id: 'level', x: 820, y: 8, w: 210, h: 42 },
-  camo: { id: 'camo', x: 1040, y: 8, w: 228, h: 42 },
+  skirmish: { id: 'skirmish', x: 20, y: 70, w: 164, h: 38 },
+  level: { id: 'level', x: 440, y: 70, w: 186, h: 38 },
+  camo: { id: 'camo', x: 634, y: 70, w: 186, h: 38 },
 } as const;
 
 function drawRoute(ctx: CanvasRenderingContext2D, c: CommandSave, ids: readonly MissionId[]): void {
@@ -77,7 +74,7 @@ function drawNode(ctx: CanvasRenderingContext2D, c: CommandSave, id: MissionId, 
   ctx.arc(x, y, NODE_R, 0, Math.PI * 2);
   ctx.fill();
   if (state === 'locked') padlock(ctx, x, y);
-  else text(ctx, String(mission.number), x, y + 10, { size: 28, display: true, align: 'center', color: '#1c2230' });
+  else text(ctx, String(missionNumber(id)), x, y + 8, { size: 23, display: true, align: 'center', color: '#1c2230' });
   if (state === 'done') {
     ctx.fillStyle = 'rgba(28,34,48,0.85)';
     ctx.beginPath();
@@ -93,34 +90,14 @@ function drawNode(ctx: CanvasRenderingContext2D, c: CommandSave, id: MissionId, 
   }
 }
 
-/** A world's tab (world 1–5). */
-export const tabRect = (world: number): { x: number; y: number; w: number; h: number } => ({ x: MAP.x + (world - 1) * 160, y: 62, w: 152, h: 40 });
-
-/** The world tabs: the one shown gold, open ones light, the rest "later". */
-function drawTabs(ctx: CanvasRenderingContext2D, c: CommandSave, shown: WorldNo): void {
-  WORLD_KEYS.forEach((key, i) => {
-    const r = tabRect(i + 1);
-    const [on, open] = [i + 1 === shown, worldOpen(c, i + 1)];
-    drawPanel(ctx, r, { fill: on ? 'rgba(255,200,61,0.18)' : 'rgba(6,10,18,0.6)', edge: on ? COLORS.gold : open ? 'rgba(200,214,228,0.6)' : 'rgba(120,140,160,0.35)', radius: 6 });
-    const color = on ? COLORS.gold : open ? COLORS.ink : COLORS.faint;
-    text(ctx, `${i + 1} ${t(key)}`, r.x + 12, r.y + 26, { size: 15, display: true, color, maxWidth: open ? 130 : 80 });
-    if (!open) text(ctx, t('rts.c.later'), r.x + r.w - 10, r.y + 26, { size: 12, align: 'right', color: COLORS.faint });
-  });
-}
-
-/** The open world whose tab is under a tap. */
-export function tabAt(c: CommandSave, p: { x: number; y: number }): WorldNo | null {
-  return CAMPAIGN_WORLDS.find((w) => worldOpen(c, w) && hit(p, tabRect(w))) ?? null;
-}
-
-const TITLE: Readonly<Record<WorldNo, UiKey>> = { 1: 'rts.c.title', 2: 'rts.c.title2' };
-
-export function drawTopBar(ctx: CanvasRenderingContext2D, c: CommandSave, level: Difficulty, world: WorldNo, time: number): void {
-  ctx.fillStyle = 'rgba(6,10,18,0.85)';
-  ctx.fillRect(0, 0, 1280, 56);
-  drawButton(ctx, { ...TOP_BUTTONS.back, label: t('rts.m.back') }, false, time);
-  text(ctx, t(TITLE[world]), 160, 37, { size: 20, display: true, color: COLORS.gold, maxWidth: 376 });
-  text(ctx, t('rts.c.stars', { n: commandStars(c), of: MISSION_IDS.length * 3 }), 800, 37, { size: 18, align: 'right', color: COLORS.ink });
+/** The world map's top bar as on every world (doc 253), and the choices under it. */
+export function drawTopBar(ctx: CanvasRenderingContext2D, game: GameContext, picker: WorldPicker, level: Difficulty, no: WorldNo, time: number): void {
+  const c = game.save.command;
+  const ids = worldMissions(no);
+  const won = ids.filter((id) => (c.stars[id] ?? 0) > 0).length;
+  const stars = ids.reduce((n, id) => n + (c.stars[id] ?? 0), 0);
+  const progress = t('map.progress', { done: won, of: ids.length, stars, max: ids.length * 3 });
+  drawMapTop(ctx, game, { world: worldIdOf(no), progress, won: won === ids.length }, picker, time);
   const scheme = CAMO_SCHEMES.find((s) => s.id === c.camo);
   const buttons: Button[] = [
     { ...TOP_BUTTONS.skirmish, label: t('rts.sk.button') },
@@ -135,7 +112,6 @@ export function drawMap(ctx: CanvasRenderingContext2D, c: CommandSave, selected:
   const world = worldOfMission(selected);
   ctx.fillStyle = '#121822';
   ctx.fillRect(0, 0, 1280, 720);
-  drawTabs(ctx, c, world);
   ctx.drawImage(mapGround(world), MAP.x, MAP.y);
   ctx.strokeStyle = 'rgba(20,16,10,0.6)';
   ctx.lineWidth = 2;

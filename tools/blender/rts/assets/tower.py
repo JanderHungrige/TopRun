@@ -1,15 +1,17 @@
 """The cannon tower (docs 149, 237), 2 × 2, in three looks: a concrete tower patched and sandbagged; a steel lattice with
 armour plates hung round its head; a crib of logs filled with earth. All end at the same height, where a boxy cannon turret
-with a long barrel turns in 16 directions (tower_gun). Built for the camera in the south (-y)."""
+with a long barrel turns in 16 directions (tower_gun). The ladder and the stores are
+at its back, towards the camera (south, -y), the sandbags round its other sides (doc 255)."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import materials as M
+from kit import sacks as K
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 TOP = 1.15
@@ -36,7 +38,7 @@ def _concrete(r, m, rnd):
     for x, z in ((-0.3, 0.42), (0.18, 0.5), (0.36, 0.3)):  # where shells have bitten
         parts.append(S.sphere('scar', rnd.uniform(0.05, 0.08), (x, -0.57 + z * 0.121, z), m['soot'], r, scale=(1.2, 0.18, 1.0), seg=9))
     parts += D.patches(f, m, rnd, [(0.12, 0.535, 0.4), (-0.2, 0.55, 0.3)], tilt=-0.12) + C.put(f, m, L.ladder, 0.36, 0.72, 0.0, length=1.12, lean=0.2) + D.cable(r, m, (-0.5, -0.3, 0.75), (-0.88, -0.6, 0.02), 0.1, 0.014)
-    parts += D.bags(r, m, rnd, [(-0.78, -0.35), (-0.72, -0.8), (-0.1, -0.86), (0.15, -0.86)], rows=3, size=0.11) + C.put(f, m, C.crates, -0.7, 0.62, 0.3, 0.75) + C.put(f, m, C.drum, 0.84, 0.1, mat='rust') + C.put(r, m, L.lamp_post, 0.86, 0.4, 2.6, 1.0)
+    parts += K.wall(r, m['burlap'], rnd, [(-0.84, -0.5), (-0.86, 0.3), (-0.6, 0.86), (0.6, 0.86), (0.86, 0.3), (0.84, -0.5)], 4) + C.put(f, m, C.crates, -0.7, 0.62, 0.3, 0.75) + C.put(f, m, C.drum, 0.84, 0.1, mat='rust') + C.put(r, m, L.lamp_post, 0.86, 0.4, 2.6, 1.0)
     return parts + C.put(f, m, L.table, -0.2, 0.86, 0.2, 0.62)
 
 
@@ -50,7 +52,7 @@ def _steel(r, m, rnd):
             parts.append(S.box('plate', (0.31, 0.03, rnd.uniform(0.3, 0.42)), (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), TOP - 0.17), m[rnd.choice(('olive', 'tin', 'sand', 'rust'))], r, bevel=0.005, rot=(rnd.uniform(-0.03, 0.03), rnd.uniform(-0.04, 0.04), a)))
     parts += [S.frustum('foot', (0.24, 0.24), (0.17, 0.17), 0, 0.12, (sx * 0.6, sy * 0.6, 0), m['conc'], r) for sx in (-1, 1) for sy in (-1, 1)]
     parts += C.put(f, m, L.ladder, 0.12, 0.68, 0.0, length=1.12, lean=0.14) + C.put(r, m, C.container, 0.02, 0.1, 0.05, size=(0.8, 0.5, 0.46), mat='olive') + D.window(f, m, -0.22, 0.17, 0.28, 0.16, 0.12)
-    parts += D.bags(r, m, rnd, [(-0.85, -0.2), (-0.8, -0.72), (-0.35, -0.88)], rows=3, size=0.11) + D.bags(r, m, rnd, [(0.3, -0.88), (0.8, -0.72), (0.84, -0.3)], rows=2, size=0.11) + C.put(f, m, C.drums, -0.62, 0.3, 0.6, 0.85, n=3) + C.put(f, m, C.crate_open, 0.62, 0.56, 0.4, 0.8)
+    parts += K.wall(r, m['burlap'], rnd, [(-0.85, -0.2), (-0.8, -0.72), (-0.35, -0.88)], 4) + K.wall(r, m['burlap'], rnd, [(0.3, -0.88), (0.8, -0.72), (0.84, -0.3)], 2) + C.put(f, m, C.drums, -0.62, 0.3, 0.6, 0.85, n=3) + C.put(f, m, C.crate_open, 0.62, 0.56, 0.4, 0.8)
     return parts + D.cable(r, m, (0.44, -0.44, TOP - 0.1), (0.9, -0.55, 0.02), 0.08, 0.012) + D.aerials(r, m, -0.45, 0.45, TOP, rnd, 2) + C.put(f, m, L.plant, 0.36, 0.42)
 
 
@@ -70,12 +72,13 @@ def _crib(r, m, rnd):
             parts.append(S.cyl('log_face', 0.05, half * 1.9, (0, -half + 0.03, z), m['plank'], r, rot=(0, R90, 0), verts=11))
     parts += [S.box('deck_board', (0.13, 1.08, 0.03), (-0.45 + i * 0.15, 0, TOP - 0.02), m['plank'], r, bevel=0.004, rot=(0, 0, rnd.uniform(-0.03, 0.03))) for i in range(7)] + _head(m, r)
     parts += [S.box('slit', (0.5, 0.05, 0.08), (0, -0.56, 0.78), m['soot'], r, bevel=0.0), S.box('slit_sill', (0.6, 0.1, 0.03), (0, -0.59, 0.72), m['tin'], r, bevel=0.004)] + C.put(f, m, L.ladder, -0.34, 0.86, 0.0, length=1.2, lean=0.26)
-    parts += D.bags(r, m, rnd, [(-0.62, -0.78), (0.0, -0.86), (0.2, -0.84)], rows=2, size=0.115) + D.bags(r, m, rnd, [(-0.5, -0.6), (-0.1, -0.62)], rows=1, size=0.09, z=0.55) + C.put(f, m, L.timber, -0.78, 0.35, R90, 0.85) + C.put(f, m, L.tools, 0.82, 0.5, 0.3, 0.9)
+    parts += K.wall(r, m['burlap'], rnd, [(-0.84, -0.42), (-0.84, 0.4), (-0.5, 0.84), (0.5, 0.84), (0.84, 0.4), (0.84, -0.42)], 2) + K.wall(r, m['burlap'], rnd, [(-0.5, -0.6), (-0.1, -0.62)], 1, z=0.55) + C.put(f, m, L.timber, -0.78, 0.35, R90, 0.85) + C.put(f, m, L.tools, 0.82, 0.5, 0.3, 0.9)
     return parts + C.put(r, m, L.barrow, -0.84, 0.3, 0.4, 0.85) + C.put(f, m, C.sacks, -0.72, 0.84, 0.1, 0.7) + D.bulbs(r, m, (-0.55, -0.6, 1.0), (0.6, -0.6, 0.95), 5, 0.1)
 
 
 def base(r, m, v):
-    return (_concrete, _steel, _crib)[v](r, m, random.Random(191 + v))
+    m['burlap'] = K.burlap()
+    return (_concrete, _steel, _crib)[v](r, m, twin.rng(191 + v))
 
 
 def gun(r, mat):
@@ -93,4 +96,4 @@ def gun(r, mat):
         S.cyl('antenna', 0.006, 0.5, (-0.2, -0.25, z + 0.48), mat['metal'], r, verts=6, bevel=0.0), S.box('tooth', (0.2, 0.06, 0.05), (-0.28, 0.12, z + 0.13), mat['yellow'], r, bevel=0.01)]
 
 
-build, SHEETS = B.turret('tower', 2, base, gun, PIVOT_Z, 1.6, gun_ortho=3.4, gun_catcher=False, variants=3)
+build, SHEETS = B.turret('tower', 2, base, gun, PIVOT_Z, 1.6, gun_ortho=3.4, gun_catcher=False, looks=3)

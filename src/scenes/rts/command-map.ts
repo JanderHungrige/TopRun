@@ -1,16 +1,20 @@
 import type { Scene } from '../../core/scene';
 import type { Difficulty } from '../../data/rts/difficulty';
-import type { MissionId } from '../../data/rts/mission-types';
-import { MISSION_IDS, missionOf } from '../../data/rts/missions';
-import { briefingActions, firstSelected, nodeState, worldOfMission, worldSelected } from '../../game/command-map';
+import type { MissionId, WorldNo } from '../../data/rts/mission-types';
+import { missionOf } from '../../data/rts/missions';
+import { briefingActions, firstSelected, nodeState, worldMissions, worldOfMission, worldSelected } from '../../game/command-map';
 import { pickCamo, pickDoctrine, type CommandSave } from '../../game/command-save';
+import { fieldNo, isFieldWorld, worldIdOf, type FieldWorld, type WorldId } from '../../game/field-worlds';
+import { nextMissionOn } from '../../game/progress';
 import { offersReduced } from '../../game/rts/pictures';
 import type { LineRef } from '../../game/dialogue-scripts';
 import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
 import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker } from './command-map-panels';
-import { drawMap, drawTopBar, nodeAt, tabAt, TOP_BUTTONS } from './command-map-view';
+import { MENU_BTN, WorldPicker } from '../map-top';
+import { GLOBE } from '../map-globe';
+import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
 import { DOCTRINE_BUTTON, doctrineButtons, doctrineOf, drawDoctrineButton, drawDoctrinePicker } from './doctrine-panel';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
 import { cycle, defaultChoice, skirmishRoute, type SkirmishChoice } from '../../game/rts/skirmish';
@@ -18,11 +22,11 @@ import { MAP_IDS } from '../../data/rts/maps';
 import { drawPictureOffer, offerButtons } from './picture-offer';
 import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
-// The COMMAND campaign map (docs 177, 226): the selected mission's world with its six missions (a tap on an open world's
-// tab shows that one; left and right walk every open mission), the selected one's briefing, LAUNCH / CONTINUE, the
-// difficulty and the camo scheme; on the first visit the admiral and Major Brennan open the campaign and the difficulty
-// is picked. DOCTRINE opens the picker of doc 234, SKIRMISH the free skirmish's choice (doc 190), kept while the game runs.
-// After a match that broke off the map first offers reduced pictures (doc 235).
+// The map of a Ground Command world (docs 177, 226, 253): the campaign's worlds 8 and 9, with the globe, the pilot and MENU
+// like every world's map; its six missions (left and right walk the open ones), the selected one's briefing with LAUNCH /
+// CONTINUE and BASE (the world's field camp), and the choices for all of them: SKIRMISH (doc 190), DOCTRINE (doc 234), the
+// difficulty and the camo. On the first visit the admiral and Major Brennan open the campaign and the difficulty is
+// picked. After a match that broke off the map first offers reduced pictures (doc 235).
 
 type Overlay = 'opening' | 'difficulty' | 'camo' | 'doctrine' | 'skirmish' | 'pictures' | null;
 
@@ -45,16 +49,28 @@ export class CommandMapScene implements Scene {
   private overlay: Overlay;
   private time = 0;
   private readonly speech: SpeechBox;
+  private readonly picker: WorldPicker;
 
-  constructor(private readonly game: GameContext, select: MissionId | null) {
+  constructor(private readonly game: GameContext, select: MissionId | null, world: WorldNo | null = null) {
     const c = game.save.command;
-    this.selected = firstSelected(c, select);
+    this.picker = new WorldPicker(game);
+    this.selected = (world !== null && !select ? worldSelected(c, world) : null) ?? firstSelected(c, select);
     this.speech = new SpeechBox(game.audio, OPENING, 'admiral', pilotContext(game));
     this.overlay = c.opened ? null : 'opening';
   }
 
   private get command(): CommandSave {
     return this.game.save.command;
+  }
+
+  private get world(): FieldWorld {
+    return worldIdOf(worldOfMission(this.selected));
+  }
+
+  /** The globe's pick: another field world here, a flown one on its own map (doc 253). */
+  private showWorld(w: WorldId): void {
+    if (!isFieldWorld(w)) return this.game.go({ to: 'map', select: nextMissionOn(this.game.save, w).id });
+    if (w !== this.world) this.selected = worldSelected(this.command, fieldNo(w)) ?? this.selected;
   }
 
   private setCommand(c: CommandSave): void {
@@ -83,6 +99,7 @@ export class CommandMapScene implements Scene {
 
   update(dt: number): void {
     this.time += dt;
+    this.picker.step(dt);
     const input = this.game.input;
     if (this.overlay === 'opening') {
       this.speech.update(dt, input);
@@ -94,27 +111,37 @@ export class CommandMapScene implements Scene {
     if (this.overlay === 'pictures') return void input.taps.forEach((p) => this.offerTap(p));
     if (this.overlay === 'doctrine') return this.doctrineInput();
     if (this.overlay === 'skirmish') return this.skirmishInput();
-    if (input.pressed('back')) return this.game.go({ to: 'commandBase' });
+    if (this.picker.open) {
+      const w = this.picker.input(this.world);
+      return w === null ? undefined : this.showWorld(w);
+    }
+    if (input.pressed('back')) return this.leave();
+    if (input.pressed('base')) return this.act('base');
+    if (input.pressed('globe')) return this.picker.toggle(this.world);
     if (input.pressed('left') || input.pressed('right')) this.step(input.pressed('left') ? -1 : 1);
     if (input.pressed('confirm')) this.act(briefingActions(this.command, this.selected)[0] ?? null);
     for (const p of input.taps) this.tap(p);
   }
 
-  /** The next open mission left or right of the selected one. */
+  private leave(): void {
+    this.game.audio.play('uiBack');
+    this.game.go({ to: 'title' });
+  }
+
+  /** The next open mission of this world left or right of the selected one. */
   private step(dir: -1 | 1): void {
-    const open = MISSION_IDS.filter((id) => nodeState(this.command, id) !== 'locked');
+    const open = worldMissions(worldOfMission(this.selected)).filter((id) => nodeState(this.command, id) !== 'locked');
     const i = open.indexOf(this.selected);
     this.selected = open[Math.max(0, Math.min(open.length - 1, i + dir))] ?? this.selected;
   }
 
   private tap(p: { x: number; y: number }): void {
-    if (hit(p, TOP_BUTTONS.back)) return this.game.go({ to: 'commandBase' });
+    if (hit(p, MENU_BTN)) return this.leave();
+    if (hit(p, GLOBE)) return this.picker.toggle(this.world);
     if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
     if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
     if (hit(p, TOP_BUTTONS.skirmish)) return void (this.overlay = 'skirmish');
     if (hit(p, DOCTRINE_BUTTON)) return void (this.overlay = 'doctrine');
-    const world = tabAt(this.command, p);
-    if (world) return void (this.selected = worldSelected(this.command, world) ?? this.selected);
     const node = nodeAt(p, worldOfMission(this.selected));
     if (node) return void (this.selected = node);
     const b = briefingButtons(this.command, missionOf(this.selected)).find((x) => hit(p, x));
@@ -123,6 +150,7 @@ export class CommandMapScene implements Scene {
 
   /** LAUNCH and CONTINUE open the mission (it finds its saved play); NEW START drops the play first. */
   private act(id: string | null): void {
+    if (id === 'base') return this.game.go({ to: 'commandBase', world: worldOfMission(this.selected) });
     if (id === 'restart') this.setCommand({ ...this.command, play: null });
     if (id === 'launch' || id === 'continue' || id === 'restart') this.game.go({ to: 'commandMission', mission: this.selected });
   }
@@ -176,9 +204,10 @@ export class CommandMapScene implements Scene {
   render(ctx: CanvasRenderingContext2D): void {
     const c = this.command;
     drawMap(ctx, c, this.selected, this.time);
-    drawTopBar(ctx, c, this.level, worldOfMission(this.selected), this.time);
+    drawTopBar(ctx, this.game, this.picker, this.level, worldOfMission(this.selected), this.time);
     drawDoctrineButton(ctx, c, this.time);
     drawBriefing(ctx, c, missionOf(this.selected), this.level, this.time);
+    this.picker.drawChips(ctx, this.world);
     if (this.overlay === 'skirmish') return drawSkirmishPanel(ctx, this.skirmish, this.game.save.command.records, this.time);
     if (this.overlay) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';

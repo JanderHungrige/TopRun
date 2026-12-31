@@ -1,3 +1,4 @@
+import { DUG_COVER, dugIn } from './trench-duty';
 import { mainKind } from '../../data/rts/families';
 import { BUILDINGS, canHit, infantry, UNITS, type Side, type Weapon } from '../../data/rts/match-kinds';
 import { giveAway, seesThing } from './fog';
@@ -40,7 +41,7 @@ export { armed, bodyOf, inSight, isAir, lookFor } from './targeting';
 function lookReach(m: Match, u: Unit): number {
   const s = UNITS[u.kind];
   const o = u.order;
-  if (o.type === 'stop') return weaponOf(m, u.side, u.kind).range;
+  if (o.type === 'stop' || dugIn(m, u)) return UNITS[u.kind].weapon.hits === 'none' ? 0 : weaponOf(m, u.side, u.kind).range;
   if (s.worker) return 0;
   if (o.type === 'idle' || o.type === 'attack' || (o.type === 'move' && o.attack)) return Math.max(s.sight, s.weapon.range);
   return 0;
@@ -102,11 +103,12 @@ export function hitFor(m: Match, w: Weapon, t: Target, share = 1): number {
   return Math.max(0.5, (w.damage + bonus) * share - armour);
 }
 
-/** The share of a ranged hit the target takes: half for the commander's infantry under cover (doc 129); fire ignores
- * cover (doc 188). */
+/** The share of a ranged hit the target takes: half for the commander's infantry under cover (doc 129), less dug in (doc
+ * 252); fire ignores cover (doc 188). */
 export function coverOf(m: Match, w: Weapon, t: Target): number {
   if (w.burns || w.range <= 1 || !isUnit(t) || t.side !== 0 || UNITS[t.kind].vehicle || UNITS[t.kind].air) return 1;
-  return m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
+  const share = m.cover[Math.floor(t.y) * m.cells + Math.floor(t.x)] || 1;
+  return dugIn(m, t) ? Math.min(DUG_COVER, share) : share;
 }
 
 /** A hit of `w` at `share` (cover, splash) times `scale` (the shooter's rank and storm, the splash share) on a target,
@@ -259,7 +261,7 @@ export function stepCombat(m: Match, u: Unit, dt: number, buckets: Buckets): boo
     if (u.cooldown <= 0) fire(m, u, w, t, buckets);
     return true;
   }
-  if (u.order.type === 'stop' || (!u.chosen && d > s.sight + LEASH + (u.helping ? HELP : 0))) {
+  if (u.order.type === 'stop' || u.order.type === 'man' || (!u.chosen && d > s.sight + LEASH + (u.helping ? HELP : 0))) {
     letGo(u);
     return false;
   }

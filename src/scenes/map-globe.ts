@@ -1,13 +1,12 @@
 import { TAU } from '../core/math';
-import { CAMPAIGN_IDS, type CampaignId } from '../data/types';
+import { isFieldWorld, opensAfter, WORLD_IDS, type WorldId } from '../game/field-worlds';
 import { t } from '../i18n/i18n';
-import type { UiKey } from '../i18n/ui-en';
 import { circle, ellipse } from '../render/shapes';
 import { COLORS, text } from '../render/text';
 import { drawPanel, type Rect } from '../ui/widgets';
 
 // The campaign map's globe (doc 35), a map picker since map 3 (doc 48): a tap drops a row of map chips below it,
-// closed maps padlocked until the previous map's finale is cleared.
+// closed maps padlocked until the previous map's finale is cleared; since doc 253 the Ground Command's worlds stand in it too.
 
 export const GLOBE: Rect = { x: 712, y: 10, w: 56, h: 56 };
 const R = 22;
@@ -51,7 +50,7 @@ function earth(ctx: CanvasRenderingContext2D, cx: number, cy: number, time: numb
 }
 
 /** The globe on map `on`; the badge shows its number, or a padlock while no other map is open yet. */
-export function drawGlobe(ctx: CanvasRenderingContext2D, on: CampaignId, open: boolean, time: number): void {
+export function drawGlobe(ctx: CanvasRenderingContext2D, on: WorldId, open: boolean, time: number): void {
   const cx = GLOBE.x + GLOBE.w / 2;
   const cy = GLOBE.y + GLOBE.h / 2;
   if (open) circle(ctx, cx, cy, R + 4 + Math.sin(time * 3) * 1.5, 'rgba(255,200,61,0.18)');
@@ -72,18 +71,18 @@ const CHIP = 40;
 const CHIP_GAP = 8;
 
 /** The map chips in a row under the globe, centred on it. */
-export function chipRect(c: CampaignId): Rect {
-  const n = CAMPAIGN_IDS.length;
+export function chipRect(c: WorldId): Rect {
+  const n = WORLD_IDS.length;
   const x0 = GLOBE.x + GLOBE.w / 2 - (n * CHIP + (n - 1) * CHIP_GAP) / 2;
   return { x: x0 + (c - 1) * (CHIP + CHIP_GAP), y: GLOBE.y + GLOBE.h + 6, w: CHIP, h: CHIP };
 }
 
 /** The open picker: the map on show in gold, the focused chip outlined, closed maps padlocked. */
-export function drawMapPicker(ctx: CanvasRenderingContext2D, on: CampaignId, focus: CampaignId, open: (c: CampaignId) => boolean): void {
+export function drawMapPicker(ctx: CanvasRenderingContext2D, on: WorldId, focus: WorldId, open: (c: WorldId) => boolean): void {
   const first = chipRect(1);
-  const last = chipRect(CAMPAIGN_IDS[CAMPAIGN_IDS.length - 1] ?? 1);
+  const last = chipRect(WORLD_IDS[WORLD_IDS.length - 1] ?? 1);
   drawPanel(ctx, { x: first.x - 8, y: first.y - 6, w: last.x + last.w - first.x + 16, h: CHIP + 12 }, { fill: 'rgba(6,12,20,0.94)', radius: 8 });
-  for (const c of CAMPAIGN_IDS) {
+  for (const c of WORLD_IDS) {
     const r = chipRect(c);
     drawPanel(ctx, r, { fill: c === on ? '#b8860b' : 'rgba(30,48,70,0.95)', edge: c === focus ? COLORS.gold : COLORS.panelEdge, radius: 6 });
     if (open(c)) text(ctx, String(c), r.x + r.w / 2, r.y + r.h / 2 + 1, { size: 18, display: true, align: 'center', baseline: 'middle', color: '#fff' });
@@ -91,18 +90,14 @@ export function drawMapPicker(ctx: CanvasRenderingContext2D, on: CampaignId, foc
   }
 }
 
-/** The note for a closed map: "Opens after mission 30 / 60 / …". */
-const LOCKED: Readonly<Record<CampaignId, UiKey>> = {
-  1: 'map.globeLocked', 2: 'map.globeLocked', 3: 'map.globeLocked3', 4: 'map.globeLocked4', 5: 'map.globeLocked5', 6: 'map.globeLocked6',
-  7: 'map.globeLocked7',
-};
-export const lockedNote = (c: CampaignId): UiKey => LOCKED[c];
+/** The note for a closed map: "Opens after mission 30 / 60 / … / 216". */
+export const lockedNote = (c: WorldId): string => t('map.globeLocked', { n: isFieldWorld(c) ? opensAfter(c) : Math.max(1, c - 1) * 30 });
 
 /** The closed-map note under the globe for a moment after picking a closed map. */
-export function drawGlobeLocked(ctx: CanvasRenderingContext2D, alpha: number, note: UiKey): void {
+export function drawGlobeLocked(ctx: CanvasRenderingContext2D, alpha: number, note: string): void {
   ctx.save();
   ctx.globalAlpha = Math.min(1, alpha);
-  text(ctx, t(note), GLOBE.x + GLOBE.w / 2, GLOBE.y + GLOBE.h + 62, {
+  text(ctx, note, GLOBE.x + GLOBE.w / 2, GLOBE.y + GLOBE.h + 62, {
     size: 13, align: 'center', color: COLORS.red, stroke: 'rgba(0,0,0,0.6)', strokeWidth: 3,
   });
   ctx.restore();

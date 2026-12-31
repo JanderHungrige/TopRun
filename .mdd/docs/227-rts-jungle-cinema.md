@@ -32,7 +32,7 @@ test_files:
   - tests/unit/ceremony-sets.test.ts
   - tests/unit/world-medals.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: complete
 phase: all
 mdd_version: 11
@@ -58,7 +58,7 @@ historical terms, no children, original names only.
   billboard's soldier peeling in the damp.
 - **The words and the pictures:** the Fleet "clears" the jungle — in the reel's words "making room", in its pictures a
   burnt strip where the green was and the Swarm's creatures tending great flowers, a stilt village left empty on the
-  water. Holloway still cheers, a little too loudly; the crowds are a handful.
+  water. Brandt still cheers, a little too loudly; the crowds are a handful.
 - **Brennan** is quieter and more tired: shorter hellos, no jokes about the coffee.
 
 ## Camp Patience (the field base in the jungle)
@@ -86,7 +86,7 @@ historical terms, no children, original names only.
 ## The jungle reel (`'jungle'`)
 The special edition after world 2 is won, then the ribbon ceremony, then Camp Patience. Four key frames
 (`src/assets/rts/reels/jungle{a–d}.png`) made like the desert's (doc 221) and darker:
-| Shot | Picture | Holloway |
+| Shot | Picture | Brandt |
 |---|---|---|
 | a | Rain over a Fleet column of worn vehicles on a mud road through a burnt clearing, smoke on the tree line | the frontier marches on; the jungle is "ours, rain or shine" |
 | b | A handful of soldiers in ponchos at a muddy parade, one waving a little flag-less pennant, mostly looking at the ground | "the boys love it here" — too loudly |
@@ -125,3 +125,7 @@ camouflage cut-outs (`stageOutfit('patience')` = `jungle`), then Camp Patience.
 - `rts-ribbons.test.ts`: `frontier2` earned with a star on every jungle mission, not rated; `stageOutfit('patience')`.
 - `world-medals.test.ts`: `frontier2` earned when world 2 is won; the medal count and the dress-whites layout.
 - In the browser: Camp Patience in its three lights, the jungle reel in both languages, the ceremony.
+
+## Since then
+- 2026-12-31: Which camp opens follows the world chosen on the globe: Camp Promise is world 8's, Camp Patience world
+  9's (doc 253). Its reel is on the hangar TV's tape for world 9.

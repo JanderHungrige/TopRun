@@ -24,7 +24,7 @@ interface Tile {
 
 type Rgb = readonly [number, number, number];
 /** The desert's tone for trodden earth. */
-const SAND: Rgb = [96, 58, 34];
+const SAND: Rgb = [136, 95, 62];
 
 export class GroundMarks {
   private readonly tiles = new Map<number, Tile>();
@@ -38,7 +38,7 @@ export class GroundMarks {
   private readonly across: number;
   private readonly rowPx: number;
 
-  /** `earth`: the world's tone for trodden earth (`WorldLook`'s foot); `px`: layer pixels a cell, east–west (half with
+  /** `earth`: the world's tone for trodden earth (`WorldLook`'s way); `px`: layer pixels a cell, east–west (half with
    * reduced pictures, doc 235). */
   constructor(cells: number, earth: Rgb = SAND, private readonly px = 64) {
     this.across = Math.ceil(cells / TILE);
@@ -126,8 +126,18 @@ export class GroundMarks {
     }
   }
 
-  /** Draws the layer over the ground. */
-  draw(ctx: CanvasRenderingContext2D, cam: Camera): void {
+  /** Wipes every mark off the ground: a storm went over it (doc 248). */
+  clear(): void {
+    for (const t of this.tiles.values()) t.canvas.width = 0;
+    this.tiles.clear();
+    this.wear.clear();
+  }
+
+  /** Draws the layer over the ground; `left`: how much of it still shows under a storm. */
+  draw(ctx: CanvasRenderingContext2D, cam: Camera, left = 1): void {
+    if (left <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= left;
     const w = TILE * CELL_PX * cam.zoom;
     const h = TILE * CELL_PX * DEPTH * cam.zoom;
     for (const [key, t] of this.tiles) {
@@ -135,5 +145,6 @@ export class GroundMarks {
       if (p.x > 1280 || p.y > 720 || p.x + w < 0 || p.y + h < 0) continue;
       ctx.drawImage(t.canvas, p.x, p.y, w, h);
     }
+    ctx.restore();
   }
 }

@@ -1,17 +1,17 @@
 """The brawl pit (doc 159): a ring of scrap plates round a dark trodden floor, a cage gate of iron bars in front,
 banners at the back and a torch. 2 × 2."""
 import math
-import random
 
 from kit import scrap as W
 from kit import scrap_camp as T
 from kit import shapes as S
+from kit import twin
 
 SET = 'warpack'
 
 
 def _ring(r, mat):
-    rnd = random.Random(9)
+    rnd = twin.rng(9)
     parts = [S.cyl('floor', 0.62, 0.02, (0, 0, 0.06), mat['dark'], r, verts=24)]
     for i in range(14):
         a = i * 2 * math.pi / 14
@@ -33,7 +33,7 @@ def _gate(r, mat):
 
 def _tyre_ring(r, mat):
     """The other pit: a wall of tyres and stakes, bones over the way in."""
-    rnd = random.Random(10)
+    rnd = twin.rng(10)
     parts = [S.cyl('floor', 0.6, 0.02, (0, 0, 0.06), mat['dark'], r, verts=24)]
     for i in range(16):
         a = i * 2 * math.pi / 16

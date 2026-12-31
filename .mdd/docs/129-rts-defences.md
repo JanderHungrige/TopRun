@@ -17,7 +17,7 @@ models: []
 test_files:
   - tests/unit/rts-defences.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-27
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -88,3 +88,7 @@ up (menu `DEFEND`), and all are rules in the pure match (doc 123).
 - Riflemen enter a bunker, are not hit, shoot from it, and come out when it falls.
 - Engineers repair a wall back to full and pay for it.
 - Warriors sent at an HQ walled in on all sides break through the wall and reach it; with a gap they walk round.
+
+## Since then
+- 2026-12-31: A site nobody works on can be gone on with (doc 251), and squads man and leave a trench on an order (doc
+  252).

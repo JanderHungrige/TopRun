@@ -7,6 +7,7 @@ from kit import creature as C
 from kit import materials as M
 from kit import organic as O
 from kit import shapes as S
+from kit import twin
 
 FRAGILE = ('pod', 'sac', 'plate')
 
@@ -83,12 +84,12 @@ def damage(r, parts, mat, size, seed):
     return parts + wounds
 
 
-def brood(r, mat, size, seed):
+def brood(r, mat, size, seed, n=None):
     """What the second form of a growth has grown besides: egg sacs, a nub of chitin, runners over the ground."""
     rnd = random.Random(seed)
     out = []
-    for i in range(4 + round(size)):
-        a = i * 2.4 + rnd.uniform(-0.3, 0.3)
+    for i in range(4 + round(size) if n is None else n):
+        a = i * 2.4 + twin.DETAIL * 1.1 + rnd.uniform(-0.3, 0.3)
         d = size * rnd.uniform(0.4, 0.47)
         x, y, s = math.cos(a) * d, math.sin(a) * d, rnd.uniform(0.07, 0.12)
         out.append(C.shell(f'nub{i}', s * 1.5, (x, y, 0.02), mat['resin'], r, scale=(1.2, 1.0, 0.6), rot=(0, 0, a), bumps=0.02, seg=12))
@@ -98,20 +99,56 @@ def brood(r, mat, size, seed):
     return out
 
 
-def sheet(name, size, model, height=1.2, variants=2):
-    """The growth's items sheet: 'done' and 'damaged', and the same of a second form: the other way round, turned, with a
-    brood at its foot (doc 237)."""
-    def setup(damaged, v):
+def litter(r, mat, size, seed):
+    """What lies about the other sister (doc 250): shed shells, gnawed bones, thorns out of the ground, a puddle of glow."""
+    rnd = random.Random(seed)
+    out = []
+    for i, (a, kind) in enumerate(zip((0.35, 0.95, 1.6, 2.2, 2.8, 3.5, 5.9), ('husk', 'bone', 'thorn', 'husk', 'bone', 'thorn', 'husk'))):
+        a, d = a + rnd.uniform(-0.2, 0.2), size * rnd.uniform(0.42, 0.49)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        if kind == 'husk':
+            out += [C.shell(f'husk{i}_{k}', 0.11 - k * 0.02, (x + k * 0.1, y + k * 0.03, 0.03), mat['shell'], r, scale=(1.3, 0.8, 0.5), rot=(0, 0.2 * k, a + k * 0.4), bumps=0.02, seg=12) for k in range(3)]
+        elif kind == 'bone':
+            out += [C.cone(f'bone{i}_{k}', (x + rnd.uniform(-0.12, 0.12), y + rnd.uniform(-0.12, 0.12), 0.02), (x + rnd.uniform(-0.16, 0.16), y + rnd.uniform(-0.16, 0.16), rnd.uniform(0.02, 0.12)), 0.022, 0.012, mat['bone'], r, verts=7) for k in range(5)]
+        else:
+            out += [C.cone(f'thorn{i}_{k}', (x + k * 0.07 - 0.07, y + rnd.uniform(-0.04, 0.04), 0.0), (x * 1.04 + k * 0.1 - 0.1, y * 1.04, rnd.uniform(0.2, 0.36)), 0.035, 0.004, mat['limb'], r, verts=7) for k in range(3)]
+            out.append(S.sphere(f'puddle{i}', 0.08, (x * 0.93, y * 0.93, 0.0), mat['glow'], r, scale=(1.4, 0.9, 0.1), seg=12))
+    return out
+
+
+def _grown_otherwise(parts, seed):
+    """A sister's pods, spurs and ribs have grown a little larger, smaller or more bent (doc 250)."""
+    if not twin.DETAIL:
+        return
+    rnd = twin.rng(seed)
+    for obj in parts:
+        if any(k in obj.name for k in ('pod', 'web', 'spur', 'rib', 'plate', 'nub', 'bone', 'spire', 'thorn')) and 'core' not in obj.name:
+            obj.rotation_euler.z += rnd.uniform(-0.12, 0.12)
+            obj.scale *= rnd.uniform(0.9, 1.12)
+
+
+def sheet(name, size, model, height=1.2, sisters=3):
+    """The growth's items sheet: 'done' and 'damaged' of it and its sisters (doc 250). Its second form (doc 237: the other way
+    round, turned, with a brood at its foot) is the main building's, or kept for later."""
+    def setup(damaged, v, detail):
         def run():
+            twin.begin(detail)
             r = S.root(name)
+            r.rotation_euler.z = twin.stance() * 2
             if v:
                 r.scale.x = -1.0
                 r.rotation_euler.z = 0.32
             M.set_reference(r)
             mat = materials()
-            parts = model(r, mat) + (brood(r, mat, size, seed=len(name)) if v else [])
+            parts = model(r, mat)
+            _grown_otherwise(parts, len(name))
+            if v or detail == 1:
+                parts += brood(r, mat, size, seed=len(name) + detail)
+            elif detail:
+                parts += litter(r, mat, size, seed=len(name))
+            twin.shades(1.3)
             if damaged:
                 damage(r, parts, mat, size, seed=len(name) * 3 + v)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'items': [(f'{f}_v{v}' if v else f, setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]
+    return [twin.items(name, setup, 2, sisters)]

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LOOK_PARTS, lookFromKey, lookKey, lookOptions, type AvatarLook } from '../../src/game/avatar-look';
 import { AVATAR_IDS } from '../../src/game/profiles';
-import { CUSTOM_KEYS, customFrames, customUrls, fixedFrames } from '../../src/render/portraits/assets';
+import { CREW_IDS } from '../../src/data/rts/field-crew';
+import { crewFrames, CUSTOM_KEYS, customFrames, customUrls, fixedFrames } from '../../src/render/portraits/assets';
 
 // Doc 33: the owner's portrait images keep to the contract the renderer relies on — 240 × 288 indexed PNGs with at
 // most 64 colours, named after a character, a preset or a builder pick, talk / blink frames only next to a base
@@ -38,6 +39,8 @@ function header(b: Uint8Array): { w: number; h: number; depth: number; type: num
 }
 
 const name = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.png$/, '');
+/** 'custom/', 'field/', 'field/<world>/' or nothing. */
+const folder = (path: string): string => /portraits\/((?:custom|field)\/(?:\w+\/)?)/.exec(path)?.[1] ?? '';
 const baseOf = (n: string): string => n.replace(/-(talk|half|blink)$/, '');
 
 describe('portrait images', () => {
@@ -61,12 +64,13 @@ describe('portrait images', () => {
   });
 
   it('are named after a character, a preset or a builder pick, with talk / blink frames next to a base image', () => {
-    const names = new Set(entries.map(([path]) => `${path.includes('/custom/') ? 'custom/' : ''}${name(path)}`));
+    const names = new Set(entries.map(([path]) => `${folder(path)}${name(path)}`));
     for (const n of names) {
-      const custom = n.startsWith('custom/');
-      const base = baseOf(n.replace('custom/', ''));
-      expect(custom ? lookFromKey(base) !== null : FIXED_NAMES.includes(base), n).toBe(true);
-      expect(names.has(`${custom ? 'custom/' : ''}${base}`), `${n} needs its base image`).toBe(true);
+      const dir = n.slice(0, n.lastIndexOf('/') + 1);
+      const base = baseOf(n.slice(dir.length));
+      const known = dir === 'custom/' ? lookFromKey(base) !== null : (dir.startsWith('field/') ? CREW_IDS : FIXED_NAMES).includes(base as never);
+      expect(known, n).toBe(true);
+      expect(names.has(`${dir}${base}`), `${n} needs its base image`).toBe(true);
     }
   });
 
@@ -74,7 +78,8 @@ describe('portrait images', () => {
     for (const [path] of entries) {
       const n = name(path);
       const base = baseOf(n);
-      const frames = path.includes('/custom/') ? customFrames(base) : fixedFrames(base);
+      const dir = folder(path);
+      const frames = dir === 'custom/' ? customFrames(base) : dir.startsWith('field/') ? crewFrames(base, dir.slice(6, -1)) : fixedFrames(base);
       expect(frames, n).not.toBeNull();
       if (n.endsWith('-talk')) expect(frames?.talk, n).toBeTruthy();
       if (n.endsWith('-half')) expect(frames?.half, n).toBeTruthy();
@@ -82,6 +87,16 @@ describe('portrait images', () => {
     }
     expect(CUSTOM_KEYS.every((k) => lookFromKey(k) !== null)).toBe(true);
     expect(fixedFrames('admiral')?.blink).toBeUndefined(); // sunglasses: never a blink frame
+  });
+
+  it('has a face, an open mouth and closed eyes for everybody who talks in the desert (doc 245)', () => {
+    const missing = CREW_IDS.filter((id) => Object.values(crewFrames(id, 'desert') ?? {}).filter(Boolean).length !== 3);
+    expect(missing).toEqual([]);
+  });
+
+  it('never shows a face of one world in another (doc 245)', () => {
+    expect(crewFrames('tank', 'jungle')).toBeNull();
+    expect(crewFrames('vera', 'jungle')?.base).toBe(crewFrames('vera', 'desert')?.base); // indoors, the same everywhere
   });
 
   it('has a portrait for every builder pick: two faces each, 256 in all (builder v4)', () => {

@@ -1,7 +1,6 @@
 """The lab (docs 148, 237), 2 × 2, in three looks: a pale research dome with a lit band of windows; a container lab with a
 glowing greenhouse tunnel; a tent laboratory under a dish as big as the tent. Bottles, specimens in crates, cables."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
@@ -9,6 +8,7 @@ from kit import camp_life as L
 from kit import dress as D
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -78,7 +78,7 @@ def _tent_lab(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_dome, _greenhouse, _tent_lab)[v](r, m, random.Random(131 + v))
+    return (_dome, _greenhouse, _tent_lab)[v](r, m, twin.rng(131 + v))
 
 
-SHEETS = B.sheet('lab', 2, model, height=1.5, variants=3)
+SHEETS = B.sheet('lab', 2, model, height=1.5, looks=3)

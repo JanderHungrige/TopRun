@@ -6,7 +6,6 @@ export const UI_DE_STEPPE: Readonly<Record<keyof typeof UI_EN_STEPPE, string>> =
   ...UI_DE_RTS,
   'map.title7': 'ALIEN-STEPPE',
   'map.campaign7Complete': '🎖 ALIEN-STEPPE GEWONNEN',
-  'map.globeLocked7': 'Öffnet nach Mission 180',
   'map.yourTank': 'DEIN FAHRZEUG',
   'debrief.finale7': '🎖  ALIEN-STEPPE GEWONNEN  🎖',
   'mission.outpostLost': 'Der Außenposten ist gefallen',

@@ -214,3 +214,18 @@ def spill(name, loc, parent, rnd, mat):
     tex.noise_scale = 0.04
     mod.texture, mod.strength, mod.texture_coords = tex, 0.012, 'GLOBAL'
     return heap
+
+
+def wall(r, mat, rnd, points, courses, z=0.0):
+    """Sacks along a bent line (x, y), each course half a sack along, none quite straight (doc 255)."""
+    parts = []
+    for c in range(courses):
+        carry = PITCH / 2 * (1 + c % 2)
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            length, turn, d = math.hypot(bx - ax, by - ay), math.atan2(by - ay, bx - ax), carry
+            while d <= length:
+                at = (ax + (bx - ax) * d / length + rnd.uniform(-0.01, 0.01), ay + (by - ay) * d / length + rnd.uniform(-0.01, 0.01), z + course_z(c))
+                parts.append(sack('bag', at, turn + rnd.uniform(-0.1, 0.1), mat, r, rnd, squash=0.03))
+                d += PITCH
+            carry = d - length
+    return parts

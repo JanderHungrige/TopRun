@@ -29,4 +29,4 @@ def model(r, mat):
     return parts
 
 
-SHEETS = G.sheet('hive', 3, model, height=2.3)
+SHEETS = G.sheet('hive', 3, model, height=2.3, sisters=1)

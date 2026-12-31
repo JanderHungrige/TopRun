@@ -41,4 +41,4 @@ def model(r, mat):
     return _plinth(r, mat) + _claw(r, mat)
 
 
-SHEETS = L.hall_sheet('ward', 2, model, height=1.4)
+SHEETS = L.hall_sheet('ward', 2, model, height=1.4, sisters=1)

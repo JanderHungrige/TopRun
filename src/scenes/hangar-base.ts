@@ -19,11 +19,11 @@ let lastOpened: BaseAreaId | null = null;
 
 const NAME_KEY: Readonly<Record<BaseAreaId, UiKey>> = {
   fun: 'hbase.fun', tv: 'hbase.tv', locker: 'hbase.locker', photos: 'hbase.photos', jet: 'hbase.jet', base: 'hbase.base', lab: 'hbase.lab',
-  ladder: 'hbase.ladder', chalk: 'hbase.chalk', command: 'hbase.command', exit: 'hbase.exit',
+  ladder: 'hbase.ladder', chalk: 'hbase.chalk', exit: 'hbase.exit',
 };
 const HINT_KEY: Readonly<Record<BaseAreaId, UiKey>> = {
   fun: 'hbase.hint.fun', tv: 'hbase.hint.tv', locker: 'hbase.hint.locker', photos: 'hbase.hint.photos', jet: 'hbase.hint.jet',
-  base: 'hbase.hint.base', lab: 'hbase.hint.lab', ladder: 'hbase.hint.ladder', chalk: 'hbase.hint.chalk', command: 'hbase.hint.command',
+  base: 'hbase.hint.base', lab: 'hbase.hint.lab', ladder: 'hbase.hint.ladder', chalk: 'hbase.hint.chalk',
   exit: 'hbase.hint.exit',
 };
 /** How often the hangar asks for the chalkboard (doc 40). */

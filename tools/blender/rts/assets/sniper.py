@@ -24,7 +24,9 @@ RECOIL = {**AIM, 'gun@': (0.11, 0.11, 0.43), 'gun': (10, 0, 0), 'chest': (4, 0, 
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, READY, AIM, RECOIL)
+    elif name.startswith('walk'):
         p = F.walk(int(name[4]), READY, swing=False)
     else:
         p = {'stand': {**READY, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': F.kneel(AIM),
@@ -45,3 +47,4 @@ def build():
 
 SHEETS = [{'name': 'sniper', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

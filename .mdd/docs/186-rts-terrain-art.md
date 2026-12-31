@@ -24,7 +24,7 @@ test_files:
   - tests/unit/rts-terrain-export.test.ts
   - tests/unit/rts-art-sets.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-29
+last_synced: 2026-12-31
 status: in_progress
 phase: 1
 mdd_version: 11
@@ -94,3 +94,6 @@ built in Blender at `(gx, −gy − z·cot 40°, z)`. Then:
   the bridge sheet has both states of every size; the budget holds with the largest terrain sheet.
 - In the game: screenshots of each map — a plateau with its ramp, a canyon with a bridge (standing and blown), a river
   with a ford.
+
+## Since then
+- 2026-12-31: What lies beyond the map's edge is a second sheet, `<map>_rim` (doc 254).

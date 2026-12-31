@@ -1,8 +1,10 @@
 import type { MapId } from '../../data/rts/match-map';
+import { RIM } from '../../data/rts/rims';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 
 // The salt pan's pale crust (doc 166): soft-edged patches of white salt over the desert ground, mirrored through the
-// map's middle like everything else on it, drawn once into a map-sized picture and laid stretched over the map.
+// map's middle like everything else on it, drawn once into a picture of the map and its rim (doc 254:
+// a patch at the edge runs out over it) and laid stretched over both.
 
 const PX = 8; // picture pixels a cell
 const SALTY: ReadonlySet<MapId> = new Set<MapId>(['saltpan', 'flats']);
@@ -34,18 +36,21 @@ export function saltPatches(map: MapId, cells: number): SaltPatch[] {
 export class SaltLayer {
   private readonly canvas: HTMLCanvasElement | null;
 
-  constructor(map: MapId, private readonly cells: number) {
+  private readonly size: number;
+
+  constructor(map: MapId, cells: number) {
+    this.size = cells + 2 * RIM;
     const patches = saltPatches(map, cells);
     this.canvas = patches.length > 0 ? document.createElement('canvas') : null;
     const g = this.canvas?.getContext('2d');
     if (!this.canvas || !g) return;
-    this.canvas.width = this.canvas.height = cells * PX;
+    this.canvas.width = this.canvas.height = this.size * PX;
     for (const p of patches) {
       const grad = g.createRadialGradient(0, 0, 0, 0, 0, p.rx * PX);
       grad.addColorStop(0, `rgba(240,232,214,${p.alpha})`);
       grad.addColorStop(0.7, `rgba(232,222,200,${p.alpha * 0.7})`);
       grad.addColorStop(1, 'rgba(232,222,200,0)');
-      g.setTransform(1, 0, 0, p.ry / p.rx, p.x * PX, p.y * PX);
+      g.setTransform(1, 0, 0, p.ry / p.rx, (p.x + RIM) * PX, (p.y + RIM) * PX);
       g.fillStyle = grad;
       g.beginPath();
       g.arc(0, 0, p.rx * PX, 0, Math.PI * 2);
@@ -57,10 +62,10 @@ export class SaltLayer {
   draw(ctx: CanvasRenderingContext2D, cam: Camera): void {
     if (!this.canvas) return;
     const s = CELL_PX * cam.zoom;
-    const o = worldToScreen(cam, 0, 0);
+    const o = worldToScreen(cam, -RIM, -RIM);
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.canvas, o.x, o.y, this.cells * s, this.cells * s * DEPTH);
+    ctx.drawImage(this.canvas, o.x, o.y, this.size * s, this.size * s * DEPTH);
     ctx.restore();
   }
 }

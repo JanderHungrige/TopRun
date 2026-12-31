@@ -5,7 +5,6 @@ import { UI_EN_SUBARMS } from './ui-en-subarms';
 export const UI_EN_FRONTIERS = {
   'map.title3': 'LOW LEVEL',
   'map.campaign3Complete': '🎖 LOW LEVEL WON',
-  'map.globeLocked3': 'Opens after mission 60',
   'map.yourHeli': 'YOUR HELICOPTER',
   'debrief.finale3': '🎖  LOW LEVEL WON — ACE OF ACES  🎖',
   'rank.ace': 'Ace of Aces',
@@ -33,7 +32,6 @@ export const UI_EN_FRONTIERS = {
   'liftoff.late': 'A BIT WOBBLY',
   'map.title5': 'DEEP SPACE',
   'map.campaign5Complete': '🎖 DEEP SPACE WON',
-  'map.globeLocked5': 'Opens after mission 120',
   'map.yourShip': 'YOUR SHIP',
   'map.shipLine': '{modules} modules · hull {hull} · laser LV {level}',
   'debrief.finale5': '🎖  DEEP SPACE WON  🎖',

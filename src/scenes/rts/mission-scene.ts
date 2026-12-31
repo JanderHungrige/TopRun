@@ -18,7 +18,7 @@ import { hit } from '../../ui/widgets';
 import { MatchCore } from './match-core';
 import { difficultyOf, drawOverlay, overlayButtons, picturesOf } from './match-menu';
 import { debriefButtons, drawDebrief, drawReplay, type Debrief } from './mission-end';
-import { drawObjectives, OBJECTIVES_HEAD, RADIO_LAYOUT } from './mission-hud';
+import { drawObjectives, objectivesHead, RADIO_LAYOUT } from './mission-hud';
 import type { Tap } from './touch-camera';
 
 // A mission of the COMMAND campaign (doc 176): the mission's match on the pilot's difficulty and camo, its objectives
@@ -46,7 +46,6 @@ export class RtsMissionScene extends MatchCore {
   private log: PlayEntry[] = [];
   private replay: Replay | null;
   private readonly radio: SpeechBox;
-  private folded = false;
   private debrief: Debrief | null = null;
   /** When the mission was decided: the radio's last line plays over the field before the debrief comes up. */
   private endAt = 0;
@@ -219,8 +218,9 @@ export class RtsMissionScene extends MatchCore {
   }
 
   protected override extraTap(p: Tap): boolean {
-    if (!hit(p, OBJECTIVES_HEAD)) return false;
-    this.folded = !this.folded;
+    const folded = this.game.settings.goalsHidden;
+    if (!hit(p, objectivesHead(folded))) return false;
+    this.game.setSettings({ ...this.game.settings, goalsHidden: !folded });
     return true;
   }
 
@@ -228,8 +228,12 @@ export class RtsMissionScene extends MatchCore {
     return this.replay !== null;
   }
 
+  protected override radioTalks(): boolean {
+    return this.radio.busy;
+  }
+
   protected drawExtras(ctx: CanvasRenderingContext2D): void {
-    drawObjectives(ctx, this.live.m, this.mission, this.live.run, this.folded);
+    drawObjectives(ctx, this.live.m, this.mission, this.live.run, this.game.settings.goalsHidden);
     if (!this.shown) this.radio.render(ctx);
   }
 

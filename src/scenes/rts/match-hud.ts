@@ -1,6 +1,7 @@
 import type { Match } from '../../game/rts/match';
 import { power, supply } from '../../game/rts/match-power';
 import { t } from '../../i18n/i18n';
+import { drawPurse, FUEL_COLOR } from '../../render/rts/price-look';
 import { drawReport } from '../../render/rts/report-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
@@ -10,7 +11,8 @@ import { drawButton, drawPanel, type Button } from '../../ui/widgets';
 
 export const HUD_BUTTONS = {
   menu: { id: 'menu', x: 1110, y: 8, w: 160, h: 40 },
-  army: { id: 'army', x: 940, y: 8, w: 160, h: 40 },
+  army: { id: 'army', x: 982, y: 8, w: 118, h: 40 },
+  gust: { id: 'gust', x: 930, y: 8, w: 44, h: 40 },
   again: { id: 'again', x: 540, y: 484, w: 200, h: 54 },
   map: { id: 'map', x: 650, y: 484, w: 200, h: 54 },
 } as const;
@@ -26,8 +28,6 @@ export interface Message {
   until: number;
 }
 
-const FUEL = '#b9e35a';
-
 export const clock = (seconds: number): string => {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -39,21 +39,23 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
   const { used, cap } = supply(m, 0);
   const { made, drawn } = power(m, 0);
   const parts = [
-    { s: t('rts.m.minerals', { n: Math.floor(m.minerals[0]) }), color: COLORS.cyan },
-    { s: t('rts.m.fuel', { n: Math.floor(m.fuel[0]) }), color: FUEL },
-    { s: t('rts.m.supply', { used, cap }), color: used >= cap ? COLORS.amber : COLORS.gold },
-    { s: t('rts.m.power', { drawn, made }), color: drawn > made ? COLORS.red : COLORS.gold },
-  ];
+    { purse: 'minerals', s: t('rts.m.minerals', { n: Math.floor(m.minerals[0]) }), color: COLORS.cyan },
+    { purse: 'fuel', s: t('rts.m.fuel', { n: Math.floor(m.fuel[0]) }), color: FUEL_COLOR },
+    { purse: 'supply', s: t('rts.m.supply', { used, cap }), color: used >= cap ? COLORS.red : COLORS.gold },
+    { purse: 'power', s: t('rts.m.power', { drawn, made }), color: drawn > made ? COLORS.red : COLORS.amber },
+  ] as const;
   const size = 17;
   let x = 16;
   for (const p of parts) {
+    drawPurse(ctx, p.purse, x + 7, 30, 9); // the same signs as in a price (doc 246)
+    x += 20;
     text(ctx, p.s, x, 36, { size, display: true, shadow: true, color: p.color, maxWidth: 180 });
-    x += Math.min(180, measure(ctx, p.s, size, true)) + 20;
+    x += Math.min(180, measure(ctx, p.s, size, true)) + 16;
   }
   const cx = Math.max(x + 10, 760);
   text(ctx, clock(m.time), cx, 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
   text(ctx, level, cx + 72, 35, { size: 14, color: COLORS.dim, maxWidth: 90 });
-  text(ctx, `${fps.toFixed(0)} fps`, 930, 52, { size: 10, align: 'right', color: COLORS.dim });
+  text(ctx, `${fps.toFixed(0)} fps`, 922, 52, { size: 10, align: 'right', color: COLORS.dim });
   const menu: Button = { ...HUD_BUTTONS.menu, label: t('rts.m.menu') };
   drawButton(ctx, menu, false, time);
   drawButton(ctx, { ...HUD_BUTTONS.army, label: t('rts.m.army') }, false, time);

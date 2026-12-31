@@ -5,7 +5,6 @@ export const UI_EN_STEPPE = {
   ...UI_EN_RTS,
   'map.title7': 'ALIEN STEPPE',
   'map.campaign7Complete': '🎖 ALIEN STEPPE WON',
-  'map.globeLocked7': 'Opens after mission 180',
   'map.yourTank': 'YOUR VEHICLE',
   'debrief.finale7': '🎖  ALIEN STEPPE WON  🎖',
   'mission.outpostLost': 'The outpost fell',

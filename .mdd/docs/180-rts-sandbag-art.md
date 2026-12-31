@@ -21,7 +21,7 @@ test_files:
   - tests/unit/rts-art-variant.test.ts
   - tests/unit/rts-art-sets.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -87,3 +87,6 @@ that read as a doughnut. This doc rebuilds the sandbag line in Blender so it rea
 - `rts-art-sets.test.ts`: every piece in all four looks, whole and damaged, is in the sheet.
 - In the browser: a long sandbag line, an L, a T and a cross in a match at zoom 1 and 2 — no seams between variants,
   piers at the ends and corners, damaged pieces slumped; a screenshot to the owner.
+
+## Since then
+- 2026-12-31: Squads in a trench stand in it, behind its front edge, in poses of their own (doc 256).

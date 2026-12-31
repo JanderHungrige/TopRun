@@ -204,7 +204,7 @@ def track(name, ground=None):
     rut = nt.nodes.new('ShaderNodeValToRGB')
     el = rut.color_ramp.elements
     el[0].position, el[0].color = 0.1, (1.0, 1.0, 1.0, 1)
-    el[1].position, el[1].color = 0.9, (0.62, 0.57, 0.53, 1)
+    el[1].position, el[1].color = 0.9, (0.87, 0.85, 0.83, 1)
     nt.links.new(at.outputs['Fac'], rut.inputs['Fac'])
     mul = nt.nodes.new('ShaderNodeMix')
     mul.data_type, mul.blend_type = 'RGBA', 'MULTIPLY'

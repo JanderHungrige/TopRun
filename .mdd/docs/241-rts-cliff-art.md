@@ -98,3 +98,8 @@ cached afterwards; what a match unpacks into memory is capped apart from it (doc
 - `rts-land-look.test.ts`: tiles laid edge to edge share their device pixel at every zoom and screen scale.
 - `rts-art-sets.test.ts`: every map has its terrain sheet; download and memory stay inside their budgets.
 - Looked at in the game: every map once, both worlds at both zooms.
+
+## Since then
+- 2026-12-31: the wheel ruts on the ramps are faint; as two dark lines that stopped where the ramp did they looked like
+  strokes of a pen. Loose stones no longer throw thin needles (a bevel on a short edge did, `block_mesh`).
+- What lies beyond the map's edge is rendered from the same models (doc 254).

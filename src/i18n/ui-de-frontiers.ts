@@ -5,7 +5,6 @@ import { UI_DE_SUBARMS } from './ui-de-subarms';
 export const UI_DE_FRONTIERS = {
   'map.title3': 'TIEFFLUG',
   'map.campaign3Complete': '🎖 TIEFFLUG GEWONNEN',
-  'map.globeLocked3': 'Öffnet nach Mission 60',
   'map.yourHeli': 'DEIN HUBSCHRAUBER',
   'debrief.finale3': '🎖  TIEFFLUG GEWONNEN — ASS DER ASSE  🎖',
   'rank.ace': 'Ass der Asse',
@@ -33,7 +32,6 @@ export const UI_DE_FRONTIERS = {
   'liftoff.late': 'ETWAS WACKELIG',
   'map.title5': 'TIEFER WELTRAUM',
   'map.campaign5Complete': '🎖 TIEFER WELTRAUM GEWONNEN',
-  'map.globeLocked5': 'Öffnet nach Mission 120',
   'map.yourShip': 'DEIN SCHIFF',
   'map.shipLine': '{modules} Module · Hülle {hull} · Laser LV {level}',
   'debrief.finale5': '🎖  TIEFER WELTRAUM GEWONNEN  🎖',

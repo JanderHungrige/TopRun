@@ -2,13 +2,13 @@
 under earth and sandbags behind steel doors; a smithy with a forge under a tin roof. Shells, barrels and crates everywhere,
 most of them well away from the fire."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -88,7 +88,7 @@ def _smithy(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_shop, _magazine, _smithy)[v](r, m, random.Random(113 + v))
+    return (_shop, _magazine, _smithy)[v](r, m, twin.rng(113 + v))
 
 
-SHEETS = B.sheet('armoury', 2, model, height=1.5, variants=3)
+SHEETS = B.sheet('armoury', 2, model, height=1.5, looks=3)

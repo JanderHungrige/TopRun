@@ -2,13 +2,13 @@
 posts with a truck in pieces under it; a sail slung between two containers with an engine on a hoist. Spare tracks, wheels,
 drums and half-mended things lie about."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -85,7 +85,7 @@ def _sail(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_hangar, _shed, _sail)[v](r, m, random.Random(97 + v))
+    return (_hangar, _shed, _sail)[v](r, m, twin.rng(97 + v))
 
 
-SHEETS = B.sheet('depot', 3, model, height=1.7, variants=3)
+SHEETS = B.sheet('depot', 3, model, height=1.7, looks=3)

@@ -2,8 +2,10 @@ import { BUILDINGS, builds, gathers, UNITS, type BuildingKind, type Side, type U
 import { isBuilding, isUnit, type Building, type Match, type Thing, type Unit, type Wreck } from './match';
 import { explored, seesThing } from './fog';
 import { canEnter } from './match-defence';
+import { fitsTrench } from './trench-duty';
 import type { Command } from './match-orders';
 import { lack, priceOf } from './match-cost';
+import { buildersOf, siteUnder } from './site-help';
 import { canPlace, extractorOn, LINE_MAX, lineCells, ventAt } from './match-sites';
 
 // What a tap or a box means in a match (docs 127, 132): pure, so the scene only turns gestures into world points.
@@ -92,14 +94,15 @@ export function linePlan(m: Match, side: Side, kind: BuildingKind, from: { cx: n
   return { cells, count, cost: count * price };
 }
 
-/** A tap on an own building with units selected: builders build on a site or mend damage, gatherers pump a finished
- * pump; infantry (builders too, unless only builders and the bunker is damaged) go into a bunker. Null when it means
+/** A tap on an own building with units selected: builders mend damage, gatherers pump a finished
+ * pump; infantry goes down into a trench (doc 252), and (builders too, unless only builders and the bunker is damaged) into a
+ * bunker. Null when it means
  * nothing for them. */
 function ownBuildingOrder(m: Match, units: Unit[], b: Building): Intent | null {
   const engineers = units.filter((u) => builds(u.kind)).map((u) => u.id);
-  if (!b.done && engineers.length > 0) return { type: 'order', command: { type: 'resume', ids: engineers, site: b.id } };
   const s = BUILDINGS[b.kind];
   const mend = b.done && b.hp < s.hp && engineers.length > 0;
+  if (b.done && b.kind === 'trench' && units.some(fitsTrench)) return { type: 'order', command: { type: 'man', ids: units.map((u) => u.id), trench: b.id } };
   if (mend && engineers.length === units.length) return { type: 'order', command: { type: 'repair', ids: engineers, target: b.id } };
   const vent = s.onVent && b.done ? ventAt(m, b.cx, b.cy) : null;
   const workers = units.filter((u) => gathers(u.kind)).map((u) => u.id);
@@ -121,6 +124,16 @@ function vehicleMend(side: Side, units: Unit[], hit: Unit): Intent | null {
   const fits = hit.side === side && UNITS[hit.kind].vehicle && !UNITS[hit.kind].air && hit.hp < UNITS[hit.kind].hp;
   if (!fits || units.length === 0 || !units.every((u) => builds(u.kind) && u !== hit)) return null;
   return { type: 'order', command: { type: 'repair', ids: units.map((u) => u.id), target: hit.id } };
+}
+
+/** A tap on an own unfinished site with builders selected: they go on with it, whatever stands beside or before it (doc
+ * 251). A unit above its footprint, or an enemy anywhere, is meant itself. */
+function siteOrder(m: Match, side: Side, ids: readonly number[], hit: Thing | null, x: number, y: number): Intent | null {
+  const builders = buildersOf(m, side, ids);
+  const site = builders.length > 0 ? siteUnder(m, side, x, y) : null;
+  const foe = (hit?.cat === 'unit' || hit?.cat === 'building') && hit.side !== side;
+  if (!site || foe || (hit?.cat === 'unit' && y < site.cy)) return null;
+  return { type: 'order', command: { type: 'resume', ids: builders, site: site.id } };
 }
 
 function ownBuilding(m: Match, side: Side, ids: readonly number[]): Building | null {
@@ -147,11 +160,13 @@ export function intentAt(m: Match, side: Side, selected: readonly number[], x: n
   o: { attack: boolean; command: boolean }): Intent {
   const hit = thingAt(m, x, y);
   const units = ownUnits(m, side, selected);
+  const goOn = o.attack ? null : siteOrder(m, side, selected, hit, x, y);
+  if (goOn) return goOn;
   const work = hit?.cat === 'building' && hit.side === side && !o.attack ? ownBuildingOrder(m, units, hit) : null;
   if (work) return work;
   const mend = hit?.cat === 'unit' && !o.attack ? (vehicleMend(side, units, hit) ?? carrierOrder(side, units, hit)) : null;
   if (mend) return mend;
-  // With units chosen, an own trench or camo net under the tap is ground to walk to (docs 149, 183), not a pick.
+  // With units chosen, an own camo net under the tap, or for vehicles a trench, is ground to go to (docs 149, 183), not a pick.
   const flat = hit?.cat === 'building' && units.length > 0 && !BUILDINGS[hit.kind].solid;
   const own = !flat && (hit?.cat === 'unit' || hit?.cat === 'building') && hit?.side === side;
   if (own && hit && !o.command && !o.attack) return { type: 'select', ids: [hit.id] };

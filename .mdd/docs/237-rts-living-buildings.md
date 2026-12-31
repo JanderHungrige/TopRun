@@ -3,7 +3,7 @@ id: 237-rts-living-buildings
 title: RTS Living Buildings - No Slab, Several Looks of Every One, a Crew at the Gun
 edition: TopRun
 depends_on: [145-rts-art-sets, 148-rts-base-art, 151-rts-grounding]
-relates: [149-rts-defence-art, 150-rts-swarm-art, 159-rts-warpack-art, 166-rts-steward-art, 182-rts-bunker-types, 218-rts-enemy-defences, 235-rts-picture-quality, 239-rts-camp-life]
+relates: [149-rts-defence-art, 150-rts-swarm-art, 159-rts-warpack-art, 166-rts-steward-art, 182-rts-bunker-types, 218-rts-enemy-defences, 235-rts-picture-quality, 239-rts-camp-life, 250-rts-sister-buildings]
 source_files:
   - tools/blender/rts/kit/camp.py
   - tools/blender/rts/kit/camp_life.py
@@ -23,7 +23,7 @@ test_files:
   - tests/unit/rts-art-variant.test.ts
   - tests/unit/rts-grounding.test.ts
 data_flow: greenfield
-last_synced: 2026-12-30
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -48,7 +48,8 @@ haben?"* And: *"Vieles scheint auch rechtwinklig zu sein. Das wirkt unnatürlich
 1. **Bare ground.** No slab, no skirt of sand. What is not building is transparent; the ground, its tracks and its worn ways
    show through. A few broken concrete plates or a duckboard may lie before a door. The recolouring of sand per world
    (`resoil.ts`, doc 229) is gone with the sand.
-2. **Several looks, not several paints.** A second look is another building that does the same work: other walls, other roof,
+2. **Several looks, not several paints.** *(Changed by doc 250: only main buildings and defences have several looks now;
+   what a base produces with keeps look 1 with two sisters that differ in details. The other looks are kept for later.)* A second look is another building that does the same work: other walls, other roof,
    other things about it. The cell picks the look (`art-variant.ts`), so it never flickers and needs no save.
 3. **Somebody works here.** Every look shows what the work needs (fuel, spares, tools) and what people leave behind (washing,
    a table with cards, a plant in a tin, a football).
@@ -99,3 +100,8 @@ Frames for the buildings grow from 2 to 4, 6 or 8 a sheet. A match loads only th
 
 ## Playtest
 Looks only: no rule, cost, size or range changes, so `RULES_VERSION` stays.
+
+## Since then
+- 2026-12-31: The different looks of the buildings for production, power and housing were taken out again: one look a
+  kind with two sisters that differ in details only, so that a building is recognised at a glance (doc 250). The HQ
+  and the defences keep their different looks; the ones taken out are kept in `tools/blender/rts/later/`.

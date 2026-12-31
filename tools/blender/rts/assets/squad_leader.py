@@ -35,3 +35,4 @@ def build():
 
 SHEETS = [{'name': 'squad_leader', 'dirs': 16, 'poses': POSES, 'ortho': 2.0, 'target': (0.3, 0.12, 0.34),
            'mask': True, 'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

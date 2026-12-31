@@ -1,0 +1,46 @@
+{
+ "image": "renewal.webp",
+ "width": 1377,
+ "height": 238,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 338,
+   "h": 226,
+   "ax": 130.6,
+   "ay": 139.9,
+   "name": "done"
+  },
+  {
+   "x": 338,
+   "y": 0,
+   "w": 338,
+   "h": 226,
+   "ax": 130.6,
+   "ay": 139.9,
+   "name": "damaged"
+  },
+  {
+   "x": 676,
+   "y": 0,
+   "w": 350,
+   "h": 238,
+   "ax": 122.6,
+   "ay": 156.9,
+   "name": "done_v1"
+  },
+  {
+   "x": 1026,
+   "y": 0,
+   "w": 351,
+   "h": 238,
+   "ax": 123.6,
+   "ay": 156.9,
+   "name": "damaged_v1"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "renewal.shadow.webp"
+}

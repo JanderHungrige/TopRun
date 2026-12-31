@@ -20,11 +20,13 @@ export interface Settings {
   pictures: Pictures;
   /** A Ground Command match is running; still set after a start means the page died under it (doc 235). */
   matchOpen: boolean;
+  /** A mission's list of goals is put away in Ground Command (doc 257). */
+  goalsHidden: boolean;
 }
 
 export const defaultSettings = (): Settings => ({
   music: 0.6, sfx: 0.8, autofire: false, sfxOn: true, musicOn: true, lang: 'en', joystick: null, minigameOffers: true,
-  pictures: 'full', matchOpen: false,
+  pictures: 'full', matchOpen: false, goalsHidden: false,
 });
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -50,6 +52,7 @@ export function parseSettings(v: unknown): Settings {
     minigameOffers: flag(v.minigameOffers, d.minigameOffers),
     pictures: isPictures(v.pictures) ? v.pictures : d.pictures,
     matchOpen: flag(v.matchOpen, d.matchOpen),
+    goalsHidden: flag(v.goalsHidden, d.goalsHidden),
   };
 }
 

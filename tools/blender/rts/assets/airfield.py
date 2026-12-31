@@ -2,7 +2,6 @@
 legs; a timber deck with stacked containers for a tower; a swept circle marked with white stones and tyres beside a
 radio truck. The middle stays free: gliders come down on it."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
@@ -10,6 +9,7 @@ from kit import camp_life as L
 from kit import dress as D
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -120,7 +120,7 @@ def _swept(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_steel, _deck, _swept)[v](r, m, random.Random(151 + v))
+    return (_steel, _deck, _swept)[v](r, m, twin.rng(151 + v))
 
 
-SHEETS = B.sheet('airfield', 3, model, height=1.6, variants=3)
+SHEETS = B.sheet('airfield', 3, model, height=1.6, looks=3)

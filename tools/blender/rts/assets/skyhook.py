@@ -2,11 +2,11 @@
 with a hook on a chain and a counterweight of sacks (base, 2 × 2), and a ganged flak mount of four short barrels with
 an ammo drum and a bent-pipe ring sight that turns in 16 directions (skyhook_gun)."""
 import math
-import random
 
 from kit import scrap as W
 from kit import scrap_camp as T
 from kit import shapes as S
+from kit import twin
 
 SET = 'warpack'
 TOP = 1.0
@@ -51,7 +51,7 @@ def _crane(r, mat):
 
 
 def base(r, mat, v):
-    rnd, at = random.Random(371 + v), W.SUNK
+    rnd, at = twin.rng(371 + v), W.SUNK
     parts = _scaffold(r, mat) + _crane(r, mat) + W.banner(r, 'sigil', (0.72, -0.62), mat, 1.05) + W.junk(r, 'junk', (0.62, 0.62), 0.2, 8, mat, seed=7 + v)
     for i in range(7):  # hides and plates hung over the braces
         a = (i % 4) * R90

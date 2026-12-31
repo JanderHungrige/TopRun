@@ -19,7 +19,9 @@ PRESS = {**TREAT, 'shoulder1': (58, 0, 8), 'elbow1': (58, 0, 0), 'chest': (32, 0
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, CARRY, CARRY, CARRY)
+    elif name.startswith('walk'):
         p = F.walk(int(name[4]), CARRY, swing=True)
         p['shoulder-1'] = (p['shoulder-1'][0] * 0.4 + 6, 0, -6)
     else:
@@ -40,3 +42,4 @@ def build():
 
 SHEETS = [{'name': 'medic', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

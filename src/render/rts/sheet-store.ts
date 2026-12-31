@@ -41,6 +41,12 @@ export class SheetStore {
     return typeof e === 'string' || !e.ready ? null : e;
   }
 
+  /** Whether a sheet is on its way (not here yet, not missing). */
+  coming(id: string): boolean {
+    const e = this.start(id);
+    return e === 'loading' || (e !== 'missing' && !e.ready);
+  }
+
   /** How many sheets have arrived, and how many were asked for (both counted without the missing ones). */
   progress(): { ready: number; asked: number } {
     let ready = 0;

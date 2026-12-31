@@ -33,6 +33,8 @@ export type Order =
   | { type: 'gather'; patch: number; phase: GatherPhase; t: number }
   | { type: 'build'; kind: BuildingKind; cx: number; cy: number; site: number; paid: boolean }
   | { type: 'enter'; bunker: number }
+  /** Holds a trench cell, or walks to it (doc 252). */
+  | { type: 'man'; trench: number }
   | { type: 'repair'; target: number }
   | { type: 'retreat'; group: number; to: number }
   | { type: 'bridge'; bridge: number }

@@ -12,6 +12,7 @@ import bpy
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
+from kit import twin
 
 R90 = math.radians(90)
 
@@ -52,8 +53,12 @@ def holder(parent, loc, rot=0.0, s=1.0):
 
 def put(r, m, fn, x, y, rot=0.0, s=1.0, z=0.0, seed=None, **kw):
     """`fn` on the model `r` at (x, y), standing at height `z`."""
-    rnd = random.Random(seed if seed is not None else round(x * 731 + y * 397 + z * 53))
-    return fn(holder(r, (x, y, z), rot, s), m, rnd, **kw)
+    if twin.clears(fn, x, y, z):
+        return []
+    seed = seed if seed is not None else round(x * 731 + y * 397 + z * 53)
+    fn = twin.swap(fn, kw, seed, ALIKE)
+    x, y, rot, seed = twin.place(x, y, z, rot, seed)
+    return fn(holder(r, (x, y, z), rot, s), m, random.Random(seed), **kw)
 
 
 # --- boxes ---------------------------------------------------------------------------------------------------------
@@ -271,3 +276,7 @@ def planks(o, m, rnd, n=6, length=0.5):
         parts.append(S.box('duck', (0.062, length * rnd.uniform(0.88, 1.06), 0.014), ((i - (n - 1) / 2) * 0.075, rnd.uniform(-0.02, 0.02), 0.027),
                            m['plank' if rnd.random() < 0.7 else 'wood'], o, bevel=0.003, rot=(0, 0, rnd.uniform(-0.04, 0.04))))
     return parts
+
+
+# Pieces of about one size: a building's sister may show another one of the row (doc 250).
+ALIKE = [(crates, crate_open, parcels, sacks), (drum, tyres, water_butt, cable_drum), (bucket, bottles, jerrycans)]

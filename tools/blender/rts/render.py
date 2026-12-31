@@ -7,7 +7,8 @@ other, each timed. Options: --out DIR (instead of the set's folder), --samples N
 PNG (only the first frame of the first sheet, written to PNG, no atlas; an items sheet writes one PNG per item),
 --dirs N (fewer directions for a quick look), --level N (a unit's wear level only; a preview shows level 2 unless
 told), --pose NAME (the pose a preview shows), --sheet NAME (only that sheet), --mask (a preview of the camo mask
-pass), --whole (hull and turret together), --angle DEG and --zoom N (a preview's turn and size).
+pass), --whole (hull and turret together), --angle DEG and --zoom N (a preview's turn and size), --later (with --out: a
+building's looks that are kept for later, doc 250).
 
 A unit asset (LEVELS in its module) renders every sheet once per wear level as <sheet>_w<level> unless the sheet says
 'once': True; a sheet with 'mask': True also renders the camo mask of every frame into <sheet>.mask.webp (doc 121).
@@ -61,6 +62,7 @@ def _args():
     p.add_argument('--shadow', action='store_true', help='preview: the shadow pass (doc 151)')
     p.add_argument('--angle', type=float, default=None, help='preview: the turn in degrees (0 faces north)')
     p.add_argument('--zoom', type=float, default=1.0, help='preview: render this many times larger')
+    p.add_argument('--later', action='store_true', help='with --out: the looks kept for later instead of the game\'s (doc 250)')
     p.add_argument('--items', default=None, help='with --preview or --out: only these items of an item sheet (comma-separated)')
     return p.parse_args(argv)
 
@@ -76,6 +78,8 @@ def _levels(mod, opts):
 
 def _render_sheet(scene, mod, model, sheet, level, opts, done):
     if 'items' in sheet:
+        if opts.later and opts.out and 'later' in sheet:
+            sheet = {**sheet, 'items': sheet['later']}
         if opts.items and (opts.preview or opts.out):  # never into the game's own folder: the sheet would lose frames
             sheet = {**sheet, 'items': [i for i in sheet['items'] if i[0] in opts.items.split(',')]}
         if sheet['name'] not in done:

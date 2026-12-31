@@ -9,10 +9,12 @@ import random
 
 import bpy
 
+from kit import around
 from kit import camp as C
 from kit import materials as M
 from kit import paint as P
 from kit import shapes as S
+from kit import twin
 
 OLIVE = (0.27, 0.27, 0.17)
 SAND = (0.40, 0.31, 0.17)
@@ -143,38 +145,37 @@ def damage(r, parts, size, mat, seed=1, height=1.0):
     return rubble(r, size, mat, rnd)
 
 
-def frame_name(base, v):
-    """The names src/render/rts/art-variant.ts looks for."""
-    return f'{base}_v{v}' if v else base
+YAW = (-2.5, 3.5, 1.5)  # degrees a look stands off the grid
 
 
-YAW = (-2.5, 3.5, 1.5)  # degrees a variant stands off the grid
-
-
-def sheet(name, size, model, height=1.2, scale=1.0, turn=True, variants=1, yaw=YAW, sunk=0.0):
-    """The building's items sheet: 'done' and 'damaged' of each variant. `model(r, mat, v)` builds the parts in the root's
-    space; with `turn` the model is built facing north and turned to face the camera."""
-    def setup(damaged, v):
+def sheet(name, size, model, height=1.2, scale=1.0, turn=True, looks=1, sisters=3, yaw=YAW, sunk=0.0):
+    """The building's items sheet: 'done' and 'damaged' of the building and its sisters, or of each look of one
+    that may differ (`sisters` = 1: the HQ and the defences; doc 250). `model(r, mat, look)` builds the parts in the root's space; with `turn` the model is
+    built facing north and turned to face the camera."""
+    def setup(damaged, v, detail):
         def run():
+            twin.begin(detail, refill=True)
             r = S.root(name)
             r.scale = (scale, scale, scale)
             r.location.z = -sunk * scale
-            if turn:
-                r.rotation_euler.z = math.pi + math.radians(yaw[v % len(yaw)])
+            r.rotation_euler.z = twin.stance() + (math.pi + math.radians(yaw[v % len(yaw)]) if turn else 0.0)
             M.set_reference(r)
             mat = materials(v)
             parts = model(r, mat, v)
+            parts += around.fill(r, mat, size / scale, sum(map(ord, name)), parts)
+            twin.shades(1.6)
             if damaged:
                 damage(r, parts, size / scale, mat, seed=len(name) + v, height=height / scale)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'samples': 56, 'items': [(frame_name(f, v), setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]
+    return [{**twin.items(name, setup, looks, sisters), 'samples': 56}]
 
 
-def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True, variants=1, sunk=0.0):
+def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True, looks=1, sunk=0.0):
     """A turreted defence (doc 149): (build, SHEETS). The gun turns over a still base, which catches its shadow; the
     gun sheet comes first because the base's items sheet clears the scene."""
     def build():
+        twin.begin(0)
         base = S.root(name + '_base')
         M.set_reference(base)
         hull = base_model(base, materials(), 0)
@@ -183,4 +184,4 @@ def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gu
         return {'root': gun, 'hull': hull, 'turret': gun_model(gun, materials())}
     gun_sheet = {'name': name + '_gun', 'part': 'turret', 'dirs': 16, 'ortho': gun_ortho, 'catcher': gun_catcher,
                  'target': (0.25, 0.1, pivot_z), 'pivot': (0.0, 0.0, pivot_z), 'preview_angle': 35.0}
-    return build, [gun_sheet] + sheet(name, size, base_model, height, turn=False, variants=variants, sunk=sunk)
+    return build, [gun_sheet] + sheet(name, size, base_model, height, turn=False, looks=looks, sisters=1, sunk=sunk)

@@ -1,5 +1,6 @@
 import type { Scene } from '../core/scene';
 import type { MissionDef } from '../data/types';
+import { onFieldNow } from '../game/field-worlds';
 import type { GameContext, Route } from '../game/state';
 import { DebriefScene } from './debrief';
 import { HangarScene } from './hangar';
@@ -60,7 +61,8 @@ export function createScene(game: GameContext, route: Route): Scene {
     case 'avatarBuilder': return new AvatarBuilderScene(game, route.target);
     case 'joystick': return new JoystickSetupScene(game);
     case 'ladder': return new LadderScene(game);
-    case 'map': return new MapScene(game, route.select);
+    // The newest open world's map: a Ground Command world's once the steppe is won (doc 253).
+    case 'map': return !route.select && onFieldNow(game.save) ? new CommandLoadScene(game, { to: 'command' }) : new MapScene(game, route.select);
     case 'hangar': return game.save.kit === 'ship' ? new ShipyardScene(game) : new HangarScene(game); // map 5: the shipyard (docs 55, 74)
     case 'base': return new HangarBaseScene(game);
     case 'outpost': return new OutpostScene(game);

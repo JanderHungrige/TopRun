@@ -29,7 +29,7 @@ test_files:
   - tests/unit/rts-missions.test.ts
   - tests/unit/rts-command-save.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -122,3 +122,6 @@ doc 177).
 - `rts-missions.test.ts`: `fresh` holds the kinds new in the mission (none in mission 1 and the skirmish); a mission
   is won by its goals, not by the enemy HQ falling, and lost with its own HQ.
 - `rts-command-save.test.ts`: `camoOpened` names the schemes a result opened, for the debrief.
+
+## Since then
+- 2026-12-31: The goals can be hidden and shown again with a tap (doc 257).

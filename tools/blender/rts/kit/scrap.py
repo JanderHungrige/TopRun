@@ -8,6 +8,7 @@ from kit import brute_figure as BF
 from kit import build as B
 from kit import materials as M
 from kit import shapes as S
+from kit import twin
 
 
 def materials():
@@ -82,21 +83,45 @@ def junk(r, name, centre, spread, n, mat, seed=1):
     return parts
 
 
-def sheet(name, size, model, height=1.2, variants=2):
-    """The building's items sheet: 'done' and 'damaged' of each variant. `model(r, mat, v)`."""
-    def setup(damaged, v):
+def extras(r, mat, size, seed, parts):
+    """What lies about a sister (doc 250): one camps and cooks here, the other hoards. Piece, the radius it needs, its size."""
+    if not twin.DETAIL:
+        return []
+    from kit import around
+    from kit import scrap_camp as T
+    C, rnd = T.C, twin.rng(seed)
+    camps = ((T.big_drum, 0.24, 0.75), (T.pot, 0.27, 0.6), (T.rack, 0.26, 0.8), (T.fire_barrel, 0.12, 1.0), (C.tyres, 0.19, 0.8), (T.bones, 0.18, 1.0))
+    hoards = ((T.cage, 0.23, 0.8), (C.drums, 0.24, 0.8), (C.crates, 0.24, 0.75), (T.totem, 0.13, 0.55), (C.jerrycans, 0.15, 0.9), (T.bones, 0.18, 1.1))
+    ground, out = around.Ground(r, parts, size), []
+    for fn, rad, s in camps if twin.DETAIL % 2 else hoards:
+        at = ground.spot(rnd, rad, [])
+        if at is None:
+            continue
+        ground.take(at[0] - rad * 0.8, at[0] + rad * 0.8, at[1] - rad * 0.8, at[1] + rad * 0.8)
+        o = C.holder(r, (at[0], at[1], SUNK), rnd.uniform(-0.6, 0.6), s * rnd.uniform(0.94, 1.06))
+        out += fn(o, mat, rnd) if fn.__module__ == T.__name__ else T.loot(o, mat, rnd, piece=fn)
+    return out
+
+
+def sheet(name, size, model, height=1.2, sisters=3):
+    """The building's items sheet: 'done' and 'damaged' of it and its sisters, or a main building's looks (doc 250).
+    `model(r, mat, look)`."""
+    def setup(damaged, v, detail):
         def run():
+            twin.begin(detail)
             r = S.root(name)
-            r.rotation_euler.z = math.pi + (0.05 if v % 2 else -0.04)
+            r.rotation_euler.z = math.pi + (0.05 if v % 2 else -0.04) + twin.stance()
             r.location.z = -SUNK
             M.set_reference(r)
             mat = materials()
             parts = model(r, mat, v)
+            parts += extras(r, mat, size, len(name) * 13, parts)
+            twin.shades(1.2)
             if damaged:
                 B.damage(r, parts, size, mat, seed=len(name) * 7 + v, height=height)
             return (0.0, 0.0, height * 0.4), size + height * 0.9 + 0.4
         return run
-    return [{'name': name, 'samples': 56, 'items': [(B.frame_name(f, v), setup(d, v)) for v in range(variants) for f, d in (('done', False), ('damaged', True))]}]
+    return [{**twin.items(name, setup, 2, sisters), 'samples': 56}]
 
 
 def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gun_catcher=True, stand=0.0):
@@ -104,6 +129,7 @@ def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gu
     still base, which catches its shadow, or over a plain round floor of radius `stand`, so that nothing of one look's
     clutter gets into the gun's frames; the gun sheet comes first because the base's items sheet clears the scene."""
     def build():
+        twin.begin(0)
         base = S.root(name + '_base')
         base.rotation_euler.z = math.pi
         M.set_reference(base)
@@ -113,4 +139,4 @@ def turret(name, size, base_model, gun_model, pivot_z, height, gun_ortho=2.4, gu
         return {'root': gun, 'hull': hull, 'turret': gun_model(gun, materials())}
     gun_sheet = {'name': name + '_gun', 'part': 'turret', 'dirs': 16, 'ortho': gun_ortho, 'catcher': gun_catcher,
                  'target': (0.25, 0.1, pivot_z), 'pivot': (0.0, 0.0, pivot_z), 'preview_angle': 35.0}
-    return build, [gun_sheet] + sheet(name, size, base_model, height)
+    return build, [gun_sheet] + sheet(name, size, base_model, height, sisters=1)

@@ -55,4 +55,4 @@ def model(r, mat):
     return parts
 
 
-SHEETS = G.sheet('lasher', 2, model, height=1.3)
+SHEETS = G.sheet('lasher', 2, model, height=1.3, sisters=1)

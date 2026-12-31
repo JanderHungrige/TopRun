@@ -36,7 +36,9 @@ def _crouch_walk(frame):
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, READY, AIM, RECOIL)
+    elif name.startswith('walk'):
         p = _crouch_walk(int(name[4]))
     else:
         p = {'stand': CROUCH, 'act0': F.kneel(AIM), 'act1': F.kneel(RECOIL), 'down': F.down(READY)}[name]
@@ -60,3 +62,4 @@ def build():
 
 SHEETS = [{'name': 'commando', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

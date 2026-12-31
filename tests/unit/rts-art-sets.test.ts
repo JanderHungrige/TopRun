@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_ART, buildingSheets, hasSheet, PORTRAITS, portraitSheet, UNIT_ART, unitSheets, WORLD_ART } from '../../src/data/rts/art';
+import { BUILDING_ART, buildingSheets, dugSheet, hasSheet, PORTRAITS, portraitSheet, UNIT_ART, unitSheets, WORLD_ART } from '../../src/data/rts/art';
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
@@ -142,7 +142,7 @@ describe('RTS art sets (doc 145)', () => {
     // too high to throw one of their own (doc 218), and the ground and the portraits have none; a bridge's shadow on the gap is drawn in code
     // (doc 185). The hive keeps its baked shadows.
     const apart = (n: string): boolean =>
-      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|glimmer.*|dart.*|ferry.*|sail.*|tower_gun|skyhook_gun|.*_portraits|ground_desert|bridges)$/.test(n);
+      !/^(fence|wall|sandbags|trench|gate|gunship.*|lifter.*|strafer.*|kite.*|skimmer.*|blimp.*|glimmer.*|dart.*|ferry.*|sail.*|tower_gun|skyhook_gun|army_buildings|crawler_load|site_crane|.*_dug|.*_portraits|ground_desert|bridges)$/.test(n);
     for (const set of ['army', 'warpack', 'steward', 'desert']) {
       const ids = readdirSync(join(ROOT, set)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
       for (const n of ids.filter(apart)) expect(manifest(`${set}/${n}`).shadow, `${set}/${n}`).toBe(`${n}.shadow.webp`);
@@ -157,9 +157,23 @@ describe('RTS art sets (doc 145)', () => {
       expect(meta.cells, id).toBe(MAPS[id].cells);
       expect(m.shadow, id).toBe(`${id}.shadow.webp`);
       expect(m.frames.every((f) => /^\d+,\d+$/.test(f.name ?? '')), id).toBe(true);
+      expect(manifest(`terrain/${id}_rim`).shadow, id).toBe(`${id}_rim.shadow.webp`); // the land beyond its edge (doc 254)
+      const rim = JSON.parse(readFileSync(join(ROOT, 'terrain', `${id}_rim.json`), 'utf8')) as { cells?: number; frames: { name: string }[] };
+      const at = rim.frames.map((f) => f.name.split(',').map(Number));
+      const last = MAPS[id].cells;
+      expect(at.every(([x = 0, y = 0]) => x % 8 === 0 && y % 8 === 0 && (x < 0 || y < 0 || x >= last || y >= last || x === 0 || y === 0 || x === last - 8 || y === last - 8)), id).toBe(true);
     }
     const bridges = manifest('desert/bridges');
     for (const n of ['ns3', 'ns4', 'ew3', 'ew4']) for (const k of [n, `${n}_down`]) expect(frameIndex(bridges, k), k).toBeGreaterThanOrEqual(0);
+  });
+
+  it('has the poses in a trench for everyone who fits into one, and their leaders (doc 256)', () => {
+    const foot = units.filter((k) => UNITS[k].side === 0 && !UNITS[k].vehicle && !UNITS[k].air && !UNITS[k].large);
+    const ids = new Set(foot.flatMap((k) => [UNIT_ART[k].body, UNIT_ART[k].leader ?? UNIT_ART[k].body]));
+    for (const id of ids) {
+      const m = manifest(dugSheet(id));
+      expect([m.poses, m.dirs, m.mask !== undefined], id).toEqual([['aim', 'fire', 'load', 'rest'], 16, true]);
+    }
   });
 
   it('names no sheet that does not exist', () => {
@@ -209,9 +223,9 @@ describe('RTS art sets (doc 145)', () => {
   it('keeps what one match can load under 24 MB: the army, one world, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212, 224, 241)', () => {
     const size = (set: string, prefix = ''): number =>
       readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
-    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json') && !f.includes('_rim')).map((f) => f.slice(0, -5));
     expect(maps.length).toBeGreaterThan(0);
-    const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`)));
+    const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`) + size('terrain', `${id}_rim.`)));
     // The jungle draws its own ground, props and fields, and the desert's wrecks and bridges.
     const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
     for (const enemy of ENEMY_SETS) {
@@ -223,10 +237,10 @@ describe('RTS art sets (doc 145)', () => {
     const need = (set: string, p: Pictures, prefix = ''): number => readdirSync(join(ROOT, set))
       .filter((f) => f.endsWith('.json') && f.startsWith(prefix))
       .reduce((n, f) => n + sheetMemory(manifest(`${set}/${f.slice(0, -5)}`), p), 0) / 2 ** 20;
-    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json') && !f.includes('_rim')).map((f) => f.slice(0, -5));
     const match = (enemy: string, p: Pictures): number => need('army', p) + need(enemy, p)
       + Math.max(need('desert', p), need('jungle', p) + need('desert', p, 'wrecks.') + need('desert', p, 'bridges.'))
-      + Math.max(...maps.map((id) => need('terrain', p, `${id}.`)));
+      + Math.max(...maps.map((id) => need('terrain', p, `${id}.`) + need('terrain', p, `${id}_rim.`)));
     for (const enemy of ENEMY_SETS) {
       expect(match(enemy, 'full'), enemy).toBeLessThan(MEMORY_MB.full);
       expect(match(enemy, 'reduced'), enemy).toBeLessThan(MEMORY_MB.reduced);

@@ -24,6 +24,10 @@ export function setGroup(m: Match, g: Groups, n: number, ids: readonly number[])
   return true;
 }
 
+/** Whether a plain tap on slot n stores the selection: the slot is empty and own units are selected (doc 257). */
+export const slotTakes = (m: Match, g: Groups, ids: readonly number[], n: number): boolean =>
+  groupOf(m, g, n).length === 0 && ownUnits(m, ids).length > 0;
+
 /** Adds the own units of a selection to group n. */
 export function addToGroup(m: Match, g: Groups, n: number, ids: readonly number[]): boolean {
   const have = groupOf(m, g, n);

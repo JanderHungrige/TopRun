@@ -23,7 +23,9 @@ SWEEP = {**BRACE, 'gun': (6, 0, 6), 'chest': (16, 0, 4)}
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, READY, BRACE, SWEEP)
+    elif name.startswith('walk'):
         p = F.walk(int(name[4]), READY, swing=False)
     else:
         p = {'stand': {**READY, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': BRACE, 'act1': SWEEP,
@@ -43,3 +45,4 @@ def build():
 
 SHEETS = [{'name': 'flamer', 'dirs': 16, 'poses': POSES, 'ortho': 1.5, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

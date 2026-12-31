@@ -2,18 +2,20 @@ import { FIELD_CAMPS, type FieldArea, type FieldAreaId, type FieldCamp } from '.
 import { MEDAL_IDS, MEDALS, type MedalId } from '../../data/medals';
 import { MISSIONS } from '../../data/rts/missions';
 import type { LineKey } from '../../i18n/lines-en';
-import { missionOpen, type CommandSave } from '../command-save';
+import type { WorldNo } from '../../data/rts/mission-types';
+import type { CommandSave } from '../command-save';
 import type { Route } from '../state';
 
-// The field bases (docs 220, 227): which camp the command post opens, which area a point is on, ←/→ through the areas,
+// The field bases (docs 220, 227): which camp is a world's base, which area a point is on, ←/→ through the areas,
 // where each one leads and what Brennan says. Pure.
 
-/** Camp Patience once the jungle's first mission is open, else Camp Promise. */
-export const campOf = (c: CommandSave): FieldCamp => (missionOpen(c, 'c2m1') ? FIELD_CAMPS.patience : FIELD_CAMPS.promise);
+/** Each world's base (doc 253): Camp Promise in the desert, Camp Patience in the jungle. */
+const CAMP_OF: Readonly<Record<WorldNo, FieldCamp>> = { 1: FIELD_CAMPS.promise, 2: FIELD_CAMPS.patience };
+export const campOf = (world: WorldNo): FieldCamp => CAMP_OF[world];
 
 /** Brennan's greeting: the camp's first one until the campaign (or, in the jungle, its first mission) has begun. */
-export function greetingKey(c: CommandSave): LineKey {
-  const camp = campOf(c);
+export function greetingKey(c: CommandSave, world: WorldNo): LineKey {
+  const camp = campOf(world);
   if (camp.id === 'promise') return c.opened ? camp.hello : camp.first;
   const begun = MISSIONS.some((m) => m.world === 2 && (c.stars[m.id] !== undefined || c.play?.mission === m.id));
   return begun ? camp.hello : camp.first;
@@ -36,9 +38,9 @@ export function stepArea(camp: FieldCamp, id: FieldAreaId, dir: -1 | 1): FieldAr
 /** What an area opens: the campaign map leaves the base; the billboard and the board open a panel on it. */
 export type FieldAction = { kind: 'go'; route: Route } | { kind: 'panel'; panel: 'reels' | 'ribbons' };
 
-export function fieldAction(id: FieldAreaId): FieldAction {
+export function fieldAction(id: FieldAreaId, world: WorldNo): FieldAction {
   switch (id) {
-    case 'map': return { kind: 'go', route: { to: 'command' } };
+    case 'map': return { kind: 'go', route: { to: 'command', world } };
     case 'reels': return { kind: 'panel', panel: 'reels' };
     case 'ribbons': return { kind: 'panel', panel: 'ribbons' };
     default: throw new Error(`unhandled: ${id satisfies never}`);

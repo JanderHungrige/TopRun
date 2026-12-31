@@ -1,5 +1,7 @@
 import { hasSheet } from '../../data/rts/art';
+import { RIM } from '../../data/rts/rims';
 import type { Match } from '../../game/rts/match';
+import { inMap, type Rim } from '../../game/rts/rim';
 import { GROUND_KINDS, type GroundKind } from '../../game/rts/terrain-types';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { drawBridges } from './bridge-look';
@@ -10,12 +12,19 @@ import { drawTops } from './tops-layer';
 // The height terrain's look (doc 186): the plateaus' tops a shade lighter than the low ground, then the map's terrain
 // sheet — cliffs, ramps, canyons, rivers and fords rendered in Blender, in chunks of 8 × 8 cells whose frames are named
 // "cx,cy" with their anchor at the chunk's north-west corner — and the bridges over it. Until the sheet has arrived (or
-// for a map without one) each feature cell is drawn in plain colours, so the ground's rules are always visible.
+// for a map without one) each feature cell is drawn in plain colours, so the ground's rules are always visible. The land
+// beyond the map's edge (doc 254) has a sheet of its own, `terrain/<map>_rim`.
 
 const CHUNK = 8;
 
 export const terrainSheet = (m: Match): string | null => {
   const id = `terrain/${m.map}`; // its own set: a match loads only its map's sheet (doc 186)
+  return hasSheet(id) ? id : null;
+};
+
+/** The sheet of the land beyond the map's edge. */
+export const rimSheet = (m: Match): string | null => {
+  const id = `terrain/${m.map}_rim`;
   return hasSheet(id) ? id : null;
 };
 
@@ -46,34 +55,36 @@ const PLAIN: Partial<Record<GroundKind, string>> = {
   ford: 'rgba(120,112,92,0.85)', bridge: 'rgba(48,30,18,0.92)',
 };
 
-/** The stand-in: every feature cell a plain colour. */
-function drawPlain(ctx: CanvasRenderingContext2D, m: Match, cam: Camera): void {
+/** The stand-in: every feature cell of an n x n grid that begins at cell (off, off) a plain colour. */
+function drawPlain(ctx: CanvasRenderingContext2D, kind: Uint8Array, n: number, off: number, cam: Camera, only: (x: number, y: number) => boolean): void {
   const s = CELL_PX * cam.zoom;
-  const n = m.cells;
   for (let i = 0; i < n * n; i++) {
-    const fill = PLAIN[GROUND_KINDS[m.ground.kind[i] ?? 0] ?? 'open'];
-    if (!fill) continue;
-    const p = worldToScreen(cam, i % n, Math.floor(i / n));
+    const fill = PLAIN[GROUND_KINDS[kind[i] ?? 0] ?? 'open'];
+    const [x, y] = [(i % n) + off, Math.floor(i / n) + off];
+    if (!fill || !only(x, y)) continue;
+    const p = worldToScreen(cam, x, y);
     if (p.x < -s || p.x > 1280 || p.y < -s || p.y > 720) continue;
     ctx.fillStyle = fill;
     ctx.fillRect(p.x, p.y, s + 0.5, s * DEPTH + 0.5);
   }
 }
 
-/** The terrain over the ground: lighter tops, the cliffs and water, then the bridges. */
-export function drawTerrain(ctx: CanvasRenderingContext2D, store: SheetStore, m: Match, cam: Camera): void {
-  if (!m.ground.kind.some((k) => k !== 0)) return;
-  drawTops(ctx, m.ground, m.cells, cam);
-  const id = terrainSheet(m);
+/** A terrain sheet's chunks on screen; false while it loads. */
+function drawChunks(ctx: CanvasRenderingContext2D, store: SheetStore, id: string | null, cam: Camera, shadow = false): boolean {
   const sheet = id ? store.ready(id) : null;
-  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, at, next) => sheet.drawTile(ctx, i, at, next, cam.zoom));
-  else drawPlain(ctx, m, cam);
+  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, at, next) => sheet.drawTile(ctx, i, at, next, cam.zoom, shadow));
+  return sheet !== null;
+}
+
+/** The terrain over the ground, the map's and its rim's: lighter tops, the cliffs and water, then the bridges. */
+export function drawTerrain(ctx: CanvasRenderingContext2D, store: SheetStore, m: Match, cam: Camera, rim: Rim): void {
+  drawTops(ctx, m.ground, m.cells, cam, rim);
+  if (!drawChunks(ctx, store, rimSheet(m), cam)) drawPlain(ctx, rim.kind, rim.size, -RIM, cam, (x, y) => !inMap(m.cells, x, y));
+  if (!drawChunks(ctx, store, terrainSheet(m), cam)) drawPlain(ctx, m.ground.kind, m.cells, 0, cam, () => true);
   drawBridges(ctx, store, m, cam);
 }
 
 /** The terrain's shadows, into the match's shadow layer. */
 export function drawTerrainShadow(g: CanvasRenderingContext2D, store: SheetStore, m: Match, cam: Camera): void {
-  const id = terrainSheet(m);
-  const sheet = id ? store.ready(id) : null;
-  if (sheet) eachChunk(sheet.manifest.frames, cam, (i, at, next) => sheet.drawTile(g, i, at, next, cam.zoom, true));
+  for (const id of [rimSheet(m), terrainSheet(m)]) drawChunks(g, store, id, cam, true);
 }

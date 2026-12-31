@@ -1,0 +1,46 @@
+{
+ "image": "chamber.webp",
+ "width": 1299,
+ "height": 233,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 338,
+   "h": 228,
+   "ax": 130.6,
+   "ay": 141.9,
+   "name": "done"
+  },
+  {
+   "x": 338,
+   "y": 0,
+   "w": 313,
+   "h": 233,
+   "ax": 130.6,
+   "ay": 146.9,
+   "name": "damaged"
+  },
+  {
+   "x": 651,
+   "y": 0,
+   "w": 328,
+   "h": 223,
+   "ax": 125.6,
+   "ay": 141.9,
+   "name": "done_v1"
+  },
+  {
+   "x": 979,
+   "y": 0,
+   "w": 320,
+   "h": 220,
+   "ax": 123.6,
+   "ay": 138.9,
+   "name": "damaged_v1"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "chamber.shadow.webp"
+}

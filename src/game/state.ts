@@ -13,7 +13,7 @@ import type { SaveData } from './save';
 import type { Settings } from './settings';
 import type { Kit } from './kit';
 import type { BaseLight } from './base-light';
-import type { MissionId } from '../data/rts/mission-types';
+import type { MissionId, WorldNo } from '../data/rts/mission-types';
 import type { Difficulty } from '../data/rts/difficulty';
 import type { Family } from '../data/rts/families';
 import type { MapId } from '../data/rts/match-map';
@@ -65,13 +65,13 @@ export type Route =
   | { to: 'takeoff'; mission: MissionDef }
   | { to: 'mission'; mission: MissionDef; takeoff: TakeoffRating }
   | { to: 'debrief'; mission: MissionDef; result: MissionResult }
-  /** The COMMAND campaign map (doc 177), a mission `select`ed for its briefing; one of its missions (doc 176); a free
+  /** The map of one of the Ground Command's worlds (docs 177, 253), a mission `select`ed for its briefing; one of its missions (doc 176); a free
    * skirmish picked there (doc 190). */
-  | { to: 'command'; select?: MissionId }
+  | { to: 'command'; select?: MissionId; world?: WorldNo }
   | { to: 'commandMission'; mission: MissionId }
   | { to: 'commandSkirmish'; map: MapId; family: Family; level: Difficulty }
-  /** Camp Promise, the Ground Command's field base (doc 220), and a Frontier Reel played there or on its own (doc 221). */
-  | { to: 'commandBase' }
+  /** A field world's base: Camp Promise or Camp Patience (docs 220, 227), and a Frontier Reel played there or on its own (doc 221). */
+  | { to: 'commandBase'; world: WorldNo }
   | { to: 'newsreel'; reel: ReelId; then: Route };
 
 export interface GameContext {

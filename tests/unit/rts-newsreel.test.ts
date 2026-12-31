@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { REEL_IDS, REELS, reelLineKey } from '../../src/data/rts/reels';
@@ -9,13 +10,13 @@ import {
 import { COMMAND_LINES_DE } from '../../src/i18n/lines-command-de';
 import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 
-// The Frontier Reel (doc 221): the leader, the four shots and the card; which reel is due, the shelf, the save.
+// The Frontier Reel (doc 221): the signal test, the four shots and the card; which reel is due, the shelf, the save.
 
 const desert = MISSIONS.filter((m) => m.world === 1);
 const starred = (n: number): CommandSave => ({ ...freshCommand(), stars: Object.fromEntries(desert.slice(0, n).map((m) => [m.id, 1])) });
 
 describe('Frontier Reel timing (doc 221)', () => {
-  it('counts the leader down 3, 2, 1 under the first shot, then runs the welcome films\' beats', () => {
+  it('counts the signal test down 3, 2, 1 under the first shot, then runs the welcome films\' beats', () => {
     expect(reelBeat(0).count).toBe(3);
     expect(reelBeat(LEADER * 0.5).count).toBe(2);
     expect(reelBeat(LEADER * 0.9).count).toBe(1);
@@ -25,7 +26,7 @@ describe('Frontier Reel timing (doc 221)', () => {
     expect(reelBeat(REEL_LENGTH + 1).end).toBe(true);
   });
 
-  it('skips out of the leader to the first shot, then shot by shot to the end', () => {
+  it('skips out of the signal test to the first shot, then shot by shot to the end', () => {
     expect(reelNext(0.3)).toBe(LEADER);
     let t = LEADER;
     for (let i = 0; i < 8 && !reelBeat(t).end; i++) t = reelNext(t) + 0.01;
@@ -54,10 +55,34 @@ describe('Frontier Reel timing (doc 221)', () => {
   });
 });
 
+describe('Frontier Reel key frames (doc 221)', () => {
+  const file = (name: string): Buffer => readFileSync(new URL(`../../src/assets/rts/reels/${name}.png`, import.meta.url));
+
+  it('has four 320 × 180 key frames a reel', () => {
+    for (const id of REEL_IDS) {
+      for (const s of 'abcd') expect([file(`${id}${s}`).readUInt32BE(16), file(`${id}${s}`).readUInt32BE(20)]).toEqual([320, 180]);
+    }
+  });
+
+  it('keeps every fire on its plate and in sight at some point of the pan', () => {
+    for (const id of REEL_IDS) {
+      REELS[id].air.forEach((a, shot) => a.fires.forEach(([x, y, r]) => {
+        expect(r).toBeGreaterThan(0);
+        const seen = [0, 0.5, 1].some((u) => {
+          const c = reelCamera(id, shot, u);
+          return x > c.x && x < c.x + 256 && y > c.y && y < c.y + 144;
+        });
+        expect(seen).toBe(true);
+      }));
+    }
+  });
+});
+
 describe('Which reel plays (doc 221)', () => {
-  it('plays the welcome reel at the command post until it was seen', () => {
-    expect(reelDue(freshCommand())).toBe('welcome');
-    expect(reelDue(markReelSeen(freshCommand(), 'welcome'))).toBeNull();
+  it('plays the welcome reel on the way into the desert until it was seen, and never into the jungle', () => {
+    expect(reelDue(freshCommand(), 1)).toBe('welcome');
+    expect(reelDue(freshCommand(), 2)).toBeNull();
+    expect(reelDue(markReelSeen(freshCommand(), 'welcome'), 1)).toBeNull();
   });
 
   it('brings the desert special edition with the win that first took the whole desert', () => {
@@ -75,7 +100,7 @@ describe('Which reel plays (doc 221)', () => {
     expect(afterDebrief(null, map)).toEqual(map);
     expect(afterDebrief('desert', map)).toEqual({
       to: 'newsreel', reel: 'desert',
-      then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase' } },
+      then: { to: 'ceremony', medals: ['frontier1'], stage: 'field', then: { to: 'commandBase', world: 2 } },
     });
   });
 
@@ -104,7 +129,7 @@ describe('Which reel plays (doc 221)', () => {
     expect(reelAfterMission(upTo(jungle.length - 1), markReelSeen(upTo(jungle.length), 'jungle'))).toBeNull();
     expect(afterDebrief('jungle', { to: 'command', select: 'c2m6' })).toEqual({
       to: 'newsreel', reel: 'jungle',
-      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase' } },
+      then: { to: 'ceremony', medals: ['frontier2'], stage: 'patience', then: { to: 'commandBase', world: 2 } },
     });
     expect(REELS.jungle).toMatchObject({ issue: 'reel.special2', slogan: 'reel.slogan.jungle' });
   });

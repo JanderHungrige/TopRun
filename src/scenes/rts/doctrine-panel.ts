@@ -14,7 +14,7 @@ const BOX = { x: 170, y: 86, w: 940, h: 560 } as const;
 const [CARD_W, CARD_H, GAP] = [436, 84, 12];
 const PREFIX = 'doctrine:';
 
-export const DOCTRINE_BUTTON = { id: 'doctrine', x: 32, y: 124, w: 330, h: 42 } as const;
+export const DOCTRINE_BUTTON = { id: 'doctrine', x: 192, y: 70, w: 240, h: 38 } as const;
 
 export const doctrineName = (id: DoctrineId | null): string => mt(DOCTRINE_TEXT, id ?? 'none');
 export const doctrineDoes = (id: DoctrineId | null): string =>

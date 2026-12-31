@@ -50,7 +50,7 @@ function drawDetails(ctx: CanvasRenderingContext2D, d: PilotCardData): void {
   drawRankBoard(ctx, d.rank, COL, 128, 1.25);
   text(ctx, t(RANK_KEY[d.rank]), COL + 42, 151, { size: 17, display: true, color: COLORS.gold, maxWidth: CARD_W - COL - 70 });
   text(ctx, t('locker.rating', { rating: d.rating.toLocaleString('en-US') }), COL, 192, { size: 14, color: COLORS.dim, letterSpacing: 1 });
-  text(ctx, t('map.progress', { done: d.cleared, stars: d.stars }), COL, 222, { size: 15, color: COLORS.ink, maxWidth: CARD_W - COL - 28 });
+  text(ctx, t('map.progress', { done: d.cleared, of: 30, stars: d.stars, max: 90 }), COL, 222, { size: 15, color: COLORS.ink, maxWidth: CARD_W - COL - 28 });
   text(ctx, formatMoney(d.money), COL, 254, { size: 20, display: true, color: COLORS.green });
   text(ctx, d.plane, COL, 282, { size: 14, color: COLORS.dim, maxWidth: CARD_W - COL - 28 });
   const shown = d.medals.slice(0, MAX_MEDALS);

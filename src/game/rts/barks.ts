@@ -1,40 +1,81 @@
 import type { World } from '../../data/rts/match-map';
-import type { UnitKind } from '../../data/rts/match-kinds';
-import type { BarkText } from '../../i18n/barks';
+import { crewOfBuilding, crewOfUnit, type CrewId } from '../../data/rts/field-crew';
+import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
+import { BARKS, type BarkText } from '../../i18n/barks';
+import { isBuilding, isUnit, type Building, type Match, type Unit } from './match';
 
-// Who says what when picked or sent (doc 233), pure: every third answer is the world's, the others the kind's own two in
-// turn; and each kind's voice.
+// Who answers when something is picked or sent, and what (docs 233, 245), pure: a person for each unit type and for the
+// base; every third answer is the world's, the others the topic's own lines in turn.
 
 export type BarkKey = BarkText;
-/** Seconds between two written answers; the radio's babble comes every time. */
-export const BARK_EVERY = 6;
+/** Seconds before the same person writes again, and before another one may break in; the radio's babble comes every time. */
+export const BARK_EVERY = 8;
+export const HANDOVER = 0.8;
+/** Below this share of its health a unit says so now and then. */
+export const HURT = 0.4;
 
-const WORLD_LINES: Readonly<Record<World, readonly BarkKey[]>> = {
-  desert: ['desert1', 'desert2', 'desert3', 'desert4', 'desert5', 'desert6'],
-  jungle: ['jungle1', 'jungle2', 'jungle3', 'jungle4', 'jungle5', 'jungle6'],
-};
-
-/** Each kind of the commander's: its two lines and its voice (1 = an average one, lower = deeper). */
-const VOICES: Partial<Record<UnitKind, { lines: readonly [BarkKey, BarkKey]; pitch: number }>> = {
-  crawler: { lines: ['crawler1', 'crawler2'], pitch: 1.6 }, engineer: { lines: ['engineer1', 'engineer2'], pitch: 0.95 },
-  rifleman: { lines: ['rifleman1', 'rifleman2'], pitch: 1.05 }, rocket: { lines: ['rocket1', 'rocket2'], pitch: 0.85 },
-  medic: { lines: ['medic1', 'medic2'], pitch: 1.25 }, sniper: { lines: ['sniper1', 'sniper2'], pitch: 1.15 },
-  flamer: { lines: ['flamer1', 'flamer2'], pitch: 0.75 }, mortar: { lines: ['mortar1', 'mortar2'], pitch: 0.9 },
-  commando: { lines: ['commando1', 'commando2'], pitch: 0.8 }, tank: { lines: ['tank1', 'tank2'], pitch: 0.72 },
-  artillery: { lines: ['artillery1', 'artillery2'], pitch: 0.88 }, buggy: { lines: ['buggy1', 'buggy2'], pitch: 1.35 },
-  ambulance: { lines: ['ambulance1', 'ambulance2'], pitch: 1.2 }, carrier: { lines: ['carrier1', 'carrier2'], pitch: 0.8 },
-  flakTank: { lines: ['flakTank1', 'flakTank2'], pitch: 0.92 }, minelayer: { lines: ['minelayer1', 'minelayer2'], pitch: 1.1 },
-  stomper: { lines: ['stomper1', 'stomper2'], pitch: 0.62 }, gunship: { lines: ['gunship1', 'gunship2'], pitch: 1.12 },
-  lifter: { lines: ['lifter1', 'lifter2'], pitch: 1.0 }, strafer: { lines: ['strafer1', 'strafer2'], pitch: 1.3 },
-};
-
-/** The `n`th answer of the match, given by a unit of this kind; null for a kind that does not talk. */
-export function barkOf(kind: UnitKind, world: World, n: number): BarkKey | null {
-  const v = VOICES[kind];
-  if (!v) return null;
-  const pool = WORLD_LINES[world];
-  if (n % 3 === 2) return pool[Math.floor(n / 3) % pool.length] ?? null;
-  return v.lines[(n - Math.floor(n / 3)) % 2] ?? null;
+export interface Topic {
+  who: CrewId;
+  /** Its own lines, said in turn. */
+  lines: readonly BarkKey[];
+  /** The world's lines that come in between: the troops' or the staff's. */
+  staff: boolean;
 }
 
-export const pitchOf = (kind: UnitKind): number => VOICES[kind]?.pitch ?? 1;
+const WORLD_LINES: Readonly<Record<World, { troops: readonly BarkKey[]; staff: readonly BarkKey[] }>> = {
+  desert: { troops: lines('desert'), staff: lines('staffDesert') },
+  jungle: { troops: lines('jungle'), staff: lines('staffJungle') },
+};
+
+/** Every line of a name with a number behind it: hq1, hq2, … */
+function lines(name: string): readonly BarkKey[] {
+  return (Object.keys(BARKS.en) as BarkKey[]).filter((k) => k.replace(/\d+$/, '') === name);
+}
+
+/** Fences, walls, gates, sandbags, trenches and nets share their lines. */
+const lineName = (kind: BuildingKind): string => (lines(kind).length > 0 ? kind : 'line');
+
+export function unitTopic(kind: UnitKind, hurt = false): Topic | null {
+  const who = crewOfUnit(kind);
+  return who && { who, lines: hurt ? [...lines(kind), ...lines('hurt')] : lines(kind), staff: false };
+}
+
+export function buildingTopic(kind: BuildingKind, state: 'fine' | 'site' | 'dark' = 'fine'): Topic | null {
+  const who = crewOfBuilding(kind);
+  return who && { who, lines: lines(state === 'fine' ? lineName(kind) : state), staff: true };
+}
+
+function ofBuilding(m: Match, b: Building): Topic | null {
+  if (!b.done) return buildingTopic(b.kind, 'site');
+  return buildingTopic(b.kind, BUILDINGS[b.kind].powered && m.share[0] < 1 ? 'dark' : 'fine');
+}
+
+function ofUnits(units: readonly Unit[]): Topic | null {
+  const one = units[0];
+  if (!one) return null;
+  if (units.some((u) => u.kind !== one.kind)) return { who: 'jonas', lines: lines('mixed'), staff: false };
+  return unitTopic(one.kind, one.hp < UNITS[one.kind].hp * HURT);
+}
+
+/** Who answers for this selection, and about what; null when nobody of ours is picked. */
+export function topicOf(m: Match, ids: readonly number[]): Topic | null {
+  const things = ids.map((id) => m.byId.get(id)).filter((x) => x !== undefined && 'side' in x && x.side === 0);
+  const units = things.filter(isUnit);
+  if (units.length > 0) return ofUnits(units);
+  const b = things.find(isBuilding);
+  return b ? ofBuilding(m, b) : null;
+}
+
+/** Where somebody's count of answers may begin: with any of the first four own lines. */
+export const FIRST_ANSWERS = [0, 1, 3, 4] as const;
+
+/** Somebody's `n`th answer; `all`: how many everybody has given, so no two people say the same line of the world's. */
+export function lineFor(topic: Topic, world: World, n: number, all: number): BarkKey | null {
+  const pool = WORLD_LINES[world][topic.staff ? 'staff' : 'troops'];
+  if (n % 3 === 2) return pool[all % pool.length] ?? null;
+  return topic.lines[(n - Math.floor(n / 3)) % topic.lines.length] ?? null;
+}
+
+/** Whether `who` may write an answer now: somebody new almost at once, the same person after a while. */
+export const mayWrite = (last: { who: CrewId; at: number } | null, who: CrewId, now: number): boolean =>
+  !last || now - last.at >= (last.who === who ? BARK_EVERY : HANDOVER);

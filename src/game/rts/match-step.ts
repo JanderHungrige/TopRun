@@ -8,6 +8,7 @@ import { releasePatch, stepBuild, stepBuilding, stepGather } from './match-econo
 import { driveGroup, eject, keepSlot, restTurret, separate } from './match-move';
 import { watchPower } from './match-power';
 import { stepRepair } from './match-works';
+import { stepMan } from './trench-duty';
 import { stepRefill, stepRetreat } from './squad-orders';
 import { Buckets } from './spatial';
 import { wreckOfBuilding, wreckOfUnit } from './wrecks';
@@ -71,6 +72,8 @@ function stepUnit(m: Match, u: Unit, b: Buckets): void {
       return stepGather(m, u, o, DT);
     case 'build':
       return stepBuild(m, u, o, DT);
+    case 'man':
+      return stepMan(m, u, o, DT);
     case 'enter':
       return stepEnter(m, u, o, DT);
     case 'repair':

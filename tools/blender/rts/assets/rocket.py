@@ -20,7 +20,9 @@ FIRE = {**AIM, 'gun@': (0.2, -0.05, 0.52), 'gun': (8, 0, 0), 'chest': (2, 0, -6)
 
 
 def pose(model, name):
-    if name.startswith('walk'):
+    if name in F.DUG:
+        p = F.dug(name, SHOULDER, AIM, FIRE)
+    elif name.startswith('walk'):
         p = F.walk(int(name[4]), SHOULDER, swing=False)
     else:
         p = {'stand': {**SHOULDER, 'hip-1': (3, 0, 0), 'hip1': (-3, 0, 0)}, 'act0': AIM, 'act1': FIRE, 'down': F.down(SHOULDER)}[name]
@@ -39,3 +41,4 @@ def build():
 
 SHEETS = [{'name': 'rocket', 'dirs': 16, 'poses': POSES, 'ortho': 1.6, 'target': (0.3, 0.12, 0.28), 'mask': True,
            'samples': 48, 'preview_angle': 35.0, 'px': 96}]
+SHEETS.append(F.dug_sheet(SHEETS[0]))

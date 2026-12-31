@@ -7,20 +7,27 @@ import { aboard } from '../../game/rts/match-defence';
 import { extractorOn } from '../../game/rts/match-sites';
 import { researchDone } from '../../game/rts/match-tech';
 import type { Met } from '../../game/rts/matchups';
+import { tileRow } from '../../game/rts/panel-tiles';
+import { rallies, ralliesOf } from '../../game/rts/rally';
+import { attended, builderFor } from '../../game/rts/site-help';
 import { t } from '../../i18n/i18n';
+import type { PanelArt } from '../../render/rts/match-art';
+import { drawPrice } from '../../render/rts/price-look';
+import { drawSideButton, drawTile, isSideSign } from '../../render/rts/tile-look';
 import { COLORS, text } from '../../render/text';
 import { drawBar, drawButton, drawPanel, type Button } from '../../ui/widgets';
 import { infoLines } from './match-panel-info';
 import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from './match-panel-tech';
 import {
-  bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, unitLine,
+  bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, squadSpecs, trenchSpecs, unitLine,
 } from './match-panel-squad';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
 
-// The match's bottom panel (docs 127, 132, 138, 145, 152): what is selected, with its portrait, and big buttons for what it can do; more than five
-// buttons go in two rows, each with its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
+// The match's bottom panel (docs 127, 132, 138, 145, 152, 246): what is selected, with its portrait, and what it can do:
+// picture tiles for what is trained or built, word buttons for orders and research; more than five of those go in two
+// rows. Each has its hotkey by place (doc 143). panelButtons() is the layout the scene hit-tests;
 // drawMatchPanel() paints it.
 
 const TOP = 618;
@@ -30,7 +37,7 @@ const GAP = 10;
 const PER_ROW = 5;
 
 /** A laid-out panel button; `why` is said when a disabled one is pressed. */
-export type PanelButton = Button & { why?: string; fresh?: boolean };
+export type PanelButton = Button & Spec;
 
 function row(specs: readonly Spec[]): PanelButton[] {
   const two = specs.length > PER_ROW;
@@ -41,20 +48,44 @@ function row(specs: readonly Spec[]): PanelButton[] {
   });
 }
 
+/** Picture tiles in one row, narrow buttons (CANCEL, BACK, the rally point's flag) at its end (docs 246, 258). */
+function tiles(specs: readonly Spec[], ...side: Spec[]): PanelButton[] {
+  const rects = tileRow(specs.length, side.length);
+  return [...specs, ...side].flatMap((s, i) => {
+    const r = rects[i];
+    return r ? [{ ...s, ...r }] : [];
+  });
+}
+
 const selectedThings = (m: Match, ids: readonly number[]): Thing[] =>
   ids.map((id) => m.byId.get(id)).filter((x): x is Thing => x !== undefined);
 
-function menuButtons(m: Match, kinds: readonly BuildingKind[]): Spec[] {
-  return [...open(m, kinds).map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') }];
-}
+const menuButtons = (m: Match, kinds: readonly BuildingKind[]): PanelButton[] =>
+  tiles(open(m, kinds).map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') });
 
 function buildingButtons(m: Match, b: Building): PanelButton[] {
   if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }]);
-  const trains = open(m, BUILDINGS[b.kind].trains).map((k) => makeSpec(m, `t:${k}`, k));
-  if (trains.length > 0) return row([...trains, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 }]);
+  const trains = open(m, BUILDINGS[b.kind].trains).map((k) => makeSpec(m, `t:${k}`, k, b));
+  if (trains.length > 0) return tiles(trains, { id: 'rally', label: t('rts.m.rally') }, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 });
   const research = researchSpecs(m, b);
   if (b.research !== null) return row([...research, { id: 'stopResearch', label: t('rts.m.cancel') }]);
   return row(research);
+}
+
+/** An unfinished site: go on with it when nobody works on it (doc 251), or give it up (doc 231). */
+function siteSpecs(m: Match, b: Building): Spec[] {
+  const scrap = { id: 'scrap', label: t('rts.m.scrap') };
+  if (attended(m, b)) return [scrap];
+  return [{ id: 'resume', label: t('rts.m.goOn'), primary: true, enabled: builderFor(m, 0, b) !== null, why: t('rts.m.goOnNone') }, scrap];
+}
+
+/** Setting a rally point (doc 258): for this building or all of its kind, or none any more. */
+function rallySpecs(m: Match, b: Building, all: boolean): Spec[] {
+  const same = ralliesOf(m, b, true);
+  const out: Spec[] = [{ id: 'cancel', label: t('rts.m.back') }];
+  if (same.length > 1) out.push({ id: 'rallyAll', label: t('rts.m.rallyAll', { n: same.length }), primary: all });
+  if (ralliesOf(m, b, all).some((x) => x.rally)) out.push({ id: 'unrally', label: t('rts.m.unrally') });
+  return out;
 }
 
 /** The buttons for this selection and mode. */
@@ -64,11 +95,12 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
   if (mode.type === 'place' || mode.type === 'line') return row([{ id: 'cancel', label: t('rts.m.cancel') }]);
   if (units.length > 0) {
     const engineers = units.some((u) => builds(u.kind));
-    if (mode.type === 'menu' && engineers) return row(menuButtons(m, mode.menu === 'build' ? BASE_KINDS : DEFENCE_KINDS));
+    if (mode.type === 'menu' && engineers) return menuButtons(m, mode.menu === 'build' ? BASE_KINDS : DEFENCE_KINDS);
     const base: Spec[] = [
       { id: 'attack', label: t('rts.m.attack'), primary: mode.type === 'attack' },
       { id: 'stop', label: t('rts.m.stop') },
       ...squadSpecs(m, units),
+      ...trenchSpecs(m, units),
       ...flareSpecs(m, units, mode),
       ...bridgeSpecs(m, units, mode),
       ...carrierSpecs(m, units),
@@ -80,12 +112,13 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
   }
   const b = things.find(isBuilding);
   if (!b || b.side !== 0) return [];
-  return b.done ? buildingButtons(m, b) : row([{ id: 'scrap', label: t('rts.m.scrap') }]); // doc 231
+  if (mode.type === 'rally' && rallies(b)) return row(rallySpecs(m, b, mode.all));
+  return b.done ? buildingButtons(m, b) : row(siteSpecs(m, b));
 }
 
 /** A building's second line: its site, what it trains, who is inside, or that it has no power. */
 function buildingState(m: Match, b: Building): string | null {
-  if (!b.done) return t('rts.m.site', { pct: Math.floor(b.progress * 100) });
+  if (!b.done) return t(attended(m, b) ? 'rts.m.site' : 'rts.m.siteIdle', { pct: Math.floor(b.progress * 100) });
   const s = BUILDINGS[b.kind];
   if (s.holds) return t('rts.m.inside', { n: aboard(m, b), max: s.holds });
   if (s.powered && m.share[0] < 1) return t('rts.m.offline');
@@ -146,6 +179,8 @@ function hintOf(m: Match, mode: Mode): string | null {
       return t('rts.m.chargeHint');
     case 'burn':
       return t('rts.m.burnHint');
+    case 'rally':
+      return t(mode.all ? 'rts.m.rallyHintAll' : 'rts.m.rallyHint');
     case 'line': {
       const plan = planOf(m, mode);
       if (!mode.from) return t('rts.m.lineStart');
@@ -160,19 +195,27 @@ function hintOf(m: Match, mode: Mode): string | null {
   }
 }
 
-/** Draws the selected kind's picture into a size × size box at (x, y); false when there is none. */
-export type PortraitDrawer = (x: number, y: number, size: number) => boolean;
 const PORTRAIT = 80;
 
+function drawPanelButton(ctx: CanvasRenderingContext2D, b: PanelButton, i: number, time: number, art: PanelArt): void {
+  const key = hotkeyLabel(i);
+  if (b.tile) return drawTile(ctx, b, b.tile, key, art.world, art.picture, t('rts.m.new'));
+  if (b.w < BW && isSideSign(b.id)) return drawSideButton(ctx, b, b.id, key);
+  drawButton(ctx, b, false, time);
+  if (b.price) drawPrice(ctx, b.price, b.x + b.w - 7, b.y + b.h - 5, 11, b.w - 20, 'right');
+  if (key) text(ctx, key, b.x + 7, b.y + 13, { size: 10, color: COLORS.dim });
+  if (b.fresh) text(ctx, t('rts.m.new'), b.x + b.w - 6, b.y + 13, { size: 10, align: 'right', color: COLORS.gold, display: true });
+}
+
 export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: readonly number[], mode: Mode, time: number,
-  met: Met, portrait?: PortraitDrawer): void {
+  met: Met, art: PanelArt): void {
   const things = selectedThings(m, ids);
   const hint = hintOf(m, mode);
   if (things.length === 0 && !hint) return;
   drawPanel(ctx, { x: 8, y: TOP, w: 1264, h: 720 - TOP - 8 }, { fill: COLORS.panel, edge: COLORS.panelEdge });
-  const pic = !hint && portrait ? portrait(18, TOP + 7, PORTRAIT) : false;
+  const pic = !hint && art.portrait(18, TOP + 7, PORTRAIT);
   const x = pic ? 18 + PORTRAIT + 12 : 24;
-  const lines = hint ? [hint] : summary(m, things);
+  const lines = hint ? hint.split('\n') : summary(m, things);
   lines.forEach((l, i) => {
     text(ctx, l, x, TOP + 30 + i * 26, { size: i === 0 ? 18 : 15, color: i === 0 ? COLORS.gold : COLORS.ink, maxWidth: 434 - x });
   });
@@ -180,12 +223,7 @@ export function drawMatchPanel(ctx: CanvasRenderingContext2D, m: Match, ids: rea
   info.forEach((l, i) => text(ctx, l, x, TOP + 90 - (info.length - 1 - i) * 16, { size: 12, color: COLORS.cyan, maxWidth: 434 - x }));
   const p = progressOf(m, things);
   if (p !== null) drawBar(ctx, { x, y: TOP + 66, w: 424 - x, h: 8 }, p, COLORS.gold);
-  panelButtons(m, ids, mode).forEach((b, i) => {
-    drawButton(ctx, b, false, time);
-    const key = hotkeyLabel(i);
-    if (key) text(ctx, key, b.x + 7, b.y + 13, { size: 10, color: COLORS.dim });
-    if (b.fresh) text(ctx, t('rts.m.new'), b.x + b.w - 6, b.y + 13, { size: 10, align: 'right', color: COLORS.gold, display: true });
-  });
+  panelButtons(m, ids, mode).forEach((b, i) => drawPanelButton(ctx, b, i, time, art));
 }
 
 export const PANEL_TOP = TOP;

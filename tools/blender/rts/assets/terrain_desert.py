@@ -21,7 +21,11 @@ def block_mesh(name, seed, mat, flat=0.7):
         bm.verts.new((v.x * rnd.uniform(0.9, 1.15), v.y, v.z * flat))
     bmesh.ops.convex_hull(bm, input=bm.verts)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.07, segments=2, profile=0.6, affect='EDGES')
+    reach = max(v.co.length for v in bm.verts)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.07, segments=2, profile=0.6, affect='EDGES', clamp_overlap=True)
+    for v in bm.verts:  # a bevel on a short edge can throw a corner far out: a black needle beside the stone (doc 254)
+        if v.co.length > reach:
+            v.co *= reach / v.co.length
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=2, use_grid_fill=True)
     off = Vector((seed * 3.1, seed * 1.7, 0))
@@ -60,20 +64,20 @@ def edges(kind, level):
     return [(lv, F.outline(level >= lv, gx, gy, HF.S)) for lv in (1, 2) if (level >= lv).any()]
 
 
-def _spots(rnd, n, count, box):
-    """Random ground points over the map (`count` a cell); only those in `box` (a preview's cells) come out."""
+def _spots(rnd, n, count, near):
+    """Random ground points over the map (`count` a cell); only those `near` what is rendered come out."""
     for _ in range(int(n * n * count)):
         x, y = rnd.uniform(0, n), rnd.uniform(0, n)
-        if box is None or (box[0] <= x <= box[2] and box[1] <= y <= box[3]):
+        if near is None or near(x, y):
             yield x, y
 
 
-def fallen(kind, level, field, meshes, rnd, box, thick=9.0):
+def fallen(kind, level, field, meshes, rnd, near, thick=9.0):
     """Blocks at the cliffs' feet: many small, a few large, crowded where the noise heaps the scree."""
     land, z, masks = field
     n = kind.shape[0]
     for lv, d in edges(kind, level):
-        for x, y in _spots(rnd, n, thick, box):
+        for x, y in _spots(rnd, n, thick, near):
             s = _at(d, x, y)
             if s < -1.0 or s > 1.45 or _at(masks['way'], x, y) > 0:
                 continue
@@ -89,32 +93,32 @@ def fallen(kind, level, field, meshes, rnd, box, thick=9.0):
             put(rnd.choice(meshes), x, y, float(_at(z, x, y)), size, rnd)
 
 
-def beside_ramps(field, meshes, rnd, n, box, count=14.0):
+def beside_ramps(field, meshes, rnd, n, near, count=14.0):
     """Stones rolled to the shoulders of the ramps, thinning out onto the way."""
     _land, z, masks = field
-    for x, y in _spots(rnd, n, count, box):
+    for x, y in _spots(rnd, n, count, near):
         if rnd.random() < 0.55 * _at(masks['edge'], x, y):
             put(rnd.choice(meshes), x, y, float(_at(z, x, y)), min(0.24, 0.05 * math.exp(rnd.gauss(0, 0.6))), rnd)
 
 
-def on_floors(field, meshes, rnd, n, box, count=1.6):
+def on_floors(field, meshes, rnd, n, near, count=1.6):
     """Boulders on canyon floors and along river banks."""
     _land, z, masks = field
-    for x, y in _spots(rnd, n, count, box):
+    for x, y in _spots(rnd, n, count, near):
         if _at(masks['deep'], x, y) and rnd.random() < 0.5:
             put(rnd.choice(meshes), x, y, float(_at(z, x, y)), min(0.3, 0.07 * math.exp(rnd.gauss(0, 0.6))), rnd)
         elif _at(masks['river'], x, y) and _at(z, x, y) > HF.WATER - 0.08 and rnd.random() < 0.6:
             put(rnd.choice(meshes), x, y, float(_at(z, x, y)), min(0.16, 0.045 * math.exp(rnd.gauss(0, 0.5))), rnd)
 
 
-def rocks(kind, level, field, mat, box, thick=9.0):
+def rocks(kind, level, field, mat, near, thick=9.0):
     """All the loose stone of a map: under the cliffs, beside the ramps, on canyon floors and river banks."""
     rnd = random.Random(241)
     meshes = [block_mesh(f'block{i}', 900 + i, mat, flat=rnd.uniform(0.55, 0.9)) for i in range(14)]
-    fallen(kind, level, field, meshes, rnd, box, thick)
-    beside_ramps(field, meshes, rnd, kind.shape[0], box)
-    on_floors(field, meshes, rnd, kind.shape[0], box)
+    fallen(kind, level, field, meshes, rnd, near, thick)
+    beside_ramps(field, meshes, rnd, kind.shape[0], near)
+    on_floors(field, meshes, rnd, kind.shape[0], near)
 
 
-def extras(scene, kind, level, field, mats, box=None):
-    rocks(kind, level, field, mats['stone'], box)
+def extras(scene, kind, level, field, mats, near=None):
+    rocks(kind, level, field, mats['stone'], near)

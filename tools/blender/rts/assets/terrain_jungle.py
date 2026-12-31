@@ -60,8 +60,10 @@ def _drape(scene, x, z, face_y, length, steps=8):
     return pts
 
 
-def _creepers(p, scene, kind, level, rnd):
+def _creepers(p, scene, kind, level, rnd, near):
     for x, z, face_y, length in _lips(kind, level, rnd):
+        if near is not None and not near(x, -face_y - (z / HF.H if z > 0 else 0)):
+            continue
         pts = _drape(scene, x, z, face_y, length)
         if len(pts) < 3:
             continue
@@ -81,12 +83,12 @@ def _ground(z, gx, gy):
     return float(z[min(w - 1, round(gy * HF.S)), min(w - 1, round(gx * HF.S))])
 
 
-def _ferns(p, kind, z, rnd):
+def _ferns(p, kind, z, rnd, near):
     """Fern clumps on the canyon floors."""
     n = kind.shape[0]
     for y in range(n):
         for x in range(n):
-            if kind[y, x] != 'n':
+            if kind[y, x] != 'n' or (near is not None and not near(x, y)):
                 continue
             for _ in range(2 if rnd.random() < 0.7 else 0):
                 gx, gy = x + rnd.random(), y + rnd.random()
@@ -117,9 +119,11 @@ def _bank_spots(kind, rnd):
     return out
 
 
-def _reeds(p, kind, z, rnd):
+def _reeds(p, kind, z, rnd, near):
     """Reeds on the river banks, where the bank meets the water."""
     for gx, gy in _bank_spots(kind, rnd):
+        if near is not None and not near(gx, gy):
+            continue
         bx, by, bz = HF.to_blender(gx, gy, max(_ground(z, gx, gy), HF.WATER))
         for _ in range(rnd.randint(14, 26)):
             a = rnd.uniform(0, 6.3)
@@ -128,15 +132,15 @@ def _reeds(p, kind, z, rnd):
                    rnd.uniform(0.25, 0.48), 0.012, 4, rnd.random(), droop=0.3, fold=0.2, segs=4, shape=F.lance)
 
 
-def extras(scene, kind, level, field, mats, box=None):
+def extras(scene, kind, level, field, mats, near=None):
     """Builds the creepers, ferns and reeds (after the terrain, which the creepers are draped on), and the fallen blocks."""
     rnd = random.Random(224)
     _land, z, _masks = field
     p = F.Plant(224)
-    _creepers(p, scene, kind, level, rnd)
-    _ferns(p, kind, z, rnd)
-    _reeds(p, kind, z, rnd)
-    TD.rocks(kind, level, field, mats['stone'], box, thick=6.0)
+    _creepers(p, scene, kind, level, rnd, near)
+    _ferns(p, kind, z, rnd, near)
+    _reeds(p, kind, z, rnd, near)
+    TD.rocks(kind, level, field, mats['stone'], near, thick=6.0)
     return p.obj('jungle_growth', [FM.leaf('t_creeper', FM.BROAD, rough=0.5), FM.bark('t_vine', (0.06, 0.05, 0.03)),
                                    FM.leaf('t_fern', FM.FERN, rough=0.5), FM.leaf('t_fern_stalk', FM.FERN, trans=0.1),
                                    FM.leaf('t_reed', FM.REED, rough=0.45)])

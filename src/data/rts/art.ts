@@ -24,6 +24,8 @@ export interface UnitArt {
   tint: boolean;
   /** A flier's rotors are drawn in code over the body (docs 147, 197): one, or two in tandem. */
   rotor?: RotorLayout;
+  /** What lies in its hopper, posed by how full it is (doc 247). */
+  load?: string;
   /** A squad's leader, drawn in slot 0 (doc 152). */
   leader?: string;
 }
@@ -54,7 +56,7 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   mortar: figure('mortar'),
   commando: figure('commando'),
   // The new vehicles are rendered once, with no wear levels: the download budget (doc 171).
-  crawler: { body: 'army/crawler', wear: false, tint: true },
+  crawler: { body: 'army/crawler', load: 'army/crawler_load', wear: false, tint: true },
   buggy: { body: 'army/buggy_hull', turret: 'army/buggy_gun', wear: false, tint: true },
   ambulance: { body: 'army/ambulance', wear: false, tint: true },
   stomper: { body: 'army/stomper', wear: false, tint: true },
@@ -124,13 +126,15 @@ export interface WorldLook {
   shadowAlpha: number;
   /** Trodden ground under a building: darker, a little redder than the sand. */
   foot: readonly [number, number, number];
+  /** A way driven and walked bare (doc 236): packed earth, only a little darker than the ground. */
+  way: readonly [number, number, number];
   /** The pale dust rim round a footprint. */
   rim: readonly [number, number, number];
 }
 
 export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
-  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], rim: [214, 178, 128] },
-  jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], rim: [92, 104, 60] }, // doc 224
+  desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], way: [136, 95, 62], rim: [214, 178, 128] },
+  jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], way: [56, 42, 29], rim: [92, 104, 60] }, // doc 224
 };
 
 /** A world's sheets that are not a unit's or a building's (docs 145, 224, 242, 243): the ground tile, what stands on the
@@ -178,16 +182,22 @@ export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {
   steward: 'steward/steward_portraits',
 };
 
+/** The commander's buildings as small pictures for the panel (doc 246, `dev/building-icons.py`). */
+export const BUILDING_PICTURES = 'army/army_buildings';
+
 /** The portrait sheet that shows a unit kind. */
 export const portraitSheet = (kind: UnitKind): string => PORTRAITS[familyOfKind(kind) ?? 'army'];
 
 /** A wear-level sheet's id. */
 export const worn = (id: string, wear: Wear): string => `${id}_w${wear}`;
 
+/** A foot soldier's poses down in a trench (doc 256): its own sheet, loaded when the first squad gets down into one. */
+export const dugSheet = (id: string): string => `${id}_dug`;
+
 /** Every sheet id a unit kind can draw from. */
 export function unitSheets(kind: UnitKind): string[] {
   const a = UNIT_ART[kind];
-  const parts = [a.body, ...(a.turret ? [a.turret] : []), ...(a.leader ? [a.leader] : [])];
+  const parts = [a.body, ...(a.turret ? [a.turret] : []), ...(a.leader ? [a.leader] : []), ...(a.load ? [a.load] : [])];
   const levels: Wear[] = [0, 1, 2, 3, 4];
   const out = a.wear ? parts.flatMap((p) => levels.map((w) => worn(p, w))) : parts;
   return a.shadow ? [...out, a.shadow] : out;

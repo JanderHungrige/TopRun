@@ -22,7 +22,7 @@ models: []
 test_files:
   - tests/unit/rts-control-groups.test.ts
 data_flow: writes-existing
-last_synced: 2026-12-28
+last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
@@ -70,3 +70,7 @@ draws a selection box.
 - Storing, adding to and selecting a group; the fallen and enemy units drop out.
 - The hotkey of a panel button by its place: 0 → Q, 4 → T, 5 → A, 9 → G, none past ten.
 - The group's middle for the camera jump.
+
+## Since then
+- 2026-12-31: Groups can be stored and called by a tap on their slots (doc 257); a production building has a rally
+  point (doc 258).

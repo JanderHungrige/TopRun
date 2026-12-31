@@ -1,13 +1,13 @@
 """The quarters (docs 148, 237), 2 × 2, in three looks: two stacked habitat containers with a stair; a big mess tent with a
 stove and a kitchen; a small nissen hut with a lean-to. People live here: washing, a table with cards, a plant in a tin."""
 import math
-import random
 
 from kit import build as B
 from kit import camp as C
 from kit import camp_life as L
 from kit import dress as D
 from kit import shapes as S
+from kit import twin
 
 SET = 'army'
 R90 = math.radians(90)
@@ -59,7 +59,7 @@ def _nissen(r, m, rnd):
 
 
 def model(r, m, v):
-    return (_stacked, _mess, _nissen)[v](r, m, random.Random(47 + v))
+    return (_stacked, _mess, _nissen)[v](r, m, twin.rng(47 + v))
 
 
-SHEETS = B.sheet('quarters', 2, model, height=1.4, variants=3)
+SHEETS = B.sheet('quarters', 2, model, height=1.4, looks=3)

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import { FIELD_CAMPS, type FieldAreaId } from '../../src/data/rts/field-base';
-import { areaRoute } from '../../src/game/base-hangar';
 import { MISSIONS } from '../../src/data/rts/missions';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
 import { campOf, COMMAND_RIBBONS, fieldAction, fieldArea, fieldAreaAt, greetingKey, ribbonLine, stepArea } from '../../src/game/rts/field-base';
@@ -13,10 +12,6 @@ import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 const inside = (r: { x: number; y: number; w: number; h: number }) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1280 && r.y + r.h <= 720;
 
 describe('Camp Promise (doc 220)', () => {
-  it('is where the base\'s command post leads', () => {
-    expect(areaRoute('command')).toEqual({ to: 'commandBase' });
-  });
-
   it('has the reels, the map table and the ribbon board in every camp, left to right, on screen and not overlapping', () => {
     expect(FIELD_CAMPS.promise.areas.map((a) => a.id)).toEqual(['ribbons', 'reels', 'map']);
     expect(FIELD_CAMPS.patience.areas.map((a) => a.id)).toEqual(['ribbons', 'map', 'reels']);
@@ -57,9 +52,9 @@ describe('Camp Promise (doc 220)', () => {
   });
 
   it('opens the campaign map from the table, the reel shelf from the billboard and the ribbon board', () => {
-    expect(fieldAction('map')).toEqual({ kind: 'go', route: { to: 'command' } });
-    expect(fieldAction('reels')).toEqual({ kind: 'panel', panel: 'reels' });
-    expect(fieldAction('ribbons')).toEqual({ kind: 'panel', panel: 'ribbons' });
+    expect(fieldAction('map', 2)).toEqual({ kind: 'go', route: { to: 'command', world: 2 } });
+    expect(fieldAction('reels', 1)).toEqual({ kind: 'panel', panel: 'reels' });
+    expect(fieldAction('ribbons', 1)).toEqual({ kind: 'panel', panel: 'ribbons' });
   });
 
   it('boards the Ground Command\'s ribbons; Brennan speaks of the newest one', () => {
@@ -69,16 +64,16 @@ describe('Camp Promise (doc 220)', () => {
     expect(ribbonLine(['frontier1', 'frontier2'])).toBe('cmd.base.ribbon2');
   });
 
-  it('opens Camp Patience once the jungle is open, with its own first greeting until a jungle mission is begun (doc 227)', () => {
+  it('is each world\'s own base (doc 253), the jungle\'s with its first greeting until a mission there is begun (doc 227)', () => {
     const desert = Object.fromEntries(MISSIONS.filter((m) => m.world === 1).map((m) => [m.id, 1]));
     const fresh = freshCommand();
-    expect([campOf(fresh).id, greetingKey(fresh)]).toEqual(['promise', 'cmd.base.first']);
-    expect(greetingKey({ ...fresh, opened: true })).toBe('cmd.base.hello');
+    expect([campOf(1).id, greetingKey(fresh, 1)]).toEqual(['promise', 'cmd.base.first']);
+    expect(greetingKey({ ...fresh, opened: true }, 1)).toBe('cmd.base.hello');
     const won: CommandSave = { ...fresh, opened: true, stars: desert };
-    expect([campOf(won).id, greetingKey(won)]).toEqual(['patience', 'cmd.base.jfirst']);
-    expect(greetingKey({ ...won, stars: { ...desert, c2m1: 1 } })).toBe('cmd.base.jhello');
+    expect([campOf(2).id, greetingKey(won, 2)]).toEqual(['patience', 'cmd.base.jfirst']);
+    expect(greetingKey({ ...won, stars: { ...desert, c2m1: 1 } }, 2)).toBe('cmd.base.jhello');
     const play: MissionPlay = { rules: RULES_VERSION, mission: 'c2m1', seed: 1, difficulty: 'normal', doctrine: null, log: [], tick: 9, check: 1 };
-    expect(greetingKey({ ...won, play })).toBe('cmd.base.jhello');
+    expect(greetingKey({ ...won, play }, 2)).toBe('cmd.base.jhello');
     expect(FIELD_CAMPS.patience).toMatchObject({ prefix: 'jungle-', weather: 'rain' });
   });
 

@@ -26,6 +26,8 @@ def load(name):
 ff, finale, grid = load('face-frames'), load('finale-plates'), load('pixel-grid')
 W, H = ff.W, ff.H
 COLOURS, ACCENTS, FAR = 64, 10, 26
+ROUNDS = 12  # how often the palette settles on the picture
+GROW = 3  # the closed eyes reach this far beyond the change, or the open eye's corners stay white
 # The eyes sit at least this far above the mouth's middle and no further to its side than this (art px).
 EYES_ABOVE, EYES_ASIDE = 30, 62
 
@@ -43,8 +45,26 @@ def eyes_mask(base, blink, mouth):
     for c, b in at:
         if abs(c[0] - level) <= ff.REACH_Y:
             mask[tuple(np.transpose(b))] = True
-    p = np.pad(mask, 1)
-    return p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+    for _ in range(GROW):
+        p = np.pad(mask, 1)
+        mask = p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+    return mask
+
+
+def settle(pal, picture):
+    """Moves the palette's colours to the middle of the pixels they stand for: skin stays skin, cloth stays cloth."""
+    px = np.unique(np.asarray(picture).reshape(-1, 3), axis=0, return_counts=True)
+    colour, weight = px[0].astype(float), px[1].astype(float)
+    at = np.array(pal.getpalette()[:3 * COLOURS], float).reshape(-1, 3)
+    for _ in range(ROUNDS):
+        near = ((colour[:, None] - at[None]) ** 2).sum(-1).argmin(1)
+        full = np.bincount(near, weight, COLOURS)
+        mean = np.stack([np.bincount(near, weight * colour[:, i], COLOURS) for i in range(3)], 1) / np.maximum(full, 1)[:, None]
+        at = np.where(full[:, None] > 0, mean, at)
+    out = Image.new('P', (1, 1))
+    at = at.round().astype(int)
+    out.putpalette(np.vstack([at, np.repeat(at[:1], 256 - COLOURS, 0)]).ravel().tolist())  # no black beyond the 64
+    return out
 
 
 def write(img, pal, path):
@@ -74,7 +94,7 @@ def main(strip, name, out, *options):
         im, base, talk, blink = grid.redraw(im), *(grid.redraw(a) for a in (base, talk, blink))
         mouth, eyes = grid.whole_cells(mouth), grid.whole_cells(eyes)
     if only is None:
-        colours = finale.shared_palette(im, ACCENTS)
+        colours = settle(finale.shared_palette(im, ACCENTS), im)
         write(im.crop((0, 0, W, H)).quantize(palette=colours, dither=Image.Dither.NONE), colours, path + '.png')
     pal = Image.open(path + '.png')
     save(pal, talk, mouth, f'{path}-{only or "talk"}.png')

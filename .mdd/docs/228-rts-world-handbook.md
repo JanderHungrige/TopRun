@@ -65,9 +65,11 @@ how the next world is made.
   maps that end in the land, rally points. What a new world must bring for it: its place in `game/field-worlds.ts`, how
   each side of its maps ends (`RIMS` in `data/rts/rims.ts`) with what grows there (`rim-growth.ts`), a set of faces in its
   own camouflage (doc 245), the scheme its army wears (`WORLD_CAMO`, doc 175), a storm of its own kind (doc 248), its packed earth (`WorldLook.way`).
-- **Next: wave 23, world 3 (world 10 on the globe), the steppe** — the same five parts as the jungle (below), plus the owner's wishes for it: a larger
-  map, a rescue mission that links up with another base, two enemy families allied against the commander. Then 24 winter, 25 the city and
-  the campaign's finale, 26 balance, honours, music and polish (initiative `ground-command`, Waves).
+- **Wave 23, world 3 (world 10 on the globe), the steppe** (docs 260–266; branch `feat/ground-command-wave-23`): tall grass that hides who goes
+  on foot, wind that carries fire, smoke and dust, two families allied against the commander, an outpost to reach and keep, maps of up to 96 cells.
+  What it left behind for the next world stands under *What wave 23 added*.
+- **Next: wave 24 winter**, then 25 the city and the campaign's finale, 26 balance, honours, music and polish (initiative
+  `ground-command`, Waves); each only when the owner says so.
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
   the campaign's Brutal beyond the second mission is for a very good player (docs 179, 226, 229; measured by the bots,
   not played by hand).
@@ -91,6 +93,23 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
 | Ground pieces | `land_<world>.py`, `LAND` in `plants.ts` | their colour close to the ground tile's, edges that thin out; anything paler reads as paving; `nodust` on their materials |
 | Formations and ruins | `rocks_<world>.py`/`ruins_<world>.py` with `kit/rockform.py`, `FORMS`, `RUINS_OF`, `RUINS` in `src/data/rts/ruins.ts` | they stand on the map's `rocks`, so nothing changes in play; at least two ruins a map |
 | Animals | `CRITTERS`, `LIVES_IN` in `src/data/rts/critters.ts`, drawn in `critter-look.ts` | drawn in code |
+
+## What wave 23 added
+| For a new world | Where | Notes |
+|---|---|---|
+| Its green's own numbers | `GREENS` in `src/data/rts/greens.ts` | whom it hides, pace, burn, spread, whether it grows back (doc 260) |
+| Wind | `game/rts/wind.ts`, `Wind` on the match | a world whose green has `windy` has it; fire, smoke, dust, the vane and the sway all read the one wind |
+| Two enemies on a map | `MatchMap.ally`, `Mission.ally` | a second start with patches and a vent; `campBrain` runs the families' brains unchanged (doc 261) |
+| A base cut off | `Mission.outpost`, goals `reach` and `keep` | held things see and shoot but take no orders until contact (doc 262) |
+| What the enemy has at the start | `Mission.guard` | pickets, a ring round the outpost |
+| Its floor shade, paint and storm | `FLOOR`, `WORLD_CAMO`, the storm's table | one entry a world; the compiler asks for most of them |
+| Flat pieces that keep apart | `apart` in `LAND` | anything with a shape one remembers, or it looks stamped (doc 266) |
+| Its cloth | `dev/<world>-cloth.py`, `dev/crew-cloth.py`, `dev/reel-cloth.py` | faces are generated in a plain violet jacket, the pattern is drawn by a script and laid on it: one camouflage for everybody (doc 265) |
+
+**Faces from another world's:** the photographs behind the portraits are the desert's. Say outright what is gone (*"no sand, no dunes, no hills, only a
+straight horizon line"*), or dunes come through; look at every background.
+**Film scenes and history:** farmers beside grain trains, a round helmet and a long coat at a railway halt: check every plate for what it recalls. Ours
+is an army of the future in its own camouflage.
 
 ## The order that worked
 1. The five docs and the wave file first (draft), with the darkening notch decided up front (doc 227's *The notch*).

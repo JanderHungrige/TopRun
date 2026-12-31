@@ -14,7 +14,7 @@ const FILES = import.meta.glob<string>('../../src/assets/portraits/**/*.png', { 
 const FIXED_NAMES = [
   'admiral', 'shooter', 'chief', 'wingman', 'chief-sea', 'chief-space', 'shooter-sea', 'shooter-space', 'chief-jungle', 'shooter-jungle',
   'chief-steppe', 'shooter-steppe', 'wingman-mountain', 'wingman-sea', 'wingman-space', 'wingman-jungle', 'wingman-steppe',
-  'major', 'doc', 'ortega', 'novak', 'reel', ...AVATAR_IDS,
+  'major', 'doc', 'ortega', 'novak', 'reel', 'halvorsen', ...AVATAR_IDS,
 ];
 
 /** The bytes of a bundled PNG (Vite inlines it as a base64 data URL here). */

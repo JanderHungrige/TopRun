@@ -2,12 +2,12 @@
 id: ground-command-wave-23
 title: "Wave 23: World 3, the steppe — grass, wind and fire, a base cut off, two enemies who stand together, maps of up to 96 cells, Camp Confidence"
 initiative: ground-command
-initiative_version: 23
+initiative_version: 25
 status: complete
 depends_on: ground-command-wave-22e
 demo_state: "On the live site world 10 stands on the globe behind the jungle: six steppe missions on maps of up to 96 cells where infantry hides in tall grass and fire runs with the wind, an outpost that must be reached and kept, and two enemy families that attack together; Camp Confidence, two reels, a ribbon and the crew in the steppe's camouflage frame it."
 created: 2026-12-31
-hash: 745d585e
+hash: a64bdad3
 ---
 
 # Wave 23: World 3, the steppe

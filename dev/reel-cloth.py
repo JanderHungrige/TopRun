@@ -1,7 +1,8 @@
-"""Dresses the soldiers of the jungle's reels in the jungle's cloth (docs 245, 259).
+"""Dresses the soldiers of the jungle's and the steppe's reels in their world's cloth (docs 245, 259, 265).
 
-usage: python3 -I dev/reel-cloth.py <plates dir> <out dir> <cloth.png>
-Run it once, after dev/reel-plates.py. The sleeves and trousers are outlined by hand below, in the plates' 320 x 180
+usage: python3 -I dev/reel-cloth.py <plates dir> <out dir> <cloth.png> <plate ...>
+       e.g. dev/reel-cloth.py src/assets/rts/reels src/assets/rts/reels steppe-cloth.png steppea steppeb
+Run it once a plate, after dev/reel-plates.py. The sleeves and trousers are outlined by hand below, in the plates' 320 x 180
 pixels; skin, straps and black gear inside an outline stay as they are. The cloth is laid at a third of its size, because
 these people stand far off, and takes on the scene's own light and shade.
 """
@@ -12,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 LUMA = np.array([0.3, 0.59, 0.11])
-SCALE, COLOURS, BLACK, GREY = 3, 96, 17, 0.38  # GREY: how much colour the rain takes
+SCALE, COLOURS, BLACK, GREY = 3, 128, 17, 0.38  # GREY: how much colour the rain takes
 # plate: (how bright the cloth is there, the tint of the light, the outlines)
 SHOTS = {
     'jwelcomeb': (0.58, (0.98, 1.0, 1.02), (
@@ -22,6 +23,33 @@ SHOTS = {
         ((166, 97), (173, 94), (173, 102), (169, 108), (175, 112), (172, 118), (163, 115), (162, 106)),
         ((193, 95), (199, 98), (202, 109), (199, 117), (196, 108), (192, 103)),
         ((221, 98), (228, 92), (236, 95), (234, 105), (229, 115), (238, 120), (239, 129), (230, 132), (219, 131), (215, 122), (216, 110)))),
+    'steppea': (0.64, (1.14, 1.0, 0.76), (
+        ((252, 124), (256, 118), (261, 110), (266, 110), (268, 114), (264, 124), (256, 127)), ((265, 111), (279, 110), (279, 126), (265, 127)),
+        ((263, 133), (280, 132), (280, 139), (277, 150), (281, 152), (281, 160), (275, 160), (273, 148), (270, 142), (269, 161), (263, 161), (261, 150)),
+        ((262, 98), (273, 98), (274, 106), (261, 105)), ((294, 99), (302, 99), (302, 105), (294, 105)),
+        ((290, 118), (293, 110), (297, 107), (305, 110), (306, 119), (297, 119), (293, 121)),
+        ((291, 124), (303, 121), (303, 128), (301, 132), (303, 134), (303, 142), (299, 142), (299, 132), (296, 134), (296, 141), (291, 141)))),
+    'steppeb': (0.6, (1.08, 1.0, 0.86), (
+        ((39, 80), (44, 73), (50, 70), (53, 74), (56, 76), (52, 81), (60, 81), (60, 93), (50, 91), (41, 88)),
+        ((82, 90), (85, 84), (90, 86), (94, 95), (97, 106), (97, 118), (94, 126), (89, 126), (89, 112), (86, 102), (82, 97)),
+        ((57, 116), (85, 116), (87, 128), (72, 129), (70, 150), (58, 149), (58, 128)), ((57, 159), (68, 159), (67, 167), (59, 166)),
+        ((71, 129), (87, 129), (90, 150), (78, 150), (73, 138)), ((79, 160), (91, 160), (93, 168), (82, 169)),
+        ((91, 84), (97, 77), (102, 76), (104, 79), (106, 80), (103, 85), (110, 84), (110, 96), (99, 95), (91, 92)),
+        ((131, 95), (135, 86), (142, 87), (147, 97), (149, 110), (147, 120), (138, 127), (138, 117), (141, 110), (138, 98)),
+        ((109, 119), (137, 119), (138, 130), (124, 131), (123, 150), (111, 150), (110, 130)), ((111, 160), (123, 160), (122, 168), (112, 167)),
+        ((124, 131), (141, 131), (144, 150), (131, 150), (126, 140)), ((133, 161), (146, 161), (146, 169), (135, 169)),
+        ((150, 88), (154, 80), (160, 78), (163, 82), (163, 85), (170, 83), (170, 96), (160, 96), (151, 93)),
+        ((191, 92), (196, 86), (201, 92), (205, 107), (205, 122), (201, 126), (196, 125), (197, 112), (194, 100)),
+        ((167, 119), (192, 119), (194, 129), (181, 130), (179, 150), (168, 150), (167, 129)), ((167, 160), (178, 160), (177, 168), (168, 167)),
+        ((181, 130), (195, 130), (199, 149), (186, 150), (183, 140)), ((188, 160), (199, 161), (199, 168), (190, 168)),
+        ((201, 90), (204, 82), (210, 79), (214, 84), (213, 87), (221, 86), (221, 97), (210, 97), (202, 95)),
+        ((238, 95), (242, 88), (247, 89), (252, 100), (254, 115), (250, 126), (246, 126), (245, 112), (242, 100)),
+        ((216, 120), (240, 120), (242, 129), (230, 130), (229, 149), (216, 149), (217, 129)), ((217, 160), (227, 160), (227, 168), (217, 167)),
+        ((230, 130), (243, 130), (248, 149), (235, 150), (232, 140)), ((236, 160), (247, 161), (247, 169), (237, 169)),
+        ((280, 100), (285, 93), (290, 95), (296, 107), (298, 120), (293, 129), (290, 129), (289, 115), (286, 106)),
+        ((258, 93), (264, 92), (263, 108), (260, 128), (257, 129), (258, 108)),
+        ((260, 122), (286, 121), (288, 131), (274, 132), (273, 149), (262, 149), (262, 131)), ((262, 160), (273, 160), (272, 169), (263, 168)),
+        ((274, 132), (288, 132), (290, 150), (280, 151), (276, 142)), ((280, 161), (290, 161), (290, 169), (282, 169)))),
     'jungleb': (0.47, (0.98, 1.0, 1.04), (
         ((45, 85), (51, 87), (56, 97), (52, 99), (47, 97), (44, 90)), ((36, 108), (53, 108), (54, 135), (46, 137), (44, 122), (43, 137), (36, 134)),
         ((71, 84), (78, 86), (82, 97), (78, 98), (73, 96), (69, 88)), ((62, 108), (79, 108), (77, 134), (76, 141), (66, 141), (62, 130)),
@@ -30,34 +58,39 @@ SHOTS = {
         ((148, 85), (158, 87), (165, 99), (160, 101), (154, 98), (149, 91)), ((141, 112), (164, 112), (164, 142), (156, 143), (153, 122), (150, 143), (141, 144)),
         ((174, 84), (185, 85), (195, 96), (190, 99), (183, 97), (176, 91)), ((167, 110), (192, 110), (194, 143), (184, 143), (181, 122), (176, 143), (167, 141)))),
 }
+SKY = 2.1        # an outline drawn a little wide also holds sky: that much brighter than the cloth is not cloth
+FAR = {'steppea': 6}  # small figures wear a finer print: cloth pixels to a picture pixel
+NO_SKIN = ('steppea',)  # nothing bare inside the outlines, and a uniform as brown as skin
 
 
-def dress(rgb, cloth, bright, tint, outlines):
+def dress(rgb, cloth, bright, tint, outlines, bare=True, scale=SCALE):
     lum = rgb @ LUMA
-    skin = (rgb[..., 0] > rgb[..., 1] + 22) & (rgb[..., 0] > 70)
+    skin = (rgb[..., 0] > rgb[..., 1] + 22) & (rgb[..., 0] > 70) & bare
     n, r = cloth.shape[0], np.random.default_rng(3)
-    y, x = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]] * SCALE
+    y, x = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]] * scale
     out = rgb.copy()
     for shape in outlines:
         im = Image.new('L', (rgb.shape[1], rgb.shape[0]))
         ImageDraw.Draw(im).polygon(shape, fill=255)
         mask = (np.asarray(im) > 0) & ~skin & (lum > BLACK)
+        mask &= lum < np.median(lum[mask]) * SKY
         dy, dx = r.integers(0, n, 2)
-        shade = np.clip(0.35 + 0.65 * lum / np.median(lum[mask]), 0.4, 1.5)[..., None]
+        shade = np.clip(0.35 + 0.65 * lum / np.median(lum[mask]), 0.4, 1.2)[..., None]
         worn = cloth[(y + dy) % n, (x + dx) % n] * shade * bright * np.array(tint)
         out[mask] = (worn * (1 - GREY) + (worn @ LUMA)[..., None] * GREY)[mask]
     return np.clip(out, 0, 255)
 
 
-def main(src, dst, cloth_path):
+def main(src, dst, cloth_path, *plates):
     cloth = np.asarray(Image.open(cloth_path).convert('RGB')).astype(float)
-    for name, (bright, tint, outlines) in SHOTS.items():
+    for name in plates:
+        bright, tint, outlines = SHOTS[name]
         rgb = np.asarray(Image.open(os.path.join(src, f'{name}.png')).convert('RGB')).astype(float)
-        art = Image.fromarray(dress(rgb, cloth, bright, tint, outlines).round().astype('uint8'))
+        art = Image.fromarray(dress(rgb, cloth, bright, tint, outlines, name not in NO_SKIN, FAR.get(name, SCALE)).round().astype('uint8'))
         path = os.path.join(dst, f'{name}.png')
         art.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(path, optimize=True)
         print(path, os.path.getsize(path), 'bytes')
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:])

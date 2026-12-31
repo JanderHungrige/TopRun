@@ -62,9 +62,14 @@ export function dustNow(m: Match): readonly Shown[] {
   return w.shown;
 }
 
-const PUFFS = 11;
+const PUFFS = 34;
+/** A puff's own number in 0..1. */
+const own = (i: number, salt: number): number => {
+  const v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
 
-/** A pale leaning column over each marching group in the fog: the bigger the group, the higher and wider. */
+/** A pale leaning cloud over each marching group in the fog: it rises along the whole column and frays out downwind. */
 export function drawDust(ctx: CanvasRenderingContext2D, m: Match, cam: Camera): void {
   const cell = CELL_PX * cam.zoom;
   const lean = (WIND_DIRS[m.wind?.dir ?? 0]?.[0] ?? 0) * (0.5 + 0.9 * (m.wind?.force ?? 0));
@@ -73,10 +78,14 @@ export function drawDust(ctx: CanvasRenderingContext2D, m: Match, cam: Camera): 
     const big = Math.min(1.7, 0.8 + d.n / 16);
     if (p.x < -400 || p.x > 1680 || p.y < -100 || p.y > 1100) continue;
     for (let i = 0; i < PUFFS; i++) {
-      const k = (i / PUFFS + m.time * 0.045) % 1;
-      const w = cell * big * (1.5 + 2.9 * k);
-      const sway = Math.sin(i * 2.4 + m.time * 0.3) * cell * 0.5 * (0.4 + k);
-      puff(ctx, DUST, p.x + sway + lean * cell * 2.6 * k * k, p.y - cell * big * 4.2 * k, w, w * 0.72, 0.42 * d.alpha * (1 - k) ** 1.2 * Math.min(1, k * 8));
+      const life = own(i, 1) + m.time * (0.035 + 0.02 * own(i, 2));
+      const [k, round] = [life % 1, i + 40 * Math.floor(life)];
+      const w = cell * big * (1.1 + 1.6 * own(round, 3) + 2.4 * k);
+      const foot = (own(round, 4) - 0.5) * cell * big * 3.4 * (1 - 0.35 * k);
+      const sway = Math.sin(i * 2.4 + m.time * 0.3) * cell * 0.35 * k;
+      const x = p.x + foot + sway + lean * cell * (2.2 + 1.4 * own(round, 5)) * k * k;
+      const y = p.y + (own(round, 6) - 0.5) * cell * big * 1.1 - cell * big * (2.6 + 2 * own(round, 7)) * k;
+      puff(ctx, DUST, x, y, w, w * (0.55 + 0.2 * own(round, 8)), 0.19 * d.alpha * (1 - k) ** 1.1 * Math.min(1, k * 7));
     }
   }
 }

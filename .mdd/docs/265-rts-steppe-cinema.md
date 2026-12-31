@@ -11,7 +11,7 @@ source_files:
   - src/game/rts/newsreel.ts
   - src/data/rts/field-crew.ts
   - src/data/ceremony-sets.ts
-  - tools/blender/camp/steppe_scene.py
+  - dev/camp-plates.py
 routes: []
 models: []
 test_files:
@@ -46,16 +46,16 @@ empty. The limits hold (doc 227): no blood, no real peoples, symbols, flags or t
 - **Words:** the announcer is as sure as ever; the pictures show who is not there.
 
 ## Camp Confidence (Lager Zuversicht)
-World 10's field base: a scene of its own (`tools/blender/camp/steppe_scene.py`, from the kit of doc 220), on an abandoned farm: a wind wheel with
-two blades missing, a silo with a hole as the watch tower, tents in the lee of a barn wall and of a wagon, nets that flap, a field stove, tyre tracks
-in black earth, tall grass to the horizon, a burnt strip in it. Day, evening, night; areas, lamp, beacon, wisps and lit tents in `FIELD_CAMPS`; its
-weather `chaff` (straw and dust on the wind). Brennan's lines `cmd.base.sfirst`, `cmd.base.shello` (three), `cmd.base.ribbon3`.
+World 10's field base, **the vehicle yard of an army base** on the flat grass. A first picture, an abandoned farm built in Blender with small figures in it,
+was turned down before it went live (owner, 2026-12-31: *"Das Lager finde ich nicht ansprechend … Ich glaube die Roboter/Menschen stören. Sieht auch nicht
+wie ein Armeelager aus."*); of six drafts the owner picked this one. The rules it left behind are doc 220's: nobody in the picture, few big shapes, army first.
 
-The layout is its own: the road runs out of the picture's middle to an empty horizon, grass living on between its ruts and last night's rain standing in
-them; on the left the map table under the net and the cinema before the barn, on the right the ribbon board, the kitchen and the silo with the lookout; between
-them a buggy on blocks. Tents are patched with cloth from the desert's and the jungle's. The two moons stand on the right here, beside the wind wheel.
-Made with `steppe_land.py` (ground, grass, poplars, telegraph poles), `steppe_farm.py` (the farm, gates, patches, the torn sheet, vehicles, lookout) and the desert
-kit; `dev/pixel-plate.py steppe-day …` lays the steppe's own skies behind it (`dev/plate_sky.py`).
+The layout, left to right: the **command truck** with its dish and whip antenna, its hatch folded up as a roof and the **map table** in its headlights;
+rows of tents, two watchtowers, sandbags and wire; the **cinema screen** between two steel posts; the big **ribbon board** under a small shingle roof;
+behind it a patched, rusty half-round steel shed with a tank in its mouth. Deep track marks cross the yard, two moons stand over it. Day, evening, night
+(`src/assets/rts/field/steppe-*.png`); areas, lamp, beacon, wisps, film and lit tents in `FIELD_CAMPS`; its weather `chaff` (straw and dust on the wind).
+Brennan's lines `cmd.base.sfirst` (the farm this used to be is only told), `cmd.base.shello` (three: *"more tents than people now"*), `cmd.base.ribbon3`.
+Made like doc 220 describes: Couch for the picture, `dev/camp-plates.py steppe` for the map, the film and the pixels.
 
 ## The reels (realistic pixel art like doc 259)
 Drawn by the PC like doc 259's (workflow "Top Gun pixel scene 16:9", the raw at 1280 × 720), put on the 320 × 180 grid by `dev/reel-plates.py` with 96 colours;

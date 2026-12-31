@@ -41,16 +41,16 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   promise: {
     id: 'promise', prefix: '', first: 'cmd.base.first', hello: 'cmd.base.hello', weather: 'dust',
     areas: [
-      // The board with rows of little ribbons, under its own small roof.
-      { id: 'ribbons', hot: { x: 180, y: 380, w: 224, h: 172 } },
-      // The open-air cinema's screen: the Frontier Reel, watched from planks on crates.
-      { id: 'reels', hot: { x: 492, y: 232, w: 264, h: 156 } },
-      // The map table under the camouflage net.
-      { id: 'map', hot: { x: 868, y: 544, w: 396, h: 118 } },
+      // The board with rows of little ribbons on the command tent's front.
+      { id: 'ribbons', hot: { x: 26, y: 370, w: 138, h: 126 } },
+      // The cinema screen between its posts, behind the armoured car: the Frontier Reel.
+      { id: 'reels', hot: { x: 632, y: 284, w: 292, h: 136 } },
+      // The map table under the awning.
+      { id: 'map', hot: { x: 846, y: 482, w: 414, h: 186 } },
     ],
-    wisps: [{ x: 353, y: 238, kind: 'smoke' }, { x: 277, y: 246, kind: 'smoke' }, { x: 20, y: 304, kind: 'smoke' }, { x: 82, y: 456, kind: 'pot' }],
-    lamp: { x: 1052, y: 400 }, glow: 0.3, beacon: { x: 364, y: 118 }, screen: { x: 512, y: 248, w: 224, h: 128 },
-    tentGlows: [{ x: 312, y: 300, w: 96, h: 64 }, { x: 460, y: 312, w: 40, h: 60 }, { x: 884, y: 304, w: 84, h: 76 }],
+    wisps: [{ x: 590, y: 328, kind: 'smoke' }, { x: 1004, y: 372, kind: 'smoke' }],
+    lamp: { x: 1040, y: 440 }, glow: 0.4, beacon: { x: 460, y: 62 }, screen: { x: 650, y: 302, w: 254, h: 106 },
+    tentGlows: [{ x: 176, y: 324, w: 98, h: 180 }, { x: 912, y: 392, w: 156, h: 60 }],
   },
   patience: {
     id: 'patience', prefix: 'jungle-', first: 'cmd.base.jfirst', hello: 'cmd.base.jhello', weather: 'rain',
@@ -68,15 +68,15 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   confidence: {
     id: 'confidence', prefix: 'steppe-', first: 'cmd.base.sfirst', hello: 'cmd.base.shello', weather: 'chaff',
     areas: [
-      // The map table under the net, before the tent.
-      { id: 'map', hot: { x: 56, y: 536, w: 356, h: 152 } },
-      // The cinema's torn and sewn sheet before the barn.
-      { id: 'reels', hot: { x: 416, y: 232, w: 244, h: 208 } },
-      // The ribbon board by the kitchen.
-      { id: 'ribbons', hot: { x: 940, y: 376, w: 232, h: 272 } },
+      // The map table before the command truck, in its headlights.
+      { id: 'map', hot: { x: 252, y: 420, w: 260, h: 166 } },
+      // The cinema screen between its two posts, before the tents.
+      { id: 'reels', hot: { x: 484, y: 196, w: 284, h: 184 } },
+      // The big ribbon board before the tank's shed.
+      { id: 'ribbons', hot: { x: 772, y: 384, w: 340, h: 280 } },
     ],
-    wisps: [{ x: 1229, y: 300, kind: 'smoke' }, { x: 516, y: 452, kind: 'smoke' }, { x: 640, y: 236, kind: 'smoke' }],
-    lamp: { x: 239, y: 378 }, glow: 0.3, beacon: { x: 1171, y: 34 }, screen: { x: 430, y: 250, w: 212, h: 122 },
-    tentGlows: [{ x: 320, y: 312, w: 90, h: 92 }, { x: 890, y: 290, w: 150, h: 92 }],
+    wisps: [{ x: 84, y: 292, kind: 'smoke' }, { x: 446, y: 296, kind: 'smoke' }],
+    lamp: { x: 380, y: 384 }, glow: 0.4, beacon: { x: 836, y: 130 }, screen: { x: 504, y: 236, w: 240, h: 124 },
+    tentGlows: [{ x: 6, y: 304, w: 108, h: 76 }, { x: 396, y: 306, w: 92, h: 74 }, { x: 756, y: 296, w: 104, h: 52 }],
   },
 };

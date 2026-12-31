@@ -58,19 +58,25 @@ Made with `steppe_land.py` (ground, grass, poplars, telegraph poles), `steppe_fa
 kit; `dev/pixel-plate.py steppe-day …` lays the steppe's own skies behind it (`dev/plate_sky.py`).
 
 ## The reels (realistic pixel art like doc 259)
+Drawn by the PC like doc 259's (workflow "Top Gun pixel scene 16:9", the raw at 1280 × 720), put on the 320 × 180 grid by `dev/reel-plates.py` with 96 colours;
+the eyes round the outpost keep their colour by `LIGHTS` there. `dev/reel-cloth.py` lays the camouflage on the soldiers of `steppea` and `steppeb`.
+
 **Welcome** (`steppew`, before the first mission): a grain field to the horizon; settlers' farmhouse with the door open and nobody there; a column on a dead
-straight road; the outpost's lamp far away in the dusk. Words: *"Fresh air! Wide open spaces! Four thousand farms, ready to move in — some
+straight road, past a car on blocks; the outpost at night, one lamp, and red and violet eyes all round it in the grass. Words: *"Fresh air! Wide open spaces! Four thousand farms, ready to move in — some
 hardly used."*
 **Victory** (`steppe`): the burnt plain with the first new fence; the relieved company, thin, saluting, one looks away; two kinds of wreck side by side in the grass, the
-Warpacks' and the Stewards'; the railway with one train leaving full and one coming back empty. Last line: *"Next week: snow. Bring a coat — headquarters is out of them."*
+Warpacks' and the Stewards'; the railway in the first snow, one train leaving full of our crystals, one
+coming back empty, and a single soldier waiting at the halt on a suitcase (no villagers and no grain: hungry farmers beside a grain train would be somebody's real history). Last line: *"Next week: snow. Bring a coat — headquarters is out of them."*
 
 ## The Steppe Frontier Ribbon (`frontier3`)
-"For reopening the breadbasket." Straw, black earth, a thin steel blue. Ceremony on **Camp Confidence's** ground, stage `confidence`; of six soldiers four salute.
+"For reopening the breadbasket." Straw, black earth, a thin steel blue. Ceremony on **Camp Confidence's** ground, stage `confidence`; of five soldiers four salute, the fifth stands and looks away.
 
 ## The faces (doc 245)
 The same people in the steppe's camouflage: the owner's pick (2026-12-31): a dry-land pattern of big soft clouds — cream sand, stone grey-brown, dull olive, a little dark umber — fading into each other without a line; no splinter —, wind-burnt, dust goggles up, scarves in the
-same camouflage, a wide pale sky behind them. 21 faces × 3 frames in `src/assets/portraits/field/steppe/`, made from the desert's like the jungle's: the jacket painted plain violet, the pattern
-drawn by `dev/steppe-cloth.py` laid on it by `dev/crew-cloth.py`; shown to the owner before live.
+same camouflage, a flat plain of straw under a slate-grey sky with far smoke behind them. 21 faces × 3 frames in `src/assets/portraits/field/steppe/`, made from the desert's like the jungle's: the jacket painted plain violet, the pattern
+drawn by `dev/steppe-cloth.py` laid on it by `dev/crew-cloth.py`; shown to the owner before live. The texts say outright that no sand, dune or hill is left: the
+photographs behind them are the desert's, and it came through otherwise.
+**Captain Halvorsen** of the outpost gets a portrait of her own the same way (`src/assets/portraits/halvorsen*.png`): lantern light, a grey scarf, an old scar.
 Answers of the troops and the staff for world 3, a notch drier (`barks.ts`, `barks-staff.ts`).
 
 ## Sound

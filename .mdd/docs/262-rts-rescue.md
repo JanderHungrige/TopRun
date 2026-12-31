@@ -54,7 +54,7 @@ ours has been cut off for weeks. It fights on, but it does not answer to us unti
   lost when it falls. It is met when every other goal is.
 
 ## Player's view
-Held things wear the same camouflage a shade paler and a small grey pennant; the minimap shows them hollow until contact. A tap on one says
+Held things wear the same camouflage a shade paler and a small, frayed, slate-grey pennant; the minimap shows them hollow until contact. A tap on one says
 that they are cut off. The outpost's commander speaks at the start, when it is hit hard and at contact.
 
 ## Test plan

@@ -42,6 +42,7 @@ Owner, 2026-12-30: *"Button für Sandsturm. Dauert 5 sec, danach alle Spuren weg
 ## What happens
 - A small button with a gust of wind left of ARMY starts it. It lasts `STORM_TIME` = 5 seconds of match time and cannot be
   started twice at once; an open menu holds it like everything else.
+- **Steppe** (doc 266): a wall of dust and torn grass, its own word in the news line; button, wall, particles and words come from one table a world.
 - **Desert:** a sandstorm from the west: a wall of dust rolls in, sheets of sand race over the ground, the light turns
   ochre, then it thins out. **Jungle:** a cloudburst that washes the ground, with rain, splashes and a grey light. Worlds
   never mix.

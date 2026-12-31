@@ -63,7 +63,7 @@ clearly lighter than the ground.
 - `props` with shadows: formations under the desert's frame names (`form_3x2_a/b`, `form_2x3_a/b`, `form_2x2_a/b`, `form_3x1_a`, `form_2x1_a/b`): lichened granite
   boulders, some split, some with a wind-bent thorn bush in the lee; ruins: `ruin_barn` (3 × 2, roof fallen in), `ruin_harvester` (3 × 2, rusted), `ruin_wagon` (3 × 2, a
   railway wagon off its wheels), `ruin_windwheel` (2 × 3, the wheel on the ground beside its mast), `ruin_silo` (2 × 2, a hole torn in it), `ruin_watertank` (2 × 2, on bent
-  legs), `ruin_farmhouse` (3 × 2, chimney and two walls), `ruin_well` (2 × 2).
+  legs), `ruin_farmhouse` (3 × 2, chimney and two walls).
 - `trees` with shadows: the windbreaks: `poplar_a/b/c` (bare, tall, thin), `birch_a/b` (bent by the wind, last yellow leaves), `thorntree_a/b`, `snag_a`, `stump_a`, `hedge_a/b`.
 - `plants` with shadows: tall grass `grass_a … grass_n` (fourteen: feather grass, rye gone wild, reed-like stands, seed heads, thistle among grass), each about a cell across and chest high; burnt
   `ash_a/b`, `stubble_a/b`; small growth: `tuft_a/b/c`, `feather_a/b`, `thistle_a/b`, `yarrow`, `mullein` (tall), `dryshrub_a/b`, `molehills`, `fencepost`, `bale`, `bones_a`.
@@ -84,6 +84,7 @@ is the same bank with ballast, sleepers and one broken rail on its crown (the ma
 ## In the game
 `World` gets `steppe`; `WORLD_LOOK`, `WORLD_ART`, `SMALL`, `DENSITY` (the densest of the three), `LAND`, `RUINS_OF`, `RUINS`, `LIVES_IN` (lark, grasshopper, hare, harrier, butterfly, flies, tumbleweed), minimap tones, the storm
 (doc 248: a wall of dust and torn grass racing with the wind).
+The floor under tall green is shaded a world its own way (`FLOOR`: the jungle's cool dark, the steppe's brown), and a burnt cell is soot run together, not a grid of discs.
 **The grass moves:** `thicket-look.ts` sways the steppe's tufts by the match's wind (doc 260) with gust bands running over the field; the jungle's sway is unchanged.
 
 ## Checks

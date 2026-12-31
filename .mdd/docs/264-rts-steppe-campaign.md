@@ -65,8 +65,9 @@ A go line a mission; cues: **wind** (the first strong wind: Ortega), **dust** (t
 **Captain Halvorsen** (start, hard pressed, contact), **both** (the first time both families are seen in one fight), **oneDown** (one of two mains fallen).
 
 ## The campaign map and the globe
-`FIELD_WORLDS` gets world 10 (`FIELD_NO`), its missions 223–228, its land `steppe`; the ground of its map: pale straw with dark ploughed
-strips, the railway as a broken line, rivers and gullies; one notch greyer than the jungle's.
+`FIELD_WORLDS` gets world 10 (`FIELD_NO`), its missions 223–228, its land `steppe`; the ground of its map: pale straw with the settlers'
+fields beside each other (worn plots, furrows, none on top of another), the railway as a broken line, a stream; one notch greyer than the jungle's; the names in dark
+ink without a shadow.
 **Leaving a skirmish** lands on the map it was opened from: the route carries the world, so a half-played mission of another world no longer
 pulls the view there (found 2026-12-31).
 

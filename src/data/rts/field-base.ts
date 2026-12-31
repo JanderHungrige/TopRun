@@ -1,9 +1,9 @@
 import type { LineKey } from '../../i18n/lines-en';
 
 // The Ground Command's field bases (docs 220, 227, 265): Camp Promise in the desert, Camp Patience in the jungle, Camp
-// Confidence in the steppe, each with a
-// layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own object, in logical px on the
-// 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right, the order ←/→ walks.
+// Confidence in the steppe, each with a layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own
+// object, in logical px on the 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right,
+// the order ←/→ walks.
 
 export type FieldAreaId = 'ribbons' | 'map' | 'reels';
 
@@ -68,10 +68,15 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   confidence: {
     id: 'confidence', prefix: 'steppe-', first: 'cmd.base.sfirst', hello: 'cmd.base.shello', weather: 'chaff',
     areas: [
-      { id: 'map', hot: { x: 300, y: 500, w: 330, h: 170 } },
-      { id: 'ribbons', hot: { x: 660, y: 380, w: 130, h: 130 } },
-      { id: 'reels', hot: { x: 860, y: 250, w: 250, h: 160 } },
+      // The map table under the net, before the tent.
+      { id: 'map', hot: { x: 56, y: 536, w: 356, h: 152 } },
+      // The cinema's torn and sewn sheet before the barn.
+      { id: 'reels', hot: { x: 416, y: 232, w: 244, h: 208 } },
+      // The ribbon board by the kitchen.
+      { id: 'ribbons', hot: { x: 940, y: 376, w: 232, h: 272 } },
     ],
-    wisps: [{ x: 500, y: 300, kind: 'smoke' }], lamp: { x: 460, y: 430 }, glow: 1, beacon: { x: 200, y: 120 }, tentGlows: [],
+    wisps: [{ x: 1229, y: 300, kind: 'smoke' }, { x: 516, y: 452, kind: 'smoke' }, { x: 640, y: 236, kind: 'smoke' }],
+    lamp: { x: 239, y: 378 }, glow: 0.3, beacon: { x: 1171, y: 34 }, screen: { x: 430, y: 250, w: 212, h: 122 },
+    tentGlows: [{ x: 320, y: 312, w: 90, h: 92 }, { x: 890, y: 290, w: 150, h: 92 }],
   },
 };

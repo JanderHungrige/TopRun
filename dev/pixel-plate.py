@@ -1,6 +1,6 @@
 """Turns a rendered picture into a pixel-art plate (doc 220): sky, 320 x 180, one small palette, clean clusters.
 
-  /path/to/python -I dev/pixel-plate.py <day|evening|night> RENDER.png OUT.png [--painted PICTURE.png] [--colours 56]
+  /path/to/python -I dev/pixel-plate.py <day|evening|night|steppe-day|…> RENDER.png OUT.png [--painted PICTURE.png] [--colours 56]
 
 RENDER.png is tools/blender/camp's render, its sky transparent; --painted takes the colours from a painted-over version
 of it instead. Needs numpy and Pillow. The steps are the ones a pixel artist takes from a painting: shrink it, bring the
@@ -65,7 +65,7 @@ def paint(a, r=2):
 
 def grade(a, look):
     """A little more contrast and colour than the camera gives."""
-    contrast, colour = GRADE[look]
+    contrast, colour = GRADE[look.split('-')[-1]]
     mid = np.clip(a, 0, 1)
     mid = mid + contrast * (mid - 0.5) * mid * (1 - mid) * 4
     grey = (mid @ (0.3, 0.55, 0.15))[..., None]

@@ -51,6 +51,12 @@ two blades missing, a silo with a hole as the watch tower, tents in the lee of a
 in black earth, tall grass to the horizon, a burnt strip in it. Day, evening, night; areas, lamp, beacon, wisps and lit tents in `FIELD_CAMPS`; its
 weather `chaff` (straw and dust on the wind). Brennan's lines `cmd.base.sfirst`, `cmd.base.shello` (three), `cmd.base.ribbon3`.
 
+The layout is its own: the road runs out of the picture's middle to an empty horizon, grass living on between its ruts and last night's rain standing in
+them; on the left the map table under the net and the cinema before the barn, on the right the ribbon board, the kitchen and the silo with the lookout; between
+them a buggy on blocks. Tents are patched with cloth from the desert's and the jungle's. The two moons stand on the right here, beside the wind wheel.
+Made with `steppe_land.py` (ground, grass, poplars, telegraph poles), `steppe_farm.py` (the farm, gates, patches, the torn sheet, vehicles, lookout) and the desert
+kit; `dev/pixel-plate.py steppe-day …` lays the steppe's own skies behind it (`dev/plate_sky.py`).
+
 ## The reels (realistic pixel art like doc 259)
 **Welcome** (`steppew`, before the first mission): a grain field to the horizon; settlers' farmhouse with the door open and nobody there; a column on a dead
 straight road; the outpost's lamp far away in the dusk. Words: *"Fresh air! Wide open spaces! Four thousand farms, ready to move in — some
@@ -63,7 +69,8 @@ Warpacks' and the Stewards'; the railway with one train leaving full and one com
 
 ## The faces (doc 245)
 The same people in the steppe's camouflage: the owner's pick (2026-12-31): a dry-land pattern of big soft clouds — cream sand, stone grey-brown, dull olive, a little dark umber — fading into each other without a line; no splinter —, wind-burnt, dust goggles up, scarves in the
-same camouflage, a wide pale sky behind them. 21 faces × 3 frames in `src/assets/portraits/field/steppe/`, made from the desert's like the jungle's; shown to the owner before live.
+same camouflage, a wide pale sky behind them. 21 faces × 3 frames in `src/assets/portraits/field/steppe/`, made from the desert's like the jungle's: the jacket painted plain violet, the pattern
+drawn by `dev/steppe-cloth.py` laid on it by `dev/crew-cloth.py`; shown to the owner before live.
 Answers of the troops and the staff for world 3, a notch drier (`barks.ts`, `barks-staff.ts`).
 
 ## Sound

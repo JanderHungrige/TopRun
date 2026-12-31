@@ -14,6 +14,8 @@ source_files:
   - src/data/rts/research.ts
   - src/scenes/rts/match-commands.ts
   - src/render/rts/wind-look.ts
+  - src/game/rts/gusts.ts
+  - src/render/rts/puffs.ts
 routes: []
 models: []
 test_files:

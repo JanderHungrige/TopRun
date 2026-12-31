@@ -11,6 +11,9 @@ source_files:
   - src/game/rts/objectives.ts
   - src/game/rts/hive-war.ts
   - src/render/rts/minimap.ts
+  - src/render/rts/held-look.ts
+  - src/render/rts/ghost-look.ts
+  - src/game/rts/bot-goals.ts
 routes: []
 models: []
 test_files:
@@ -43,7 +46,7 @@ ours has been cut off for weeks. It fights on, but it does not answer to us unti
 - Losing the core before or after contact loses the mission when the mission has the goal `keep`.
 - An outpost's HQ never counts for "our last HQ" while it is held. Afterwards it does: we then have two.
 - **The siege:** while the outpost is held every second attack wave of the enemy goes for its core instead of our HQ (`preyOf` in
-  `hive-war.ts`), the first one always. So it is under pressure from the start, and the player sees it on the minimap.
+  `hive-war.ts`), the first one always. When it begins depends on the difficulty (`SIEGE_AT`, doc 264). So it is under pressure from the start, and the player sees it on the minimap.
 
 ## Objectives
 - `{ type: 'reach' }`: met at contact.

@@ -18,17 +18,17 @@ def _line(img, a, b, col, wide, dash=0.0):
     img[near] = col
 
 
-def image(w=512, h=264):
-    """The map as a Blender image."""
+def image(w=512, h=264, shift=0.0, second=False):
+    """The map as a Blender image; `shift` is another stretch of land, `second` a second enemy's pencil line."""
     y, x = np.mgrid[0:h, 0:w] / 60.0
-    land = N.fbm(x + 3, y + 9, 4, 3)
+    land = N.fbm(x + 3 + shift, y + 9, 4, 3)
     img = np.zeros((h, w, 3)) + (0.93, 0.89, 0.74)
     img *= (1 + 0.06 * N.fbm(x * 3, y * 3, 3, 8))[..., None]
     img[land > 0.16] *= (0.86, 0.84, 0.62)
     img[land > 0.36] *= (0.82, 0.7, 0.56)
     step = land * 11
     img[np.abs(step - np.round(step)) < 0.09] = (0.5, 0.31, 0.16)
-    river = np.abs(y - 2.2 - 0.9 * np.sin(x * 0.8) - 0.3 * N.fbm(x * 2, y, 2, 5))
+    river = np.abs(y - 2.2 - 0.9 * np.sin(x * 0.8 + shift) - 0.3 * N.fbm(x * 2, y, 2, 5))
     img[river < 0.13] = (0.2, 0.42, 0.56)
     for k in range(1, 8):
         img[:, int(k * w / 8)] *= 0.72
@@ -39,6 +39,8 @@ def image(w=512, h=264):
     _line(img, (70, 60), (230, 120), (0.08, 0.2, 0.52), 7)
     _line(img, (230, 120), (330, 190), (0.08, 0.2, 0.52), 7)
     _line(img, (300, 60), (430, 210), (0.72, 0.08, 0.05), 7, 9.0)
+    if second:
+        _line(img, (90, 215), (300, 175), (0.42, 0.08, 0.42), 7, 9.0)
     img[:5], img[-5:], img[:, :5], img[:, -5:] = (0.86,) * 3, (0.86,) * 3, (0.86,) * 3, (0.86,) * 3
     out = bpy.data.images.new('chart', w, h)
     out.pixels.foreach_set(np.concatenate([np.clip(img, 0, 1), np.ones((h, w, 1))], -1).astype(np.float32).ravel())

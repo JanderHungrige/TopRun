@@ -53,6 +53,10 @@ found something they agree on. Us.
 | 5 | *Common Cause* / *Gemeinsame Sache* | cause | both, tamed | Stomper, Incendiary Shells | hold for 12 minutes | lose no building; kill 3 walkers |
 | 6 | *The Horizon* / *Der Horizont* | horizon | both | ground-attack plane, fusion | destroy the camp; destroy the beacon | burn 80 cells; within par |
 
+**What the enemy has standing already** (`Mission.guard`): minerals, buildings and units on side 1 from the first second, besides its main
+building and workers. Mission 1 has a small picket at the grass's edge; in mission 2 the ring round the outpost: two gun pits, six redoubts, scavs
+and brawlers, so that the way to the outpost is a fight and not a drive.
+
 `EnemyTune` gets an optional `ally` (a second family with its tune). The burn objective counts grass as it counts jungle. The numbers are
 set by the probe (below) and written here.
 
@@ -67,7 +71,22 @@ strips, the railway as a broken line, rivers and gullies; one notch greyer than 
 pulls the view there (found 2026-12-31).
 
 ## Balance
-Doc 179's method and targets (`RTS_WORLD=3`). Results below when measured.
+Doc 179's method (`RTS_WORLD=3`): the steady bot, two seeds a cell, measured 2026-12-31. Time to win in seconds; the bot is a middling player who
+never burns grass on purpose, uses no smoke and no wind, so a human has more in hand than it shows.
+
+| Mission | Easy | Normal | Hard | Brutal |
+|---|---|---|---|---|
+| 1 Long Grass | 516, 524 | 549, 540 | 703, 710 | lost (412, 455) |
+| 2 Cut Off | 551, 544 | 328, 328 | 551, 557 | 319, 319 |
+| 3 The Granary | 563–604 | 659–692 | lost (about 550) | – |
+| 4 Dead Line | 561–572 | 690–746 | lost (about 1200) | – |
+| 5 Common Cause (hold 720 s) | won | won | one of two | one of two |
+| 6 The Horizon | 612–640 | 722–742 | lost | – |
+
+Easy and Normal are won by the steady bot, Hard is where it needs a player. In mission 2 it is quick on Normal because the outpost's own guns help it
+once reached. **The outpost alone** falls at 374 s (easy), 369 s (normal) and 337 s (hard): time enough to get there, not enough to build at leisure. Its
+siege begins by difficulty (`SIEGE_AT`: 330, 290, 260, 240 s); with the first waves earlier the bot lost the outpost at 258 s on Hard. The two allies of
+missions 5 and 6 each earn a share of a normal camp's income (`alliedPack`, `alliedLight`), a larger one on Hard.
 
 ## Tests
 `rts-steppe-missions.test.ts` as for the jungle, plus: the outpost's things stand on free ground; missions 5 and 6 have two families and maps with

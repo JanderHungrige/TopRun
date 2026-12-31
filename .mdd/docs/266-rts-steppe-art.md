@@ -13,6 +13,9 @@ source_files:
   - tools/blender/rts/assets/resources_steppe.py
   - tools/blender/rts/assets/terrain_steppe.py
   - tools/blender/rts/assets/terrain_mats_steppe.py
+  - tools/blender/rts/assets/terrain_rail.py
+  - tools/blender/rts/terrain_render.py
+  - tools/blender/rts/kit/heightfield.py
   - src/data/rts/art.ts
   - src/data/rts/plants.ts
   - src/data/rts/ruins.ts
@@ -70,6 +73,13 @@ clearly lighter than the ground.
 ## Terrain (`terrain_steppe.py`, `terrain_mats_steppe.py`)
 Banks and cliffs of layered clay and black soil under an overhanging edge of turf with hanging roots; gullies with crumbled sides; the railway bank of `deadline`
 is the same bank with ballast, sleepers and one broken rail on its crown (the map's `rail` rectangles); rivers cold blue-grey with reed and gravel; fords of pale gravel; ramps of trodden earth. Bridges and wrecks are the desert's.
+- `heightfield.py` knows **clay** besides rock: a softer profile with a crumbling lip, sods come down at the foot, a ragged line twice as wild as rock's. The
+  desert's and the jungle's banks stay as they are to the last pixel.
+- Grass hangs over every lip and stands along the shoulders of the ramps; ramps are ragged patches of trodden, warm earth without a straight edge.
+- `terrain_rail.py`: the bed of ballast, sleepers, two rusted rails, bent, one stretch missing, weeds between them; the line runs on over the map's rim. The map's
+  `rail` is exported with it.
+- **Fixed on the way** (2026-12-31): the export wrote the cells under a gully's bridge as water, so a strip of water showed below the bridges of `dunes`, `mesas`,
+  `hollow`, `pass` and `vents` (doc 254). They are written as gully now, the five sheets are rendered anew, and a test compares each export with its map.
 
 ## In the game
 `World` gets `steppe`; `WORLD_LOOK`, `WORLD_ART`, `SMALL`, `DENSITY` (the densest of the three), `LAND`, `RUINS_OF`, `RUINS`, `LIVES_IN` (lark, grasshopper, hare, harrier, butterfly, flies, tumbleweed), minimap tones, the storm

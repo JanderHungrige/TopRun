@@ -2,6 +2,7 @@
 plate's own size, so that every pixel is placed on purpose."""
 import numpy as np
 
+STEPPE = {'wind': 1.7, 'at': ((243, 29, 17.5), (164, 15, 6.5))}
 LOOKS = {  # the sky from the top to the horizon (y 0 ... 78), clouds, moons
     'day': {'grade': [(0, (52, 116, 158)), (26, (92, 156, 180)), (52, (158, 194, 190)), (78, (222, 212, 178))], 'cloud': ((232, 226, 206), 0.6),
             'moons': ((206, 222, 214), (164, 194, 198), 0.75), 'toward': (-0.45, -0.35, 0.8), 'faint': 0.5, 'stars': 0},
@@ -9,6 +10,13 @@ LOOKS = {  # the sky from the top to the horizon (y 0 ... 78), clouds, moons
                 'moons': ((244, 214, 186), (196, 146, 148), 0.95), 'toward': (-0.6, 0.35, 0.6), 'faint': 0.3, 'stars': 18},
     'night': {'grade': [(0, (8, 11, 30)), (30, (15, 22, 50)), (56, (28, 40, 74)), (78, (48, 62, 94))], 'cloud': ((44, 56, 88), 0.6),
               'moons': ((226, 230, 220), (150, 164, 184), 1.0), 'toward': (0.55, -0.5, 0.55), 'faint': 0.1, 'stars': 190},
+    # The steppe (doc 265): a huge pale sky of late autumn, drained of colour, long torn clouds driven by the wind.
+    'steppe-day': {'grade': [(0, (104, 128, 142)), (26, (138, 156, 160)), (52, (176, 184, 174)), (78, (208, 204, 182))], 'cloud': ((206, 206, 196), 1.0),
+                   'moons': ((198, 208, 204), (150, 168, 172), 0.6), 'toward': (-0.5, 0.1, 0.75), 'faint': 0.4, 'stars': 0, **STEPPE},
+    'steppe-evening': {'grade': [(0, (42, 44, 66)), (24, (80, 70, 86)), (46, (140, 96, 88)), (62, (190, 126, 86)), (78, (214, 164, 108))], 'cloud': ((92, 72, 82), 1.0),
+                       'moons': ((226, 206, 186), (160, 136, 140), 0.9), 'toward': (-0.6, 0.4, 0.55), 'faint': 0.25, 'stars': 10, **STEPPE},
+    'steppe-night': {'grade': [(0, (7, 10, 22)), (30, (13, 19, 36)), (56, (24, 33, 54)), (78, (42, 52, 70))], 'cloud': ((36, 44, 64), 0.9),
+                     'moons': ((222, 226, 218), (146, 158, 176), 1.0), 'toward': (0.55, -0.5, 0.55), 'faint': 0.1, 'stars': 150, **STEPPE},
 }
 
 
@@ -52,10 +60,11 @@ def draw(look, w, h):
         b = rnd.choice([0.35, 0.55, 0.9], p=[0.55, 0.33, 0.12])
         sky[sy, sx] = sky[sy, sx] * (1 - b) + np.array((220, 226, 240)) * b
     light, dark, solid = s['moons']
-    sky = _moon(sky, x, y, 44, 26, 17.5, light, dark, solid, s['toward'], s['faint'])
-    sky = _moon(sky, x, y, 136, 15, 6.5, light, dark, solid, s['toward'], s['faint'])
+    for cx, cy, r in s.get('at', ((44, 26, 17.5), (136, 15, 6.5))):
+        sky = _moon(sky, x, y, cx, cy, r, light, dark, solid, s['toward'], s['faint'])
     colour, much = s['cloud']
-    streak = _value(x / 46 + y / 30, y / 4.2, 3) * 0.6 + _value(x / 17, y / 2.4, 4) * 0.4
+    gust = s.get('wind', 1.0)
+    streak = _value(x / (46 * gust) + y / 30, y / 4.2, 3) * 0.6 + _value(x / (17 * gust), y / 2.4, 4) * 0.4
     band = np.exp(-((y - 44) / 15) ** 2) + 0.55 * np.exp(-((y - 14) / 7) ** 2)
     a = (np.clip((streak - 0.5) * 3.2, 0, 1) * band * much)[..., None]
     return np.clip(sky * (1 - a) + np.array(colour) * a, 0, 255) / 255

@@ -69,9 +69,7 @@ function message(s: Session, e: MatchEvent): string | null {
       return t(e.up ? 'rts.m.bridgeUp' : 'rts.m.bridgeDown');
     case 'charge':
       return e.blast ? null : t('rts.m.chargeSet');
-    case 'shot':
-    case 'death':
-    case 'trained':
+    case 'shot': case 'death': case 'trained':
     case 'shield':
     case 'riftClosed':
     case 'stepped':
@@ -80,8 +78,7 @@ function message(s: Session, e: MatchEvent): string | null {
     case 'flare':
     case 'mine':
     case 'fire':
-    case 'burnt':
-    case 'smoke':
+    case 'burnt': case 'smoke':
       return null;
     case 'relieved':
       return t('rts.m.relieved');

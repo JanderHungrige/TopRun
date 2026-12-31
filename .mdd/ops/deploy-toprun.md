@@ -145,11 +145,12 @@ Step 4 (Smoke test):
 
 Step 5 (Live check of a Ground Command wave, in the browser pane, with the local ADMIN pilot only):
   Action:  set the tab to 1024 × 768 and open the site; click one at a time (clicks sent together come too fast):
-           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → the globe on the campaign map → world 8 or 9 → LAUNCH for the
-           world's map (its missions and SKIRMISH) or BASE for its camp (doc 253); read the coordinates off a screenshot. The skirmish: maps row 1 at y 252 (Dunes 180 …
-           Mesas 851), row 2 at y 294 (Canopy 180, Firebreak 292, Delta 404, Hollow 516, Stilt town 628,
-           Jungle heart 739); enemy at y 390 (Warpacks 212, Stewards 388, Swarm 563); level at y 510 (Easy 196,
-           Normal 340, Hard 484, Brutal 628); START (814, 586). Leave by MENU (950, 118) → LEAVE (668, 452) and BACK
+           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → the globe on the campaign map → world 8, 9 or 10 → LAUNCH for the
+           world's map (its missions and SKIRMISH) or BASE for its camp (doc 253); read the coordinates off a screenshot. The skirmish (since wave 23): maps in rows
+           at y 238 (Dunes 180 … Mesas 851), y 278 (Canopy 180 … Jungle heart 739) and y 318 (Long grass 180, Outpost 292,
+           Granary 404, Dead line 516, Crossroads 628, Horizon 740); enemy at y 402 (Warpacks 212, Stewards 388, Swarm 563;
+           on a map for two a second tap adds an ally); level at y 509 (Easy 196, Normal 340, Hard 484, Brutal 628);
+           START (814, 586). Leave by MENU (950, 118) → LEAVE (668, 452) and BACK
            (64, 118); reset the tab to the desktop size.
   Verify:  the camp of the newest world with its greeting, the world's tab and missions, a match on one of the new
            maps starting on the HQ at 60 fps, no console errors, and LEAVE back on the map with ADMIN's progress kept.

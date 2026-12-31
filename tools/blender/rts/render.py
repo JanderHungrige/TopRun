@@ -42,6 +42,7 @@ SETS = {
                 'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
     'desert': ['props', 'rocks_desert', 'plants_desert', 'land_desert', 'ground_desert', 'resources', 'wrecks', 'bridges'],
     'jungle': ['ground_jungle', 'props_jungle', 'trees_jungle', 'plants_jungle', 'land_jungle', 'resources_jungle'],
+    'steppe': ['ground_steppe', 'props_steppe', 'trees_steppe', 'plants_steppe', 'land_steppe', 'resources_steppe'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 

@@ -24,7 +24,7 @@ const AT_SPOT = 2;
 /** A family's support: who follows the army (out of its orders), which carrier takes which riders, who lies in wait. */
 export interface SupportKit {
   followers: ReadonlySet<UnitKind>;
-  carrier: UnitKind;
+  carrier: UnitKind | null;
   riders: ReadonlySet<UnitKind>;
   lurker: UnitKind | null;
 }
@@ -41,6 +41,9 @@ export const SWARM_KIT: SupportKit = {
   followers: new Set<UnitKind>(['nurse', 'feeler']), carrier: 'bearer',
   riders: new Set<UnitKind>(['warrior', 'burster', 'spitter']), lurker: 'delver',
 };
+
+/** The Ice Hewers' drift stalkers lie in the snow by the way in (doc 275). */
+export const HEWER_KIT: SupportKit = { followers: new Set<UnitKind>(), carrier: null, riders: new Set<UnitKind>(), lurker: 'driftstalker' };
 
 /** Kinds that walk with the Warpack army without taking part in its orders. */
 export const FOLLOWERS = PACK_KIT.followers;
@@ -93,6 +96,7 @@ function load(m: Match, h: Unit, riders: ReadonlySet<UnitKind>): void {
 
 /** Each carrier: loads at home, unloads near the enemy or when it is down to half its health. */
 function haul(m: Match, waves: WaveState, kit: SupportKit): void {
+  if (!kit.carrier) return;
   for (const h of unitsOf(m, SIDE, kit.carrier)) {
     if (h.inside !== 0) continue;
     const riders = ridersOf(m, h);

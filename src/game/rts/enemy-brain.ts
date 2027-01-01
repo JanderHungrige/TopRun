@@ -1,9 +1,11 @@
 import type { Difficulty } from '../../data/rts/difficulty';
 import { HIVES } from '../../data/rts/difficulty';
+import { HEWERS } from '../../data/rts/difficulty-hewers';
 import { PACKS } from '../../data/rts/difficulty-packs';
 import { STEWARDS } from '../../data/rts/difficulty-stewards';
 import type { Family } from '../../data/rts/families';
 import { campBrain } from './allies';
+import { hewerBrain } from './hewer-ai';
 import { hiveBrain } from './hive-ai';
 import type { Brain } from './match';
 import { packBrain } from './pack-ai';
@@ -19,6 +21,8 @@ export function enemyBrain(family: Family, level: () => Difficulty): Brain {
       return packBrain(() => PACKS[level()]);
     case 'steward':
       return stewardBrain(() => STEWARDS[level()]);
+    case 'hewer':
+      return hewerBrain(() => HEWERS[level()]);
     default:
       throw new Error(`unhandled: ${family satisfies never}`);
   }
@@ -39,4 +43,5 @@ export function enemyBrains(family: Family, ally: Family | null, level: () => Di
   });
 }
 
-const INCOME = (f: Family, d: Difficulty): number => (f === 'swarm' ? HIVES[d] : f === 'warpack' ? PACKS[d] : STEWARDS[d]).income;
+const PARAMS: Readonly<Record<Family, Readonly<Record<Difficulty, { income: number }>>>> = { swarm: HIVES, warpack: PACKS, steward: STEWARDS, hewer: HEWERS };
+const INCOME = (f: Family, d: Difficulty): number => PARAMS[f][d].income;

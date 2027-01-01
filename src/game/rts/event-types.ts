@@ -23,7 +23,7 @@ export type MatchEvent =
   | { type: 'ranked'; side: Side; kind: UnitKind; x: number; y: number; rank: number }
   | { type: 'storm'; side: Side }
   | { type: 'broke'; side: Side; x: number; y: number; n: number }
-  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
+  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean; ice: boolean }
   | { type: 'rift'; side: Side; x: number; y: number }
   | { type: 'riftClosed'; side: Side; x: number; y: number }
   | { type: 'stepped'; side: Side; x: number; y: number }
@@ -52,4 +52,6 @@ export type MatchEvent =
   | { type: 'iceBroke'; side: Side; x: number; y: number }
   | { type: 'sunk'; side: Side; kind: UnitKind; x: number; y: number }
   | { type: 'woke'; side: Side; x: number; y: number }
+  /** The Ice Hewers (doc 274): one of the commander's fires put out; a storm caller blows its horn. */
+  | { type: 'doused' | 'horn'; side: Side; x: number; y: number }
   | { type: 'smoke'; side: Side; x0: number; y0: number; x: number; y: number };

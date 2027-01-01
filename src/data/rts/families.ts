@@ -2,12 +2,12 @@ import { COMMANDER_BUILDS, type BuildingKind, type Side, type UnitKind } from '.
 import type { ResearchKind } from './research';
 
 // The enemy families (doc 154): side 1 of a match is one of them, chosen per map. The Swarm of waves 2–6 and the
-// Warpacks of wave 8 (DE "Rotten"), the Stewards of wave 9 (DE "Aufseher", doc 160); each names its main building,
+// Warpacks of wave 8 (DE "Rotten"), the Stewards of wave 9 (DE "Aufseher", doc 160), the winter's Ice Hewers (DE "Eishauer", doc 274); each names its main building,
 // worker, what its workers build, its tier research, and whether its building sites grow by themselves (the drone becomes
 // the building) or need a worker hammering.
 
-export type Family = 'swarm' | 'warpack' | 'steward';
-export const FAMILIES: readonly Family[] = ['swarm', 'warpack', 'steward'];
+export type Family = 'swarm' | 'warpack' | 'steward' | 'hewer';
+export const FAMILIES: readonly Family[] = ['swarm', 'warpack', 'steward', 'hewer'];
 
 export interface FamilyKinds {
   main: BuildingKind;
@@ -55,6 +55,11 @@ export const FAMILY: Readonly<Record<Family, FamilyKinds>> = {
       'gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder', 'weaver', 'shroud',
       'glimmer', 'dart', 'ferry', 'sail', 'luminary',
     ],
+  },
+  hewer: {
+    main: 'icehall', worker: 'cutter', builds: ['lodge', 'sledyard', 'icehall', 'icesling', 'spearmast'], tier: 'deepfrost', selfGrow: false,
+    scavenges: false, cries: false, glows: false, flier: 'stormbird', guards: { ground: 'icesling', air: 'spearmast' },
+    units: ['cutter', 'axer', 'icethrower', 'damper', 'driftstalker', 'stormcaller', 'sledge', 'stormbird', 'shagback', 'glacier'],
   },
 };
 

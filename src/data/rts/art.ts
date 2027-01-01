@@ -9,7 +9,7 @@ import type { MapId, World } from './match-map';
 // and its WebP. The manifests are found with a lazy glob, so each one is a small chunk of its own that loads when the
 // match first asks for it; the images are URLs.
 
-export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'desert' | 'jungle' | 'steppe' | 'winter';
+export type ArtSet = 'army' | 'hive' | 'warpack' | 'steward' | 'hewer' | 'desert' | 'jungle' | 'steppe' | 'winter';
 
 export interface UnitArt {
   /** The body: a posed sheet for figures and creatures, a hull for vehicles. */
@@ -45,6 +45,7 @@ const figure = (name: string): UnitArt => ({ body: `army/${name}`, wear: false, 
 const creature = (name: string): UnitArt => ({ body: `hive/${name}`, wear: false, tint: false });
 const brute = (name: string): UnitArt => ({ body: `warpack/${name}`, wear: false, tint: false });
 const being = (name: string): UnitArt => ({ body: `steward/${name}`, wear: false, tint: false });
+const hewer = (name: string): UnitArt => ({ body: `hewer/${name}`, wear: false, tint: false });
 
 export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   engineer: figure('engineer'),
@@ -96,12 +97,17 @@ export const UNIT_ART: Readonly<Record<UnitKind, UnitArt>> = {
   weaver: being('weaver'), shroud: being('shroud'), luminary: being('luminary'),
   glimmer: { ...being('glimmer'), shadow: 'steward/glimmer_shadow' }, dart: { ...being('dart'), shadow: 'steward/dart_shadow' },
   ferry: { ...being('ferry'), shadow: 'steward/ferry_shadow' }, sail: { ...being('sail'), shadow: 'steward/sail_shadow' },
+  // the Ice Hewers (doc 276)
+  cutter: hewer('cutter'), axer: hewer('axer'), icethrower: hewer('icethrower'), damper: hewer('damper'),
+  driftstalker: hewer('driftstalker'), stormcaller: hewer('stormcaller'), sledge: hewer('sledge'), shagback: hewer('shagback'),
+  glacier: hewer('glacier'), stormbird: { ...hewer('stormbird'), shadow: 'hewer/stormbird_shadow' },
 };
 
 const army = (name: string, more: Partial<BuildingArt> = {}): BuildingArt => ({ sheet: `army/${name}`, ...more });
 const hive = (name: string): BuildingArt => ({ sheet: `hive/${name}` });
 const camp = (name: string): BuildingArt => ({ sheet: `warpack/${name}` });
 const hall = (name: string): BuildingArt => ({ sheet: `steward/${name}` });
+const iced = (name: string): BuildingArt => ({ sheet: `hewer/${name}` });
 
 export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   hq: army('hq'), generator: army('generator'), quarters: army('quarters'), pump: army('pump'),
@@ -119,6 +125,9 @@ export const BUILDING_ART: Readonly<Record<BuildingKind, BuildingArt>> = {
   // the families' defences (doc 218): the Warpacks' two guns turn, the others stand still
   lasher: hive('lasher'), stalk: hive('stalk'), ward: hall('ward'), corona: hall('corona'),
   redoubt: { ...camp('redoubt'), gun: 'warpack/redoubt_gun' }, skyhook: { ...camp('skyhook'), gun: 'warpack/skyhook_gun' },
+  // the Ice Hewers' (doc 276)
+  icehall: iced('icehall'), lodge: iced('lodge'), sledyard: iced('sledyard'), spearmast: iced('spearmast'),
+  icesling: { ...iced('icesling'), gun: 'hewer/icesling_gun' },
 };
 
 /** How a world grounds what stands on it (doc 151): the one shadow layer's colour and opacity, the footprint's tone. */
@@ -190,7 +199,7 @@ export const mapSheets = (map: MapId): string[] => {
 /** The portrait sheets: the commander's, and each enemy family's (docs 150, 159, 166). */
 export const PORTRAITS: Readonly<Record<'army' | Family, string>> = {
   army: 'army/army_portraits', swarm: 'hive/hive_portraits', warpack: 'warpack/warpack_portraits',
-  steward: 'steward/steward_portraits',
+  steward: 'steward/steward_portraits', hewer: 'hewer/hewer_portraits',
 };
 
 /** The commander's buildings as small pictures for the panel (doc 246, `dev/building-icons.py`). */

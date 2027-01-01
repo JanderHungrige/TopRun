@@ -24,7 +24,7 @@ const ALL = [...WINTER, missionOf('c4x1')];
 describe('the winter missions (doc 271)', () => {
   it('six in order on the winter maps, texts and go lines in both languages', () => {
     expect(WINTER.map((m) => [m.id, m.number, m.map, m.enemy.family])).toEqual([
-      ['c4m1', 1, 'snowfall', 'warpack'], ['c4m2', 2, 'firelight', 'warpack'], ['c4m3', 3, 'boiler', 'swarm'],
+      ['c4m1', 1, 'snowfall', 'hewer'], ['c4m2', 2, 'firelight', 'hewer'], ['c4m3', 3, 'boiler', 'swarm'],
       ['c4m4', 4, 'thinice', 'steward'], ['c4m5', 5, 'hatchery', 'swarm'], ['c4m6', 6, 'sunwell', 'steward'],
     ]);
     for (const m of ALL) {

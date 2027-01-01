@@ -47,7 +47,7 @@ describe('Enemy defences (doc 218)', () => {
       expect(g && canHit(g, false) && !canHit(g, true), ground).toBe(true);
       expect(a && canHit(a, true) && !canHit(a, false), air).toBe(true);
     }
-    expect(kinds.size).toBe(6);
+    expect(kinds.size).toBe(2 * FAMILIES.length);
   });
 
   it('builds none on Easy', () => {

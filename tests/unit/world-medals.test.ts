@@ -25,7 +25,7 @@ const flown = (c: CampaignId, stars: number, upTo = 30): SaveData['progress'] =>
 describe('World medals (doc 62)', () => {
   it('adds 42 campaign medals after map 1\'s, in catalogue order, with German names', () => {
     // 61: the Ground Command's Desert Frontier Ribbon (doc 222) comes after them, kept off the rating.
-    expect(MEDAL_IDS).toHaveLength(63);
+    expect(MEDAL_IDS).toHaveLength(64);
     const campaign = MEDAL_IDS.filter((id) => MEDALS[id].group === 'campaign');
     expect(campaign).toEqual([
       'pacific', 'gulf', 'arctic', 'canyon', 'leviathan', 'victory', 'allstars', ...MAP_MEDALS[2], ...MAP_MEDALS[3], ...MAP_MEDALS[4], ...MAP_MEDALS[5], ...MAP_MEDALS[6], ...MAP_MEDALS[7],
@@ -63,7 +63,7 @@ describe('World medals (doc 62)', () => {
     expect(RATING.maxMedals).toBe(60);
     expect(maxRating()).toBe(89500 + 60 * RATING.medal);
     const ribbons = MEDAL_IDS.filter((id) => MEDALS[id].look.shape === 'ribbon');
-    expect(ribbons).toHaveLength(38);
+    expect(ribbons).toHaveLength(39);
     const slots = uniformLayout(ribbons).slots;
     // The Ground Command's ribbons are not worn on the dress whites (docs 222, 227): 35 in seven rows.
     expect(slots).toHaveLength(35);

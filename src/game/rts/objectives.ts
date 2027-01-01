@@ -64,6 +64,8 @@ function count(run: Run, m: Match): void {
 
 const finished = (m: Match, kind: BuildingKind): number =>
   m.buildings.filter((b) => b.side === 0 && b.kind === kind && b.done && b.hp > 0).length;
+/** Nothing left to hold out against: the hold is over (doc 271). */
+const nobodyLeft = (m: Match): boolean => mainGone(m) && !m.units.some((u) => u.side === 1 && u.hp > 0 && !u.wild);
 const mainGone = (m: Match): boolean => enemyMains(m).length === 0;
 
 /** A goal to keep something from the first minute to the last: an outpost's command post (doc 262), the stove's fire (doc 271). */
@@ -92,7 +94,7 @@ export function progressOf(o: ObjectiveRule, m: Match, run: Run, mission: Missio
     case 'kill':
       return { n: Math.min(o.count, run.fallen[o.kind] ?? 0), of: o.count };
     case 'hold':
-      return { n: Math.min(o.seconds, Math.floor(m.time)), of: o.seconds };
+      return { n: nobodyLeft(m) ? o.seconds : Math.min(o.seconds, Math.floor(m.time)), of: o.seconds };
     case 'burn':
       return { n: Math.min(o.count, run.burnt), of: o.count };
     case 'reach':
@@ -125,9 +127,11 @@ export function objectiveMet(o: ObjectiveRule, m: Match, run: Run, mission: Miss
 /** After a tick: adds its events up, ticks goals off, and wins the mission once every goal is met. */
 export function stepMission(m: Match, mission: Mission, run: Run): void {
   count(run, m);
-  mission.goals.forEach((g, i) => {
-    if (!run.met[i] && objectiveMet(g, m, run, mission)) run.met[i] = true;
-  });
+  for (const vigil of [false, true]) { // what had to be kept is judged after the rest, in the same tick
+    mission.goals.forEach((g, i) => {
+      if (isVigil(g) === vigil && !run.met[i] && objectiveMet(g, m, run, mission)) run.met[i] = true;
+    });
+  }
   if (!m.result && mission.goals.some((g) => g.type === 'keep') && !coreStands(m)) m.result = 'lost';
   if (!m.result && mission.goals.some((g) => g.type === 'stove') && !stoveHolds(m)) m.result = 'lost';
   if (!m.result && run.met.every(Boolean)) m.result = 'won';

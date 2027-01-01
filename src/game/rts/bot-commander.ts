@@ -14,6 +14,7 @@ import { newIntel, scout, type BotIntel } from './bot-mix';
 import { carry, mineTheWayIn, raid } from './bot-carry';
 import { burnFields, marchTo } from './bot-goals';
 import { bringSoup, keepWarm } from './bot-winter';
+import { MAPS } from '../../data/rts/maps';
 import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
 
 // A scripted commander for headless playtests (docs 126, 131, 137): a steady, average player who mines, pumps fuel,
@@ -131,6 +132,7 @@ function war(m: Match, p: BotParams, s: WarState): void {
     const hold = home && levelAt(m, danger) !== levelAt(m, home) ? homeStaging(m, SIDE, 8) : danger;
     return attackMove(m, SIDE, army, hold.x, hold.y);
   }
+  if (MAPS[m.map].patches.length === 0) return; // nothing to live on out there: it holds what it has (doc 271)
   const strength = strengthOf(army);
   if (s.at === 0) s.at = p.attackAt + m.rng.int(-6, 6);
   if (strength > s.peak) [s.peak, s.peakAt] = [strength, m.time];

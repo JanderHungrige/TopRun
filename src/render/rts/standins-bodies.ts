@@ -2,11 +2,11 @@ import type { BuildingKind, UnitKind } from '../../data/rts/match-kinds';
 
 // The stand-ins' colours (doc 127): each figure's body and head, and the buildings drawn in their own colours. The
 // Warpacks (doc 155) stand upright, ash-brown with bone-white heads; the Swarm are beetles; the Stewards (doc 160) tall,
-// violet-black with magenta.
+// violet-black with magenta; the Ice Hewers (doc 274) blue-grey with white heads.
 
 export type MachineKind =
   | 'tank' | 'artillery' | 'gunship' | 'lifter' | 'strafer' | 'crawler' | 'buggy' | 'ambulance' | 'kitchen' | 'stomper' | 'carrier'
-  | 'flakTank' | 'minelayer' | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
+  | 'flakTank' | 'minelayer' | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler' | 'sledge' | 'glacier';
 export type FigureKind = Exclude<UnitKind, MachineKind>;
 
 interface Look {
@@ -72,16 +72,26 @@ export const BODY: Readonly<Record<FigureKind, Look>> = {
   dart: { body: '#2b1f36', head: '#ff3fbf', size: 1 },
   ferry: { body: '#22172b', head: '#ff3fbf', size: 1.5 },
   sail: { body: '#1b1322', head: '#ff6fd0', size: 1.6 },
+  cutter: { body: '#8fa3b0', head: '#e9f0f5', size: 0.95, upright: true },
+  axer: { body: '#73889a', head: '#f2f6f8', size: 1.25, upright: true },
+  icethrower: { body: '#7c90a0', head: '#a9dcf2', size: 1.2, upright: true },
+  damper: { body: '#8a9dab', head: '#ffffff', size: 1.1, upright: true },
+  driftstalker: { body: '#d9e3ea', head: '#ffffff', size: 1.05, upright: true },
+  stormcaller: { body: '#5f7488', head: '#e0ecf2', size: 1.5, upright: true },
+  stormbird: { body: '#dfe7ec', head: '#8a9dab', size: 1.25 },
+  shagback: { body: '#e6ebee', head: '#73889a', size: 1.9 },
   luminary: { body: '#22172b', head: '#ffe0f6', size: 1.7, upright: true },
 };
 
 type Faces = { top: string; front: string; edge: string };
 const scrap: Faces = { top: '#6b6157', front: '#463f38', edge: '#221e1a' };
+const ice: Faces = { top: '#c9dfea', front: '#7fa6ba', edge: '#35556a' };
 const hull: Faces = { top: '#3d2c4a', front: '#241a2e', edge: '#ff3fbf' };
 
 /** Buildings with colours of their own: the Warpacks' scrap, the Stewards' violet hull with a magenta rim. */
 export const BUILDING_LOOK: Readonly<Partial<Record<BuildingKind, Faces>>> = {
   camp: scrap, pit: scrap, yard: scrap, beacon: hull, chamber: hull, spire: hull, cradle: hull, renewal: hull, rift: hull,
+  icehall: ice, lodge: ice, sledyard: ice, icesling: ice, spearmast: ice,
 };
 
 

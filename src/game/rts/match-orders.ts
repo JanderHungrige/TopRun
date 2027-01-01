@@ -16,6 +16,7 @@ import { buildLine, enter, repair, research, scrap, stopResearch } from './match
 import { reinforce, retreat } from './squad-orders';
 import { salvages } from './wrecks';
 import { callStorm } from './war-cry';
+import { callSnow } from './douse';
 import { openRift } from './rifts';
 import { fireFlare } from './recon';
 import { workBridge } from './bridges';
@@ -53,6 +54,7 @@ export type Command =
   | { type: 'reinforce'; ids: readonly number[] }
   | { type: 'retreat'; ids: readonly number[] }
   | { type: 'storm' }
+  | { type: 'snow'; id: number }
   | { type: 'rift'; id: number }
   | { type: 'flare'; ids: number[]; x: number; y: number }
   | { type: 'bridge'; ids: readonly number[]; bridge: number }
@@ -185,7 +187,7 @@ function riftAt(m: Match, side: Side, id: number): Refusal | null {
 }
 
 /** The orders of one role or family: sites, repairs, squads, trenches, the war cry, rifts, flares, bridges, mines, charges, burning, the winter's fires. */
-type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' | 'smoke' | 'stoke' | 'burnDown' }>;
+type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'snow' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' | 'smoke' | 'stoke' | 'burnDown' }>;
 
 function special(m: Match, side: Side, c: Special): Refusal | null {
   switch (c.type) {
@@ -207,6 +209,8 @@ function special(m: Match, side: Side, c: Special): Refusal | null {
       return retreat(m, side, c.ids);
     case 'storm':
       return callStorm(m, side);
+    case 'snow':
+      return callSnow(m, side, c.id);
     case 'rift':
       return riftAt(m, side, c.id);
     case 'flare':

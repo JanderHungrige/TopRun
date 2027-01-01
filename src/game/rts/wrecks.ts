@@ -1,4 +1,4 @@
-import { FAMILY } from '../../data/rts/families';
+import { FAMILY, familyOfKind } from '../../data/rts/families';
 import { BUILDINGS, CARRY, haulOf, MINE_TIME, UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { Building, Match, Order, Unit, Wreck, WreckLook } from './match-types';
 import { steerTo } from './match-move';
@@ -19,8 +19,8 @@ type GatherOrder = Extract<Order, { type: 'gather' }>;
 
 export const isWreck = (t: { cat: string } | undefined): t is Wreck => t?.cat === 'wreck';
 
-/** Metal bodies leave a wreck: vehicles, and the Warpacks' walker and glider. */
-export const leavesWreck = (kind: UnitKind): boolean => UNITS[kind].vehicle || UNITS[kind].metal === true;
+/** Metal bodies leave a wreck: vehicles, and the Warpacks' walker and glider; the Ice Hewers' sleds are ice and bone (doc 274). */
+export const leavesWreck = (kind: UnitKind): boolean => (UNITS[kind].vehicle && familyOfKind(kind) !== 'hewer') || UNITS[kind].metal === true;
 
 /** Whether a side's workers gather from wrecks: the commander's for minerals, a scavenging family's for scrap. */
 export const salvages = (m: Match, side: Side): boolean => side === 0 || FAMILY[m.family].scavenges;

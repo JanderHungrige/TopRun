@@ -5,17 +5,18 @@ import { drawLightFx, isLightFx, LIGHT_LIFE, type LightFx } from './steward-look
 import { drawFireFx, FIRE_LIFE, isFireFx, type FireFx } from './fire-look';
 import { drawPackFx, isPackFx, PACK_LIFE, type PackFx } from './pack-fx';
 import { BEAM_LIFE, drawBeamFx, isBeamFx, type BeamFx } from './beam-fx';
+import { drawIceFx, ICE_LIFE, isIceFx, type IceFx } from './ice-fx';
 import { BROOD_LIFE, drawBroodFx, isBroodFx, type BroodFx } from './brood-fx';
 
 // Shots and deaths in the match (docs 127, 129, 138, 152, 155), the Stewards' flashes (doc 166) and the new roles'
 // flares and heals (doc 171), wave 14's flame and mortar shell (doc 191), wave 16's Warpack shots (doc 202), wave 17's
-// Steward beams (doc 207), wave 18's Swarm shots (doc 212): short-lived effects made from the match's events, in world
+// Steward beams (doc 207), wave 18's Swarm shots (doc 212), the Ice Hewers' (doc 276): short-lived effects made from the match's events, in world
 // positions.
 
 type ShotFx =
   | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
   | 'beam' | 'orb' | 'promo';
-type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx | BeamFx | BroodFx;
+type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx;
 
 interface Fx {
   kind: FxKind;
@@ -29,14 +30,16 @@ interface Fx {
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
-  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, promo: 1.6, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE, ...BEAM_LIFE, ...BROOD_LIFE,
+  ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, promo: 1.6, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE, ...BEAM_LIFE, ...BROOD_LIFE, ...ICE_LIFE,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
 const SPREAD = 0.4; // cells round a squad's middle its figures fire from
 
-/** The Stewards' flash an event shows, if any (doc 166). */
-function lightOf(e: MatchEvent): LightFx | null {
+/** The Stewards' flash an event shows, if any (doc 166); a coat of ice chips and shatters, a horn rings (doc 276). */
+function lightOf(e: MatchEvent): LightFx | IceFx | null {
+  if (e.type === 'horn') return 'horn';
+  if (e.type === 'shield' && e.ice) return e.broke ? 'shatter' : 'chip';
   if (e.type === 'shield') return e.broke ? 'shieldBreak' : 'shield';
   if (e.type === 'rift') return 'riftOpen';
   return e.type === 'stepped' || e.type === 'renewed' ? e.type : null;
@@ -89,9 +92,9 @@ export class MatchFx {
 
 type Pt = { x: number; y: number };
 
-type FamilyFx = RoleFx | FireFx | PackFx | BeamFx | BroodFx;
+type FamilyFx = RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx;
 
-/** The shots kept in their own files (roles, fire, the Warpacks', the Stewards' and the Swarm's), drawn; false if not
+/** The shots kept in their own files (roles, fire, the Warpacks', the Stewards', the Swarm's and the Ice Hewers'), drawn; false if not
  * one of them. */
 function familyFx(ctx: CanvasRenderingContext2D, kind: Fx['kind'], a: Pt, b: Pt, k: number, s: number): kind is FamilyFx {
   if (isRoleFx(kind)) drawRoleFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
@@ -99,6 +102,7 @@ function familyFx(ctx: CanvasRenderingContext2D, kind: Fx['kind'], a: Pt, b: Pt,
   else if (isPackFx(kind)) drawPackFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
   else if (isBeamFx(kind)) drawBeamFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
   else if (isBroodFx(kind)) drawBroodFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
+  else if (isIceFx(kind)) drawIceFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
   else return false;
   return true;
 }

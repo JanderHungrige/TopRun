@@ -8,11 +8,11 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 
 export type RoleMachine =
   | 'crawler' | 'buggy' | 'ambulance' | 'kitchen' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer'
-  | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
+  | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler' | 'sledge' | 'glacier';
 
 const HULL: Readonly<Record<RoleMachine, string>> = {
   crawler: '#7a6a3a', buggy: '#8a7f58', ambulance: '#7d8068', kitchen: '#86806c', stomper: '#545a44', carrier: '#5f6448', flakTank: '#5a5e44',
-  minelayer: '#66603e', racer: '#5b5249', rattler: '#4f463c', hauler: '#463f38', blimp: '#6b6157', hurler: '#544a40',
+  minelayer: '#66603e', racer: '#5b5249', rattler: '#4f463c', hauler: '#463f38', blimp: '#6b6157', hurler: '#544a40', sledge: '#8fb0c2', glacier: '#7fa6ba',
 };
 
 export const isRoleMachine = (kind: string): kind is RoleMachine => kind in HULL;
@@ -80,7 +80,7 @@ export function drawRoleMachine(ctx: CanvasRenderingContext2D, cam: Camera, kind
   }
   hullBox(ctx, g.x, g.y, r, hull, kind);
   if (kind === 'ambulance') firstAid(ctx, g.x, g.y - r * 0.75, r);
-  if (kind === 'buggy' || kind === 'carrier' || kind === 'racer' || kind === 'hauler') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.2);
-  if (kind === 'hurler') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.8);
+  if (kind === 'buggy' || kind === 'carrier' || kind === 'racer' || kind === 'hauler' || kind === 'sledge') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.2);
+  if (kind === 'hurler' || kind === 'glacier') gun(ctx, g.x, g.y - r * 0.8, r, turret, 1.8);
   if (kind === 'flakTank' || kind === 'rattler') for (const dx of [-0.15, 0.15]) gun(ctx, g.x + dx * r, g.y - r * 0.8, r, turret, 1.5);
 }

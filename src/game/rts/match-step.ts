@@ -13,6 +13,7 @@ import { stepRefill, stepRetreat } from './squad-orders';
 import { Buckets } from './spatial';
 import { wreckOfBuilding, wreckOfUnit } from './wrecks';
 import { cryOnDeath, stepCry, stepFear } from './war-cry';
+import { hewn } from './ice-coat';
 import { stepShields } from './shields';
 import { stepGlow } from './glow';
 import { stepRifts } from './rifts';
@@ -196,9 +197,9 @@ export function stepMatch(m: Match): void {
   watchPower(m);
   const glowing = anyone(m, 'glows');
   if (glowing) turnOf(m, 'steward');
-  if (glowing && m.tick % GLOW_EVERY === 0) {
-    stepGlow(m);
-    stepShields(m);
+  if (m.tick % GLOW_EVERY === 0) {
+    if (glowing) stepGlow(m);
+    if (glowing || m.units.some(hewn)) stepShields(m);
   }
   const b = bucketsOf(m);
   b.fill(m.units);

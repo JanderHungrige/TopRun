@@ -2,7 +2,7 @@ import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
 import { SKIRMISH_MAPS } from '../../data/rts/map-ids';
 import type { MapId } from '../../data/rts/match-map';
-import { PAIRS, SKIRMISH_FAMILIES, takesTwo, type SkirmishChoice } from './skirmish';
+import { familiesOn, pairsOn, type SkirmishChoice } from './skirmish';
 
 // The skirmish's records (doc 232), pure: the best winning time for each map, family and difficulty, the hardest
 // difficulty a pair was beaten on (its medal), and how many pairs are beaten. Kept in the pilot's COMMAND save.
@@ -14,7 +14,7 @@ const keyOf = (c: SkirmishChoice): string => `${c.map}:${c.family}${c.ally ? `+$
 
 /** Every enemy a map can bring: the families alone, and the allied pairs where there is room for two (doc 261). */
 const foesOf = (map: MapId): { family: Family; ally: Family | null }[] => [
-  ...SKIRMISH_FAMILIES.map((family) => ({ family, ally: null })), ...(takesTwo(map) ? PAIRS.map(([family, ally]) => ({ family, ally })) : []),
+  ...familiesOn(map).map((family) => ({ family, ally: null })), ...pairsOn(map).map(([family, ally]) => ({ family, ally })),
 ];
 
 export const recordOf = (r: SkirmishRecords, c: SkirmishChoice): number | null => r[keyOf(c)] ?? null;

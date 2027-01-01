@@ -1,5 +1,6 @@
 import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
 import { mainKind } from '../../data/rts/families';
+import { MAPS } from '../../data/rts/maps';
 import { BUILDINGS, type Side } from '../../data/rts/match-kinds';
 import { other, type Match } from './match';
 import type { Price } from './match-cost';
@@ -58,8 +59,8 @@ export function expandDue(m: Match, p: HiveParams): boolean {
 export const fieldsEmpty = (m: Match): boolean => mineralsLeft(m, SIDE) === 0 && !growing(m, SIDE, mainKind(m, SIDE));
 
 /** Whether the enemy has nothing left to live on (doc 229): empty fields and less than BROKE in its purse. Then it
- * storms with all it has (hive-war.ts). */
-export const bledDry = (m: Match): boolean => m.minerals[SIDE] < BROKE && fieldsEmpty(m);
+ * storms with all it has (hive-war.ts). Not where there never was a field: the last stove's band lives on what comes to it. */
+export const bledDry = (m: Match): boolean => MAPS[m.map].patches.length > 0 && m.minerals[SIDE] < BROKE && fieldsEmpty(m);
 
 /** What the hive keeps back for its next hive while it is due. */
 export const expandSaving = (m: Match, p: HiveParams): number => (expandDue(m, p) ? mainCost(m) : 0);

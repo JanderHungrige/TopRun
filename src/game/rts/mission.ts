@@ -1,5 +1,6 @@
 import type { Difficulty } from '../../data/rts/difficulty';
 import { HIVES } from '../../data/rts/difficulty';
+import { HEWERS } from '../../data/rts/difficulty-hewers';
 import { PACKS } from '../../data/rts/difficulty-packs';
 import { STEWARDS } from '../../data/rts/difficulty-stewards';
 import { MAPS } from '../../data/rts/maps';
@@ -9,6 +10,7 @@ import { allowedIn, newIn } from '../../data/rts/missions';
 import { campBrain } from './allies';
 import { putIdleToWork } from './brain-kit';
 import { adopt } from './doctrine';
+import { hewerBrain } from './hewer-ai';
 import { hiveBrain } from './hive-ai';
 import { addBuilding, addUnit, makeMatch, type Brain, type Match } from './match';
 import { tickMatch } from './match-step';
@@ -67,6 +69,8 @@ function tunedBrain(e: EnemyTune, level: () => Difficulty): Brain {
       return stewardBrain(() => e.tune(STEWARDS[level()], level()));
     case 'swarm':
       return hiveBrain(() => e.tune(HIVES[level()], level()));
+    case 'hewer':
+      return hewerBrain(() => e.tune(HEWERS[level()], level()));
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
   }

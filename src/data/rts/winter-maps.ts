@@ -11,7 +11,7 @@ import { terrain } from './terrain-kit';
 export const SNOWFALL_MAP: MatchMap = {
   id: 'snowfall',
   world: 'winter',
-  family: 'warpack',
+  family: 'hewer',
   cells: 64,
   degrees: -12,
   rocks: [[17, 25, 18, 26], [46, 38, 47, 39], [28, 9, 30, 10], [31, 51, 32, 52], [12, 33, 12, 38], [44, 46, 49, 46], [50, 26, 51, 27]],
@@ -42,7 +42,7 @@ export const LAST_LAMP_AT = [66, 38] as const;
 export const FIRELIGHT_MAP: MatchMap = {
   id: 'firelight',
   world: 'winter',
-  family: 'warpack',
+  family: 'hewer',
   cells: 80,
   degrees: -22,
   rocks: [
@@ -106,7 +106,7 @@ export const BOILER_MAP: MatchMap = {
 export const LASTSTOVE_MAP: MatchMap = {
   id: 'laststove',
   world: 'winter',
-  family: 'warpack',
+  family: 'hewer',
   cells: 48,
   degrees: -24,
   rocks: [[10, 22, 11, 23], [36, 30, 38, 31], [26, 9, 27, 10], [18, 38, 23, 38]],

@@ -6,6 +6,8 @@ import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
 import { strikeIce } from './ice';
+import { faint } from './ice-coat';
+import { chill, douse } from './douse';
 import { wayOf } from './paths';
 import { edgeDist, rectDist } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
@@ -118,6 +120,8 @@ export function coverOf(m: Match, w: Weapon, t: Target): number {
 function hurt(m: Match, t: Target, w: Weapon, share: number, scale: number, by?: Unit | Building): number {
   const k = scale * (isUnit(t) ? takenScale(t) : 1);
   t.calm = 0;
+  if (w.chills && isUnit(t)) chill(m, t, w); // the Ice Hewers' blocks (doc 274)
+  if (w.douses) douse(m, t, w);
   if (t.shield > 0) return soak(m, t, rawFor(w, t, share) * k);
   const d = hitFor(m, w, t, share) * k;
   if (by && isUnit(by) && t.hp > 0 && t.hp <= d) by.kills += 1; // doc 232
@@ -183,7 +187,7 @@ function fire(m: Match, u: Unit, w: Weapon, t: Target, buckets: Buckets): void {
   if (u.hidden && !veiled(m, u)) u.ambush = AMBUSH_FOR; // the shot from hiding opens an ambush (doc 183), from grass or smoke not
   shoot(m, u, w, t, buckets);
   // a shot gives a sniper away (doc 169); the drummer's beat cools it faster (doc 199)
-  [u.cooldown, u.still, u.hidden] = [w.cooldown * drumPace(m, u), 0, false];
+  [u.cooldown, u.still, u.hidden] = [w.cooldown * drumPace(m, u) * faint(m, u), 0, false];
   u.exp += 1;
   if (w.once) u.hp = 0; // a barrel runner dies in its own blast (doc 155)
 }

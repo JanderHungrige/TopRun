@@ -5,8 +5,10 @@ import type { MatchMap } from '../../data/rts/match-map';
 import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
 import { blowing, firstBlizzard, stepBlizzard } from './blizzard';
 import type { Cold } from './cold-types';
+import { stepDoused } from './douse';
 import { heatAt, stampHeat, stepHeaters } from './heat';
 import { iceOf, stepIce } from './ice';
+import { frostPace, hewnUnit } from './ice-coat';
 import type { Building, Match, Unit } from './match-types';
 import { stepNests } from './sleepers';
 import type { Ground } from './terrain-types';
@@ -24,7 +26,7 @@ export function startCold(map: MatchMap, ground: Ground, rng: Rng): Cold | null 
   if (map.world !== 'winter') return null;
   return {
     degrees: map.degrees ?? DEGREES, fall: 0, boiler: true, heat: new Uint8Array(map.cells * map.cells), embers: [], storm: firstBlizzard(rng),
-    ...iceOf(ground), holes: [], nests: [], woken: 0, burnt: 0, out: 0,
+    ...iceOf(ground), holes: [], nests: [], doused: [], horn: null, hornFrom: 0, woken: 0, burnt: 0, out: 0,
   };
 }
 
@@ -49,8 +51,12 @@ export function biteOf(m: Match): number {
   return (1 + Math.max(0, (BITE.from - m.cold.degrees) / BITE.per)) * (blowing(m) ? BITE.storm : 1);
 }
 
-/** A unit's pace: its own while it is warm, slower once its warmth is gone. */
-export const coldPace = (m: Match, u: Unit): number => (m.cold && u.warm <= 0 ? (hardinessOf(u.kind)?.pace ?? 1) : 1);
+/** A unit's pace: its own while it is warm, slower once its warmth is gone; the Ice Hewers' goes the other way round (doc 274). */
+export function coldPace(m: Match, u: Unit): number {
+  if (!m.cold) return 1;
+  if (hewnUnit(u.kind)) return frostPace(m, u);
+  return u.warm <= 0 ? (hardinessOf(u.kind)?.pace ?? 1) : 1;
+}
 
 /** The pace a building of the commander's works at: slower where no heat reaches it. */
 export const coldWork = (m: Match, b: Building): number => (m.cold && b.side === 0 && heatAt(m, b.x, b.y) === 0 ? COLD_WORK : 1);
@@ -74,6 +80,7 @@ export function stepCold(m: Match, dt: number): void {
   if (!c) return;
   c.degrees -= (c.fall * dt) / 60;
   stepBlizzard(m, c.storm, dt);
+  stepDoused(m, c, dt);
   stepHeaters(m, c, dt);
   if (m.tick % HEAT_EVERY === 0) stampHeat(m);
   if (m.tick % SLOW_EVERY === 0) {

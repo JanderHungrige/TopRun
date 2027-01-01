@@ -11,6 +11,7 @@ export const UI_DE_COMMAND: Readonly<Record<keyof typeof UI_EN_COMMAND, string>>
   'rts.c.within': 'Gewinne in höchstens {min} Minuten',
   'rts.c.hold': 'Halte {min} Minuten durch',
   'rts.c.camp': 'Zerstöre das Kriegslager',
+  'rts.c.icehall': 'Zerstöre die Eishalle',
   'rts.c.level': 'STUFE: {name}',
   'rts.c.mission': 'MISSION {n}',
   'rts.c.newUnits': 'NEU: {list}',

@@ -41,6 +41,10 @@ export interface Cold {
   ice: Float32Array;
   holes: { i: number; t: number }[];
   nests: Nest[];
+  /** Fires put out and the seconds until each can burn again; the horn being blown, and when the next may be (doc 274). */
+  doused: { id: number; t: number }[];
+  horn: { id: number; t: number } | null;
+  hornFrom: number;
   /** Nests woken, own buildings burnt for heat, and the seconds no heat plant of ours has burnt. */
   woken: number;
   burnt: number;

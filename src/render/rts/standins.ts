@@ -18,7 +18,7 @@ const SIDE_COLORS: Readonly<Record<Side, { top: string; front: string; edge: str
 const HEIGHT: Readonly<Record<Building['kind'], number>> = {
   hq: 1.4, generator: 0.9, barracks: 1.2, depot: 1.1, hive: 1.7, nest: 1.1, camp: 1.5, pit: 0.8, yard: 1.2,
   beacon: 2.2, chamber: 1.2, spire: 1.8, cradle: 1.1, renewal: 1.4, rift: 0.2, lasher: 0.7, stalk: 1.5, redoubt: 0.8,
-  skyhook: 1.6, ward: 1.4, corona: 1.6, heater: 1.2, brazier: 0.5, cocoon: 0.9,
+  skyhook: 1.6, ward: 1.4, corona: 1.6, icehall: 1.9, lodge: 1.1, sledyard: 1.2, icesling: 0.9, spearmast: 1.8, heater: 1.2, brazier: 0.5, cocoon: 0.9,
   ...DEFENCE_HEIGHT, ...TECH_HEIGHT,
 };
 
@@ -118,7 +118,7 @@ function details(ctx: CanvasRenderingContext2D, b: Building, x0: number, x1: num
     }
     case 'heater': case 'brazier':
       return glow(ctx, 'rgba(255,150,60,0.8)', mid, y1 - h * 0.4, s * 0.2); // the fire in it
-    case 'cocoon':
+    case 'cocoon': case 'icehall': case 'lodge': case 'sledyard': case 'icesling': case 'spearmast':
       return glow(ctx, 'rgba(190,226,240,0.8)', mid, y1 - h * 0.7, s * 0.4); // ice
     case 'camp':
     case 'pit':

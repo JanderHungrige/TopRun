@@ -40,9 +40,9 @@ function attacked(s: Session, e: Extract<MatchEvent, { type: 'attacked' }>): str
   return onScreen(s, e.x, e.y) ? null : t('rts.m.contact');
 }
 
-const FELL: Readonly<Record<Family, UiKey>> = { warpack: 'rts.m.packsFell', steward: 'rts.m.stewardsFell', swarm: 'rts.m.swarmFell' };
+const FELL: Readonly<Record<Family, UiKey>> = { warpack: 'rts.m.packsFell', steward: 'rts.m.stewardsFell', swarm: 'rts.m.swarmFell', hewer: 'rts.m.hewersFell' };
 
-type WinterEvent = Extract<MatchEvent, { type: 'heat' | 'blizzard' | 'colder' | 'sunk' | 'woke' | 'cold' | 'crack' | 'iceBroke' }>;
+type WinterEvent = Extract<MatchEvent, { type: 'heat' | 'blizzard' | 'colder' | 'sunk' | 'woke' | 'cold' | 'crack' | 'iceBroke' | 'doused' | 'horn' }>;
 
 /** The winter's own messages (docs 267–269). */
 function winterMessage(e: WinterEvent): string | null {
@@ -57,6 +57,10 @@ function winterMessage(e: WinterEvent): string | null {
       return t('rts.m.sunk', { name: t(nameKey(e.kind)) });
     case 'woke':
       return t('rts.m.woke');
+    case 'doused':
+      return t('rts.m.doused');
+    case 'horn':
+      return t('rts.m.horn');
     case 'cold': case 'crack': case 'iceBroke':
       return null;
     default:
@@ -101,7 +105,7 @@ function message(s: Session, e: MatchEvent): string | null {
       return t(FELL[e.family]);
     case 'wind':
       return e.force === 2 ? t('rts.m.windStrong') : null;
-    case 'heat': case 'blizzard': case 'colder': case 'sunk': case 'woke': case 'cold': case 'crack': case 'iceBroke':
+    case 'heat': case 'blizzard': case 'colder': case 'sunk': case 'woke': case 'cold': case 'crack': case 'iceBroke': case 'doused': case 'horn':
       return winterMessage(e);
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
@@ -131,6 +135,7 @@ const SHOT_SOUND: Readonly<Record<Weapon['look'], SfxName | null>> = {
   lance: 'beam', sear: 'beam', chain: 'beam', burst: 'explosionSmall', rifle: 'rifle', mg: 'mgBurst', cannon: 'tankGun',
   flak: 'flakGun', slug: 'slugs', harpoon: 'slugs', rocket: 'rocket', melee: 'claw', blade: 'claw', bore: 'claw', acid: 'spit',
   spine: 'spit', drip: 'spit', web: 'spit', orb: 'beam', bind: 'beam', charge: null,
+  iceblock: 'iceBurst', icicle: 'slugs', snow: 'sizzle',
 };
 
 /** What the commander's own side is told by a sound (doc 233): work done, a unit ready, the base alarm, a rank. */
@@ -147,6 +152,7 @@ function ownSound(e: MatchEvent): SfxName | null {
  * shields, lost pods, a mine going off and a charge set and going off. */
 export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
   if (e.type === 'storm') return 'roar';
+  if (e.type === 'horn') return 'horn';
   if (!seen) return null;
   switch (e.type) {
     case 'broke':
@@ -170,7 +176,9 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
     case 'heat':
       return e.on ? 'flame' : null;
     case 'shield':
-      return e.broke ? 'shieldBreak' : null;
+      return e.broke ? (e.ice ? 'iceBurst' : 'shieldBreak') : null;
+    case 'doused':
+      return 'sizzle';
     case 'bridge':
       return e.up ? null : 'barrel';
     case 'mine':
@@ -192,8 +200,9 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
   if (e.type === 'blizzard' && e.phase === 'on') startStorm(s.storm, s.m.time); // it leaves no track behind (docs 248, 267)
+  if (e.type === 'horn' || e.type === 'doused') s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }]; // doc 274
   if (e.type === 'burnt') s.marks.addScorch(e.x + 0.4 * Math.sin(e.x * 7 + e.y * 3), e.y + 0.4 * Math.sin(e.x * 5 - e.y * 11), 1.45); // seen or not (doc 224)
-  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost')) || e.type === 'colder' || e.type === 'woke';
+  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost')) || e.type === 'colder' || e.type === 'woke' || e.type === 'horn';
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
   const line = message(s, e);
   if (line) say(s, line);

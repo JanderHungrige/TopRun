@@ -17,6 +17,8 @@ import { siege } from './wave-siege';
 
 const SIDE = 1;
 const MUSTER = 24; // cells from the hive toward the commander
+/** On a small map no farther than this share of the way: a wave does not gather under the commander's guns (doc 271). */
+const MUSTER_SHARE = 0.58;
 const MUSTER_WAIT = 25; // seconds at most
 export const BREAK = 0.5; // a wave down to this share of its size falls back (doc 216; 0.3 before)
 const RETRY = 20; // seconds before a wave that could not go is tried again
@@ -52,10 +54,17 @@ export function preyOf(m: Match, s: Pick<WaveState, 'phase' | 'sent'>): Building
   return (n % 2 === 0 ? besieged(m) : null) ?? (fire?.cat === 'building' ? fire : null) ?? mainOf(m, other(SIDE));
 }
 
+/** Where a wave for `prey` gathers. */
+function musterAt(m: Match, prey: Building | null): { x: number; y: number } {
+  const home = mainOf(m, SIDE);
+  const way = home && prey ? Math.hypot(prey.x - home.x, prey.y - home.y) : Infinity;
+  return staging(m, SIDE, Math.min(MUSTER, way * MUSTER_SHARE), prey);
+}
+
 /** Whether what the wave goes for stands above the muster point: a wave that has to climb a ramp against an army waits
  * until it is stronger. */
 function uphill(m: Match, target: Building | null): boolean {
-  return !!target && levelAt(m, target) > levelAt(m, staging(m, SIDE, MUSTER, target));
+  return !!target && levelAt(m, target) > levelAt(m, musterAt(m, target));
 }
 
 /** A due wave goes when it is big and strong enough — or, against a base too well held for that, once it has waited
@@ -71,7 +80,7 @@ function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[], known: n
     s.next = m.time + RETRY;
     return;
   }
-  const at = staging(m, SIDE, MUSTER, prey);
+  const at = musterAt(m, prey);
   attackMove(m, SIDE, army, at.x, at.y);
   const ids = new Set(army.map((u) => u.id));
   Object.assign(s, { phase: 'muster', since: m.time, size: army.length, ids, siegeFrom: 0, due: -1 });
@@ -79,7 +88,7 @@ function startWave(m: Match, p: HiveParams, s: WaveState, army: Unit[], known: n
 
 function pushWave(m: Match, p: HiveParams, s: WaveState, army: Unit[]): void {
   const target = preyOf(m, s);
-  const at = staging(m, SIDE, MUSTER, target);
+  const at = musterAt(m, target);
   const there = army.filter((u) => Math.hypot(u.x - at.x, u.y - at.y) < 5).length;
   if (target && (there >= army.length * 0.8 || m.time - s.since > MUSTER_WAIT)) {
     attackMove(m, SIDE, army, target.x, target.y);

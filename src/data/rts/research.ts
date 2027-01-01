@@ -5,7 +5,7 @@ import type { BuildingKind, Side, UnitKind } from './match-kinds';
 
 export type ResearchKind =
   | 'infantryWeapons' | 'infantryArmour' | 'vehicleWeapons' | 'vehicleArmour' | 'ballistics' | 'fusion' | 'evolution'
-  | 'renown' | 'ascension' | 'incendiary' | 'smoke';
+  | 'renown' | 'ascension' | 'deepfrost' | 'incendiary' | 'smoke';
 
 export type Need = { building: BuildingKind } | { research: ResearchKind; level: number };
 
@@ -55,6 +55,9 @@ export const RESEARCH: Readonly<Record<ResearchKind, ResearchStats>> = {
   ascension: {
     side: 1, at: 'beacon', levels: [{ cost: 150, fuel: 75, time: 60 }, { cost: 200, fuel: 125, time: 90 }],
   },
+  deepfrost: {
+    side: 1, at: 'icehall', levels: [{ cost: 150, fuel: 75, time: 60 }, { cost: 200, fuel: 125, time: 90 }],
+  },
 };
 
 export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
@@ -63,7 +66,7 @@ export const RESEARCH_KINDS = Object.keys(RESEARCH) as ResearchKind[];
 export type Levels = Record<ResearchKind, number>;
 export const noLevels = (): Levels => ({
   infantryWeapons: 0, infantryArmour: 0, vehicleWeapons: 0, vehicleArmour: 0, ballistics: 0, fusion: 0, evolution: 0,
-  renown: 0, ascension: 0, incendiary: 0, smoke: 0,
+  renown: 0, ascension: 0, deepfrost: 0, incendiary: 0, smoke: 0,
 });
 
 /** What a building or unit needs before it can be built or trained (doc 134); missing means nothing. */
@@ -108,6 +111,13 @@ export const NEEDS: Readonly<Partial<Record<BuildingKind | UnitKind, Need>>> = {
   drummer: { research: 'renown', level: 1 },
   blimp: { research: 'renown', level: 2 },
   hurler: { research: 'renown', level: 2 },
+  // the Ice Hewers (doc 274)
+  sledyard: { research: 'deepfrost', level: 1 },
+  damper: { research: 'deepfrost', level: 1 },
+  driftstalker: { research: 'deepfrost', level: 1 },
+  stormcaller: { research: 'deepfrost', level: 1 },
+  shagback: { research: 'deepfrost', level: 2 },
+  glacier: { research: 'deepfrost', level: 2 },
   seer: { research: 'ascension', level: 1 },
   caller: { research: 'ascension', level: 1 },
   cradle: { research: 'ascension', level: 1 },

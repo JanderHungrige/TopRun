@@ -17,6 +17,7 @@ export const HARDY: Readonly<Record<'ours' | Family, Hardiness | null>> = {
   swarm: { foot: 60, ride: 90, pace: 0.75 },
   warpack: { foot: 120, ride: 120, pace: 0.85 },
   steward: null,
+  hewer: null,
 };
 
 /** Seconds in which a cold unit is warm again beside a fire. */
@@ -57,6 +58,16 @@ export const BLIZZARD = { first: [240, 330], every: [200, 320], lasts: 35, told:
 
 /** What can be made only where it is cold. */
 export const WINTER_KINDS: ReadonlySet<BuildingKind | UnitKind> = new Set<BuildingKind | UnitKind>(['heater', 'brazier', 'kitchen']);
+
+/** The Ice Hewers (doc 274): their coat of ice, a second, as a share of the whole (the calm in seconds before it grows, what a flame
+ * takes more of it); their pace on warm ground without it
+ * (and how much longer a stroke takes them there), in a blizzard, a sled's on a lake; their blue ice in a blizzard. */
+export const COAT = { calm: 3, grows: 0.1, melts: 0.25, flame: 2 } as const;
+export const FROSTY = { warm: 0.7, faint: 1.3, storm: 1.25, slide: 1.4, yield: 2 } as const;
+/** Seconds a heat plant and a field kitchen stay out once their snuffers have been there. */
+export const DOUSE = { heater: 20, kitchen: 15 } as const;
+/** The storm caller's horn: how long it blows, the gap after one that brought the snow, and after one that was stopped. */
+export const HORN = { blows: 6, every: 120, failed: 45 } as const;
 
 /** Ice (doc 268): strength 0 to 100; what each weight takes from the cell it is on and what an empty one gains, a second. */
 export const ICE = {

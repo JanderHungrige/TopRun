@@ -40,9 +40,9 @@ function ways(map: MatchMap, dry: boolean): { m: Match; to: (x: number, y: numbe
 describe('Winter maps (doc 270)', () => {
   it('have their sizes, degrees, families, lakes and second starts', () => {
     expect(WINTER.map((m) => [m.id, m.cells, m.degrees, m.family, m.world, m.ally !== undefined])).toEqual([
-      ['snowfall', 64, -12, 'warpack', 'winter', false], ['firelight', 80, -22, 'warpack', 'winter', true], ['boiler', 64, -18, 'swarm', 'winter', false],
+      ['snowfall', 64, -12, 'hewer', 'winter', false], ['firelight', 80, -22, 'hewer', 'winter', true], ['boiler', 64, -18, 'swarm', 'winter', false],
       ['thinice', 80, -20, 'steward', 'winter', false], ['hatchery', 72, -25, 'swarm', 'winter', false], ['sunwell', 96, -8, 'steward', 'winter', true],
-      ['laststove', 48, -24, 'warpack', 'winter', false],
+      ['laststove', 48, -24, 'hewer', 'winter', false],
     ]);
     for (const m of WINTER) expect(makeMatch(m, 1).cold!.lake.length > 60, m.id).toBe(m.id !== 'laststove');
   });

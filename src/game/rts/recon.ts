@@ -1,5 +1,6 @@
 import { UNITS, type Side } from '../../data/rts/match-kinds';
 import { netsOf, underNet } from './camo-net';
+import { heatAt } from './heat';
 import { lookedInto, veiled } from './veil';
 import { isUnit, type Building, type Match, type Refusal, type Unit } from './match';
 
@@ -84,9 +85,12 @@ interface Cover {
 }
 const coverOf = (m: Match): Cover => ({ nets: netsOf(m), veils: veilsOf(m) });
 
+/** Whether a unit's own camouflage hides it here: a drift stalker's does not where the snow has gone (doc 274). */
+const blends = (m: Match, u: Unit): boolean => UNITS[u.kind].camo === true && (u.kind !== 'driftstalker' || (m.cold !== null && heatAt(m, u.x, u.y) === 0));
+
 /** Whether a unit can hide now: camouflaged itself, or on the ground under its side's net or a shroud's veil. */
-const cloaked = (c: Cover, u: Unit): boolean =>
-  UNITS[u.kind].camo === true || (c.nets.length > 0 && underNet(c.nets, u)) || (c.veils.length > 0 && underVeil(c.veils, u));
+const cloaked = (m: Match, c: Cover, u: Unit): boolean =>
+  blends(m, u) || (c.nets.length > 0 && underNet(c.nets, u)) || (c.veils.length > 0 && underVeil(c.veils, u));
 
 /** Works out which units are hidden now (with vision, every VISION_EVERY ticks). */
 export function markHidden(m: Match): void {
@@ -96,7 +100,7 @@ export function markHidden(m: Match): void {
       u.hidden = true; // grass or smoke (doc 260)
       continue;
     }
-    if (!cloaked(cover, u)) {
+    if (!cloaked(m, cover, u)) {
       u.hidden = false;
       continue;
     }
@@ -115,7 +119,7 @@ export function stepRecon(m: Match, dt: number): void {
     const s = UNITS[u.kind];
     if ((s.flare || s.demolishes || s.smokes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
     if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
-    if (!cloaked(cover, u) && u.kind !== 'kitchen') continue; // a kitchen's stove reaches further once it stands (doc 267)
+    if (!cloaked(m, cover, u) && u.kind !== 'kitchen') continue; // a kitchen's stove reaches further once it stands (doc 267)
     u.still = u.moving && !s.sneaks ? 0 : u.still + dt; // a commando's quiet counts on the move (doc 196)
     if (u.still === 0) u.hidden = false;
   }

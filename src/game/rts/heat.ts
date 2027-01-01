@@ -38,6 +38,9 @@ const unitReach = (u: Unit): number => {
 
 const houseFrom = (kind: BuildingKind): FireAt['from'] => (kind === 'heater' || kind === 'brazier' ? kind : 'house');
 
+/** Put out by the Ice Hewers' snuffers, and not burning again yet (doc 274). */
+const snuffed = (c: Cold | null, t: Unit | Building): boolean => c !== null && c.doused.length > 0 && c.doused.some((d) => d.id === t.id);
+
 /** Every fire that burns now but the burning green. */
 export function firesOf(m: Match): FireAt[] {
   const c = m.cold;
@@ -48,7 +51,7 @@ export function firesOf(m: Match): FireAt[] {
     if (r > 0) out.push({ x: b.x, y: b.y, r, side: b.side, from: houseFrom(b.kind) });
   }
   for (const u of m.units) {
-    const r = u.hp > 0 && u.inside === 0 ? unitReach(u) : 0;
+    const r = u.hp > 0 && u.inside === 0 && !snuffed(c, u) ? unitReach(u) : 0;
     if (r > 0) out.push({ x: u.x, y: u.y, r, side: u.side, from: u.kind === 'kitchen' ? 'kitchen' : 'torch' });
   }
   for (const e of c.embers) out.push({ x: e.x, y: e.y, r: e.r, side: null, from: 'ember' });
@@ -85,7 +88,7 @@ export function heatAt(m: Match, x: number, y: number): number {
 function stoke(m: Match, b: Building, dt: number): void {
   const was = burns(b);
   if (b.off || (b.lit && m.fuel[0] <= 0)) b.lit = false;
-  else if (!b.lit && m.fuel[0] >= RELIGHT) b.lit = true;
+  else if (!b.lit && m.fuel[0] >= RELIGHT && !snuffed(m.cold, b)) b.lit = true;
   if (b.lit) m.fuel[0] = Math.max(0, m.fuel[0] - HEATER_BURNS * dt);
   if (burns(b) !== was) m.events.push({ type: 'heat', side: 0, x: b.x, y: b.y, on: !was });
 }
@@ -132,10 +135,10 @@ export function fellInWinter(m: Match, t: Unit | Building): void {
     return;
   }
   if (t.side === 1 && familyOfBuilding(t.kind) === 'steward') return lightOut(m, c, t);
-  if (t.done && t.size >= 2 && t.kind !== 'cocoon') c.embers.push({ x: t.x, y: t.y, ...EMBERS.building });
+  if (t.done && t.size >= 2 && t.kind !== 'cocoon' && familyOfBuilding(t.kind) !== 'hewer') c.embers.push({ x: t.x, y: t.y, ...EMBERS.building });
 }
 
-/** What the Stewards drive is light, not fuel: it leaves no fire. */
+/** What the Stewards drive is light, what the Ice Hewers drive is ice: neither leaves a fire. */
 const familyOfUnitBurns = (u: Unit): boolean => UNITS[u.kind].shield === undefined;
 
 function lightOut(m: Match, c: Cold, b: Building): void {

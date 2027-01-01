@@ -10,6 +10,7 @@ export const UI_EN_COMMAND = {
   'rts.c.within': 'Win within {min} minutes',
   'rts.c.hold': 'Hold out for {min} minutes',
   'rts.c.camp': 'Destroy the war camp',
+  'rts.c.icehall': 'Destroy the ice hall',
   'rts.c.beacon': 'Destroy the beacon',
   'rts.c.level': 'LEVEL: {name}',
   'rts.c.mission': 'MISSION {n}',

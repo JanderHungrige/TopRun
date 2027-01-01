@@ -1,11 +1,13 @@
 import { BUILDINGS, UNITS, type Weapon } from '../../data/rts/match-kinds';
 import { isUnit, type Building, type Match, type Target, type Unit } from './match';
 import { litAt } from './glow';
+import { COAT } from '../../data/rts/cold';
+import { coatShare, hewn } from './ice-coat';
 
 // Shields (doc 161): a Steward unit's or building's pool on top of its hit points. A hit on a shield ignores armour,
 // what the shield cannot hold goes on to hit points; after a calm while it comes back — sooner and faster on its own
 // glow (doc 162) — and next to a shield spire it comes back under fire too, near a weaver faster (doc 204; the best of
-// the two counts). Stepped once a second with the glow.
+// the two counts). The Ice Hewers' is a coat of ice with rules of its own (doc 274, ice-coat.ts). Stepped once a second with the glow.
 
 export const CALM = 5;
 export const GLOW_CALM = 3;
@@ -20,7 +22,7 @@ export const shieldMax = (t: Target): number => (isUnit(t) ? UNITS[t.kind].shiel
 /** A hit's damage with its bonuses times `share`, without armour (what a shield takes). */
 export function rawFor(w: Weapon, t: Target, share = 1): number {
   const bonus = isUnit(t) ? (UNITS[t.kind].large ? (w.vsLarge ?? 0) : 0) : (w.vsBuilding ?? 0);
-  return Math.max(0.5, (w.damage + bonus) * share);
+  return Math.max(0.5, (w.damage + bonus) * share) * (w.burns && hewn(t) ? COAT.flame : 1);
 }
 
 /** Takes a hit of `raw` (unarmoured) off the target's shield first, the rest off its hit points; what it took. */
@@ -28,7 +30,7 @@ export function soak(m: Match, t: Target, raw: number): number {
   const took = Math.min(t.shield, raw);
   t.shield -= took;
   t.hp -= raw - took;
-  m.events.push({ type: 'shield', side: t.side, x: t.x, y: t.y, broke: t.shield <= 0 });
+  m.events.push({ type: 'shield', side: t.side, x: t.x, y: t.y, broke: t.shield <= 0, ice: hewn(t) });
   return raw;
 }
 
@@ -56,7 +58,9 @@ export function weavesOf(m: Match): { side: number; x: number; y: number; r: num
 function regain(m: Match, t: Unit | Building, under: number): void {
   const max = shieldMax(t);
   t.calm += 1;
-  if (max <= 0 || t.hp <= 0 || t.shield >= max || (!isUnit(t) && !t.done)) return;
+  if (max <= 0 || t.hp <= 0 || (!isUnit(t) && !t.done)) return;
+  if (hewn(t)) return void (t.shield = Math.max(0, Math.min(max, t.shield + max * coatShare(m, t))));
+  if (t.shield >= max) return;
   const onGlow = litAt(m, t.x, t.y);
   const calm = t.calm >= (onGlow ? GLOW_CALM : CALM) ? (onGlow ? GLOW_RATE : RATE) : 0;
   const rate = Math.max(calm, under);

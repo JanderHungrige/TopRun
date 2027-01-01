@@ -82,8 +82,8 @@ describe('Steward flashes and sounds (doc 166)', () => {
     expect(soundOf({ type: 'rift', side: 1, x: 1, y: 1 }, true)).toBe('rift');
     expect(soundOf({ type: 'renewed', side: 1, kind: 'lancer', x: 1, y: 1 }, true)).toBe('renewed');
     expect(soundOf({ type: 'podsLost', side: 1, x: 1, y: 1, n: 2 }, true)).toBe('podsLost');
-    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: true }, true)).toBe('shieldBreak');
-    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: false }, true)).toBeNull();
+    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: true, ice: false }, true)).toBe('shieldBreak');
+    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: false, ice: false }, true)).toBeNull();
     expect(HEAVY.has('beam')).toBe(false);
   });
 });

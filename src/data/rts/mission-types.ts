@@ -1,6 +1,7 @@
 import type { UiKey } from '../../i18n/ui-en';
 import type { Difficulty, HiveParams } from './difficulty';
 import type { PackParams } from './difficulty-packs';
+import type { HewerParams } from './difficulty-hewers';
 import type { StewardParams } from './difficulty-stewards';
 import type { MapId } from './match-map';
 import type { BuildingKind, UnitKind } from './match-kinds';
@@ -53,7 +54,8 @@ export type Objective = ObjectiveRule & { text: UiKey };
 export type EnemyTune =
   | { family: 'warpack'; tune: (p: PackParams, d: Difficulty) => PackParams }
   | { family: 'steward'; tune: (p: StewardParams, d: Difficulty) => StewardParams }
-  | { family: 'swarm'; tune: (p: HiveParams, d: Difficulty) => HiveParams };
+  | { family: 'swarm'; tune: (p: HiveParams, d: Difficulty) => HiveParams }
+  | { family: 'hewer'; tune: (p: HewerParams, d: Difficulty) => HewerParams };
 
 export interface MissionStart {
   /** The minerals and the fuel at the start, when not the map's. */

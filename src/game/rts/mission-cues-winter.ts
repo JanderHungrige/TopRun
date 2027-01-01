@@ -3,12 +3,13 @@ import { UNITS } from '../../data/rts/match-kinds';
 import type { Mission } from '../../data/rts/mission-types';
 import { seesThing } from './fog';
 import { burns, mayBurn } from './heat';
+import { hewn } from './ice-coat';
 import type { Match } from './match';
 import type { Cue } from './mission-cues';
 import type { Run } from './objectives';
 
 // The winter's radio (doc 271), pure: somebody of ours has gone cold, a blizzard is near, the ice cracks, a frozen nest is
-// seen and wakes, a heat plant goes out, the Stewards' mild ground and the first of their lights that falls, the post at the
+// seen and wakes, the Ice Hewers, their snuffers and their horn (doc 274), a heat plant goes out, the Stewards' mild ground and the first of their lights that falls, the post at the
 // road's end, the stove's night. Each is said once (mission-cues.ts).
 
 /** Glow from which the Stewards' ground counts as lit (heat.ts). */
@@ -41,6 +42,9 @@ export function winterCues(m: Match, run: Run): Cue[] {
   if (people.some((u) => !UNITS[u.kind].air && u.warm <= 0)) say('cold', 'major', 'cmd.w.cold');
   if (cracking(m)) say('crack', 'ortega', 'cmd.w.crack');
   if (c.nests.some((n) => { const b = m.byId.get(n.id); return b?.cat === 'building' && seesThing(m, 0, b); })) say('nest', 'ortega', 'cmd.w.nest');
+  if (m.units.some((u) => u.side === 1 && hewn(u) && u.hp > 0 && seesThing(m, 0, u))) say('hewers', 'ortega', 'cmd.w.hewers');
+  if (c.doused.length > 0) say('doused', 'ortega', 'cmd.w.doused');
+  if (c.horn) say('horn', 'major', 'cmd.w.horn');
   if (c.woken > 0) say('woke', 'ortega', 'cmd.w.woke');
   if (m.buildings.some((b) => b.side === 0 && b.kind === 'heater' && b.done && !b.held && !b.off && !burns(b))) say('out', 'ortega', 'cmd.w.out');
   if (people.some((u) => (m.glow[cellOf(m, u.x, u.y)] ?? 0) >= LIT)) say('warmer', 'ortega', 'cmd.w.warmer');

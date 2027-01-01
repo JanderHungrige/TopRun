@@ -1,5 +1,5 @@
 import { ICE } from '../../data/rts/cold';
-import { familyOfKind } from '../../data/rts/families';
+import { familyOfKind, type Family } from '../../data/rts/families';
 import { UNITS, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import type { Cold } from './cold-types';
 import type { Match, Unit } from './match-types';
@@ -21,10 +21,12 @@ export function iceOf(g: Ground): { lake: readonly number[]; ice: Float32Array }
   return { lake, ice };
 }
 
-/** What a unit's weight takes from the ice a second: nothing for who walks, hovers or flies. */
+const LIGHT: ReadonlySet<Family | null> = new Set<Family | null>(['steward', 'hewer']);
+
+/** What a unit's weight takes from the ice a second: nothing for who walks, hovers or flies, or was born on it (doc 274). */
 export function weighs(kind: UnitKind): number {
   const s = UNITS[kind];
-  if (s.air || familyOfKind(kind) === 'steward') return 0;
+  if (s.air || LIGHT.has(familyOfKind(kind))) return 0;
   return kind === 'stomper' ? ICE.stomper : s.large ? ICE.heavy : s.vehicle ? ICE.light : 0;
 }
 
@@ -71,7 +73,7 @@ function loads(m: Match): Map<number, number> {
 function plunge(m: Match, i: number): void {
   for (const u of m.units) {
     if (u.hp <= 0 || u.inside !== 0 || UNITS[u.kind].air || familyOfKind(u.kind) === 'steward' || cellAt(m, u.x, u.y) !== i) continue;
-    if (heavy(u.kind)) {
+    if (UNITS[u.kind].large || heavy(u.kind)) {
       u.hp = 0;
       m.events.push({ type: 'sunk', side: u.side, kind: u.kind, x: u.x, y: u.y });
     } else [u.hp, u.warm] = [Math.max(1, u.hp - ICE.soaked * UNITS[u.kind].hp), 0];

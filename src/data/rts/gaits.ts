@@ -35,6 +35,9 @@ export const GAITS: Readonly<Record<UnitKind, Gait | null>> = {
   scav: BOOT, brawler: BOOT, lobber: BOOT, sapper: BOOT, ringleader: BOOT, gunner: BOOT, torch: BOOT, harpooner: BOOT,
   skulker: BOOT, patcher: BOOT, drummer: BOOT, walker: stomp(0.28), hurler: wheel(0.26, 4), racer: wheel(0.14),
   rattler: wheel(0.24), hauler: wheel(0.27, 4), kite: null, blimp: null,
+  // the Ice Hewers: bare feet wound in pelts, runners, a beast's heavy tread
+  cutter: BOOT, axer: BOOT, icethrower: BOOT, damper: BOOT, driftstalker: BOOT, stormcaller: stomp(0.18), shagback: stomp(0.34),
+  sledge: tread(0.16, 2), glacier: tread(0.24, 4), stormbird: null,
   // the Stewards float
   gleaner: null, lancer: null, seer: null, caller: null, bulwark: null, duelist: null, glint: null, piercer: null,
   binder: null, weaver: null, shroud: null, luminary: null, skimmer: null, glimmer: null, dart: null, ferry: null, sail: null,

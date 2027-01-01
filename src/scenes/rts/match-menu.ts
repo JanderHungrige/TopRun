@@ -20,6 +20,7 @@ const NAME: Readonly<Record<Difficulty, UiKey>> = { easy: 'rts.d.easy', normal: 
 const LINE: Readonly<Record<Family, Readonly<Record<Difficulty, UiKey>>>> = {
   swarm: { easy: 'rts.d.easyLine', normal: 'rts.d.normalLine', hard: 'rts.d.hardLine', brutal: 'rts.d.brutalLine' },
   warpack: { easy: 'rts.d.easyPack', normal: 'rts.d.normalPack', hard: 'rts.d.hardPack', brutal: 'rts.d.brutalPack' },
+  hewer: { easy: 'rts.d.easyFrost', normal: 'rts.d.normalFrost', hard: 'rts.d.hardFrost', brutal: 'rts.d.brutalFrost' },
   steward: { easy: 'rts.d.easyGlow', normal: 'rts.d.normalGlow', hard: 'rts.d.hardGlow', brutal: 'rts.d.brutalGlow' },
 };
 

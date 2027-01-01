@@ -1,0 +1,46 @@
+{
+ "image": "spearmast.webp",
+ "width": 1833,
+ "height": 347,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 446,
+   "h": 343,
+   "ax": 119.6,
+   "ay": 249.6,
+   "name": "done"
+  },
+  {
+   "x": 446,
+   "y": 0,
+   "w": 461,
+   "h": 343,
+   "ax": 134.6,
+   "ay": 249.6,
+   "name": "damaged"
+  },
+  {
+   "x": 907,
+   "y": 0,
+   "w": 463,
+   "h": 347,
+   "ax": 137.6,
+   "ay": 248.6,
+   "name": "done_v1"
+  },
+  {
+   "x": 1370,
+   "y": 0,
+   "w": 463,
+   "h": 347,
+   "ax": 137.6,
+   "ay": 248.6,
+   "name": "damaged_v1"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "spearmast.shadow.webp"
+}

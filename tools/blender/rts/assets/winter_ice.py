@@ -49,8 +49,9 @@ class Ice(Relief):
         self.deep = np.clip(0.5 + 0.3 * JF.field(14, 3.0, N) + 0.35 * (tone - 0.5), 0, 1)
         g = np.arange(N) / N * 2 * math.pi
         gx, gy = np.meshgrid(g, g)
-        lay = JF.field(21, 5.0, N) + 0.55 * np.sin(3 * gx + 5 * gy + 1.6 * JF.field(22, 3.0, N)) + 0.35 * JF.field(23, 26.0, N)
-        self.snow = np.clip((lay - 0.75) / 0.55, 0, 1)
+        lay = JF.field(21, 5.0, N) + 0.55 * np.sin(3 * gx + 5 * gy + 1.6 * JF.field(22, 3.0, N)) + 0.3 * JF.field(23, 26.0, N)
+        lay += 0.2 * JF.field(24, 70.0, N) + 0.12 * JF.field(25, 160.0, N)  # the wind frays its edges
+        self.snow = np.clip((lay - 0.8) / 0.9, 0, 1) ** 0.8
         self.z = 0.03 * self.snow + 0.004 * JF.field(2, 30.0, N) - 0.012 * np.clip(self.crack, 0, 1)
 
     def sample(self, field, gx, gy):

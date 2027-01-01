@@ -3,6 +3,9 @@
 
 type Rnd = () => number;
 interface Size { w: number; h: number }
+/** Where the missions' names stand under their nodes: no tree grows into them. */
+export type Names = readonly { readonly x: number; readonly y: number }[];
+const NAME = { half: 84, above: 30, below: 78 };
 
 const LAKE: readonly (readonly [number, number])[] = [[330, 300], [420, 268], [520, 292], [566, 350], [520, 404], [420, 420], [340, 392], [300, 344]];
 const WOODS: readonly (readonly [number, number, number, number])[] = [
@@ -82,7 +85,7 @@ function spruce(g: CanvasRenderingContext2D, x: number, y: number, s: number): v
   }
 }
 
-function woods(g: CanvasRenderingContext2D, rnd: Rnd): void {
+function woods(g: CanvasRenderingContext2D, rnd: Rnd, names: Names): void {
   const at: [number, number, number][] = [];
   for (const [x, y, rx, ry] of WOODS) {
     for (let i = 0; i < (rx * ry) / 95; i++) {
@@ -91,7 +94,8 @@ function woods(g: CanvasRenderingContext2D, rnd: Rnd): void {
     }
   }
   at.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, s] of at) spruce(g, x, y, s);
+  const hides = (x: number, y: number): boolean => names.some((n) => Math.abs(x - n.x) < NAME.half && y > n.y + NAME.above && y < n.y + NAME.below + 24);
+  for (const [x, y, s] of at) if (!hides(x, y)) spruce(g, x, y, s);
 }
 
 /** The Stewards' valley: meadow, flowers and five small lights. */
@@ -118,7 +122,7 @@ function valley(g: CanvasRenderingContext2D, rnd: Rnd): void {
 }
 
 /** The whole ground; `dark` once the valley's lights are out. */
-export function snow(g: CanvasRenderingContext2D, size: Size, dark: boolean): void {
+export function snow(g: CanvasRenderingContext2D, size: Size, dark: boolean, names: Names): void {
   const rnd = seeded(23);
   g.fillStyle = '#c6d1dc';
   g.fillRect(0, 0, size.w, size.h);
@@ -131,5 +135,5 @@ export function snow(g: CanvasRenderingContext2D, size: Size, dark: boolean): vo
   drifts(g, rnd, size);
   lake(g, rnd);
   if (!dark) valley(g, rnd);
-  woods(g, rnd);
+  woods(g, rnd, names);
 }

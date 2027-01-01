@@ -1,4 +1,5 @@
 import type { WorldNo } from '../../data/rts/mission-types';
+import { NODES, worldExtras, worldMissions } from '../../game/command-map';
 import { snow } from './command-map-snow';
 
 // The COMMAND map's ground a world (docs 177, 226, 264, 271), drawn in code once each: the desert's sand with dunes as contour
@@ -171,7 +172,7 @@ function railway(g: CanvasRenderingContext2D): void {
 
 /** The winter (doc 271); its valley goes white with the last mission. */
 function winter(g: CanvasRenderingContext2D, won: boolean): void {
-  snow(g, MAP, won);
+  snow(g, MAP, won, [...worldMissions(4), ...worldExtras(4)].map((id) => ({ x: NODES[id].x - MAP.x, y: NODES[id].y - MAP.y })));
   contours(g, 'rgba(70,92,124,0.2)');
   grid(g, 'rgba(40,56,80,0.14)');
 }

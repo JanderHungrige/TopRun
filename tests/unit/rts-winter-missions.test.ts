@@ -5,6 +5,7 @@ import { BUILDINGS, COMMANDER_BUILDS, UNITS } from '../../src/data/rts/match-kin
 import { allowedIn, campaignOf, missionOf } from '../../src/data/rts/missions';
 import { RESEARCH, type ResearchKind } from '../../src/data/rts/research';
 import { armyOf } from '../../src/game/rts/brain-kit';
+import { litAt } from '../../src/game/rts/glow';
 import { addUnit } from '../../src/game/rts/match';
 import { tickMatch } from '../../src/game/rts/match-step';
 import { makeMissionMatch } from '../../src/game/rts/mission';
@@ -132,6 +133,13 @@ describe('the new goals (doc 271)', () => {
     stepMission(again, mission, fine);
     stepMission(again, mission, fine);
     expect([again.result, fine.met]).toEqual(['won', [true, true]]);
+  });
+
+  it('the lights of the last valley have burnt for long: their rounds are mild from the first second (doc 267)', () => {
+    const m = makeMissionMatch(missionOf('c4m6'), 1);
+    const spires = m.buildings.filter((b) => b.kind === 'spire');
+    expect(spires).toHaveLength(5);
+    for (const b of spires) expect(litAt(m, b.x + 1.5, b.y), `${b.cx},${b.cy}`).toBe(true);
   });
 
   it('lights are spires and beacons; limits hold until they are passed', () => {

@@ -10,6 +10,8 @@ import { allowedIn, newIn } from '../../data/rts/missions';
 import { campBrain } from './allies';
 import { putIdleToWork } from './brain-kit';
 import { adopt } from './doctrine';
+import { seedGlow } from './glow';
+import { stampHeat } from './heat';
 import { hewerBrain } from './hewer-ai';
 import { hiveBrain } from './hive-ai';
 import { addBuilding, addUnit, makeMatch, type Brain, type Match } from './match';
@@ -38,10 +40,17 @@ export function makeMissionMatch(mission: Mission, seed: number, doctrine: Doctr
   for (const b of mission.guard?.buildings ?? []) addBuilding(m, 1, b.kind, b.cx, b.cy, true);
   for (const u of mission.guard?.units ?? []) addUnit(m, 1, u.kind, u.x, u.y).held = u.stays === true;
   airOf(m, mission);
+  if (m.cold) lightUp(m);
   adopt(m, doctrine);
   m.fields.clear();
   putIdleToWork(m, 0);
   return m;
+}
+
+/** In the winter the lights a mission has placed have burnt as long as the beacon: their rounds are green at once (doc 267). */
+function lightUp(m: Match): void {
+  seedGlow(m);
+  stampHeat(m);
 }
 
 /** A winter mission's own air (doc 271). */

@@ -36,6 +36,12 @@ const night = (p: HiveParams, d: Difficulty): HiveParams => ({
 const fullLight = (p: StewardParams, d: Difficulty): StewardParams =>
   ({ ...p, firstWave: p.firstWave + (low(d) ? 0 : 75), income: p.income * 0.75 });
 
+/** Mission 6: their valley glows from the first second, so they raise chambers instead of spires: a fifth less pay from Hard on. */
+const lastLight = (p: StewardParams, d: Difficulty): StewardParams => {
+  const q = fullLight(p, d);
+  return low(d) ? q : { ...q, income: q.income * 0.8 };
+};
+
 /** Mission 5: the hive in full; the first wave 90 s later on Hard and Brutal and 15 % less pay (doc 229). */
 const broods = (p: HiveParams, d: Difficulty): HiveParams =>
   (low(d) ? p : { ...p, firstWave: p.firstWave + 90, income: p.income * 0.85 });
@@ -150,7 +156,7 @@ const SECOND_HALF: readonly Mission[] = [
     par: 24 * 60, name: 'rts.c.c4m5.name', brief: 'rts.c.c4m5.brief',
   },
   {
-    id: 'c4m6', world: 4, number: 6, map: 'sunwell', enemy: { family: 'steward', tune: fullLight }, start: { minerals: 600, fuel: 80 },
+    id: 'c4m6', world: 4, number: 6, map: 'sunwell', enemy: { family: 'steward', tune: lastLight }, start: { minerals: 600, fuel: 80 },
     guard: { // a light at each gap of the valley
       buildings: [
         { kind: 'spire', cx: 48, cy: 36 }, { kind: 'spire', cx: 38, cy: 41 }, { kind: 'spire', cx: 57, cy: 41 }, { kind: 'spire', cx: 42, cy: 53 }, { kind: 'spire', cx: 53, cy: 53 },

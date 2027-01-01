@@ -78,10 +78,11 @@ Doc 179's method with the steady test commander, which learned what it must: a h
 | 3 Night Shift, going out | held or won after 420 s | held or won after 336 s | 1 of 3 lost (556 s) | 2 of 3 lost (530–566 s) | |
 | 4 Thin Ice | won 502–629 s | won 593–838 s | lost 1313–1611 s | | 1440 s |
 | 5 Let Them Sleep | won 814 s | won 778–861 s | lost 1200–1308 s | | 1440 s |
-| 6 The Sun Under the Ice | won 586–646 s | won 835–984 s | lost 1204–1563 s | lost 421 s | 1800 s |
+| 6 The Sun Under the Ice | won 586–646 s | won 833–850 s | 1 of 5 won, lost 1190–2148 s | lost 506 s | 1800 s |
 | The Last Stove | held | held | held | falls at 599 s | 600 s |
 
-A commander who does nothing clever wins Easy and Normal and needs ideas from Hard on, like in the steppe (c3m4 lost there on Hard after 1216–1325 s). Only the commander pays for the cold, so the Stewards of missions 4 and 6 get three quarters of their pay and start 75 s later from Normal on (`fullLight`).
+A commander who does nothing clever wins Easy and Normal and needs ideas from Hard on, like in the steppe (c3m4 lost there on Hard after 1216–1325 s). Only the commander pays for the cold, so the Stewards of missions 4 and 6 get three quarters of their pay and start 75 s later from Normal on (`fullLight`). In mission 6 their whole valley glows from the first second (doc 267), so their commander raises
+chambers where it used to raise spires: with the same pay Hard fell after 540 s on every seed; a fifth less from Hard on (`lastLight`) brings the long fight back.
 
 **Mission 3 is a holding mission, and the night has to come to the player.** With a single hive next door the starting squads burnt it down after 95 seconds and the hold was over. Now three hives stand round the plant, each with a nest, lashers and guards that **stay** (`guard.units[].stays`: held, so no wave takes them along, and they fight what comes near). Whoever does as the briefing says holds on every level (`BOT_HOLD`, `RTS_BOT=hold` in the balance probe); whoever goes out can end the night early and, from Hard on, loses the base more often than not. Easy and Normal get their first wave after 190 seconds, a wave every three quarters of the usual gap, growing by one.
 

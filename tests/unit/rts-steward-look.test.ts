@@ -47,6 +47,7 @@ describe('The glowing ground and the salt (doc 166)', () => {
     expect([cellTone(200, 0), cellTone(60, 0), cellTone(0, 0), cellTone(200, 5)]).toEqual(['lit', 'growing', null, 'burnt']);
     expect(sheen('growing', 64)[3]).toBeLessThan(sheen('lit', 200)[3]);
     expect(sheen(null, 0)[3]).toBe(0);
+    expect(sheen('lit', 200, true)[3]).toBeLessThan(sheen('lit', 200)[3] / 3); // on the winter's meadows (doc 273)
   });
 
   it('runs every lit cell’s veins to at least one neighbour, the same ones every time, its knot inside the cell', () => {

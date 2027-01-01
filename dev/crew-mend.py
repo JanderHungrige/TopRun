@@ -7,6 +7,8 @@ usage: python3 -I dev/crew-mend.py <in.png> <out.png> <step> [<step> ...]     (t
   grey=x0,y0,x1,y1             violet inside the box (a visor, a microphone) goes grey, so it is not dressed
   wash=x0,y0,x1,y1             dark specks inside the box take the skin round them; keep the box small
   dim=x0,y0,x1,y1              a yellow glow inside the box (the prompt's warm light caught in a collar) goes out
+  dye=x0,y0,x1,y1              grey or navy cloth inside the box turns violet, so it is dressed like the rest
+  plain=x0,y0,x1,y1            a number plate or a sign inside the box goes blank
 Coordinates are those of one 240 px wide frame; every step works on all frames of the strip alike.
 """
 import sys
@@ -69,7 +71,19 @@ def dim(a, *box):
             part[m] = np.median(rest, axis=0) * 0.9
 
 
-STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash, 'dim': dim}
+def dye(a, *box):
+    for part in boxes(a, *box):
+        lum = part @ LUMA
+        m = (part[..., 0] < part[..., 2] * 1.3) & (lum > 26) & (lum < 130)
+        part[m] = (lum[..., None] * np.array((1.35, 0.7, 2.1)))[m]
+
+
+def plain(a, *box):
+    for part in boxes(a, *box):
+        part[:] = np.median(part.reshape(-1, 3), axis=0) * np.linspace(1.04, 0.94, part.shape[0])[:, None, None]
+
+
+STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash, 'dim': dim, 'dye': dye, 'plain': plain}
 
 
 def main(src, out, *steps):

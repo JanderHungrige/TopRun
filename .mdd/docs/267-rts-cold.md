@@ -84,6 +84,8 @@ and its fire warms for 40 s. It is no loss in a `noLoss` bonus.
 Where the Stewards' light lies (doc 162) there is no winter: no snow, grass and small flowers, 8 degrees more than outside. Every light source of theirs that falls
 (beacon 6, spire 2, any other building 1) makes the **whole map** colder by that many degrees, and its ground freezes over as the light withers. Nobody in the game ever says
 that it was them who kept the place alive. The thermometer shows it.
+A mission's spires have stood there as long as the beacon: in a winter mission their rounds are lit from the start too (`makeMissionMatch` seeds the glow once more
+after it has placed them), so that the land visibly dies where one falls.
 
 ## Blizzards (`src/game/rts/blizzard.ts`)
 The first comes after 240–330 s, then every 200–320 s, or when a storm caller of the Ice Hewers blows its horn (doc 274); each blows 35 s and is announced 20 s before (the thermometer blinks, Ortega says so). While it blows the bite

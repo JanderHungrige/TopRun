@@ -221,7 +221,7 @@ function boot(): void {
   }
   if (lab === 'rts-match') {
     // The Ground Command skirmish (docs 127, 154, 165): dev only until the campaign goes live; `&map=saltpan` plays the
-    // Stewards' salt pan, else the dunes and its Warpacks; `&family=swarm|warpack|steward` sets the enemy family.
+    // Stewards' salt pan, else the dunes and its Warpacks; `&family=swarm|warpack|steward|hewer` sets the enemy family.
     void import('./scenes/rts/match-scene').then((m) => scenes.go(m.matchFromQuery(game, location.search), true));
   }
   if (lab === 'rts-mission') {

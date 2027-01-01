@@ -39,7 +39,8 @@ const unitReach = (u: Unit): number => {
 const houseFrom = (kind: BuildingKind): FireAt['from'] => (kind === 'heater' || kind === 'brazier' ? kind : 'house');
 
 /** Put out by the Ice Hewers' snuffers, and not burning again yet (doc 274). */
-const snuffed = (c: Cold | null, t: Unit | Building): boolean => c !== null && c.doused.length > 0 && c.doused.some((d) => d.id === t.id);
+/** Whether a fire has been put out and cannot burn yet (doc 274). */
+export const snuffed = (c: Cold | null, t: { id: number }): boolean => c !== null && c.doused.length > 0 && c.doused.some((d) => d.id === t.id);
 
 /** Every fire that burns now but the burning green. */
 export function firesOf(m: Match): FireAt[] {

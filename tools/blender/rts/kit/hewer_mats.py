@@ -26,8 +26,8 @@ def skin(name='h_skin', base=(0.155, 0.195, 0.25)):
     return t.mat
 
 
-def pelt(name='h_pelt', tone=(0.72, 0.72, 0.7), deep=(0.24, 0.24, 0.27)):
-    """Shaggy hair: warm white at the tips, grey where it lies deep."""
+def pelt(name='h_pelt', tone=(0.74, 0.83, 0.95), deep=(0.15, 0.2, 0.29)):
+    """Shaggy hair: white with frost at the tips, blue-grey where it lies deep (the sun is warm: a neutral white turns brown)."""
     t = M.Tree(name)
     col = t.ramp(t.noise(9.0, 6.0, 0.7), 'Fac', [(0.28, (*deep, 1)), (0.5, (*[c * 0.72 for c in tone], 1)), (0.74, (*tone, 1))])
     t.link(col, 'Color', t.bsdf, 'Base Color')

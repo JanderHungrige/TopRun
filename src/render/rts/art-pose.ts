@@ -3,9 +3,9 @@ import type { Unit } from '../../game/rts/match';
 
 // Which pose a unit's sprite shows (doc 145), from the match state alone: walking while it moves, aiming while it has
 // something to shoot, the recoil (or bite, or slash) just after a shot, working at a patch, a pump or a site (a
-// drummer beats his drum whenever he stands, doc 202), standing otherwise. A flier never stands: it flaps or hovers through its walk cycle.
+// drummer beats his drum whenever he stands, doc 202), the horn at the mouth of who is blowing it (doc 274), standing otherwise. A flier never stands: it flaps or hovers through its walk cycle.
 
-export type Pose = 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3' | 'act0' | 'act1';
+export type Pose = 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3' | 'act0' | 'act1' | 'blow';
 
 const WALK: readonly Pose[] = ['walk0', 'walk1', 'walk2', 'walk3'];
 /** Walk frames per cell moved, and at most this many a second. */
@@ -56,7 +56,8 @@ export function working(u: PoseUnit): boolean {
   }
 }
 
-export function unitPose(u: PoseUnit, time: number): Pose {
+export function unitPose(u: PoseUnit, time: number, horn = 0): Pose {
+  if (horn > 0 && u.id === horn) return 'blow';
   const stats = UNITS[u.kind];
   if (stats.air) return walkFrame(u, time, FLAP_RATE);
   if (u.target > 0 && !u.moving) {

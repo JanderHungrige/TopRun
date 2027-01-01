@@ -130,7 +130,7 @@ export class MatchScene extends MatchCore {
   }
 }
 
-/** The dev skirmish a URL asks for (doc 165): `map=saltpan|dunes`, `family=swarm|warpack|steward`,
+/** The dev skirmish a URL asks for (doc 165): `map=saltpan|dunes`, `family=swarm|warpack|steward|hewer`,
  * `ally=` a second one on a map with room for it (doc 261). */
 export function matchFromQuery(game: GameContext, search: string): MatchScene {
   const q = new URLSearchParams(search);

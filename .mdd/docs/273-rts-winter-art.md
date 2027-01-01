@@ -41,7 +41,7 @@ The winter's look: **blue-white snow under a low sun, black spruce, and wherever
 ## Colours
 | | value |
 |---|---|
-| ground, mean tone (`groundFill`) | snow in the shade, about `#b9c3cf`; never pure white: troops and smoke must still show on it |
+| ground, mean tone (`groundFill`) | snow in the shade, `#abb2b7`, the rendered ground's mean; never pure white: troops and smoke must still show on it |
 | snow in the sun | `#e4e9ee`; drifts' shadows `#93a2b8` |
 | thawed ground | wet earth `#4a4038`, flattened straw `#7d7150`, puddles |
 | mild ground (the Stewards') | young grass `#5f7a48`, small white and violet flowers |

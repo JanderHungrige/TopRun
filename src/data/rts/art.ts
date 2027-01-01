@@ -180,7 +180,7 @@ export const WORLD_ART: Readonly<Record<World, MapArt>> = {
   },
   winter: {
     ground: 'winter/ground_winter', props: 'winter/props', trees: 'winter/trees', plants: 'winter/plants', land: 'winter/land',
-    resources: 'winter/resources', wrecks: 'desert/wrecks', groundFill: '#b9c3cf',
+    resources: 'winter/resources', wrecks: 'desert/wrecks', groundFill: '#abb2b7',
   },
 };
 

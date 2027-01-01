@@ -68,7 +68,9 @@ how the next world is made.
 - **Wave 23, world 3 (world 10 on the globe), the steppe** (docs 260–266; branch `feat/ground-command-wave-23`): tall grass that hides who goes
   on foot, wind that carries fire, smoke and dust, two families allied against the commander, an outpost to reach and keep, maps of up to 96 cells.
   What it left behind for the next world stands under *What wave 23 added*.
-- **Next: wave 24 winter**, then 25 the city and the campaign's finale, 26 balance, honours, music and polish (initiative
+- **Wave 24, world 4 (world 11 on the globe), the winter** (docs 267–276; branch `feat/ground-command-wave-24`), in progress: cold and heat, lakes that
+  break, frozen nests, blizzards, ground the Stewards keep mild, the Ice Hewers as a fourth people. See *What wave 24 added*.
+- **Next: wave 25** the city and the campaign's finale, 26 balance, honours, music and polish (initiative
   `ground-command`, Waves); each only when the owner says so.
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);
   the campaign's Brutal beyond the second mission is for a very good player (docs 179, 226, 229; measured by the bots,
@@ -105,6 +107,21 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
 | Its floor shade, paint and storm | `FLOOR`, `WORLD_CAMO`, the storm's table | one entry a world; the compiler asks for most of them |
 | Flat pieces that keep apart | `apart` in `LAND` | anything with a shape one remembers, or it looks stamped (doc 266) |
 | Its cloth | `dev/<world>-cloth.py`, `dev/crew-cloth.py`, `dev/reel-cloth.py` | faces are generated in a plain violet jacket, the pattern is drawn by a script and laid on it: one camouflage for everybody (doc 265) |
+
+## What wave 24 added
+| For a new world | Where | Notes |
+|---|---|---|
+| Warmth and heat | `game/rts/cold.ts`, `heat.ts`, `data/rts/cold.ts` | only where `m.cold` is (the world `winter`); other worlds draw no random number for it (doc 267) |
+| Ground that changes under a fire | `render/rts/thaw-look.ts`, the second ground tile | the circle of warmth is the land itself, no line over it (doc 273) |
+| Things only one world can make | `WINTER_KINDS` | the panels list them nowhere else |
+| Terrain that breaks | `game/rts/ice.ts` | lakes carry a load a cell and heal (doc 268) |
+| A people of one world only | `familiesOn(map)` in `skirmish.ts` | the Ice Hewers are offered on winter maps alone (docs 274–276) |
+| A new enemy family | `<family>-kinds.ts`, `-ai.ts`, `-mix.ts`, `difficulty-<family>.ts`, `hewer/` sheets, `portraits_<family>.py` | the compiler asks for its panel, sounds and wrecks; measure it in the fight lab (`fight-lab.ts`) warm **and** cold |
+| A voluntary mission | `Mission.extra` | on the map beside the line, opens nothing (doc 271) |
+| The world's cloth | `dev/winter-cloth.py` | darker than one thinks: a white pattern clips to a blank jacket |
+
+**A camp's fire:** never a furnace with a chimney, least of all beside huts or a watchtower. The winter's is an army heating machine with hoses.
+**White fur under a warm sun turns brown:** give it a blue tone in the material (doc 276).
 
 **Faces from another world's:** the photographs behind the portraits are the desert's. Say outright what is gone (*"no sand, no dunes, no hills, only a
 straight horizon line"*), or dunes come through; look at every background.
@@ -229,7 +246,7 @@ on a map of the new world, not only on the first one.
 - **Paths in `art.ts`** must match the sheets' folders (`'jungle/resources'`); the art test catches it.
 
 ## The owner's decisions that hold for the remaining worlds
-- The ground worlds are the campaign's next worlds, on the globe like the flown ones: 8 desert, 9 jungle, 10 the steppe …
+- The ground worlds are the campaign's next worlds, on the globe like the flown ones: 8 desert, 9 jungle, 10 the steppe, 11 the winter …
   (doc 253). Worlds never mix: no jungle in a desert picture and the other way round.
 - One recognisable building a kind for production, power and housing, with sisters that differ in details only; the HQ and
   the defences may look different each time (doc 250). Our defences are seen from behind (doc 255).

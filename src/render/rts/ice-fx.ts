@@ -37,6 +37,22 @@ function splinters(ctx: CanvasRenderingContext2D, x: number, y: number, k: numbe
   }
 }
 
+/** A hewn lump's outline and its lit and broken faces, in parts of its size. */
+const LUMP: readonly (readonly [string, readonly (readonly [number, number])[]])[] = [
+  [DEEP, [[-0.95, 0.15], [-0.6, -0.7], [0.15, -0.95], [0.85, -0.45], [1, 0.35], [0.35, 0.85], [-0.5, 0.75]]],
+  [BLUE, [[-0.95, 0.15], [-0.6, -0.7], [0.15, -0.95], [0.3, -0.1], [-0.25, 0.4]]],
+  [WHITE, [[-0.6, -0.7], [0.15, -0.95], [0.3, -0.1], [-0.15, -0.35]]],
+];
+
+function facets(ctx: CanvasRenderingContext2D, r: number): void {
+  for (const [rgb, pts] of LUMP) {
+    ctx.fillStyle = `rgba(${rgb},0.95)`;
+    ctx.beginPath();
+    for (const [x, y] of pts) ctx.lineTo(x * r, y * r);
+    ctx.fill();
+  }
+}
+
 /** A block of ice: tumbling on its arc, then a white burst with splinters and a breath of snow. */
 function iceblock(ctx: CanvasRenderingContext2D, ax: number, ay: number, bx: number, by: number, k: number, s: number): void {
   const fly = 0.55;
@@ -51,13 +67,7 @@ function iceblock(ctx: CanvasRenderingContext2D, ax: number, ay: number, bx: num
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(f * 7);
-  const r = s * 0.13;
-  ctx.fillStyle = `rgba(${DEEP},0.95)`;
-  ctx.fillRect(-r, -r * 0.85, r * 2, r * 1.7);
-  ctx.fillStyle = `rgba(${BLUE},0.95)`;
-  ctx.fillRect(-r, -r * 0.85, r * 1.5, r * 1.1);
-  ctx.fillStyle = `rgba(${WHITE},0.9)`;
-  ctx.fillRect(-r * 0.8, -r * 0.7, r * 0.7, r * 0.35);
+  facets(ctx, s * 0.15);
   ctx.restore();
 }
 

@@ -62,4 +62,11 @@ describe('RTS unit poses (doc 145)', () => {
       for (const t of [0, 0.3, 1.7]) expect(unitPose(unit(kind), t), kind).toMatch(/^walk/);
     }
   });
+
+  it('shows the horn at the mouth of the one who is blowing it, and of nobody else (doc 274)', () => {
+    const caller = unit('stormcaller', { id: 7 });
+    expect(unitPose(caller, 1, 7)).toBe('blow');
+    expect(unitPose(caller, 1, 8)).not.toBe('blow');
+    expect(unitPose(caller, 1)).not.toBe('blow');
+  });
 });

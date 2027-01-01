@@ -6,7 +6,7 @@ Usage: python3 -I dev/reel-plates.py <raw-dir> <out-dir> [reel ...]
 Reads <raw-dir>/<reel>_<shot>-raw_00001_.png (shots a-d; the 1280 x 720 renders of the "Top Gun pixel scene 16:9"
 workflow), box-downscales each to the 320 x 180 art grid and writes indexed PNGs <reel><shot>.png of 48 colours each,
 no dither: a median cut of 40 and 8 accents for the pixels it maps far off (dev/finale-plates.py) - the small strong
-colours a picture lives on, such as the one green lawn in the desert. The jungle's and the steppe's reels get 96. Without reels, every reel whose four renders
+colours a picture lives on, such as the one green lawn in the desert. The jungle's, the steppe's and the winter's reels get 96. Without reels, every reel whose four renders
 exist is converted.
 """
 import importlib.util
@@ -24,10 +24,11 @@ SPEC.loader.exec_module(FINALE)
 ACCENTS = 8
 FAR = 34  # a pixel this far from its median-cut colour may take an accent
 SHOTS = 'abcd'
-# The jungle's dusk (doc 259) and the steppe's grey light (doc 265) live on small steps that 48 colours turn grey:
+# The jungle's dusk (doc 259), the steppe's grey light (doc 265) and the winter's blue (doc 272) live on small steps that 48 colours turn grey:
 # colours, accents and the distance from which a pixel may take one, by reel.
-RICH = {'jwelcome': (96, 48, 12), 'jungle': (96, 48, 12), 'steppew': (96, 48, 12), 'steppe': (96, 48, 12)}
-REELS = ('welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe')
+RICH = {'jwelcome': (96, 48, 12), 'jungle': (96, 48, 12), 'steppew': (96, 48, 12), 'steppe': (96, 48, 12),
+        'winterw': (96, 48, 12), 'winter': (96, 48, 12)}
+REELS = ('welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe', 'winterw', 'winter')
 
 
 # Plates whose small lights would turn grey in the downscale: the eyes in the grass round the outpost (doc 265).

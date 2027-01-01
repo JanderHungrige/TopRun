@@ -122,7 +122,7 @@ function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
 /** Wear (doc 132): shots fired plus two for every minute out, a level per 15. */
 const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - u.born) / 60) * 2) / 15);
 
-const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, blow: v.m.wind, loads: v.loads, dug: v.dug });
+const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, blow: v.m.wind, horn: v.m.cold?.horn?.id ?? 0, loads: v.loads, dug: v.dug });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
   const rime = rimeOf(v.m, u);

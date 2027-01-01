@@ -35,6 +35,8 @@ export interface ArtView {
   time: number;
   /** The wind of a world that has one (doc 260); null elsewhere. */
   blow: Blow | null;
+  /** Who blows the Ice Hewers' horn just now (doc 274); 0 for nobody. */
+  horn: number;
   /** What the mining crawlers show in their hoppers (doc 247). */
   loads: CrawlerLoads;
   /** Who stands in a trench (doc 252). */
@@ -103,7 +105,7 @@ export function drawUnitArt(ctx: CanvasRenderingContext2D, v: ArtView, u: Unit, 
     return true;
   }
   const m = s.body.manifest;
-  const frame = poseFrame(m, unitPose(u, v.time), dirIndex(bodyFacing(u), m.dirs));
+  const frame = poseFrame(m, unitPose(u, v.time, v.horn), dirIndex(bodyFacing(u), m.dirs));
   const up = worldToScreen(v.cam, x, UNITS[u.kind].air ? y - AIR_RISE : y);
   s.body.draw(ctx, frame, up.x, up.y, zoom, tint(s.body));
   if (a.load) drawCrawlerLoad(ctx, v.store.ready(a.load), v.loads, u, dirIndex(bodyFacing(u), m.dirs), up.x, up.y, zoom, v.time);
@@ -155,7 +157,7 @@ export function drawUnitShadow(g: CanvasRenderingContext2D, v: ArtView, u: Unit,
   if (r > 0) contact(g, p.x, p.y, r, r * DEPTH);
   const body = v.store.ready(a.wear ? worn(a.body, 0) : a.body);
   if (!body) return;
-  const frame = poseFrame(body.manifest, unitPose(u, v.time), dirIndex(bodyFacing(u), body.manifest.dirs));
+  const frame = poseFrame(body.manifest, unitPose(u, v.time, v.horn), dirIndex(bodyFacing(u), body.manifest.dirs));
   const own = a.shadow ? v.store.ready(a.shadow) : null;
   if (own) own.draw(g, frame % own.manifest.frames.length, p.x, p.y, zoom);
   if (a.shadow) return;

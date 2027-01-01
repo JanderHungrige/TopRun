@@ -43,9 +43,6 @@ export function douse(m: Match, t: Target, w: Weapon): void {
   if (was) told();
 }
 
-/** Whether a heat plant or a kitchen has been put out and cannot burn yet. */
-export const isDoused = (c: Cold, id: number): boolean => c.doused.length > 0 && c.doused.some((d) => d.id === id);
-
 /** Whether a fire of the commander's burns for a snuffer to go for: a drum, a heat plant, a field kitchen. */
 export const snuffable = (t: Target): boolean => (t.cat === 'unit' ? t.kind === 'kitchen' : burns(t) || (t.kind === 'brazier' && t.done));
 

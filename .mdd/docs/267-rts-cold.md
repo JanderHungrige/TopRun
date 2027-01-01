@@ -3,7 +3,7 @@ id: 267-rts-cold
 title: RTS Cold and Heat - Units Carry Warmth and Slow Down Without It, Heat Plants Burn Fuel, Field Kitchens, Fire Drums, Blizzards, Ground the Stewards Keep Mild
 edition: TopRun
 depends_on: [133-rts-fuel, 128-rts-supply-power, 223-rts-thickets, 162-rts-steward-glow]
-relates: [268-rts-ice, 269-rts-sleepers, 270-rts-winter-maps, 271-rts-winter-campaign, 273-rts-winter-art]
+relates: [268-rts-ice, 269-rts-sleepers, 270-rts-winter-maps, 271-rts-winter-campaign, 273-rts-winter-art, 274-rts-hewers]
 source_files:
   - src/data/rts/cold.ts
   - src/game/rts/cold.ts
@@ -50,6 +50,7 @@ back in four seconds. At nought the unit is **cold**: its pace is multiplied. Wh
 | the Swarm | 60 s | 90 s | 0.75 |
 | the Warpacks (furs and grease) | 120 s | 120 s | 0.85 |
 | the Stewards | never cold | never cold | 1 |
+| the Ice Hewers (doc 274) | never cold | never cold | 1; heat is what slows them |
 
 **The bite** is `1 + (−degrees − 10) / 40`, and twice that in a blizzard. Each map starts at a temperature of its own (`MatchMap.degrees`).
 
@@ -68,7 +69,7 @@ Twice a second every source stamps its circle into `m.cold.heat` (a cell grid; a
 | flame team | 2 | always warm itself |
 | burning green (doc 223) | 1.5 | |
 | what just fell burning | 3 for 40 s (a building), 2 for 20 s (a vehicle) | the enemy's camp on fire is the warmest place on the map |
-| the Warpacks' main, pits | 5 | their bonfires |
+| the Warpacks' main, pits | 5 | their bonfires (free battles; the campaign's winter has none) |
 | the Swarm's hive, nests | 4 | bodies |
 | the Stewards' lit ground (doc 162) | the lit cells | see below |
 
@@ -85,8 +86,10 @@ Where the Stewards' light lies (doc 162) there is no winter: no snow, grass and 
 that it was them who kept the place alive. The thermometer shows it.
 
 ## Blizzards (`src/game/rts/blizzard.ts`)
-The first comes after 240–330 s, then every 200–320 s; each blows 35 s and is announced 20 s before (the thermometer blinks, Ortega says so). While it blows the bite
+The first comes after 240–330 s, then every 200–320 s, or when a storm caller of the Ice Hewers blows its horn (doc 274); each blows 35 s and is announced 20 s before (the thermometer blinks, Ortega says so). While it blows the bite
 doubles; when it has passed all tracks are gone (doc 248's wipe).
+
+**Put out** (`m.cold.doused`, doc 274): a fire the Ice Hewers' snuffers bury in snow is out for a while and cannot burn again until then.
 
 ## Fire is seen
 A lit heat plant, a drum and a parked kitchen shine through the fog: the player sees a glow over any fire of the enemy's within 30 cells of their own units; the enemy's raids

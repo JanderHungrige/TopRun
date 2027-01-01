@@ -33,5 +33,5 @@ def cloth(seed):
 
 
 if __name__ == '__main__':
-    picture = cloth(int(sys.argv[2]) if len(sys.argv) > 2 else 5)
+    picture = cloth(int(sys.argv[2]) if len(sys.argv) > 2 else 8)
     picture.quantize(COLOURS, dither=Image.Dither.NONE).save(sys.argv[1], optimize=True)

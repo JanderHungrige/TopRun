@@ -34,13 +34,13 @@ than forty seconds on foot, unless one knows where the next warm place is.
 ## The maps (`src/data/rts/winter-maps.ts`, `winter-maps-2.ts`; `world: 'winter'`)
 | Map | Mission | Size | Degrees | Enemies | Player | Enemy | What shapes it |
 |---|---|---|---|---|---|---|---|
-| `snowfall` *First Snow* | 1 | 64 | −12 | Warpacks | south-west, on a low bank | camp north-east | open snow with spruce woods; a frozen pond in the middle is the short way; the long way round it has two old shelters to fight from |
-| `firelight` *From Fire to Fire* | 2 | 80 | −22 | Warpacks | west | camp north-east, a second start south-east | one long road from west to east, the cut-off post at its far end, three hollows on the way out of the wind |
+| `snowfall` *First Snow* | 1 | 64 | −12 | Ice Hewers | south-west, on a low bank | camp north-east | open snow with spruce woods; a frozen pond in the middle is the short way; the long way round it has two old shelters to fight from |
+| `firelight` *From Fire to Fire* | 2 | 80 | −22 | Ice Hewers | west | camp north-east, a second start south-east | one long road from west to east, the cut-off post at its far end, three hollows on the way out of the wind |
 | `boiler` *The Boiler House* | 3 | 64 | −18 | Swarm | the middle, on a bank with three ramps | hive north | fuel lies outside the walls; three ways in, one of them over ice |
 | `thinice` *Thin Ice* | 4 | 80 | −20 | Stewards | south | beacon north | a lake from edge to edge with two islands; two causeways carry tanks, the ice carries everybody else |
 | `hatchery` *Let Them Sleep* | 5 | 72 | −25 | Swarm | south-west | hive north-east | sixteen frozen nests between the two bases, and only three ways without one |
 | `sunwell` *The Sun Under the Ice* | 6 | 96 | −8 | Stewards | south-west | beacon in the middle of a green valley, a second start north-east | half the map is mild ground round their lights: meadows, open water; it freezes as they fall |
-| `laststove` *The Last Stove* | extra | 48 | −24 | Warpacks | the middle | camp far north-east | a camp on a knoll, no vents, no crystals, woods on three sides |
+| `laststove` *The Last Stove* | extra | 48 | −24 | Ice Hewers | the middle | camp far north-east | a camp on a knoll, no vents, no crystals, woods on three sides |
 
 The rules of doc 225 hold (starts, patches and vents free, everything reachable without the ice). `firelight` and `sunwell` take two enemies in the skirmish (doc 261).
 **Spruce thickets** are this world's green: they hide everybody, slow a little, and **keep the wind off** (the air bites only half in them); they burn well.

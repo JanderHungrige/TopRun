@@ -3,8 +3,8 @@ import { BLIZZARD, COAT, DOUSE, FROSTY, HORN } from '../../src/data/rts/cold';
 import { FAMILY, familyOfBuilding, familyOfKind } from '../../src/data/rts/families';
 import { BUILDINGS, UNITS } from '../../src/data/rts/match-kinds';
 import { NEEDS } from '../../src/data/rts/research';
-import { callSnow, isDoused } from '../../src/game/rts/douse';
-import { burns, stampHeat } from '../../src/game/rts/heat';
+import { callSnow } from '../../src/game/rts/douse';
+import { burns, snuffed, stampHeat } from '../../src/game/rts/heat';
 import { coatShare, frostPace, frostYield, hewn } from '../../src/game/rts/ice-coat';
 import { heavy, weighs } from '../../src/game/rts/ice';
 import { addBuilding, type Building, type Match, type Unit } from '../../src/game/rts/match';
@@ -152,7 +152,7 @@ describe('What they do to the commander\'s warmth', () => {
     const u = put(m, 1, 'damper', 33, 30);
     put(m, 0, 'engineer', 33, 31);
     run(m, 1.5);
-    expect(u.target === k.id || (m.cold !== null && isDoused(m.cold, k.id))).toBe(true);
+    expect(u.target === k.id || snuffed(m.cold, k)).toBe(true);
   });
 
   it('shows a drift stalker up where it is warm', () => {

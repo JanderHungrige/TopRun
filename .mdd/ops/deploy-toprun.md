@@ -156,6 +156,8 @@ Step 5 (Live check of a Ground Command wave, in the browser pane, with the local
   Verify:  the camp of the newest world with its greeting, the world's tab and missions, a match on one of the new
            maps starting on the HQ at 60 fps, no console errors, and LEAVE back on the map with ADMIN's progress kept.
            A new world adds its row of maps below these; read the coordinates off a screenshot.
+           Is the browser pane hidden, the page draws one picture a second: set `window.requestAnimationFrame` to a timer in the
+           page's console for the check (`cb => setTimeout(() => cb(performance.now()), 12)`) and reload the page afterwards.
 
 ## Rollback Plan
 1. **Automatic:** a new image that is not healthy within 120 s is rolled back to

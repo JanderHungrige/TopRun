@@ -6,6 +6,7 @@ usage: python3 -I dev/crew-mend.py <in.png> <out.png> <step> [<step> ...]     (t
   cloth=fx,fy,rx,ry[,x0,y0,x1,y1]  magenta cloth (a hood's trim) outside the face ellipse and the neck box turns violet, so it is dressed
   grey=x0,y0,x1,y1             violet inside the box (a visor, a microphone) goes grey, so it is not dressed
   wash=x0,y0,x1,y1             dark specks inside the box take the skin round them; keep the box small
+  dim=x0,y0,x1,y1              a yellow glow inside the box (the prompt's warm light caught in a collar) goes out
 Coordinates are those of one 240 px wide frame; every step works on all frames of the strip alike.
 """
 import sys
@@ -60,7 +61,15 @@ def wash(a, *box):
             part[y, x] = part[tuple(good[near].T)].mean(axis=0) if len(near) else base
 
 
-STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash}
+def dim(a, *box):
+    for part in boxes(a, *box):
+        m = (part[..., 1] > part[..., 0] * 0.6) & (part[..., 2] < part[..., 1] * 0.9) & (part[..., 0] > 190)
+        rest = part[~m & (part[..., 0] > part[..., 2] * 1.3) & (part @ LUMA > 70)]
+        if m.any() and len(rest):
+            part[m] = np.median(rest, axis=0) * 0.9
+
+
+STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash, 'dim': dim}
 
 
 def main(src, out, *steps):

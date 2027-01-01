@@ -44,7 +44,9 @@ A set `hewer` of its own, loaded only against them, in the light, pitch and scal
   **Storm bird:** white, grey wing tips, a short hooked beak, a rider lying flat in the mane.
 - **Halls:** cut blocks of blue ice under a roof of pelts and whale-like ribs of some beast, snow banked against the walls, poles with red cords; cold light inside, no fire, no chimney, no smoke. Lodge: a low dome of pelts over ribs with an ice porch. Yard: an open slip with a sled half built, a saw pit, stacked blocks.
   Ice sling: a ring of blocks round a bent bow-arm. Spear mast: a mast with a crow's nest of ice and a bundle of spears of ice.
-- One look a kind with sisters by details (doc 250), damaged and building states as the others; sites rise block by block (the army's site pictures with ice blocks for crates).
+- One look a kind with sisters by details (doc 250): hall 2, lodge 3, yard 3, ice sling 2, spear mast 2; damaged and building states as the others. **Sites** rise block by block: no crates and no scaffold of pipes, but cut blocks of ice lying ready round the walls that get fewer as these grow,
+  and dust in the colour of snow (`src/render/rts/ice-site.ts`, `iceBuilding`).
+- **How it is built** (`tools/blender/rts/kit/`): `hewer_figure.py` the body, `hewer_gear.py` what they carry, `hewer_ride.py` runners, grown ribs, lashings and riders, `hewer_hall.py` courses of blocks, pelt roofs, snow banks. Bones are grown (thick, thin, bent), never tubes; cord is wound, never a ring.
 
 ## In the game
 The coat's bar pale blue; a hit on the coat chips splinters, its break is a burst of them (`ice-fx.ts`); coated units glint. Blocks of ice fly in an arc and burst white; snow thrown by snuffers is a soft cloud; the horn sends rings over the ground. Their sounds: low voices, creaking ice, a horn; names for the panel in both languages.

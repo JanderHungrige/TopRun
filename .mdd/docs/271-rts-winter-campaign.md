@@ -40,18 +40,19 @@ after the finale: *"Strange. It was warm here yesterday."* Brennan changes the s
 ## The missions (`src/data/rts/missions-winter.ts`)
 | # | Mission | Map | Enemy | Unlocks | Goals | Bonus |
 |---|---|---|---|---|---|---|
-| 1 | *Bring a Coat* / *Bringen Sie einen Mantel mit* | snowfall | Warpacks, tamed, no waves before 5 min | the steppe's kit up to its mission 2, **heat plant, fire drum** | build a heat plant; destroy the camp | lose no building; within par |
-| 2 | *From Fire to Fire* / *Von Feuer zu Feuer* | firelight | Warpacks | **field kitchen**, ambulance, infantry carrier, tower | bring a field kitchen to the cut-off post; destroy the camp | lose no vehicle; within par |
+| 1 | *Bring a Coat* / *Bringen Sie einen Mantel mit* | snowfall | Ice Hewers (doc 274), tamed: axe bearers and block throwers, no waves before 5 min | the steppe's kit up to its mission 2, **heat plant, fire drum** | build a heat plant; destroy the camp | lose no building; within par |
+| 2 | *From Fire to Fire* / *Von Feuer zu Feuer* | firelight | Ice Hewers with sleds, birds and the horn, deep frost 1 at most | **field kitchen**, ambulance, infantry carrier, tower | bring a field kitchen to the cut-off post; destroy the camp | lose no vehicle; within par |
 | 3 | *Night Shift* / *Nachtschicht* | boiler | Swarm | armoury, lab, flak, rocket team, artillery, weapons and armour, smoke | hold until morning (12 min, a degree colder every minute) | lose no building; within … *kill 3 brutes* |
 | 4 | *Thin Ice* / *Dünnes Eis* | thinice | Stewards in full | airfield, gunship, transport helicopter, flak tank, commando | destroy the beacon | lose no vehicle; within par |
 | 5 | *Let Them Sleep* / *Lasst sie schlafen* | hatchery | Swarm | Stomper, Incendiary Shells | destroy the hive | wake two nests at most; within par |
 | 6 | *The Sun Under the Ice* / *Die Sonne unter dem Eis* | sunwell | Stewards in full | ground-attack plane, fusion | put out 5 of their lights; destroy the beacon | lose no building; within par |
-| extra | *The Last Stove* / *Der letzte Ofen* | laststove | Warpacks | – | keep the stove burning; hold until morning (10 min) | burn at most four buildings; lose two squads at most |
+| extra | *The Last Stove* / *Der letzte Ofen* | laststove | Ice Hewers, a band that comes out of the night for the fire | – | keep the stove burning; hold until morning (10 min) | burn at most four buildings; lose two squads at most |
 
 ## New in the missions' rules
 - `reach` may ask for a **kind** (`Outpost.by: 'kitchen'`): the post is ours when a field kitchen stands at its gate. A post that is not besieged (`quiet`) is not on the waves' list. If its command post falls before, the mission is lost.
 - `Mission.cold`: degrees at the start, degrees lost a minute, a command post whose boiler is out.
 - Goal **`stove`**: a heat plant of ours burns; out for 40 seconds on end, or destroyed, loses the mission.
+- **Vigils last.** `keep` and `stove` are judged after all other goals of the same tick: the minute that ends the night also ends the watch, and whoever held to the end has won.
 - Goal **`lights`**: light sources of the Stewards put out (spires and beacons).
 - Bonus **`letSleep`**, **`burnt`** (own buildings burnt for heat), `noLoss` with a number (`most`).
 
@@ -67,7 +68,19 @@ A go line a mission; cues: **cold** (the first squad that is out of warmth), **s
 `FIELD_WORLDS` gets world 11, missions 229–234; its ground: blue-white, spruce woods, a frozen lake with cracks, in the north one green valley that is white too once mission 6 has a star.
 
 ## Balance
-Doc 179's method (`RTS_WORLD=4`), filled in when measured. The steady bot learns what it must: a heat plant beside its base, a second by the front of it, a kitchen with the army, drums never.
+Doc 179's method with the steady test commander, which learned what it must: a heat plant beside its base, a second by the front of it, a kitchen with the army, drums never. When the main building has fallen it goes for whatever still stands (`remnant`, `bot-goals.ts`), so no two lights are forgotten in a corner. Measured 2027-01-01:
+
+| mission | Easy | Normal | Hard | Brutal | par on Normal |
+|---|---|---|---|---|---|
+| 1 Bring a Coat | won 615 s | won 587 s | lost 508 s | lost 376 s | |
+| 2 From Fire to Fire | won 468 s | won 533 s | won 618 s | lost 287 s | |
+| 3 Night Shift | held | held | | | 720 s |
+| 4 Thin Ice | won 502–629 s | won 593–838 s | lost 1313–1611 s | | 1440 s |
+| 5 Let Them Sleep | won 814 s | won 778–861 s | lost 1200–1308 s | | 1440 s |
+| 6 The Sun Under the Ice | won 586–646 s | won 835–984 s | lost 1204–1563 s | lost 421 s | 1800 s |
+| The Last Stove | held | held | held | falls at 599 s | 600 s |
+
+A commander who does nothing clever wins Easy and Normal and needs ideas from Hard on, like in the steppe (c3m4 lost there on Hard after 1216–1325 s). Only the commander pays for the cold, so the Stewards of missions 4 and 6 get three quarters of their pay and start 75 s later from Normal on (`fullLight`).
 
 ## Tests
 `rts-winter-missions.test.ts` as for the steppe, plus every commander kind allowed by mission 6, the goals `stove`, `lights`, `letSleep`, `burnt`; the post that wants a kitchen. `rts-extra-mission.test.ts`: opens after mission 3, the world is won without it, its stars count, the save keeps it, numbering is unchanged.

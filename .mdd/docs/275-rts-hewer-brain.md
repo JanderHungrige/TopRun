@@ -46,7 +46,30 @@ known_issues: []
 The Warpacks' steps (doc 158): Easy late and small, no yard before 12 minutes, never deep frost 2, never expands; Normal plays the plain rules; Hard earlier, more, expands and raids; Brutal has the open cheats (income, no fog).
 
 ## Balance
-Doc 153's bands at equal value in the fight lab, **on cold ground and once more on warm ground**: on warm ground every Hewer must lose clearly to what it beats in the cold. Filled in when measured.
+Doc 153's bands at equal value in the fight lab, **on cold ground and once more on warm ground**: on warm ground every Hewer must lose clearly to what it beats in the cold. The numbers are the exchange (value they lose / value we lose; above 1 we win), measured 2027-01-01:
+
+| ours | against | cold | warm |
+|---|---|---|---|
+| rifles | axe bearers | 0.66 | 3.3 |
+| rifles | block throwers | 0.99 | 2.85 |
+| rifles | shagback | 0.79 | 1.6 |
+| rifles | storm caller | 2.5 | |
+| rifles | chase sled | 5.4 | |
+| rifles | glacier sling (reached) | 1.09 | |
+| rifles | storm bird | 7.5 | |
+| rockets | axe bearers, block throwers | 0.26, 0.34 | |
+| rockets | shagback | 2.5 | |
+| tank | axe bearers | 1.11 | 4.0 |
+| tank | block throwers | 0.74 | 2.4 |
+| tank | chase sled | 0.49 | |
+| tank | glacier sling (reached) | 2.1 | |
+| tank | shagback | | 2.7 |
+
+So each side has its own answer: sleds and block throwers hold tanks up, rifles shoot sleds and birds, rockets are for the beast, and flame throwers beat nearly all of them, which is the point of the whole people. Twenty-three counter tips (`counters.ts`) say so in the game.
+
+**A band without fields.** In the last stove (doc 271) they mine nothing: `stipend` gives them so many minerals a second from elsewhere, the band that comes out of the night. The word that the enemy is bled dry (`bledDry`, doc 201) is therefore only said where a map had fields for it at all.
+
+**In the campaign** the steady test commander's results are in doc 271.
 
 ## Tests
-`rts-hewer-ai.test.ts`: it mines, builds lodges and a yard, reaches deep frost, trains the mix; goes with a blizzard; snuffers reach and douse a drum; the caller calls a blizzard near the front; easy never expands; the steady test commander beats Easy and Normal on a winter map.
+`rts-hewer-ai.test.ts`: it mines, builds lodges and a yard, reaches deep frost, trains the mix; goes with a blizzard; snuffers reach and douse a drum; the caller calls a blizzard near the front; the steady test commander beats Easy and Normal (`rts-campaign-balance.test.ts`, missions 1 and 2 of the winter).

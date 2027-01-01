@@ -98,8 +98,9 @@ export interface Mission {
   cold?: ColdStart;
   /** Nobody has to play it (doc 271): open once mission `after` has a star, counted in no number, with its own kit only. */
   extra?: { after: number };
-  /** What the enemy has standing already, besides its main building and workers (doc 264): its guard and pickets. */
-  guard?: { minerals?: number; buildings?: readonly { kind: BuildingKind; cx: number; cy: number }[]; units?: readonly { kind: UnitKind; x: number; y: number }[] };
+  /** What the enemy has standing already, besides its main building and workers (doc 264): its guard and pickets. A unit that
+   * `stays` is no wave's and nobody's to command: it fights what comes near it (doc 271). */
+  guard?: { minerals?: number; buildings?: readonly { kind: BuildingKind; cx: number; cy: number }[]; units?: readonly { kind: UnitKind; x: number; y: number; stays?: true }[] };
   start: MissionStart;
   /** What this mission adds to what the missions before it unlocked. */
   unlocks: readonly Unlock[];

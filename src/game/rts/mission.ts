@@ -36,7 +36,7 @@ export function makeMissionMatch(mission: Mission, seed: number, doctrine: Doctr
   if (mission.outpost) raiseOutpost(m, mission.outpost);
   m.minerals[1] += mission.guard?.minerals ?? 0;
   for (const b of mission.guard?.buildings ?? []) addBuilding(m, 1, b.kind, b.cx, b.cy, true);
-  for (const u of mission.guard?.units ?? []) addUnit(m, 1, u.kind, u.x, u.y);
+  for (const u of mission.guard?.units ?? []) addUnit(m, 1, u.kind, u.x, u.y).held = u.stays === true;
   airOf(m, mission);
   adopt(m, doctrine);
   m.fields.clear();

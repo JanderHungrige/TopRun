@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { COMMANDER_UNITS } from '../../src/data/rts/commander-kinds';
 import { MAPS } from '../../src/data/rts/maps';
-import { BUILDINGS, COMMANDER_BUILDS } from '../../src/data/rts/match-kinds';
+import { BUILDINGS, COMMANDER_BUILDS, UNITS } from '../../src/data/rts/match-kinds';
 import { allowedIn, campaignOf, missionOf } from '../../src/data/rts/missions';
 import { RESEARCH, type ResearchKind } from '../../src/data/rts/research';
+import { armyOf } from '../../src/game/rts/brain-kit';
 import { addUnit } from '../../src/game/rts/match';
+import { tickMatch } from '../../src/game/rts/match-step';
 import { makeMissionMatch } from '../../src/game/rts/mission';
 import { dueCues } from '../../src/game/rts/mission-cues';
 import { missionStars, newRun, objectiveMet, progressOf, stepMission, STOVE_OUT } from '../../src/game/rts/objectives';
@@ -45,6 +47,19 @@ describe('the winter missions (doc 271)', () => {
     expect(sets.map((s) => s.has('kitchen'))).toEqual([false, true, true, true, true, true]);
     const research = (Object.keys(RESEARCH) as ResearchKind[]).filter((k) => RESEARCH[k].side === 0);
     for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research]) expect(sets[5]!.has(k as never), k).toBe(true);
+  });
+
+  it('leaves the guards of mission 3 at their hives: no wave takes them along, whatever comes near is fought', () => {
+    const mission = ALL.find((x) => x.id === 'c4m3')!;
+    const m = makeMissionMatch(mission, 1);
+    const guards = m.units.filter((u) => u.side === 1 && u.held);
+    expect(guards).toHaveLength(7);
+    expect(armyOf(m, 1).some((u) => u.held)).toBe(false);
+    const at = guards.map((u) => ({ x: u.x, y: u.y }));
+    const foe = addUnit(m, 0, 'rifleman', at[0]!.x - 3, at[0]!.y);
+    for (let i = 0; i < 200; i++) tickMatch(m, []);
+    expect(foe.hp).toBeLessThan(UNITS.rifleman.hp);
+    expect(Math.hypot(guards[3]!.x - at[3]!.x, guards[3]!.y - at[3]!.y)).toBeLessThan(2);
   });
 
   it('builds each start on free ground: nothing in another, on a field, in the woods, on the ice or on a ramp', () => {

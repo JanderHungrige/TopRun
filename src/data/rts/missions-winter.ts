@@ -26,9 +26,9 @@ const road = (p: HewerParams, d: Difficulty): HewerParams => ({
 /** Mission 3: a night of waves at two thirds of the usual gap, growing by two; evolution 1 after five minutes, which brings the
  * brutes the bonus asks for; no fliers, no raids. */
 const night = (p: HiveParams, d: Difficulty): HiveParams => ({
-  ...p, mix: onlySwarm(p.mix, ['burster', 'quill', 'nurse']), firstWave: low(d) ? 150 : 130, waveEvery: Math.round((p.waveEvery * 2) / 3), dare: 0, waveGrow: 2,
+  ...p, mix: onlySwarm(p.mix, ['burster', 'quill', 'nurse']), firstWave: low(d) ? 190 : 150, waveEvery: Math.round(p.waveEvery * (low(d) ? 0.75 : 0.67)), dare: 0, waveGrow: low(d) ? 1 : 2, minWave: low(d) ? 5 : p.minWave,
   eager: false, expandAt: null, evolveAt: [300], raid: 0, raidEvery: 0, scoutAt: 0, scoutEvery: 0, glidersPer: 99, bombardsPer: 99, brutesPer: 6,
-  afterEvolve: false, income: p.income * (low(d) ? 0.95 : 0.8),
+  afterEvolve: false, income: p.income * (low(d) ? 0.85 : 0.8),
 });
 
 /** Missions 4 and 6: the Stewards in full, a minute later on Hard and Brutal. Only the commander pays for the cold, so they
@@ -111,6 +111,18 @@ const FIRST_HALF: readonly Mission[] = [
       ],
       units: [
         { kind: 'rifleman', x: 33.5, y: 30.5 }, { kind: 'rifleman', x: 35, y: 31.5 }, { kind: 'rifleman', x: 41.5, y: 38.5 }, { kind: 'flamer', x: 22.5, y: 37.5 },
+      ],
+    },
+    guard: {
+      minerals: 450, // three hives round the boiler: a single one, near as it is, the starting squads burnt down in a minute and a half
+      buildings: [
+        { kind: 'hive', cx: 51, cy: 14 }, { kind: 'hive', cx: 8, cy: 47 }, { kind: 'nest', cx: 25, cy: 9 }, { kind: 'nest', cx: 52, cy: 8 }, { kind: 'nest', cx: 9, cy: 52 },
+        { kind: 'lasher', cx: 28, cy: 14 }, { kind: 'lasher', cx: 34, cy: 13 }, { kind: 'lasher', cx: 49, cy: 19 }, { kind: 'lasher', cx: 13, cy: 48 },
+      ],
+      units: [
+        { kind: 'brute', x: 29.5, y: 12.5, stays: true }, { kind: 'brute', x: 33.5, y: 11.5, stays: true }, { kind: 'spitter', x: 31.5, y: 11.5, stays: true },
+        { kind: 'brute', x: 50.5, y: 18.5, stays: true }, { kind: 'spitter', x: 53, y: 18.5, stays: true },
+        { kind: 'brute', x: 12.5, y: 46.5, stays: true }, { kind: 'spitter', x: 12.5, y: 50.5, stays: true },
       ],
     },
     unlocks: [

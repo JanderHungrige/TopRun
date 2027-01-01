@@ -42,7 +42,7 @@ after the finale: *"Strange. It was warm here yesterday."* Brennan changes the s
 |---|---|---|---|---|---|---|
 | 1 | *Bring a Coat* / *Bringen Sie einen Mantel mit* | snowfall | Ice Hewers (doc 274), tamed: axe bearers and block throwers, no waves before 5 min | the steppe's kit up to its mission 2, **heat plant, fire drum** | build a heat plant; destroy the camp | lose no building; within par |
 | 2 | *From Fire to Fire* / *Von Feuer zu Feuer* | firelight | Ice Hewers with sleds, birds and the horn, deep frost 1 at most | **field kitchen**, ambulance, infantry carrier, tower | bring a field kitchen to the cut-off post; destroy the camp | lose no vehicle; within par |
-| 3 | *Night Shift* / *Nachtschicht* | boiler | Swarm | armoury, lab, flak, rocket team, artillery, weapons and armour, smoke | hold until morning (12 min, a degree colder every minute) | lose no building; within … *kill 3 brutes* |
+| 3 | *Night Shift* / *Nachtschicht* | boiler | Swarm: three hives round the plant, a nest and guards at each | armoury, lab, flak, rocket team, artillery, weapons and armour, smoke | hold until morning (12 min, a degree colder every minute) | lose no building; kill 3 brutes |
 | 4 | *Thin Ice* / *Dünnes Eis* | thinice | Stewards in full | airfield, gunship, transport helicopter, flak tank, commando | destroy the beacon | lose no vehicle; within par |
 | 5 | *Let Them Sleep* / *Lasst sie schlafen* | hatchery | Swarm | Stomper, Incendiary Shells | destroy the hive | wake two nests at most; within par |
 | 6 | *The Sun Under the Ice* / *Die Sonne unter dem Eis* | sunwell | Stewards in full | ground-attack plane, fusion | put out 5 of their lights; destroy the beacon | lose no building; within par |
@@ -74,13 +74,16 @@ Doc 179's method with the steady test commander, which learned what it must: a h
 |---|---|---|---|---|---|
 | 1 Bring a Coat | won 615 s | won 587 s | lost 508 s | lost 376 s | |
 | 2 From Fire to Fire | won 468 s | won 533 s | won 618 s | lost 287 s | |
-| 3 Night Shift | held | held | | | 720 s |
+| 3 Night Shift, staying at home | held 3 of 3 | held 3 of 3 | held 3 of 3 | held 3 of 3, with 3–20 units left | 720 s |
+| 3 Night Shift, going out | held or won after 420 s | held or won after 336 s | 1 of 3 lost (556 s) | 2 of 3 lost (530–566 s) | |
 | 4 Thin Ice | won 502–629 s | won 593–838 s | lost 1313–1611 s | | 1440 s |
 | 5 Let Them Sleep | won 814 s | won 778–861 s | lost 1200–1308 s | | 1440 s |
 | 6 The Sun Under the Ice | won 586–646 s | won 835–984 s | lost 1204–1563 s | lost 421 s | 1800 s |
 | The Last Stove | held | held | held | falls at 599 s | 600 s |
 
 A commander who does nothing clever wins Easy and Normal and needs ideas from Hard on, like in the steppe (c3m4 lost there on Hard after 1216–1325 s). Only the commander pays for the cold, so the Stewards of missions 4 and 6 get three quarters of their pay and start 75 s later from Normal on (`fullLight`).
+
+**Mission 3 is a holding mission, and the night has to come to the player.** With a single hive next door the starting squads burnt it down after 95 seconds and the hold was over. Now three hives stand round the plant, each with a nest, lashers and guards that **stay** (`guard.units[].stays`: held, so no wave takes them along, and they fight what comes near). Whoever does as the briefing says holds on every level (`BOT_HOLD`, `RTS_BOT=hold` in the balance probe); whoever goes out can end the night early and, from Hard on, loses the base more often than not. Easy and Normal get their first wave after 190 seconds, a wave every three quarters of the usual gap, growing by one.
 
 ## Tests
 `rts-winter-missions.test.ts` as for the steppe, plus every commander kind allowed by mission 6, the goals `stove`, `lights`, `letSleep`, `burnt`; the post that wants a kitchen. `rts-extra-mission.test.ts`: opens after mission 3, the world is won without it, its stars count, the save keeps it, numbering is unchanged.

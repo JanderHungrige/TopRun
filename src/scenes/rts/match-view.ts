@@ -132,7 +132,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Un
     return rimed(ctx, g.x, g.y, CELL_PX * v.cam.zoom * 1.6, rime, (c) => drawUnitBody(c, v, a, u));
   }
   drawBreath(ctx, v.m, u, v.cam, v.dug.spots(u, p.x, p.y, v.m.time));
-  if (!u.hidden && !u.held) return drawUnitBody(ctx, v, a, u);
+  if (!u.hidden && !(u.held && u.side === 0)) return drawUnitBody(ctx, v, a, u);
   ctx.save();
   ctx.globalAlpha *= u.hidden ? HIDDEN_ALPHA : HELD_ALPHA;
   drawUnitBody(ctx, v, a, u);

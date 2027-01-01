@@ -82,11 +82,16 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
   comfort: {
     id: 'comfort', prefix: 'winter-', first: 'cmd.base.wfirst', hello: 'cmd.base.whello', weather: 'snow',
     areas: [
-      { id: 'map', hot: { x: 252, y: 420, w: 260, h: 166 } },
-      { id: 'reels', hot: { x: 484, y: 196, w: 284, h: 184 } },
-      { id: 'ribbons', hot: { x: 772, y: 384, w: 340, h: 280 } },
+      // The cinema screen hung with icicles, behind the heating machine.
+      { id: 'reels', hot: { x: 592, y: 200, w: 286, h: 168 } },
+      // The map table in the foreground, under its lamp.
+      { id: 'map', hot: { x: 822, y: 474, w: 436, h: 200 } },
+      // The ribbon board on its post, snow on its little roof.
+      { id: 'ribbons', hot: { x: 1140, y: 326, w: 138, h: 140 } },
     ],
-    wisps: [],
-    lamp: { x: 380, y: 384 }, glow: 0.4, beacon: { x: 836, y: 130 }, tentGlows: [],
+    wisps: [{ x: 510, y: 386, kind: 'steam' }],
+    lamp: { x: 1054, y: 512 }, glow: 0.4, beacon: { x: 944, y: 94 }, screen: { x: 614, y: 220, w: 240, h: 138 },
+    // Two small tents, and the heating machine's grille.
+    tentGlows: [{ x: 578, y: 390, w: 36, h: 52 }, { x: 670, y: 388, w: 52, h: 58 }, { x: 550, y: 484, w: 72, h: 62 }],
   },
 };

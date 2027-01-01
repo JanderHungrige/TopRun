@@ -150,7 +150,7 @@ function summary(m: Match, things: Thing[]): string[] {
     const free = extractorOn(m, one) === null;
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
-  if (isUnit(one)) return [t(nameKey(one.kind)), one.held ? t('rts.m.cutOff') : unitLine(one) + carryLine(m, one) + coldNote(m, one)];
+  if (isUnit(one)) return [t(nameKey(one.kind)), one.held && one.side === 0 ? t('rts.m.cutOff') : unitLine(one) + carryLine(m, one) + coldNote(m, one)];
   if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
   if (one.held) return [head, t('rts.m.cutOff')];

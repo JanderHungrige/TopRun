@@ -104,7 +104,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   (the Swarm waits for the jungle); the officers *"Brennan und Ortega"* — Major "Dozer" Brennan of the ground base
   briefs, Captain "Bastion" Ortega talks in a defence, the admiral opens the campaign; saving in a mission *"Ja,
   automatisch"* (leaving saves, CONTINUE replays); camo *"Mit Sternen freischalten"* (three schemes open, four by
-  stars, picked per pilot on the campaign map). COMMAND stars stay apart from the flying campaign's.
+  stars, picked per pilot on the campaign map; taken back on 2027-01-01: one camouflage a world, nothing to pick, doc 175). COMMAND stars stay apart from the flying campaign's.
 - **Field works, detail and a StarCraft-sized roster** (owner, 2026-12-28, after wave 11 went live): sandbags and
   trenches *"bitte überarbeiten. Die sollen richtig gut aussehen"*; the bunker gets *"ein Tarnnetz halb drüberhängen …
   gerne 4 verschiedene Typen, damit nicht alle gleich aussehen"*; *"alle Einheiten jetzt nochmal überarbeiten mit mehr
@@ -144,7 +144,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
 - Saving in the middle of a long mission (tablet sessions are short) — wave 11: automatic, by replay (doc 175).
 - What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
-- Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
+- Which camo schemes a player can pick and where — settled 2027-01-01: none, each world has its own (doc 175).
 - Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
   Ortega, whose portraits exist.
 - The full test (wave 19, doc 216): the steady bot sets the win bands, a casual bot (10 miners, attacks at 32 supply)

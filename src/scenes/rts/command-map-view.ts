@@ -1,10 +1,9 @@
-import { schemeOf } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId, WorldNo } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
 import { NODE_R, NODES, nodeState, worldMissions, worldOfMission, type NodeState } from '../../game/command-map';
-import { wornCamo, type CommandSave } from '../../game/command-save';
-import { landOf, missionNumber, worldIdOf } from '../../game/field-worlds';
+import type { CommandSave } from '../../game/command-save';
+import { missionNumber, worldIdOf } from '../../game/field-worlds';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
 import { drawStars } from '../../render/photos/polaroid';
@@ -18,11 +17,10 @@ import { difficultyName } from './match-menu';
 // six missions as nodes along a dashed route, numbered on through the whole campaign, under the top bar of every world.
 
 export { MAP } from './command-map-ground';
-/** The row of choices under the top bar (skirmish, doctrine, difficulty, camo; the doctrine's in doctrine-panel.ts). */
+/** The row of choices under the top bar (skirmish, doctrine, difficulty; the doctrine's in doctrine-panel.ts). */
 export const TOP_BUTTONS = {
   skirmish: { id: 'skirmish', x: 20, y: 70, w: 164, h: 38 },
-  level: { id: 'level', x: 440, y: 70, w: 186, h: 38 },
-  camo: { id: 'camo', x: 634, y: 70, w: 186, h: 38 },
+  level: { id: 'level', x: 564, y: 70, w: 256, h: 38 },
 } as const;
 
 function drawRoute(ctx: CanvasRenderingContext2D, c: CommandSave, ids: readonly MissionId[]): void {
@@ -101,7 +99,6 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, game: GameContext, pic
   const buttons: Button[] = [
     { ...TOP_BUTTONS.skirmish, label: t('rts.sk.button') },
     { ...TOP_BUTTONS.level, label: t('rts.c.level', { name: difficultyName(level) }) },
-    { ...TOP_BUTTONS.camo, label: t('rts.c.camo', { name: t(schemeOf(wornCamo(c, landOf(no))).label) }) },
   ];
   for (const b of buttons) drawButton(ctx, b, false, time);
 }

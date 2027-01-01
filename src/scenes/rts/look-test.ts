@@ -113,7 +113,7 @@ export class LookTestScene implements Scene {
   }
 
   private get scheme(): CamoScheme {
-    return CAMO_SCHEMES[this.camo % CAMO_SCHEMES.length] ?? CAMO_SCHEMES[0] ?? { id: 'none', label: 'rts.camo.sand', pattern: 'solid', colors: [[255, 255, 255], [255, 255, 255], [255, 255, 255]] };
+    return CAMO_SCHEMES[this.camo % CAMO_SCHEMES.length] ?? CAMO_SCHEMES[0] ?? { id: 'none', label: 'rts.camo.desert', pattern: 'solid', colors: [[255, 255, 255], [255, 255, 255], [255, 255, 255]] };
   }
 
   /** The next scheme for every tank; the old tinted copies are let go. */

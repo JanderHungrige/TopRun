@@ -1,5 +1,5 @@
 import { worldOf } from '../../data/rts/art';
-import { schemeOf, WORLD_CAMO, type CamoScheme } from '../../data/rts/camo';
+import { worldScheme, type CamoScheme } from '../../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import { FAMILIES, type Family } from '../../data/rts/families';
 import { mapFrom, MAPS } from '../../data/rts/maps';
@@ -19,12 +19,11 @@ import { wayBack } from '../../game/command-map';
 
 // The playable skirmish (docs 127, 132, 138, 139, 141–143): the player commands side 0 against an enemy family on the
 // difficulty picked before the match; RESTART goes back to the choice. From the campaign map (doc 190) the difficulty
-// comes with it, the pilot's camo is worn, and LEAVE and MAP go back to the map. The shared machinery is in match-core.ts.
+// comes with it, and LEAVE and MAP go back to the map. The shared machinery is in match-core.ts.
 
-/** A free skirmish from the campaign map (doc 190): the difficulty picked there and the pilot's camo. */
+/** A free skirmish from the campaign map (doc 190): the difficulty picked there. */
 export interface SkirmishOpts {
   level: Difficulty;
-  camo: string;
 }
 
 /** The difficulty last picked, kept while the game runs. */
@@ -88,7 +87,7 @@ export class MatchScene extends MatchCore {
   }
 
   protected get scheme(): CamoScheme {
-    return schemeOf(this.opts?.camo ?? WORLD_CAMO[worldOf(this.map)]);
+    return worldScheme(worldOf(this.map));
   }
 
   /** A new match, after the difficulty is picked again. */

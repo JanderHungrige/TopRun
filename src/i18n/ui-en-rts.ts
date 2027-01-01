@@ -20,8 +20,6 @@ export const UI_EN_RTS = {
   'rts.camo.steppe': 'STEPPE',
   'rts.camo.winter': 'WINTER',
   'rts.camo.urban': 'URBAN',
-  'rts.camo.olive': 'OLIVE',
-  'rts.camo.sand': 'SAND',
   'rts.wear.0': 'New',
   'rts.wear.1': 'Seasoned',
   'rts.wear.2': 'Experienced',

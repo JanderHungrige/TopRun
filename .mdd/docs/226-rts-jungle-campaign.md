@@ -93,7 +93,7 @@ The desert's cues (contact, the HQ hit, half time and the last minute of a hold,
 - **The jungle's ground** (code-drawn, `command-map-ground.ts`): a dark green with canopy blobs, the rivers as olive
   lines with their fords, contour lines, the grid; one notch darker than the desert's sand.
 - `NODES` holds all twelve missions; a world's route joins its own six.
-- The briefing panel, the opening, difficulty and camo are unchanged; Brennan briefs the jungle too, a little more
+- The briefing panel, the opening and the difficulty are unchanged; Brennan briefs the jungle too, a little more
   tired (doc 227).
 
 ## The skirmish

@@ -1,6 +1,4 @@
-import { CAMO_SCHEMES, WORLD_CAMO } from '../data/rts/camo';
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
-import type { World } from '../data/rts/match-map';
 import type { MissionId } from '../data/rts/mission-types';
 import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
 import { RULES_VERSION } from '../data/rts/rules-version';
@@ -10,7 +8,7 @@ import type { Command } from './rts/match-orders';
 import { parseRecords, type SkirmishRecords } from './rts/skirmish-records';
 import type { SaveData } from './save';
 
-// The pilot's COMMAND campaign (doc 175): the difficulty picked at the world's start, the camo scheme, the best stars
+// The pilot's COMMAND campaign (doc 175): the difficulty picked at the world's start, the best stars
 // per mission, the opening seen, and a mission left half-way (a seed and a command log, replayed to continue). Pure.
 
 /** A player command or a difficulty change, with the tick it came at. */
@@ -32,9 +30,6 @@ export interface MissionPlay {
 
 export interface CommandSave {
   difficulty: Difficulty | null;
-  /** The scheme the pilot picked; it counts once `camoPicked` is true, else the troops wear their world's own (`wornCamo`). */
-  camo: string;
-  camoPicked: boolean;
   /** The doctrine that goes on the next mission (doc 234). */
   doctrine: DoctrineId | null;
   stars: Partial<Record<MissionId, number>>;
@@ -44,34 +39,15 @@ export interface CommandSave {
   reels: ReelId[];
   /** The skirmish's best times (doc 232). */
   records: SkirmishRecords;
-  /** The admin pilot's view (doc 47): every mission and camo open. Runtime only — never parsed, never stored. */
+  /** The admin pilot's view (doc 47): every mission open. Runtime only — never parsed, never stored. */
   admin?: boolean;
 }
 
 export const freshCommand = (): CommandSave => ({
-  difficulty: null, camo: 'desert', camoPicked: false, doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {},
+  difficulty: null, doctrine: null, stars: {}, opened: false, play: null, reels: [], records: {},
 });
 
-/** The star total that opens each camo scheme (owner: three open, four by stars). */
-export const CAMO_AT: Readonly<Record<string, number>> = { desert: 0, sand: 0, olive: 0, steppe: 3, jungle: 6, urban: 10, winter: 14 };
-
 export const commandStars = (c: CommandSave): number => MISSION_IDS.reduce((n, id) => n + (c.stars[id] ?? 0), 0);
-
-export const camoOpen = (c: CommandSave, id: string): boolean =>
-  Object.hasOwn(CAMO_AT, id) && (c.admin === true || commandStars(c) >= (CAMO_AT[id] ?? Infinity));
-
-/** The camo schemes the stars between two saves opened (the debrief names them, doc 176). */
-export const camoOpened = (before: CommandSave, after: CommandSave): string[] =>
-  CAMO_SCHEMES.map((s) => s.id).filter((id) => camoOpen(after, id) && !camoOpen(before, id));
-
-/** The scheme picked, when it is open; otherwise nothing changes. */
-export const pickCamo = (c: CommandSave, id: string): CommandSave => (camoOpen(c, id) ? { ...c, camo: id, camoPicked: true } : c);
-
-/** Back to the world's own cloth: nothing picked. */
-export const unpickCamo = (c: CommandSave): CommandSave => ({ ...c, camo: 'desert', camoPicked: false });
-
-/** The scheme the troops wear in a world: the pilot's pick, else the world's own. */
-export const wornCamo = (c: CommandSave, world: World): string => (c.camoPicked ? c.camo : WORLD_CAMO[world]);
 
 /** Whether the stars so far have opened a doctrine (doc 234). */
 export const doctrineOpen = (c: CommandSave, id: DoctrineId): boolean =>
@@ -150,12 +126,6 @@ function parseStars(v: unknown): Partial<Record<MissionId, number>> {
   return out;
 }
 
-/** A saved scheme. Saves from before `camoPicked` hold `desert` for a pilot who never picked: that one is no pick. */
-function parseCamo(c: CommandSave, v: Record<string, unknown>): CommandSave {
-  const scheme = CAMO_SCHEMES.find((s) => s.id === v.camo);
-  return scheme && (v.camoPicked === true || (v.camoPicked === undefined && scheme.id !== 'desert')) ? pickCamo(c, scheme.id) : c;
-}
-
 export function parseCommand(v: unknown): CommandSave {
   if (!isRecord(v)) return freshCommand();
   const stars = parseStars(v.stars);
@@ -164,5 +134,5 @@ export function parseCommand(v: unknown): CommandSave {
     ...freshCommand(), difficulty: difficultyOf(v.difficulty), stars, opened: v.opened === true, play: parsePlay(v.play), reels,
     records: parseRecords(v.records),
   };
-  return pickDoctrine(parseCamo(base, v), doctrineIdOf(v.doctrine));
+  return pickDoctrine(base, doctrineIdOf(v.doctrine));
 }

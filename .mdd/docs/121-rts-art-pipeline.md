@@ -52,8 +52,8 @@ paths: every unit, building, prop and piece of ground is modelled by a Python sc
 fixed sun through one fixed camera, and packed into a WebP atlas with a JSON manifest the game reads. The scripts live
 in the repo, so every picture can be rebuilt and changed; no model, texture or photo is downloaded.
 
-Round 2 of the look test (owner, 2026-12-27): units *"einen Tick kleiner"*, **camouflage schemes** the player will
-choose in the game, and **five wear levels** — *"neu, mittel, erfahren, veteran, heruntergekommen. Je nachdem wie
+Round 2 of the look test (owner, 2026-12-27): units *"einen Tick kleiner"*, **camouflage schemes** (meant for
+the player to choose; since 2027-01-01 each world has one of its own, doc 175), and **five wear levels** — *"neu, mittel, erfahren, veteran, heruntergekommen. Je nachdem wie
 lange sie schon draußen sind / wie oft im Gefecht."*
 
 ## Architecture
@@ -121,7 +121,7 @@ lange sie schon draußen sind / wie oft im Gefecht."*
   veteran paint fades toward a pale khaki (`WEAR_FADE`). Any number of schemes costs no extra render or download.
 - **Schemes (look test):** Desert (blotch: sand, khaki, brown), Jungle (blotch: green, brown, black-green), Steppe
   (splinter: olive, khaki, brown), Winter (blotch: white, grey, olive), Urban (splinter: light grey, grey, slate),
-  Olive and Sand (plain). Which schemes a player may pick, and where, is wave 11's (the campaign).
+  Olive and Sand (plain; gone since 2027-01-01). Each world's army wears its world's scheme (doc 175).
 - **Cost:** a unit with five levels downloads ten atlases and ten masks (about 2 MB for the light tank). A tinted atlas
   is a canvas the size of the atlas, made when a level of that unit first shows: about 5 MB of memory each, 50 MB for
   the light tank's ten. A full roster needs less (1× tints far out, levels not on the map dropped); wave 2 measures

@@ -1,4 +1,3 @@
-import { CAMO_SCHEMES } from '../../data/rts/camo';
 import type { DoctrineId } from '../../data/rts/doctrines';
 import type { Mission, MissionId } from '../../data/rts/mission-types';
 import type { ReelId } from '../../data/rts/reels';
@@ -16,15 +15,13 @@ import { clock } from './match-hud';
 import { drawRow, objectiveRows } from './mission-hud';
 
 // The debrief of a mission (doc 176): accomplished or failed, three stars, the goals and bonuses ticked or crossed, the
-// time against the par, a camo scheme the stars opened; NEXT MISSION, RETRY and CAMPAIGN.
+// time against the par, a doctrine the stars opened; NEXT MISSION, RETRY and CAMPAIGN.
 
 export interface Debrief {
   stars: number;
   /** The best stars before this try. */
   best: number;
-  /** Camo schemes the new stars opened. */
-  camo: string[];
-  /** Doctrines they opened (doc 234). */
+  /** Doctrines the new stars opened (doc 234). */
   doctrines: DoctrineId[];
   /** The mission after this one, when the win opened it. */
   next: MissionId | null;
@@ -57,11 +54,8 @@ function drawHead(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, d: 
   if (d.best > d.stars) text(ctx, t('rts.c.best', { n: d.best }), 640, BOX.y + 150, { size: 14, align: 'center', color: COLORS.dim });
 }
 
-/** What the new stars opened: camo schemes and doctrines, camo in one line when there are many. */
-function newsOf(d: Debrief): string[] {
-  const camo = CAMO_SCHEMES.filter((s) => d.camo.includes(s.id)).map((s) => t('rts.c.camoNew', { name: t(s.label) }));
-  return [...camo, ...d.doctrines.map((id) => mt(DOCTRINE_TEXT, 'opened', { name: doctrineName(id) }))].slice(0, 3);
-}
+/** The doctrines the new stars opened, a line each. */
+const newsOf = (d: Debrief): string[] => d.doctrines.map((id) => mt(DOCTRINE_TEXT, 'opened', { name: doctrineName(id) })).slice(0, 3);
 
 export function drawDebrief(ctx: CanvasRenderingContext2D, m: Match, mission: Mission, run: Run, d: Debrief, time: number): void {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';

@@ -74,8 +74,8 @@ time from the profile.
 - **Unlimited money** — the view always holds `ADMIN_MONEY` = $999,999,999, refilled on every read, so a purchase
   never runs out. Money of that size is shown as **$∞** wherever money is shown (map, hangar, pilot list, debrief).
 - **Every rec-room game open** — the rec room offers all playable minigames, not only those unlocked by missions.
-- **The whole COMMAND campaign open** (owner, 2026-12-28: *"Ja soll alles freischalten"*) — all six missions of
-  world 1 can be launched, and all seven camo schemes can be picked, without stars (`CommandSave.admin`, doc 175).
+- **The whole COMMAND campaign open** (owner, 2026-12-28: *"Ja soll alles freischalten"*) — every mission
+  of every ground world can be launched and every doctrine picked without stars (`CommandSave.admin`, doc 175).
   The campaign map selects the first mission without stars. What a mission itself allows (its units, buildings and
   research, doc 173) stays as designed: that is the mission, not a gate. Worlds 2–5 stay "later" until they exist.
 - **Where the campaign map opens:** with everything unlocked, "the highest unlocked mission" would always be m60, so
@@ -113,7 +113,7 @@ its save is **never uploaded to the cloud** (doc 34):
 
 - Pure logic in `src/game/admin.ts`: `isAdminPilot`, `adminView`, `ADMIN_MONEY`; gates read `save.admin` in
   `src/game/progress.ts` (missions, map 2) and `src/game/minigames/core.ts` (`openMinigames`); the COMMAND gates read
-  `command.admin` in `src/game/command-save.ts` (`missionOpen`, `camoOpen`).
+  `command.admin` in `src/game/command-save.ts` (`missionOpen`, `doctrineOpen`).
 - `formatMoney(v)` prints $∞ for `v ≥ UNLIMITED_MONEY` (`src/core/math.ts`; `ADMIN_MONEY` is the same number — no
   ordinary pilot gets anywhere near a billion).
 

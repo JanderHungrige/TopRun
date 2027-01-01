@@ -1,9 +1,9 @@
 import { worldOf } from '../../data/rts/art';
-import { schemeOf, type CamoScheme } from '../../data/rts/camo';
+import { worldScheme, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Mission } from '../../data/rts/mission-types';
 import { MISSIONS } from '../../data/rts/missions';
-import { camoOpened, doctrinesOpened, missionOpen, recordResult, wornCamo, type PlayEntry } from '../../game/command-save';
+import { doctrinesOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
 import { randomLight } from '../../game/base-light';
 import { halvorsenLine, majorLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
@@ -22,7 +22,7 @@ import { debriefButtons, drawDebrief, drawReplay, type Debrief } from './mission
 import { drawObjectives, objectivesHead, RADIO_LAYOUT } from './mission-hud';
 import type { Tap } from './touch-camera';
 
-// A mission of the COMMAND campaign (doc 176): the mission's match on the pilot's difficulty and camo, its objectives
+// A mission of the COMMAND campaign (doc 176): the mission's match on the pilot's difficulty, its objectives
 // and radio on screen, every order logged so the mission can be left and continued (doc 175), saved on leaving, on
 // losing focus and every minute, and a debrief that records the stars.
 
@@ -151,7 +151,7 @@ export class RtsMissionScene extends MatchCore {
     const next = MISSIONS.find((x) => x.world === this.mission.world && x.number === this.mission.number + 1);
     this.game.setBaseLight(randomLight(Math.random())); // Camp Promise's light moves on (doc 220)
     this.debrief = {
-      stars, best: before.stars[this.mission.id] ?? 0, camo: camoOpened(before, after), doctrines: doctrinesOpened(before, after),
+      stars, best: before.stars[this.mission.id] ?? 0, doctrines: doctrinesOpened(before, after),
       next: next && missionOpen(after, next.id) ? next.id : null, reel: reelAfterMission(before, after),
     };
   }
@@ -185,7 +185,7 @@ export class RtsMissionScene extends MatchCore {
   }
 
   protected get scheme(): CamoScheme {
-    return schemeOf(wornCamo(this.game.save.command, worldOf(this.mission.map)));
+    return worldScheme(worldOf(this.mission.map));
   }
 
   protected overlayTap(p: Tap): void {

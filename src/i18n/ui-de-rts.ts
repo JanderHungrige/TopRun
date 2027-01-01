@@ -21,8 +21,6 @@ export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   'rts.camo.steppe': 'STEPPE',
   'rts.camo.winter': 'WINTER',
   'rts.camo.urban': 'STADT',
-  'rts.camo.olive': 'OLIV',
-  'rts.camo.sand': 'SAND',
   'rts.wear.0': 'Neu',
   'rts.wear.1': 'Mittel',
   'rts.wear.2': 'Erfahren',

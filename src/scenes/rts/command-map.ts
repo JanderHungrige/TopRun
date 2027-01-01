@@ -3,15 +3,15 @@ import type { Difficulty } from '../../data/rts/difficulty';
 import type { MissionId, WorldNo } from '../../data/rts/mission-types';
 import { missionOf } from '../../data/rts/missions';
 import { briefingActions, firstSelected, nodeState, worldMissions, worldOfMission, worldSelected } from '../../game/command-map';
-import { pickCamo, pickDoctrine, unpickCamo, type CommandSave } from '../../game/command-save';
-import { fieldNo, isFieldWorld, landOf, worldIdOf, type FieldWorld, type WorldId } from '../../game/field-worlds';
+import { pickDoctrine, type CommandSave } from '../../game/command-save';
+import { fieldNo, isFieldWorld, worldIdOf, type FieldWorld, type WorldId } from '../../game/field-worlds';
 import { nextMissionOn } from '../../game/progress';
 import { offersReduced } from '../../game/rts/pictures';
 import type { LineRef } from '../../game/dialogue-scripts';
 import type { GameContext } from '../../game/state';
 import { pilotContext, SpeechBox, type SpeechLayout } from '../../ui/speech';
 import { hit } from '../../ui/widgets';
-import { briefingButtons, camoButtons, drawBriefing, drawCamoPicker, WORLD_SWATCH } from './command-map-panels';
+import { briefingButtons, drawBriefing } from './command-map-panels';
 import { MENU_BTN, WorldPicker } from '../map-top';
 import { GLOBE } from '../map-globe';
 import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
@@ -24,11 +24,11 @@ import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
 // The map of a Ground Command world (docs 177, 226, 253): the campaign's worlds 8 and 9, with the globe, the pilot and MENU
 // like every world's map; its six missions (left and right walk the open ones), the selected one's briefing with LAUNCH /
-// CONTINUE and BASE (the world's field camp), and the choices for all of them: SKIRMISH (doc 190), DOCTRINE (doc 234), the
-// difficulty and the camo. On the first visit the admiral and Major Brennan open the campaign and the difficulty is
+// CONTINUE and BASE (the world's field camp), and the choices for all of them: SKIRMISH (doc 190), DOCTRINE (doc 234) and the
+// difficulty. On the first visit the admiral and Major Brennan open the campaign and the difficulty is
 // picked. After a match that broke off the map first offers reduced pictures (doc 235).
 
-type Overlay = 'opening' | 'difficulty' | 'camo' | 'doctrine' | 'skirmish' | 'pictures' | null;
+type Overlay = 'opening' | 'difficulty' | 'doctrine' | 'skirmish' | 'pictures' | null;
 
 /** The skirmish last picked, kept while the game runs (not saved). */
 let lastSkirmish: SkirmishChoice | null = null;
@@ -107,7 +107,6 @@ export class CommandMapScene implements Scene {
       return;
     }
     if (this.overlay === 'difficulty') return void input.taps.forEach((p) => this.chooseTap(p));
-    if (this.overlay === 'camo') return void input.taps.forEach((p) => this.camoTap(p));
     if (this.overlay === 'pictures') return void input.taps.forEach((p) => this.offerTap(p));
     if (this.overlay === 'doctrine') return this.doctrineInput();
     if (this.overlay === 'skirmish') return this.skirmishInput();
@@ -139,7 +138,6 @@ export class CommandMapScene implements Scene {
     if (hit(p, MENU_BTN)) return this.leave();
     if (hit(p, GLOBE)) return this.picker.toggle(this.world);
     if (hit(p, TOP_BUTTONS.level)) return void (this.overlay = 'difficulty');
-    if (hit(p, TOP_BUTTONS.camo)) return void (this.overlay = 'camo');
     if (hit(p, TOP_BUTTONS.skirmish)) return void (this.overlay = 'skirmish');
     if (hit(p, DOCTRINE_BUTTON)) return void (this.overlay = 'doctrine');
     const node = nodeAt(p, worldOfMission(this.selected));
@@ -183,12 +181,6 @@ export class CommandMapScene implements Scene {
     }
   }
 
-  private camoTap(p: { x: number; y: number }): void {
-    const b = camoButtons().find((x) => hit(p, x));
-    if (b?.id === 'done') this.overlay = null;
-    else if (b) this.setCommand(b.id === WORLD_SWATCH ? unpickCamo(this.command) : pickCamo(this.command, b.id.slice('camo:'.length)));
-  }
-
   /** The doctrine picker: a tap picks an open one or NONE; DONE and Escape close it. */
   private doctrineInput(): void {
     const input = this.game.input;
@@ -215,7 +207,6 @@ export class CommandMapScene implements Scene {
     }
     if (this.overlay === 'opening') this.speech.render(ctx);
     if (this.overlay === 'difficulty') drawOverlay(ctx, 'choose', this.level, 'warpack', this.time);
-    if (this.overlay === 'camo') drawCamoPicker(ctx, c, landOf(worldOfMission(this.selected)), this.time);
     if (this.overlay === 'doctrine') drawDoctrinePicker(ctx, c, this.time);
     if (this.overlay === 'pictures') drawPictureOffer(ctx, this.time);
   }

@@ -4,6 +4,7 @@ import { UNITS, type UnitKind } from '../../src/data/rts/match-kinds';
 import { addBursts, BURSTS_MAX, burstsOf, CRATERS_MAX, fillCraters, newBursts, stepBursts, type Burst } from '../../src/game/rts/bursts';
 import type { MatchEvent } from '../../src/game/rts/event-types';
 import type { GroundKind } from '../../src/game/rts/terrain-types';
+import { SHELL_LIFE } from '../../src/render/rts/shell-fx';
 
 // Doc 277: which weapon throws up which calibre's earth, where the shells land, which bursts are shown and which craters stay.
 
@@ -22,6 +23,11 @@ describe('calibres', () => {
     expect(calibreOf('cannon', 'artillery')?.calibre).toBe('gun155');
     expect(calibreOf('mortar', 'mortar')?.calibre).toBe('mortar');
     expect(calibreOf('rocket')?.calibre).toBe('grenade');
+  });
+
+  it("let a howitzer's shell drop from above before it bursts, and a tank's round strike at once", () => {
+    expect(calibreOf('cannon', 'artillery')?.flight).toBe(SHELL_LIFE.howitzer);
+    expect(calibreOf('cannon', 'tank')?.flight).toBe(0);
   });
 
   it('leave the ground alone for bullets, beams, acid and blades', () => {

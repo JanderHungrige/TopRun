@@ -4,7 +4,7 @@ title: RTS Bursts - Earth Fountains for Every Calibre, Clods That Lie Where They
 edition: TopRun
 depends_on: [121-rts-art-pipeline, 127-rts-match-scene, 132-rts-battle-marks]
 relates: [191-rts-units-1-art, 195-rts-mines, 196-rts-commando, 268-rts-ice, 273-rts-winter-art]
-source_files: [src/data/rts/calibres.ts, src/data/rts/burst-art.ts, src/game/rts/bursts.ts, src/render/rts/burst-look.ts, src/render/rts/match-fx.ts, src/scenes/rts/match-bars.ts, tools/blender/rts/burst_render.py, tools/blender/rts/kit/burst.py, tools/blender/rts/kit/burst_mats.py, tools/blender/rts/kit/burst_scene.py, tools/blender/rts/kit/burst_crater.py]
+source_files: [src/data/rts/calibres.ts, src/data/rts/burst-art.ts, src/game/rts/bursts.ts, src/render/rts/burst-look.ts, src/render/rts/match-fx.ts, src/render/rts/shell-fx.ts, src/scenes/rts/match-bars.ts, tools/blender/rts/burst_render.py, tools/blender/rts/kit/burst.py, tools/blender/rts/kit/burst_mats.py, tools/blender/rts/kit/burst_scene.py, tools/blender/rts/kit/burst_crater.py, tools/blender/rts/kit/burst_grade.py]
 routes: []
 models: []
 test_files: [tests/unit/rts-bursts.test.ts, tests/unit/rts-burst-look.test.ts, tests/unit/rts-art-sets.test.ts]
@@ -65,9 +65,11 @@ mortar's.
 ## Drawing them
 `tools/blender/rts/burst_render.py FRAMES GROUND CALIBRES` draws the single pictures into a folder (one that is there is not
 drawn again, so a broken run goes on), `--craters` the craters, `--pack` the sheets in `src/assets/rts/bursts/`. Pictures
-are drawn larger than they are kept: 64 px a cell for the small calibres, 56 for mine and mortar, 44 for the gun155, 32 for the
-charge, 56 for craters. 18 pictures a second while the earth goes up, 12 while it falls, 6 once only dust is left; a frame's name says
+are drawn larger than they are kept: 64 px a cell for the small calibres, 52 for mine and mortar, 40 for the gun155, 30 for the
+charge, 56 for craters. Every look is a sheet of its own (`<ground>_<calibre>_<look>`), the craters of a ground share one. 18 pictures a second while the earth goes up, 12 while it falls, 6 once only dust is left; a frame's name says
 its number. The shadow is in the picture: a pass of its own would double the drawing and add a quarter to the memory.
+Packing gives it the world's own shadow colour and strength, and lifts the jungle's earth, which would vanish before the dark forest
+floor (`kit/burst_grade.py`; seen in the game, 2027-01-01).
 
 ## In the game
 - A shot event says who fired, whether at a flier, and how big a building it hit; `calibreOf` (`src/data/rts/calibres.ts`)
@@ -81,7 +83,11 @@ its number. The shadow is in the picture: a pass of its own would double the dra
   While the burst is in the air its crater shows bare; when the clods have come down it shows with them lying where they fell.
   A storm (doc 248) or a blizzard (doc 267) fills them. They are looks only: nothing drives round one or hides in it.
 - The shot effects (docs 127, 191, 197, 202) end where the burst begins; until its sheet has arrived a puff of dust stands in.
-- Every world loads its own ground's sheets only, and water's or ice's where the map has some.
+- A gun no longer draws a line across the map (`src/render/rts/shell-fx.ts`): fire and smoke come out of its muzzle, a tank's
+  round is a short streak, and a howitzer's shell drops onto its mark from high above, 0.24 s after the shot.
+- Every world loads its own ground's sheets only, and water's or ice's where the map has some. The first look of every calibre comes
+  with the match; the other two are fetched when a hit first picks them, and until they are there the first one stands in. With
+  reduced pictures (doc 235) there is only the first look.
 
 ## Limits
 - At most 24 bursts on screen; past that the smallest go unseen and leave only their crater. At most 260 craters, the

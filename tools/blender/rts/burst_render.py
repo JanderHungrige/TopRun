@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 from kit import atlas as A  # noqa: E402
 from kit import burst as B  # noqa: E402
 from kit import burst_crater as C  # noqa: E402
+from kit import burst_grade as G  # noqa: E402
 from kit import scene as SC  # noqa: E402
 from kit.burst_scene import Stage  # noqa: E402
 
@@ -28,8 +29,6 @@ OUT = os.path.join(HERE, '..', '..', '..', 'src', 'assets', 'rts', 'bursts')
 DRAWN = {'grenade': 96, 'tank': 96, 'mine': 80, 'mortar': 80, 'gun155': 64, 'charge': 64}
 KEPT = {'grenade': 64, 'tank': 64, 'mine': 52, 'mortar': 52, 'gun155': 40, 'charge': 30}
 CRATER_PX, CRATER_KEPT = 64, 56
-SHADOW = {'sand': ((58, 34, 40), 0.62), 'jungle': ((20, 32, 28), 0.68), 'steppe': ((34, 34, 44), 0.62), 'snow': ((28, 38, 62), 0.58),
-          'water': ((20, 32, 40), 0.6), 'ice': ((28, 38, 62), 0.58)}
 
 
 def _args():
@@ -69,22 +68,11 @@ def draw_crater(a, size, look):
     C.draw(a.ground, size, look, picture(a, size, look, 'crater'), picture(a, size, look, 'bare'), CRATER_PX)
 
 
-def world_shadow(pic, ground):
-    """The shadow in a picture, black and strong as the catcher leaves it, in the colour and strength of the world's own
-    (WORLD_LOOK in src/data/rts/art.ts)."""
-    color, alpha = SHADOW[ground]
-    dark = np.clip((12 - pic[:, :, :3].max(-1).astype(np.float32)) / 8, 0, 1)[:, :, None]
-    out = pic.astype(np.float32)
-    out[:, :, :3] = out[:, :, :3] * (1 - dark) + np.array(color, np.float32) * dark
-    out[:, :, 3:] *= 1 - dark * (1 - alpha)
-    return (out + 0.5).astype(np.uint8)
-
-
 def pack_burst(a, size, look):
     w, h, east, low = B.frame_of(size)
     px, entries = KEPT[size], []
     for n in B.shown(size):
-        small = A.shrink(world_shadow(A.load(picture(a, size, look, f'{n:02d}')), a.ground), px / DRAWN[size])
+        small = A.shrink(G.grade(A.load(picture(a, size, look, f'{n:02d}')), a.ground), px / DRAWN[size])
         entries.append({'picture': small, 'name': f'{n:02d}', 'ax': (w / 2 - east) * px, 'ay': (h - low) * px})
     A.pack(entries, os.path.join(OUT, f'{a.ground}_{size}_{look}'), False, {'dirs': 1, 'pxPerCell': px}, alpha_q=70, q=80)
 
@@ -95,7 +83,7 @@ def pack_craters(a):
         ax, ay = C.view(size) * CRATER_KEPT / 2, C.view(size) * C.ASPECT * CRATER_KEPT / 2
         for look in a.looks:
             for file, name in (('crater', f'{size}{look}'), ('bare', f'{size}{look}_bare')):
-                small = A.shrink(A.load(picture(a, size, look, file)), CRATER_KEPT / CRATER_PX)
+                small = A.shrink(G.grade(A.load(picture(a, size, look, file)), a.ground, 0.4), CRATER_KEPT / CRATER_PX)
                 entries.append({'picture': small, 'name': name, 'ax': ax, 'ay': ay})
     entries.sort(key=lambda e: -np.ptp(np.nonzero(e['picture'][:, :, 3])[0]))  # tall ones first: fuller shelves
     A.pack(entries, os.path.join(OUT, f'{a.ground}_craters'), False, {'dirs': 1, 'pxPerCell': CRATER_KEPT}, alpha_q=90, q=84)

@@ -8,8 +8,8 @@ import type { ResearchKind } from '../../data/rts/research';
 export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind' | 'wait' | 'land';
 
 export type MatchEvent =
-  /** `by`: who fired; `air`: at a flier; `size`: of the building hit, in cells (doc 277). */
-  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number; by?: UnitKind | BuildingKind; air?: boolean; size?: number }
+  /** `by`: who fired; `air`: at a flier; `size`: of the building hit, in cells; `barrel`: where the shooter's gun points (doc 277). */
+  | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number; by?: UnitKind | BuildingKind; air?: boolean; size?: number; barrel?: number }
   /** `held`: one of the cut-off outpost's (doc 262); `burnt`: our own, burnt down for its heat, or a fire drum burnt out (doc 267). */
   | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number; held?: boolean; burnt?: boolean }
   | { type: 'built'; side: Side; kind: BuildingKind; id: number }

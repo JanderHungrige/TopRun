@@ -35,13 +35,14 @@ const BY_LOOK: Readonly<Partial<Record<Weapon['look'], readonly [Calibre, number
   hurl: ['mortar', 1.12], bomb: ['gun155', 0.45], blast: ['charge', 0],
 };
 /** Who throws more, or less, than their shot looks like. */
-const BY_KIND: Readonly<Partial<Record<UnitKind | BuildingKind, Calibre>>> = { artillery: 'gun155', stomper: 'grenade' };
+const BY_KIND: Readonly<Partial<Record<UnitKind | BuildingKind, readonly [Calibre, number]>>> = { artillery: ['gun155', 0.24], stomper: ['grenade', 0] };
 
 /** What goes off where this weapon hits the ground, and after how long; null for one that throws up no earth. */
 export function calibreOf(look: Weapon['look'], by?: UnitKind | BuildingKind): { calibre: Calibre; flight: number } | null {
-  const shot = BY_LOOK[look];
-  if (!shot) return null;
-  return { calibre: (by && BY_KIND[by]) ?? shot[0], flight: shot[1] };
+  const usual = BY_LOOK[look];
+  if (!usual) return null;
+  const [calibre, flight] = (by && BY_KIND[by]) ?? usual;
+  return { calibre, flight };
 }
 
 /** What a falling building throws up, by its size in cells; nothing for a post of a fence. */

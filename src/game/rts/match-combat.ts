@@ -165,7 +165,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   callHelp(m, t, by.id);
   if (isUnit(t) && isUnit(by)) snareHit(w, by, t); // a harpoon holds a vehicle (doc 199)
   const n = isUnit(by) ? figures(by) : 1;
-  m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n, by: by.kind, air: isUnit(t) && isAir(t), size: isUnit(t) ? 0 : t.size });
+  m.events.push({ type: 'shot', side: by.side, look: w.look, x0: by.x, y0: by.y, x1: t.x, y1: t.y, n, by: by.kind, air: isUnit(t) && isAir(t), size: isUnit(t) ? 0 : t.size, barrel: isUnit(by) ? by.turret : undefined });
   warn(m, t);
   giveAway(m, by, t);
 }

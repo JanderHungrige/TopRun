@@ -13,6 +13,7 @@ export const VARIANTS: Readonly<Partial<Record<BuildingKind, number>>> = {
   hive: 2, nest: 3, tap: 3, lasher: 2, stalk: 2, cocoon: 3,
   camp: 2, pit: 3, yard: 3, redoubt: 2, skyhook: 2,
   beacon: 2, chamber: 3, spire: 3, cradle: 3, renewal: 3, rift: 3, ward: 2, corona: 2,
+  icehall: 2, lodge: 3, sledyard: 3, icesling: 2, spearmast: 2,
 };
 
 export const variantsOf = (kind: BuildingKind): number => VARIANTS[kind] ?? 1;

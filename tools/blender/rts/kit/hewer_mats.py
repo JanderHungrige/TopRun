@@ -49,15 +49,29 @@ def clear(name='h_ice', strength=0.16):
     return t.mat
 
 
+def bone(name='h_bone'):
+    """Old bone: yellowed, grey where the weather sat in it, dark in its long cracks."""
+    t = M.Tree(name)
+    stain = t.ramp(t.noise(3.2, 8.0, 0.75), 'Fac', [(0.3, (0.17, 0.14, 0.1, 1)), (0.5, (0.42, 0.37, 0.27, 1)), (0.72, (0.6, 0.56, 0.45, 1))])
+    crack = t.ramp(t.noise(11.0, 9.0, 0.8), 'Fac', [(0.3, (0.5, 0.46, 0.42, 1)), (0.6, (1, 1, 1, 1))])
+    col = t.mix(stain, 'Color', crack, 'Color', blend='MULTIPLY')
+    t.link(col, 'Result', t.bsdf, 'Base Color')
+    t.bsdf.inputs['Roughness'].default_value = 0.75
+    bump = t.node('ShaderNodeBump', Strength=0.5, Distance=0.02)
+    t.link(crack, 'Color', bump, 'Height')
+    t.link(bump, 'Normal', t.bsdf, 'Normal')
+    return t.mat
+
+
 def materials():
     """All of them; nothing of theirs is dusty from the ground up (materials.dust_low)."""
     out = {
         'skin': skin(), 'pelt': pelt(), 'grey': pelt('h_grey', (0.42, 0.42, 0.44), (0.12, 0.12, 0.14)), 'ice': clear(),
         'iron': M.plain('h_iron', (0.03, 0.032, 0.036), rough=0.45, metal=0.7, noise=0.3),
-        'bone': M.plain('h_bone', (0.66, 0.6, 0.45), rough=0.7, noise=0.25),
+        'bone': bone(),
         'hide': M.plain('h_hide', (0.085, 0.06, 0.048), rough=0.85, noise=0.3),
         'wood': M.plain('h_wood', (0.13, 0.095, 0.07), rough=0.85, noise=0.35),
-        'cord': M.plain('h_cord', (0.3, 0.028, 0.03), rough=0.9, noise=0.25),
+        'cord': M.plain('h_cord', (0.17, 0.02, 0.022), rough=0.95, noise=0.45),
         'eye': M.plain('h_eye', (0.9, 0.95, 1.0), rough=0.2, noise=0.0),
         'dark': M.plain('h_dark', (0.02, 0.022, 0.03), rough=0.9),
         'snow': WM.snow('h_snow'),

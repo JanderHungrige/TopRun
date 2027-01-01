@@ -33,8 +33,8 @@ def block_frame(chest, mat):
         S.cyl(f'rung{k}', 0.022, 0.48, (0, -0.36 - z * 0.1, 0.08 + z), mat['bone'], chest, rot=(0, R90, 0), verts=8)
     H.block('spare0', (0.4, 0.26, 0.3), (0.0, -0.5, 0.24), mat['ice'], chest, seed=3, rot=(0.1, 0.05, 0.1))
     H.block('spare1', (0.33, 0.24, 0.24), (-0.02, -0.5, 0.52), mat['ice'], chest, seed=7, rot=(0.05, -0.1, -0.15))
-    for k, x in enumerate((-0.1, 0.1)):
-        S.box(f'lash{k}', (0.03, 0.31, 0.62), (x, -0.5, 0.37), mat['cord'], chest, bevel=0.005)
+    for k, (a, b) in enumerate((((-0.19, 0.1), (0.17, 0.62)), ((0.19, 0.1), (-0.18, 0.62)))):  # two thin cords crossed over them
+        S.pipe(f'lash{k}', [(a[0], -0.36, a[1]), (a[0] * 0.8, -0.645, a[1] + 0.1), (b[0] * 0.8, -0.635, b[1] - 0.12), (b[0], -0.36, b[1])], 0.013, mat['cord'], chest)
 
 
 def snow_sack(chest, mat):

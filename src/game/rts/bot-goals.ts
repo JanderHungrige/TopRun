@@ -1,5 +1,5 @@
-import { mainOf, unitsOf } from './brain-kit';
-import { other, type Match, type Unit } from './match';
+import { buildingsOf, mainOf, unitsOf } from './brain-kit';
+import { other, type Building, type Match, type Unit } from './match';
 import { issue } from './match-orders';
 import { heldCore } from './outpost';
 import { GREEN } from './thickets';
@@ -16,9 +16,16 @@ const SEEK = 45;
 const FIRES = 3;
 const CLEAR = 5;
 
-/** Where the army marches: to the outpost while it is cut off, else to the enemy's main building. */
+/** The enemy's building nearest to home: what is left to do once its main one is gone (the lights of doc 271). */
+function remnant(m: Match): Building | null {
+  const home = mainOf(m, SIDE);
+  const far = (b: Building): number => (home ? Math.hypot(b.x - home.x, b.y - home.y) : 0);
+  return buildingsOf(m, other(SIDE)).sort((a, b) => far(a) - far(b) || a.id - b.id)[0] ?? null;
+}
+
+/** Where the army marches: to the outpost while it is cut off, else to the enemy's main building, then to what still stands. */
 export function marchTo(m: Match): { x: number; y: number } | null {
-  return heldCore(m) ?? mainOf(m, other(SIDE));
+  return heldCore(m) ?? mainOf(m, other(SIDE)) ?? remnant(m);
 }
 
 /** The nearest grass a team may light: far enough from home that the wind does not bring the fire back. */

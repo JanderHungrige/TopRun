@@ -31,9 +31,10 @@ const night = (p: HiveParams, d: Difficulty): HiveParams => ({
   afterEvolve: false, income: p.income * (low(d) ? 0.95 : 0.8),
 });
 
-/** Missions 4 and 6: the Stewards in full; on Hard and Brutal a minute later and on 85 % of their pay (doc 229). */
+/** Missions 4 and 6: the Stewards in full, a minute later on Hard and Brutal. Only the commander pays for the cold, so they
+ * have three quarters of their pay. */
 const fullLight = (p: StewardParams, d: Difficulty): StewardParams =>
-  (low(d) ? p : { ...p, firstWave: p.firstWave + 60, income: p.income * 0.85 });
+  ({ ...p, firstWave: p.firstWave + (low(d) ? 0 : 75), income: p.income * 0.75 });
 
 /** Mission 5: the hive in full; the first wave 90 s later on Hard and Brutal and 15 % less pay (doc 229). */
 const broods = (p: HiveParams, d: Difficulty): HiveParams =>

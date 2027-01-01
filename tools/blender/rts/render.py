@@ -40,6 +40,8 @@ SETS = {
     'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder',
                 'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
                 'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
+    'hewer': ['cutter', 'axer', 'icethrower', 'damper', 'driftstalker', 'stormcaller', 'sledge', 'shagback', 'glacier', 'stormbird',
+              'icehall', 'lodge', 'sledyard', 'icesling', 'spearmast', 'portraits_hewer'],
     'desert': ['props', 'rocks_desert', 'plants_desert', 'land_desert', 'ground_desert', 'resources', 'wrecks', 'bridges'],
     'jungle': ['ground_jungle', 'props_jungle', 'trees_jungle', 'plants_jungle', 'land_jungle', 'resources_jungle'],
     'steppe': ['ground_steppe', 'props_steppe', 'trees_steppe', 'plants_steppe', 'land_steppe', 'resources_steppe'],

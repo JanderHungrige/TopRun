@@ -19,12 +19,43 @@ def beam(name, a, b, r, mat, parent, r2=None, verts=8):
     return obj
 
 
+def rib(name, points, r, mat, parent, r2=None, steps=5):
+    """A grown thing, no tube: a curve through the points, thickest a third along it, thin towards its end (`r2`)."""
+    pts = [Vector(p) for p in points]
+    line = []
+    for i in range(len(pts) - 1):
+        a, b, c, d = pts[max(0, i - 1)], pts[i], pts[i + 1], pts[min(len(pts) - 1, i + 2)]
+        for k in range(steps):
+            t = k / steps
+            line.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    line.append(pts[-1])
+    obj = S.pipe(name, line, r, mat, parent)
+    thin = (r2 if r2 is not None else r * 0.5) / r
+    for k, p in enumerate(obj.data.splines[0].points):
+        t = k / (len(line) - 1)
+        p.radius = (0.86 + 0.42 * t if t < 0.33 else 1.0 + (thin - 1.0) * ((t - 0.33) / 0.67) ** 1.3) * (1 + 0.07 * math.sin(k * 2.3))
+    return obj
+
+
+def wrap(name, at, way, r, mat, parent, long=0.1):
+    """Cord wound round a pole or a crossing: turns of uneven width, one end hanging."""
+    way, n = Vector(way).normalized(), max(2, round(long / 0.032))
+    parts = []
+    for k in range(n):
+        o = S.cyl(f'{name}{k}', r * (1.0 + 0.1 * ((k * 5) % 3)), long / n * 0.8, Vector(at) + way * (long * ((k + 0.5) / n - 0.5)), mat, parent, verts=10, bevel=0.004)
+        o.rotation_euler = (way + Vector((0.09 * math.sin(k * 2.1), 0.09 * math.cos(k * 1.7), 0))).to_track_quat('Z', 'Y').to_euler()
+        parts.append(o)
+    end = Vector(at) + Vector((r * 0.9, r * 0.7, -0.01))
+    parts.append(S.pipe(f'{name}_end', [end, end + Vector((0.02, 0.02, -0.07)), end + Vector((0.01, 0.03, -0.16))], 0.009, mat, parent))
+    return parts
+
+
 def runners(parent, mat, x, back, front, lift=0.34, r=0.04):
     """Two long runners cut from a beast's ribs, curling up before the sled."""
     for side in (-1, 1):
         way = [(side * x, back, 0.05), (side * x, back * 0.3, 0.035), (side * x, front * 0.6, 0.04), (side * x, front, 0.12),
                (side * x * 0.96, front + 0.16, lift * 0.75), (side * x * 0.9, front + 0.13, lift + 0.06)]
-        S.pipe(f'runner{side}', way, r, mat['bone'], parent)
+        rib(f'runner{side}', way, r, mat['bone'], parent, r2=r * 0.55)
 
 
 def deck(parent, mat, x, back, front, z, n=6):

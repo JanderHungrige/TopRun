@@ -21,10 +21,10 @@ def _bow(root, mat):
     R.beam('bow_post', (0, 0.34, 0.2), (0, 0.36, 0.5), 0.045, mat['bone'], root)
     S.box('bow_rail', (0.07, 0.62, 0.06), (0, 0.42, 0.53), mat['wood'], root, rot=(0.06, 0, 0), bevel=0.01)
     for side in (-1, 1):
-        S.pipe(f'bow_arm{side}', [(0, 0.66, 0.55), (side * 0.2, 0.7, 0.57), (side * 0.36, 0.58, 0.57), (side * 0.43, 0.46, 0.57)], 0.026, mat['bone'], root)
+        R.rib(f'bow_arm{side}', [(0, 0.66, 0.55), (side * 0.2, 0.7, 0.57), (side * 0.36, 0.58, 0.57), (side * 0.43, 0.46, 0.57)], 0.026, mat['bone'], root)
         R.beam(f'bow_cord{side}', (side * 0.43, 0.46, 0.57), (0, 0.24, 0.57), 0.009, mat['cord'], root, verts=6)
     bolt = H.shard('bolt', 0.72, 0.04, (0, 0.24, 0.585), (0, 1, 0.06), mat['ice'], root, seed=3)
-    S.cyl('bow_wrap', 0.06, 0.1, (0, 0.66, 0.54), mat['cord'], root, rot=(R90, 0, 0), verts=10)
+    R.wrap('bow_wrap', (0, 0.66, 0.55), (1, 0, 0), 0.045, mat['cord'], root, long=0.1)
     return bolt
 
 

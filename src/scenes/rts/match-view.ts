@@ -4,17 +4,16 @@ import { BUILDINGS, UNITS } from '../../data/rts/match-kinds';
 import type { CrawlerLoads } from '../../game/rts/crawler-load';
 import type { DugFigures } from '../../render/rts/trench-figures';
 import { marksLeft, stormAge, type GroundStorm } from '../../game/rts/ground-storm';
+import type { BurstField } from '../../game/rts/bursts';
 import type { CampLife } from '../../game/rts/camp-life';
 import type { Wildlife } from '../../game/rts/critters';
 import type { LandLife } from '../../game/rts/land-life';
 import { sees, seesThing } from '../../game/rts/fog';
-import { isSquad, rank, squadSize } from '../../game/rts/squads';
-import { shieldMax } from '../../game/rts/shields';
+import { isSquad } from '../../game/rts/squads';
 import type { Building, Match, Unit } from '../../game/rts/match';
-import { AIR_RISE } from '../../game/rts/match-intent';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
-import { bars, chevrons } from '../../render/rts/health-bars';
-import { drawBreath, drawColdMark, rimed, rimeOf, warmthBar } from '../../render/rts/cold-look';
+import { burstItems, drawCraters, type BurstView } from '../../render/rts/burst-look';
+import { drawBreath, rimed, rimeOf } from '../../render/rts/cold-look';
 import { drawEmbers, drawFarFires, drawFireLight, drawSteam } from '../../render/rts/hearths';
 import { drawSnowfall } from '../../render/rts/snowfall';
 import { tiled } from '../../render/rts/ground-mask';
@@ -24,7 +23,7 @@ import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { drawBuildingArt, drawBuildingShadow, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
 import { drawFallen, drawUnitArt, drawUnitShadow, type ArtView } from '../../render/rts/draw-unit';
-import { spreadOf, type FallenFigures } from '../../render/rts/squad-figures';
+import type { FallenFigures } from '../../render/rts/squad-figures';
 import { critterItems } from '../../render/rts/critter-look';
 import { drawLandPieces } from '../../render/rts/land-look';
 import { drawLineShadows } from '../../render/rts/line-shadows';
@@ -33,8 +32,7 @@ import type { ShadowLayer } from '../../render/rts/shadow-layer';
 import type { SheetStore } from '../../render/rts/sheet-store';
 import { drawTerrain, drawTerrainShadow } from '../../render/rts/terrain-layer';
 import { wantBuildings } from '../../render/rts/match-art';
-import { buildingHeight, drawBuilding, drawFigure } from '../../render/rts/standins';
-import { drawRally } from '../../render/rts/rally-look';
+import { drawBuilding, drawFigure } from '../../render/rts/standins';
 import { drawRoleLook, HIDDEN_ALPHA } from '../../render/rts/roles-look';
 import { drawRoleMachine, isRoleMachine } from '../../render/rts/standins-roles';
 import { drawMachine, isTechMachine } from '../../render/rts/standins-tech';
@@ -42,11 +40,12 @@ import { drawGhosts } from '../../render/rts/ghost-look';
 import { drawPennants, HELD_ALPHA } from '../../render/rts/held-look';
 import { drawFireSmoke } from '../../render/rts/bush-fire';
 import { drawDust, drawSmokes } from '../../render/rts/wind-look';
+import { drawBars, drawRallies } from './match-bars';
 import type { Ghost } from './match-place';
 import { campItems, drawFootprints, drawnBuildings, onScreen, scenery, shown, type Item } from './match-scenery';
 import { drawBurnt } from '../../render/rts/thicket-look';
 import type { Box } from './touch-camera';
-import { drawFear, drawStormGlow } from '../../render/rts/war-cry-look';
+import { drawStormGlow } from '../../render/rts/war-cry-look';
 import { drawPackMarks } from '../../render/rts/pack-look';
 import { drawWeaveMarks } from '../../render/rts/weave-look';
 import { circleOffset } from '../../render/rts/flight-look';
@@ -65,6 +64,7 @@ export interface MatchView {
   alpha: number;
   selected: ReadonlySet<number>;
   marks: GroundMarks;
+  bursts: BurstField;
   camp: CampLife;
   land: LandLife;
   wild: Wildlife;
@@ -173,12 +173,16 @@ const NET_ALPHA = 0.7;
  * at +1000, stay on top). */
 const buildingY = (b: Building): number => (b.kind === 'net' ? 900 + b.cy : BUILDINGS[b.kind].solid ? b.cy + b.size : b.cy - 1);
 
+/** The bursts run on between two ticks. */
+const burstView = (v: MatchView): BurstView => ({ store: v.store, world: worldOf(v.m.map), cam: v.cam, time: v.m.time + v.alpha / 20 });
+
 function items(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, sc: BuildingScene, buildings: readonly Building[]): Item[] {
   const out: Item[] = [];
   const units = drawnUnits(v);
   scenery(ctx, v.m, a, v.land, units.filter((u) => !UNITS[u.kind].air).map((u) => at(u, v)), out);
   campItems(ctx, v.camp, v.m.time, a, out);
   critterItems(ctx, v.cam, v.wild.list, out);
+  burstItems(ctx, burstView(v), v.bursts, out);
   for (const b of buildings) {
     const draw = (): void => {
       ctx.save();
@@ -216,41 +220,6 @@ function drawShadows(ctx: CanvasRenderingContext2D, v: MatchView, sc: BuildingSc
   v.shadows.finish(ctx, v.look);
 }
 
-/** Whether a thing's bars show: hurt, shield down or selected. */
-const barred = (v: MatchView, t: Unit | Building, max: number): boolean =>
-  t.hp < max || t.shield < shieldMax(t) || v.selected.has(t.id);
-
-function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
-  const s = CELL_PX * v.cam.zoom;
-  for (const u of v.m.units) {
-    const max = UNITS[u.kind].hp;
-    if (u.inside !== 0 || !barred(v, u, max) || !shown(v.m, u)) continue;
-    const p = at(u, v);
-    const g = worldToScreen(v.cam, p.x, p.y - (UNITS[u.kind].air ? AIR_RISE : 0));
-    const top = g.y - s * (u.kind === 'tank' ? 0.95 : isSquad(u.kind) ? 0.75 + spreadOf(squadSize(u.kind)) : 0.75);
-    bars(ctx, g.x, top, s * 0.6, u, max);
-    if (v.selected.has(u.id)) warmthBar(ctx, v.m, u, g.x, top, s * 0.6);
-    drawColdMark(ctx, v.m, u, g.x - s * 0.44, top);
-    const r = rank(u);
-    if (r > 0) chevrons(ctx, g.x, top - 7, r);
-    drawFear(ctx, u, g.x, top - (r > 0 ? 12 : 4), v.m.time);
-  }
-  for (const b of v.m.buildings) {
-    const max = BUILDINGS[b.kind].hp;
-    if (!b.done || !barred(v, b, max) || !shown(v.m, b)) continue;
-    const g = worldToScreen(v.cam, b.x, b.cy);
-    bars(ctx, g.x, g.y - buildingHeight(b, v.cam) - 8, s * b.size * 0.8, b, max);
-  }
-}
-
-/** The flag of the selected building's rally point (doc 258). */
-function drawRallies(ctx: CanvasRenderingContext2D, v: MatchView): void {
-  for (const id of v.selected) {
-    const b = v.m.byId.get(id);
-    if (b?.cat === 'building' && b.side === 0) drawRally(ctx, v.cam, b, v.m.time);
-  }
-}
-
 export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): void {
   const buildings = drawnBuildings(v.m, v.cam);
   v.loads.update(v.m);
@@ -264,7 +233,9 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.floor.drawHigh(ctx, v.m, v.cam);
   drawBurnt(ctx, v.cam, v.m); // the jungle's burnt green (doc 224)
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
-  v.marks.draw(ctx, v.cam, marksLeft(v.storm, v.m.time));
+  const left = marksLeft(v.storm, v.m.time);
+  v.marks.draw(ctx, v.cam, left);
+  drawCraters(ctx, burstView(v), v.bursts, left);
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units, m: v.m };
   const seen = (x: number, y: number): boolean => sees(v.m, 0, x, y);
@@ -284,7 +255,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawFarFires(ctx, v.m, v.cam, seen);
   drawDust(ctx, v.m, v.cam);
   drawPennants(ctx, v.m, v.cam);
-  drawBars(ctx, v);
+  drawBars(ctx, v, (u) => at(u, v));
   drawRallies(ctx, v);
   drawGhosts(ctx, v.cam, v.ghosts);
   drawRoleLook(ctx, v.cam, v.m, (u) => at(u, v));

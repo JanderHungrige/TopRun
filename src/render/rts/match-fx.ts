@@ -1,3 +1,5 @@
+import { calibreOf } from '../../data/rts/calibres';
+import { bursts } from '../../game/rts/bursts';
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { drawRoleFx, isRoleFx, ROLE_LIFE, roleFxOf, type RoleFx } from './roles-look';
@@ -26,6 +28,8 @@ interface Fx {
   y1: number;
   age: number;
   life: number;
+  /** When it is over: a shell's flight ends where its burst begins (doc 277). */
+  end: number;
 }
 
 const LIFE: Readonly<Record<FxKind, number>> = {
@@ -35,6 +39,7 @@ const LIFE: Readonly<Record<FxKind, number>> = {
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
 const SPREAD = 0.4; // cells round a squad's middle its figures fire from
+const TRACER = 0.1; // seconds a shell that lands at once is seen on its way
 
 /** The Stewards' flash an event shows, if any (doc 166); a coat of ice chips and shatters, a horn rings (doc 276). */
 function lightOf(e: MatchEvent): LightFx | IceFx | null {
@@ -51,9 +56,8 @@ export class MatchFx {
   add(e: MatchEvent): void {
     if (this.list.length >= MAX) return;
     if (e.type === 'shot') this.volley(e);
-    if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
+    if (e.type === 'death' && !bursts(e)) this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
     if (e.type === 'bridge' && !e.up) this.push('blast', e.x, e.y, e.x, e.y); // a bridge blown (doc 185)
-    if (e.type === 'mine' || (e.type === 'charge' && e.blast)) this.push('blast', e.x, e.y, e.x, e.y); // docs 195, 196
     if (e.type === 'ranked' && e.side === 0) this.push('promo', e.x, e.y, e.x + e.rank, e.y); // doc 232
     const light = lightOf(e);
     if (light && 'x' in e) this.push(light, e.x, e.y, e.x, e.y);
@@ -63,9 +67,11 @@ export class MatchFx {
 
   /** A shot, or a squad's volley: a tracer from each figure that fired, from round the squad's middle (doc 152). */
   private volley(e: Extract<MatchEvent, { type: 'shot' }>): void {
+    const lands = e.air ? null : calibreOf(e.look, e.by);
+    const end = lands ? Math.max(TRACER, lands.flight + (e.look === 'salvo' ? 0.18 : 0)) : undefined;
     for (let i = 0; i < e.n; i++) {
       const [ox, oy] = i === 0 ? [0, 0] : [Math.sin(i * 2.4) * SPREAD, Math.cos(i * 2.4) * SPREAD];
-      this.push(e.look, e.x0 + ox, e.y0 + oy - RISE, e.x1 + ox * 0.3, e.y1 + oy * 0.3 - RISE);
+      this.push(e.look, e.x0 + ox, e.y0 + oy - RISE, e.x1 + ox * 0.3, e.y1 + oy * 0.3 - RISE, end);
     }
   }
 
@@ -74,13 +80,13 @@ export class MatchFx {
     this.push(attack ? 'pingAttack' : 'ping', x, y, x, y);
   }
 
-  private push(kind: FxKind, x0: number, y0: number, x1: number, y1: number): void {
-    this.list.push({ kind, x0, y0, x1, y1, age: 0, life: LIFE[kind] });
+  private push(kind: FxKind, x0: number, y0: number, x1: number, y1: number, end = LIFE[kind]): void {
+    this.list.push({ kind, x0, y0, x1, y1, age: 0, life: LIFE[kind], end });
   }
 
   update(dt: number): void {
     for (const f of this.list) f.age += dt;
-    if (this.list.some((f) => f.age >= f.life)) this.list = this.list.filter((f) => f.age < f.life);
+    if (this.list.some((f) => f.age >= f.end)) this.list = this.list.filter((f) => f.age < f.end);
   }
 
   draw(ctx: CanvasRenderingContext2D, cam: Camera): void {

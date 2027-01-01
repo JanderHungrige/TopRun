@@ -278,7 +278,7 @@ export abstract class MatchCore implements Scene {
     const { s, fog, floor, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
-      m, store: this.store, cam, marks, camp: s.camp, land: s.land, wild: s.wild, loads: s.loads, dug: s.dug, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
+      m, store: this.store, cam, marks, bursts: s.bursts, camp: s.camp, land: s.land, wild: s.wild, loads: s.loads, dug: s.dug, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
       ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, floor, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen, storm: s.storm,
     });

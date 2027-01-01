@@ -10,11 +10,12 @@ export const FORMS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The ruins and the piece each fills: the first settlers' in the desert, the unknown builders' in the jungle, the farms the
- * Fleet settled and forgot in the steppe. */
+ * Fleet settled and forgot in the steppe, an abandoned research winter in the snow (doc 273). */
 export const RUIN_SIZE = {
   ruin_house: [3, 2], ruin_arch: [3, 2], ruin_well: [2, 3], ruin_dome: [2, 3], ruin_tower: [2, 2],
   ruin_stair: [2, 2], ruin_ring: [2, 2], ruin_wall: [2, 2], ruin_column: [2, 2],
   ruin_barn: [3, 2], ruin_harvester: [3, 2], ruin_wagon: [3, 2], ruin_farmhouse: [3, 2], ruin_windwheel: [2, 3], ruin_silo: [2, 2], ruin_watertank: [2, 2],
+  ruin_hut: [3, 2], ruin_snowcat: [3, 2], ruin_greenhouse: [3, 2], ruin_boat: [3, 2], ruin_mast: [2, 3], ruin_sledge: [2, 2], ruin_shelter: [2, 2],
 } as const;
 export type Ruin = keyof typeof RUIN_SIZE;
 
@@ -22,6 +23,7 @@ export const RUINS_OF: Readonly<Record<World, readonly Ruin[]>> = {
   desert: ['ruin_house', 'ruin_arch', 'ruin_well', 'ruin_dome', 'ruin_tower'],
   jungle: ['ruin_stair', 'ruin_ring', 'ruin_wall', 'ruin_column'],
   steppe: ['ruin_barn', 'ruin_harvester', 'ruin_wagon', 'ruin_farmhouse', 'ruin_windwheel', 'ruin_silo', 'ruin_watertank'],
+  winter: ['ruin_hut', 'ruin_snowcat', 'ruin_greenhouse', 'ruin_boat', 'ruin_mast', 'ruin_sledge', 'ruin_shelter'],
 };
 
 /** Which piece of a map's blocked areas is a ruin: its north-west cell. On turned maps in pairs. */
@@ -45,11 +47,23 @@ export const RUINS: Readonly<Record<MapId, readonly { at: readonly [number, numb
   deadline: [{ at: [24, 30], ruin: 'ruin_wagon' }, { at: [54, 46], ruin: 'ruin_wagon' }, { at: [66, 62], ruin: 'ruin_watertank' }],
   cause: [{ at: [30, 28], ruin: 'ruin_farmhouse' }, { at: [12, 44], ruin: 'ruin_harvester' }, { at: [30, 12], ruin: 'ruin_silo' }],
   horizon: [{ at: [24, 70], ruin: 'ruin_barn' }, { at: [74, 70], ruin: 'ruin_harvester' }, { at: [66, 38], ruin: 'ruin_silo' }, { at: [36, 30], ruin: 'ruin_wagon' }],
+  snowfall: [{ at: [17, 25], ruin: 'ruin_shelter' }, { at: [46, 38], ruin: 'ruin_shelter' }, { at: [28, 9], ruin: 'ruin_hut' }, { at: [31, 51], ruin: 'ruin_sledge' }],
+  firelight: [{ at: [18, 46], ruin: 'ruin_sledge' }, { at: [36, 34], ruin: 'ruin_snowcat' }, { at: [52, 44], ruin: 'ruin_hut' }, { at: [40, 21], ruin: 'ruin_mast' }, { at: [56, 54], ruin: 'ruin_shelter' }],
+  boiler: [{ at: [14, 44], ruin: 'ruin_sledge' }, { at: [22, 18], ruin: 'ruin_greenhouse' }, { at: [44, 14], ruin: 'ruin_mast' }, { at: [38, 54], ruin: 'ruin_snowcat' }],
+  thinice: [{ at: [29, 38], ruin: 'ruin_boat' }, { at: [50, 39], ruin: 'ruin_mast' }, { at: [20, 20], ruin: 'ruin_hut' }, { at: [58, 58], ruin: 'ruin_boat' }],
+  hatchery: [{ at: [24, 44], ruin: 'ruin_greenhouse' }, { at: [45, 26], ruin: 'ruin_greenhouse' }, { at: [4, 38], ruin: 'ruin_shelter' }, { at: [34, 6], ruin: 'ruin_snowcat' }],
+  sunwell: [{ at: [22, 68], ruin: 'ruin_snowcat' }, { at: [34, 78], ruin: 'ruin_hut' }, { at: [22, 22], ruin: 'ruin_mast' }, { at: [72, 46], ruin: 'ruin_greenhouse' }, { at: [66, 14], ruin: 'ruin_hut' }],
+  laststove: [{ at: [10, 22], ruin: 'ruin_sledge' }, { at: [36, 30], ruin: 'ruin_snowcat' }, { at: [26, 9], ruin: 'ruin_shelter' }],
 };
 
 /** The steppe's windbreaks (doc 266): a blocked strip one cell wide is a row of dead poplars, broken here and there. */
 export const WINDBREAK: readonly string[] = [
   'poplar_a', 'poplar_b', 'poplar_c', 'birch_a', 'poplar_b', 'hedge_a', 'poplar_c', 'poplar_a', 'snag_a', 'birch_b', 'poplar_b', 'stump_a',
+];
+
+/** The winter's big spruces: its woods beyond the map's edge and its blocked groves one cell wide (doc 273). */
+export const SPRUCE_WOOD: readonly string[] = [
+  'spruce_a', 'spruce_c', 'spruce_b', 'pine_a', 'spruce_e', 'spruce_d', 'larch_a', 'spruce_f', 'pine_c', 'spruce_h', 'spruce_g', 'birch_a', 'pine_b', 'larch_b', 'snag_a',
 ];
 
 /** The big trees of the jungle's blocked groves, and what stands beside each. */

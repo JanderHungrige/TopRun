@@ -123,13 +123,14 @@ export function drawTile(ctx: Ctx, b: TileState, tile: TileLook, hotkey: string 
   ctx.stroke();
 }
 
-export type SideSign = 'cancel' | 'back' | 'rally';
-export const isSideSign = (id: string): id is SideSign => id === 'cancel' || id === 'back' || id === 'rally';
+export type SideSign = 'cancel' | 'back' | 'rally' | 'burnDown';
+export const isSideSign = (id: string): id is SideSign => id === 'cancel' || id === 'back' || id === 'rally' || id === 'burnDown';
 
-/** The narrow button at the end of a row of tiles: a cross to cancel, an arrow to go back, a flag for the rally point. */
+/** The narrow button at the end of a row of tiles: a cross to cancel, an arrow to go back, a flag for the rally point, a flame to
+ * burn it down for its heat (doc 267). */
 export function drawSideButton(ctx: Ctx, b: TileState, sign: SideSign, hotkey: string | null): void {
   const off = b.enabled === false;
-  const color = off ? COLORS.faint : sign === 'cancel' ? '#ff8f7a' : sign === 'rally' ? '#8fe08f' : COLORS.ink;
+  const color = off ? COLORS.faint : sign === 'cancel' || sign === 'burnDown' ? '#ff8f7a' : sign === 'rally' ? '#8fe08f' : COLORS.ink;
   pill(ctx, b.x, b.y, b.w, b.h, off ? 'rgba(18,24,32,0.8)' : 'rgba(30,48,70,0.9)');
   const [x, y, s] = [b.x + b.w / 2, b.y + b.h / 2 - 5, 9];
   ctx.strokeStyle = color;
@@ -146,6 +147,10 @@ export function drawSideButton(ctx: Ctx, b: TileState, sign: SideSign, hotkey: s
     ctx.lineTo(x - s * 0.7, y - s * 1.2);
     ctx.lineTo(x + s, y - s * 0.5);
     ctx.lineTo(x - s * 0.7, y + s * 0.2);
+  } else if (sign === 'burnDown') {
+    ctx.moveTo(x, y - s * 1.3);
+    ctx.bezierCurveTo(x + s * 1.5, y - s * 0.1, x + s, y + s * 1.2, x, y + s * 1.2);
+    ctx.bezierCurveTo(x - s * 1.1, y + s * 1.2, x - s * 1.1, y, x - s * 0.3, y - s * 0.3);
   } else {
     ctx.moveTo(x + s, y);
     ctx.lineTo(x - s, y);

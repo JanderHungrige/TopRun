@@ -47,6 +47,7 @@ describe('The glowing ground and the salt (doc 166)', () => {
     expect([cellTone(200, 0), cellTone(60, 0), cellTone(0, 0), cellTone(200, 5)]).toEqual(['lit', 'growing', null, 'burnt']);
     expect(sheen('growing', 64)[3]).toBeLessThan(sheen('lit', 200)[3]);
     expect(sheen(null, 0)[3]).toBe(0);
+    expect(sheen('lit', 200, true)[3]).toBeLessThan(sheen('lit', 200)[3] / 3); // on the winter's meadows (doc 273)
   });
 
   it('runs every lit cell’s veins to at least one neighbour, the same ones every time, its knot inside the cell', () => {
@@ -82,8 +83,8 @@ describe('Steward flashes and sounds (doc 166)', () => {
     expect(soundOf({ type: 'rift', side: 1, x: 1, y: 1 }, true)).toBe('rift');
     expect(soundOf({ type: 'renewed', side: 1, kind: 'lancer', x: 1, y: 1 }, true)).toBe('renewed');
     expect(soundOf({ type: 'podsLost', side: 1, x: 1, y: 1, n: 2 }, true)).toBe('podsLost');
-    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: true }, true)).toBe('shieldBreak');
-    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: false }, true)).toBeNull();
+    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: true, ice: false }, true)).toBe('shieldBreak');
+    expect(soundOf({ type: 'shield', side: 1, x: 1, y: 1, broke: false, ice: false }, true)).toBeNull();
     expect(HEAVY.has('beam')).toBe(false);
   });
 });

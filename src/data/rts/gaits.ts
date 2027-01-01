@@ -25,7 +25,7 @@ export const GAITS: Readonly<Record<UnitKind, Gait | null>> = {
   // the commander's
   engineer: BOOT, rifleman: BOOT, rocket: BOOT, medic: BOOT, sniper: BOOT, flamer: BOOT, mortar: BOOT, commando: BOOT,
   crawler: tread(0.24), tank: tread(0.285), flakTank: tread(0.285), carrier: tread(0.28), minelayer: tread(0.27),
-  artillery: wheel(0.27, 4), buggy: wheel(0.22), ambulance: wheel(0.23), stomper: stomp(0.3),
+  artillery: wheel(0.27, 4), buggy: wheel(0.22), ambulance: wheel(0.23), kitchen: wheel(0.23), stomper: stomp(0.3),
   gunship: null, lifter: null, strafer: null,
   // the Swarm
   drone: claw(0.14), warrior: claw(0.13), spitter: claw(0.15), burster: claw(0.12), quill: claw(0.16), delver: claw(0.18, 2),
@@ -35,6 +35,9 @@ export const GAITS: Readonly<Record<UnitKind, Gait | null>> = {
   scav: BOOT, brawler: BOOT, lobber: BOOT, sapper: BOOT, ringleader: BOOT, gunner: BOOT, torch: BOOT, harpooner: BOOT,
   skulker: BOOT, patcher: BOOT, drummer: BOOT, walker: stomp(0.28), hurler: wheel(0.26, 4), racer: wheel(0.14),
   rattler: wheel(0.24), hauler: wheel(0.27, 4), kite: null, blimp: null,
+  // the Ice Hewers: bare feet wound in pelts, runners, a beast's heavy tread
+  cutter: BOOT, axer: BOOT, icethrower: BOOT, damper: BOOT, driftstalker: BOOT, stormcaller: stomp(0.18), shagback: stomp(0.34),
+  sledge: tread(0.16, 2), glacier: tread(0.24, 4), stormbird: null,
   // the Stewards float
   gleaner: null, lancer: null, seer: null, caller: null, bulwark: null, duelist: null, glint: null, piercer: null,
   binder: null, weaver: null, shroud: null, luminary: null, skimmer: null, glimmer: null, dart: null, ferry: null, sail: null,

@@ -59,7 +59,7 @@ describe('Camp Promise (doc 220)', () => {
   });
 
   it('boards the Ground Command\'s ribbons; Brennan speaks of the newest one', () => {
-    expect(COMMAND_RIBBONS).toEqual(['frontier1', 'frontier2', 'frontier3']);
+    expect(COMMAND_RIBBONS).toEqual(['frontier1', 'frontier2', 'frontier3', 'frontier4']);
     expect(ribbonLine([])).toBe('cmd.base.ribbons');
     expect(ribbonLine(['pacific', 'frontier1'])).toBe('cmd.base.ribbon1');
     expect(ribbonLine(['frontier1', 'frontier2'])).toBe('cmd.base.ribbon2');

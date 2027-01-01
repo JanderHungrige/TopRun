@@ -8,7 +8,7 @@ import type { UnitStats } from './match-kinds';
 export type CommanderUnit =
   | 'engineer' | 'crawler' | 'rifleman' | 'rocket' | 'medic' | 'sniper' | 'flamer' | 'mortar' | 'commando'
   | 'tank' | 'artillery' | 'buggy' | 'ambulance' | 'carrier' | 'flakTank' | 'minelayer' | 'stomper' | 'gunship' | 'lifter'
-  | 'strafer';
+  | 'strafer' | 'kitchen';
 
 export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   engineer: unit({
@@ -66,6 +66,10 @@ export const COMMANDER_UNITS: Readonly<Record<CommanderUnit, UnitStats>> = {
   ambulance: unit({
     side: 0, cost: 125, fuel: 25, time: 25, supply: 2, hp: 260, armour: 2, speed: 2.6, radius: 0.5, sight: 8,
     weapon: UNARMED, heal: { rate: 10, reach: 4 }, vehicle: true, madeBy: 'depot',
+  }),
+  /** The winter's field kitchen (doc 267): a stove on wheels. */
+  kitchen: unit({
+    side: 0, cost: 100, time: 22, supply: 2, hp: 220, armour: 1, speed: 2.4, radius: 0.5, sight: 8, weapon: UNARMED, vehicle: true, madeBy: 'hq',
   }),
   carrier: unit({
     side: 0, cost: 125, fuel: 50, time: 28, supply: 3, hp: 320, armour: 3, speed: 2.8, radius: 0.55, sight: 8, madeBy: 'depot',

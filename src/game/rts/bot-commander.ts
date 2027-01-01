@@ -1,4 +1,4 @@
-import type { Brain, Match } from './match';
+import type { Brain, Match, Unit } from './match';
 import { issue } from './match-orders';
 import { supply } from './match-power';
 import { fortify, type FortState } from './bot-fortify';
@@ -13,6 +13,8 @@ import { escortHealers, spot } from './bot-roles';
 import { newIntel, scout, type BotIntel } from './bot-mix';
 import { carry, mineTheWayIn, raid } from './bot-carry';
 import { burnFields, marchTo } from './bot-goals';
+import { bringSoup, keepWarm } from './bot-winter';
+import { MAPS } from '../../data/rts/maps';
 import { UNITS, type UnitKind } from '../../data/rts/match-kinds';
 
 // A scripted commander for headless playtests (docs 126, 131, 137): a steady, average player who mines, pumps fuel,
@@ -32,6 +34,8 @@ export interface BotParams {
   fortify: number;
   /** Researches and trains the new units (doc 137). */
   tech: boolean;
+  /** Stays at home with its army: who holds out does as the briefing says (doc 271). */
+  holds?: boolean;
 }
 
 export const BOT_STEADY: BotParams = { crawlers: 14, attackAt: 24, defend: 14, passive: false, fortify: 1, tech: true };
@@ -40,6 +44,8 @@ export const BOT_TURTLE: BotParams = { ...BOT_STEADY, passive: true, fortify: 2,
 /** The full test's average player (doc 216): fewer miners and a later, bigger attack than the steady bot. The match
  * lengths are read off it; the steady bot sets the difficulty's win bands (doc 144). */
 export const BOT_CASUAL: BotParams = { ...BOT_STEADY, crawlers: 10, attackAt: 32 };
+/** The steady player in a holding mission who never goes out to the nests (doc 271). */
+export const BOT_HOLD: BotParams = { ...BOT_STEADY, holds: true };
 
 const THINK_EVERY = 20;
 const SIDE = 0;
@@ -115,12 +121,14 @@ interface WarState {
  * whose mines are spent goes with what he has (doc 216). */
 const STALL = 120;
 
-/** Specialists that go their own ways (doc 214): carriers, the lifter, the minelayer and the commando. */
-const ON_THEIR_OWN: ReadonlySet<UnitKind> = new Set<UnitKind>(['carrier', 'lifter', 'minelayer', 'commando']);
+/** Specialists that go their own ways (doc 214): carriers, the lifter, the minelayer and the commando; the kitchen comes after the army (doc 267). */
+const ON_THEIR_OWN: ReadonlySet<UnitKind> = new Set<UnitKind>(['carrier', 'lifter', 'minelayer', 'commando', 'kitchen']);
+/** Who fights: the army without its healers and specialists. */
+const fighters = (m: Match): Unit[] => armyOf(m, SIDE).filter((u) => !UNITS[u.kind].heal && !ON_THEIR_OWN.has(u.kind) && u.inside === 0);
 
 function war(m: Match, p: BotParams, s: WarState): void {
   // healers follow on their own (doc 172), the specialists too (doc 214)
-  const army = armyOf(m, SIDE).filter((u) => !UNITS[u.kind].heal && !ON_THEIR_OWN.has(u.kind) && u.inside === 0);
+  const army = fighters(m);
   const danger = threat(m, SIDE, p.defend);
   if (danger) {
     // an enemy up on the home plateau is met where it is; one below it is held at the top of the ramp (doc 187)
@@ -128,6 +136,7 @@ function war(m: Match, p: BotParams, s: WarState): void {
     const hold = home && levelAt(m, danger) !== levelAt(m, home) ? homeStaging(m, SIDE, 8) : danger;
     return attackMove(m, SIDE, army, hold.x, hold.y);
   }
+  if (p.holds || MAPS[m.map].patches.length === 0) return; // nothing to live on out there: it holds what it has (doc 271)
   const strength = strengthOf(army);
   if (s.at === 0) s.at = p.attackAt + m.rng.int(-6, 6);
   if (strength > s.peak) [s.peak, s.peakAt] = [strength, m.time];
@@ -153,6 +162,7 @@ export function commanderBot(p: BotParams = BOT_STEADY): Brain {
   return (m) => {
     if (m.tick % THINK_EVERY !== 13 || m.result) return;
     economy(m, p);
+    keepWarm(m);
     fortify(m, p.fortify, fort);
     if (p.passive) return;
     scout(m, intel);
@@ -161,6 +171,7 @@ export function commanderBot(p: BotParams = BOT_STEADY): Brain {
     production(m, p, intel);
     war(m, p, state);
     escortHealers(m);
+    bringSoup(m, fighters(m));
     spot(m);
     carry(m, state.attacking);
     mineTheWayIn(m, state.attacking);

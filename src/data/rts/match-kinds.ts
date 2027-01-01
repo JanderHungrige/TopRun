@@ -1,4 +1,5 @@
 import { COMMANDER_UNITS, type CommanderUnit } from './commander-kinds';
+import { HEWER_BUILDINGS, HEWER_UNITS, type HewerBuilding, type HewerUnit } from './hewer-kinds';
 import { lineOf, ours } from './kind-helpers';
 import { STEWARD_BUILDINGS, STEWARD_UNITS, type StewardBuilding, type StewardUnit } from './steward-kinds';
 import { SWARM_BUILDINGS, SWARM_UNITS, type SwarmBuilding, type SwarmUnit } from './swarm-kinds';
@@ -6,7 +7,7 @@ import { WARPACK_BUILDINGS, WARPACK_UNITS, type WarpackBuilding, type WarpackUni
 
 // What every unit and building of a Ground Command match costs and can do (docs 123, 124, 128–130, 133–136, 139, 140,
 // 155, 160, 167–170). The commander's units are in commander-kinds.ts. Side 1 is one enemy family a match (doc 154): the
-// Swarm's rows are in swarm-kinds.ts, the Warpacks' in warpack-kinds.ts, the Stewards' in steward-kinds.ts.
+// Swarm's rows are in swarm-kinds.ts, the Warpacks' in warpack-kinds.ts, the Stewards' in steward-kinds.ts, the Ice Hewers' in hewer-kinds.ts.
 // Distances in cells, speeds in cells a second, times in seconds; weapon range is from edge to edge. Prices: `cost`
 // minerals and `fuel` fuel (the Warpacks pay it in scrap, doc 157, the Stewards in light, doc 162).
 
@@ -17,13 +18,16 @@ export type UnitKind =
   | CommanderUnit
   | SwarmUnit
   | WarpackUnit
-  | StewardUnit;
+  | StewardUnit
+  | HewerUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
+  | 'heater' | 'brazier'
   | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'net' | 'mg' | 'bunker' | 'tower' | 'flak'
   | SwarmBuilding
   | WarpackBuilding
-  | StewardBuilding;
+  | StewardBuilding
+  | HewerBuilding;
 
 export interface Weapon {
   damage: number;
@@ -52,10 +56,14 @@ export interface Weapon {
   chain?: number;
   /** The share of what it deals that its bearer gets back as hit points (the maw, doc 209). */
   feeds?: number;
+  /** Seconds of warmth a hit takes (the Ice Hewers' blocks and snow, doc 274). */
+  chills?: number;
+  /** It puts fires out (their snuffers, doc 274). */
+  douses?: boolean;
   /** For the scene's shot effects. */
   look: 'rifle' | 'cannon' | 'acid' | 'melee' | 'mg' | 'flak' | 'rocket' | 'charge' | 'blast' | 'beam' | 'orb' | 'flame' | 'mortar' | 'salvo'
     | 'slug' | 'harpoon' | 'bomb' | 'hurl' | 'blade' | 'lance' | 'bind' | 'sear' | 'chain'
-    | 'burst' | 'spine' | 'web' | 'bore' | 'drip';
+    | 'burst' | 'spine' | 'web' | 'bore' | 'drip' | 'iceblock' | 'icicle' | 'snow';
 }
 
 export interface UnitStats {
@@ -119,6 +127,8 @@ export interface UnitStats {
   veil?: number;
   /** Cells round it in which hidden enemy units are given away (the glimmer, doc 205). */
   detects?: number;
+  /** It calls a blizzard with its horn (the storm caller, doc 274). */
+  callsSnow?: boolean;
 }
 
 export interface BuildingStats {
@@ -175,13 +185,17 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
   ...SWARM_UNITS,
   ...WARPACK_UNITS,
   ...STEWARD_UNITS,
+  ...HEWER_UNITS,
 };
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   hq: ours({
-    cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['crawler', 'engineer'], dropOff: true, sight: 10,
+    cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['crawler', 'engineer', 'kitchen'], dropOff: true, sight: 10,
   }),
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
+  /** The winter's (doc 267): a boiler house that burns fuel, and a drum with a fire in it that burns three minutes. */
+  heater: ours({ cost: 125, time: 25, hp: 500, armour: 1, size: 2 }),
+  brazier: ours({ cost: 20, time: 4, hp: 60, armour: 0, size: 1, solid: false, sight: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
   pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
   barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket', 'medic', 'sniper', 'flamer', 'mortar', 'commando'], sight: 7 }),
@@ -211,14 +225,15 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   ...SWARM_BUILDINGS,
   ...WARPACK_BUILDINGS,
   ...STEWARD_BUILDINGS,
+  ...HEWER_BUILDINGS,
 };
 
 /** What the commander's engineers can build: the base and the defences of doc 129 (an enemy family's: families.ts). */
 export const COMMANDER_BUILDS: readonly BuildingKind[] = [
-  'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
+  'generator', 'heater', 'brazier', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
   'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
 ];
-export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
+export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'heater', 'brazier', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
 export const DEFENCE_KINDS: readonly BuildingKind[] = [
   'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
 ];

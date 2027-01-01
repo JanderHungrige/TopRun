@@ -53,7 +53,7 @@ const PERSONAL: Readonly<Partial<Record<MedalId, (r: SaveData['record'], golds: 
 };
 
 /** The Ground Command's ribbons (doc 222): the world whose every mission has a star. */
-const COMMAND_MEDAL: Readonly<Partial<Record<MedalId, number>>> = { frontier1: 1, frontier2: 2, frontier3: 3 };
+const COMMAND_MEDAL: Readonly<Partial<Record<MedalId, number>>> = { frontier1: 1, frontier2: 2, frontier3: 3, frontier4: 4 };
 
 function earned(id: MedalId, save: SaveData, golds: number): boolean {
   const world = COMMAND_MEDAL[id];

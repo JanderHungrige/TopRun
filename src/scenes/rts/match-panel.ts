@@ -21,6 +21,7 @@ import { makeSpec, nameKey, open, researchLine, researchSpecs, type Spec } from 
 import {
   bridgeSpecs, burnSpecs, carrierSpecs, carryLine, chargeSpecs, flareSpecs, minesSpecs, smokeSpecs, squadSpecs, trenchSpecs, unitLine,
 } from './match-panel-squad';
+import { coldNote, sureSpecs, winterLine, winterSpecs } from './match-panel-winter';
 import { planOf, type Mode } from './match-place';
 
 export { nameKey } from './match-panel-tech';
@@ -64,12 +65,13 @@ const menuButtons = (m: Match, kinds: readonly BuildingKind[]): PanelButton[] =>
   tiles(open(m, kinds).map((k) => makeSpec(m, `b:${k}`, k)), { id: 'back', label: t('rts.m.back') });
 
 function buildingButtons(m: Match, b: Building): PanelButton[] {
-  if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }]);
+  const winter = winterSpecs(m, b); // doc 267
+  if (BUILDINGS[b.kind].holds) return row([{ id: 'leave', label: t('rts.m.leave'), enabled: aboard(m, b) > 0 }, ...winter]);
   const trains = open(m, BUILDINGS[b.kind].trains).map((k) => makeSpec(m, `t:${k}`, k, b));
-  if (trains.length > 0) return tiles(trains, { id: 'rally', label: t('rts.m.rally') }, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 });
+  if (trains.length > 0) return tiles(trains, { id: 'rally', label: t('rts.m.rally') }, { id: 'cancel', label: t('rts.m.cancel'), enabled: b.queue.length > 0 }, ...winter);
   const research = researchSpecs(m, b);
   if (b.research !== null) return row([...research, { id: 'stopResearch', label: t('rts.m.cancel') }]);
-  return row(research);
+  return row([...research, ...winter]);
 }
 
 /** An unfinished site: go on with it when nobody works on it (doc 251), or give it up (doc 231). */
@@ -114,6 +116,7 @@ export function panelButtons(m: Match, ids: readonly number[], mode: Mode): Pane
   const b = things.find(isBuilding);
   if (!b || b.side !== 0 || b.held) return [];
   if (mode.type === 'rally' && rallies(b)) return row(rallySpecs(m, b, mode.all));
+  if (mode.type === 'burnDown') return row(sureSpecs(b));
   return b.done ? buildingButtons(m, b) : row(siteSpecs(m, b));
 }
 
@@ -126,7 +129,7 @@ function buildingState(m: Match, b: Building): string | null {
   const research = researchLine(m, b);
   if (research) return research;
   const k = b.queue[0];
-  if (!k) return null;
+  if (!k) return winterLine(m, b);
   if (b.waiting && !b.training) return t('rts.m.waitSupply');
   const pct = Math.floor((1 - b.trainLeft / UNITS[k].time) * 100);
   return t('rts.m.training', { name: t(nameKey(k)), pct }) + (b.queue.length > 1 ? `  +${b.queue.length - 1}` : '');
@@ -147,10 +150,11 @@ function summary(m: Match, things: Thing[]): string[] {
     const free = extractorOn(m, one) === null;
     return [t('rts.u.vent'), free ? t('rts.m.ventFree') : t('rts.m.fuelLeft', { n: one.amount })];
   }
-  if (isUnit(one)) return [t(nameKey(one.kind)), one.held ? t('rts.m.cutOff') : unitLine(one) + carryLine(m, one)];
+  if (isUnit(one)) return [t(nameKey(one.kind)), one.held && one.side === 0 ? t('rts.m.cutOff') : unitLine(one) + carryLine(m, one) + coldNote(m, one)];
   if (isWreck(one)) return [t(one.battle ? 'rts.u.wreck' : 'rts.u.heap'), t('rts.m.scrapLeft', { n: one.amount })];
   const head = `${t(nameKey(one.kind))}  ${Math.ceil(one.hp)} / ${BUILDINGS[one.kind].hp}`;
   if (one.held) return [head, t('rts.m.cutOff')];
+  if (one.kind === 'cocoon') return [head, t('rts.m.asleep')];
   if (one.side !== 0) return [head]; // what the enemy trains stays hidden
   const state = buildingState(m, one);
   return state ? [head, state] : [head];
@@ -191,7 +195,7 @@ function hintOf(m: Match, mode: Mode): string | null {
       if (!mode.to || !plan) return t('rts.m.lineEnd');
       return t('rts.m.linePlan', { n: plan.count, name: t(nameKey(mode.kind)), cost: plan.cost });
     }
-    case 'normal':
+    case 'normal': case 'burnDown':
     case 'menu':
       return null;
     default:

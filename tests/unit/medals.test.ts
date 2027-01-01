@@ -106,7 +106,7 @@ describe('Medals', () => {
 
   describe('catalogue', () => {
     it('has 60 medals (the 18 of map 1 and the world medals of docs 62, 72, 85 and 110) with English and German names and citations', () => {
-      expect(MEDAL_IDS).toHaveLength(63); // 60 flight medals and the Ground Command's desert, jungle and steppe ribbons (docs 222, 227, 264)
+      expect(MEDAL_IDS).toHaveLength(64); // 60 flight medals and the Ground Command's desert, jungle, steppe and winter ribbons (docs 222, 227, 264, 272)
       for (const id of MEDAL_IDS) {
         expect(MEDALS[id].name.length).toBeGreaterThan(3);
         expect(MEDALS[id].citation.length).toBeGreaterThan(10);

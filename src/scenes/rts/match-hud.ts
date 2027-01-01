@@ -3,6 +3,7 @@ import { power, supply } from '../../game/rts/match-power';
 import { t } from '../../i18n/i18n';
 import { drawPurse, FUEL_COLOR } from '../../render/rts/price-look';
 import { drawReport } from '../../render/rts/report-look';
+import { drawThermometer, THERMO_ROOM } from '../../render/rts/thermometer';
 import { drawVane, VANE_ROOM } from '../../render/rts/wind-look';
 import { COLORS, measure, text } from '../../render/text';
 import { drawButton, drawPanel, type Button } from '../../ui/widgets';
@@ -47,7 +48,8 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
   ] as const;
   const size = 17;
   drawVane(ctx, m, time);
-  let x = m.wind ? 16 + VANE_ROOM : 16;
+  drawThermometer(ctx, m, time);
+  let x = 16 + (m.wind ? VANE_ROOM : m.cold ? THERMO_ROOM : 0);
   for (const p of parts) {
     drawPurse(ctx, p.purse, x + 7, 30, 9); // the same signs as in a price (doc 246)
     x += 20;
@@ -56,7 +58,8 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
   }
   const cx = Math.max(x + 10, 760);
   text(ctx, clock(m.time), cx, 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
-  text(ctx, level, cx + 72, 35, { size: 14, color: COLORS.dim, maxWidth: 90 });
+  const beside = cx + 62 + measure(ctx, level, 14) < HUD_BUTTONS.gust.x - 4; // the winter's thermometer leaves room only under the clock
+  text(ctx, level, beside ? cx + 62 : cx, beside ? 35 : 51, { size: beside ? 14 : 11, color: COLORS.dim, maxWidth: 90 });
   text(ctx, `${fps.toFixed(0)} fps`, 922, 52, { size: 10, align: 'right', color: COLORS.dim });
   const menu: Button = { ...HUD_BUTTONS.menu, label: t('rts.m.menu') };
   drawButton(ctx, menu, false, time);

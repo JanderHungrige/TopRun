@@ -11,7 +11,7 @@ import { podSupply } from './renewal';
 export function supply(m: Match, side: Side): { used: number; cap: number } {
   let used = 0;
   let cap = 0;
-  for (const u of m.units) if (u.side === side && u.hp > 0 && !u.held && mineUnit(m, side, u.kind)) used += UNITS[u.kind].supply;
+  for (const u of m.units) if (u.side === side && u.hp > 0 && !u.held && !u.wild && mineUnit(m, side, u.kind)) used += UNITS[u.kind].supply;
   used += podSupply(m, side); // the fallen waiting to be renewed (doc 163)
   for (const b of m.buildings) {
     if (b.side !== side || b.hp <= 0 || b.held || !mineBuilding(m, side, b.kind)) continue;

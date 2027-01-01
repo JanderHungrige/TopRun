@@ -3,12 +3,14 @@ import { angleDiff, angleOf, turnToward } from './facing';
 import { flowDir, flowField, isOpen, nearestOpen, type FlowField } from './flow';
 import { assignSlots, formationSlots } from './formation';
 import type { Match, Unit } from './match';
-import { laneOf, pathGrid } from './paths';
+import { groupWay, laneOf, pathGrid, wayOf } from './paths';
 import type { Buckets } from './spatial';
 import { stormPace } from './cry-state';
 import { snarePace } from './snares';
 import { FORD_PACE, kindAt } from './terrain';
 import { thicketPace } from './thickets';
+import { coldPace } from './cold';
+import { onLake, shuns } from './ice';
 import { sinCos } from './det-trig';
 
 // How units get about in a match (docs 123, 130, 140): group moves to formation slots as in the look test (doc 122),
@@ -62,7 +64,7 @@ export function advance(m: Match, u: Unit, dx: number, dy: number, dt: number, s
   const s = UNITS[u.kind];
   const want = angleOf(dx, dy);
   const ford = !s.air && kindAt(m.ground, m.cells, u.x, u.y) === 'ford' ? FORD_PACE : 1;
-  const speed = s.speed * stormPace(m, u) * snarePace(u) * ford * thicketPace(m, u);
+  const speed = s.speed * stormPace(m, u) * snarePace(u) * ford * thicketPace(m, u) * coldPace(m, u);
   u.moving = true;
   if (!s.vehicle) {
     u.hull = turnToward(u.hull, want, BODY_TURN * dt);
@@ -94,10 +96,12 @@ export function steerTo(m: Match, u: Unit, x: number, y: number, dt: number, end
   const d = Math.hypot(x - u.x, y - u.y);
   if (d < 1e-3) return;
   let dir = { x: (x - u.x) / d, y: (y - u.y) / d };
-  if (!UNITS[u.kind].air && (d >= STRAIGHT || !lineClear(m, laneOf(u), u.x, u.y, x, y, endClear))) {
-    const f = fieldTo(m, laneOf(u), Math.max(0, Math.min(m.cells - 1, Math.floor(x))), Math.max(0, Math.min(m.cells - 1, Math.floor(y))));
+  const way = wayOf(m, u);
+  if (!UNITS[u.kind].air && (d >= STRAIGHT || !lineClear(m, way, u.x, u.y, x, y, endClear))) {
+    const f = fieldTo(m, way, Math.max(0, Math.min(m.cells - 1, Math.floor(x))), Math.max(0, Math.min(m.cells - 1, Math.floor(y))));
     const along = flowDir(f, u.x, u.y);
     if (along.x !== 0 || along.y !== 0) dir = along;
+    else if (shuns(m, u) && onLake(m, x, y)) return; // the heavy wait ashore for who is out on the ice (doc 268)
   }
   advance(m, u, dir.x, dir.y, dt);
 }
@@ -107,12 +111,11 @@ export const footprintClear = (size: number): number => size * 0.71 + 0.1;
 
 /** Sends units to a point as one group, each to its own slot around it (doc 122). */
 export function orderGroup(m: Match, units: readonly Unit[], x: number, y: number, attack: boolean): void {
-  const side = units[0]?.side;
-  if (side === undefined) return;
-  const lane = units.every((u) => UNITS[u.kind].stride) ? side + 2 : side; // striders alone walk over low cover
-  const g = pathGrid(m, lane);
+  if (units.length === 0) return;
   const cx = Math.max(0, Math.min(m.cells - 1, Math.floor(x)));
   const cy = Math.max(0, Math.min(m.cells - 1, Math.floor(y)));
+  const lane = groupWay(m, units, cx, cy);
+  const g = pathGrid(m, lane);
   const [ox, oy] = isOpen(g, cx, cy) ? [cx, cy] : nearestOpen(g, cx, cy);
   const goal = ox === cx && oy === cy ? { x, y } : { x: ox + 0.5, y: oy + 0.5 };
   const field = fieldTo(m, lane, ox, oy);
@@ -137,6 +140,12 @@ function blocked(u: Unit, d: number, dt: number): boolean {
   return (u.stuck > STUCK_AFTER && d < NEAR) || u.stuck > GIVE_UP;
 }
 
+/** Along a group's field; one that stands where its way is shut (a heavy unit out on the ice, doc 268) takes its own. */
+function wayOut(m: Match, u: Unit, f: FlowField): { x: number; y: number } {
+  const dir = flowDir(f, u.x, u.y);
+  return (dir.x === 0 && dir.y === 0) && onLake(m, u.x, u.y) ? flowDir(fieldTo(m, laneOf(u), f.gx, f.gy), u.x, u.y) : dir;
+}
+
 /** A group move: along the group's field, straight at the slot near the end; true once it is there (or gave up). */
 export function driveGroup(m: Match, u: Unit, group: number, dt: number): boolean {
   const g = m.groups.get(group);
@@ -146,7 +155,7 @@ export function driveGroup(m: Match, u: Unit, group: number, dt: number): boolea
   const inGoal = Math.floor(u.x) === g.field.gx && Math.floor(u.y) === g.field.gy;
   const straight = UNITS[u.kind].air || d < NEAR || inGoal || Math.hypot(u.x - g.x, u.y - g.y) < ring;
   if (straight && blocked(u, d, dt)) return true;
-  const dir = straight ? { x: (u.sx - u.x) / d, y: (u.sy - u.y) / d } : flowDir(g.field, u.x, u.y);
+  const dir = straight ? { x: (u.sx - u.x) / d, y: (u.sy - u.y) / d } : wayOut(m, u, g.field);
   if (dir.x === 0 && dir.y === 0) return true;
   advance(m, u, dir.x, dir.y, dt, g.speed / UNITS[u.kind].speed);
   return false;

@@ -2,10 +2,10 @@
 8 x 8 cells with their shadows, packed into src/assets/rts/terrain/<map> (a match loads only its own map's sheet).
 
   blender --background --factory-startup --python tools/blender/rts/terrain_render.py -- <map> [--rim] [--preview PNG
-      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle|steppe]
+      --region x0,y0,x1,y1] [--samples N] [--px N] [--out DIR] [--world desert|jungle|steppe|winter]
 
 A preview renders the given cell box (beauty and, beside it, _shadow) without packing. A jungle map (its export's
-"world") renders the jungle's basalt, mud and creepers (doc 224), a steppe map its clay banks, grass and railway (doc 266); --world overrides it; the desert is the default.
+"world") renders the jungle's basalt, mud and creepers (doc 224), a steppe map its clay banks, grass and railway (doc 266), a winter map its slate under snow (doc 273); --world overrides it; the desert is the default.
 The map always stands in the land beyond its edge (doc 254; the export's padded grid), so walls out there throw their
 shadow in and the light falls as if the land went on. --rim renders that land itself, <map>_rim: the ring of chunks round
 the map, named in the map's own cells (so from -8 on). A preview's region counts in the padded grid.
@@ -44,7 +44,7 @@ def _args():
     p.add_argument('--samples', type=int, default=64)
     p.add_argument('--out', default=None)
     p.add_argument('--px', type=int, default=None)  # pixels a cell: 96, less than the sprites' 128 (the rim 64)
-    p.add_argument('--world', default=None, choices=('desert', 'jungle', 'steppe'))  # else the map's own, else the desert
+    p.add_argument('--world', default=None, choices=('desert', 'jungle', 'steppe', 'winter'))  # else the map's own, else the desert
     return p.parse_args(argv)
 
 
@@ -254,6 +254,7 @@ def main():
     opts = _args()
     started = time.time()
     data, kind, level = HF.load(os.path.join(HERE, 'maps', f'{opts.map}.json'), True)
+    kind[kind == 'i'] = '.'  # a frozen lake is flat ground here: the game draws its ice (doc 273)
     n, px = kind.shape[0], opts.px or (64 if opts.rim else 96)
     scene = SC.reset()
     scene.render.use_persistent_data = True

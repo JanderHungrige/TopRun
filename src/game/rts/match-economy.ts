@@ -1,4 +1,6 @@
+import { coldWork } from './cold';
 import { buildPace, trainPace } from './doctrine';
+import { frostYield } from './ice-coat';
 import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, CARRY, haulOf, MINE_TIME, SITE_HP, UNITS, type Side } from '../../data/rts/match-kinds';
 import { addBuilding, addUnit, isPatch, isUnit, isVent, setCells, type Building, type Match, type Order, type Patch, type Unit } from './match';
@@ -163,14 +165,14 @@ function spawn(m: Match, b: Building): void {
 }
 
 /** A building's own tick: a Swarm site grows by itself; a finished building researches, presses scrap (the yard,
- * doc 157) and trains its queue, slower when power is short (doc 128). */
+ * doc 157; blue ice grows on the Ice Hewers' halls, doc 274) and trains its queue, slower when power is short (doc 128). */
 export function stepBuilding(m: Match, b: Building, dt: number): void {
   if (!b.done) {
     if (grows(m, b.side)) grow(m, b, dt);
     return;
   }
   stepResearch(m, b, dt);
-  m.fuel[b.side] += (BUILDINGS[b.kind].presses ?? 0) * dt;
+  m.fuel[b.side] += (BUILDINGS[b.kind].presses ?? 0) * frostYield(m, b) * dt;
   const kind = b.queue[0];
   if (!kind) return;
   if (!b.training) {
@@ -182,6 +184,6 @@ export function stepBuilding(m: Match, b: Building, dt: number): void {
     }
     [b.training, b.trainLeft] = [true, UNITS[kind].time];
   }
-  b.trainLeft -= dt * m.share[b.side] * trainPace(m, b.side, b.kind);
+  b.trainLeft -= dt * m.share[b.side] * trainPace(m, b.side, b.kind) * coldWork(m, b);
   if (b.trainLeft <= 0) spawn(m, b);
 }

@@ -81,8 +81,22 @@ function stomp(g: CanvasRenderingContext2D, w: number, h: number): void {
 
 const PAINT: Readonly<Record<GaitKind, (g: CanvasRenderingContext2D, w: number, h: number) => void>> = { tread, wheel, boot, claw, stomp };
 
-export function gaitStamps(px: number): Readonly<Record<GaitKind, HTMLCanvasElement>> {
-  const make = (k: GaitKind): HTMLCanvasElement => canvas(STAMP_SIZE[k][0] * px, STAMP_SIZE[k][1] * px, PAINT[k]);
+/** The same press in snow: what is dark in earth is a blue shadow there, the bright rim is white, and both stand out more. */
+const HOLLOW: Rgb = [74, 92, 124];
+function chill(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const d = g.getImageData(0, 0, w, h);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const [r, gr, b] = d.data[i]! < 128 ? HOLLOW : ([246, 250, 255] as const);
+    [d.data[i], d.data[i + 1], d.data[i + 2], d.data[i + 3]] = [r, gr, b, Math.min(255, d.data[i + 3]! * 1.25)];
+  }
+  g.putImageData(d, 0, 0);
+}
+
+export function gaitStamps(px: number, snow = false): Readonly<Record<GaitKind, HTMLCanvasElement>> {
+  const make = (k: GaitKind): HTMLCanvasElement => canvas(STAMP_SIZE[k][0] * px, STAMP_SIZE[k][1] * px, (g, w, h) => {
+    PAINT[k](g, w, h);
+    if (snow) chill(g, w, h);
+  });
   return { tread: make('tread'), wheel: make('wheel'), boot: make('boot'), claw: make('claw'), stomp: make('stomp') };
 }
 

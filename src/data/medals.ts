@@ -16,7 +16,7 @@ export type MedalId =
   | 'ace' | 'topace' | 'giant' | 'untouchable' | 'gunslinger' | 'catapult'
   | 'offduty5' | 'offduty10' | 'sorties25' | 'sorties100' | 'triple'
   // The Ground Command's ribbons, one per world won (doc 222).
-  | 'frontier1' | 'frontier2' | 'frontier3';
+  | 'frontier1' | 'frontier2' | 'frontier3' | 'frontier4';
 
 export const MEDAL_IDS: readonly MedalId[] = Object.freeze([
   'pacific', 'gulf', 'arctic', 'canyon', 'leviathan', 'victory', 'allstars',
@@ -28,7 +28,7 @@ export const MEDAL_IDS: readonly MedalId[] = Object.freeze([
   'grass', 'saltflats', 'badlands', 'barrows', 'impact', 'victory7', 'allstars7',
   'ace', 'topace', 'giant', 'untouchable', 'gunslinger', 'catapult',
   'offduty5', 'offduty10', 'sorties25', 'sorties100', 'triple',
-  'frontier1', 'frontier2', 'frontier3',
+  'frontier1', 'frontier2', 'frontier3', 'frontier4',
 ] as const);
 
 /** `command`: the Ground Command's ribbons (doc 222) — shown with the others, left out of the flight ladder's rating. */
@@ -126,4 +126,5 @@ export const MEDALS: Readonly<Record<MedalId, MedalDef>> = Object.freeze({
   frontier1: m('frontier1', 'command', 'Desert Frontier Ribbon', 'For making the desert world ready for its new owners.', ['#d9b77a', '#6a1a22', '#7ab8e8'], 'ribbon', 'bronze'),
   frontier2: m('frontier2', 'command', 'Jungle Frontier Ribbon', 'For clearing the jungle world for its new owners.', ['#1f3a22', '#8a8a84', '#e0742a'], 'ribbon', 'bronze'),
   frontier3: m('frontier3', 'command', 'Steppe Frontier Ribbon', 'For reopening the breadbasket.', ['#d8c07a', '#2a221c', '#6f8aa0'], 'ribbon', 'bronze'),
+  frontier4: m('frontier4', 'command', 'Winter Frontier Ribbon', 'For exemplary heating.', ['#eef4f8', '#8fb4cc', '#e0742a'], 'ribbon', 'bronze'),
 });

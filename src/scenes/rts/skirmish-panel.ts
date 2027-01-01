@@ -1,8 +1,8 @@
 import { DIFFICULTIES, type Difficulty } from '../../data/rts/difficulty';
 import type { Family } from '../../data/rts/families';
-import { MAP_IDS, MAPS } from '../../data/rts/maps';
+import { MAPS, SKIRMISH_MAPS } from '../../data/rts/maps';
 import type { MapId, World } from '../../data/rts/match-map';
-import { onMap, SKIRMISH_FAMILIES, takesTwo, tapFamily, type SkirmishChoice } from '../../game/rts/skirmish';
+import { familiesOn, onMap, SKIRMISH_FAMILIES, takesTwo, tapFamily, type SkirmishChoice } from '../../game/rts/skirmish';
 import { beaten, medalOf, recordOf, type SkirmishRecords } from '../../game/rts/skirmish-records';
 import { t } from '../../i18n/i18n';
 import type { UiKey } from '../../i18n/ui-en';
@@ -12,13 +12,13 @@ import { clock } from './match-hud';
 import { difficultyName, levelLine } from './match-menu';
 
 // The free skirmish's panel over the campaign map (doc 190): the maps in a row a world (doc 225) with the picked one's
-// size and ground, the three enemies — two at once on a map with room for them (doc 261) — with what the picked difficulty
+// size and ground, the enemies that live there — two at once on a map with room for them (doc 261) — with what the picked difficulty
 // means against them, the four difficulties, BACK and START.
 
 const BOX = { x: 130, y: 76, w: 1020, h: 588 } as const;
 const LEFT = 160;
 /** The rows: the maps' first one and the way to the next, the enemies, the difficulties. */
-const Y = { maps: 156, row: 50, ground: 326, foes: 360, line: 430, note: 452, levels: 492 } as const;
+const Y = { maps: 150, row: 41, ground: 326, foes: 360, line: 430, note: 452, levels: 492 } as const;
 
 export const MAP_NAME: Readonly<Record<MapId, UiKey>> = {
   dunes: 'rts.map.dunes', saltpan: 'rts.map.saltpan', landing: 'rts.map.landing', pass: 'rts.map.pass',
@@ -27,6 +27,8 @@ export const MAP_NAME: Readonly<Record<MapId, UiKey>> = {
   stilts: 'rts.map.stilts', heart: 'rts.map.heart',
   longgrass: 'rts.map.longgrass', cutoff: 'rts.map.cutoff', granary: 'rts.map.granary', deadline: 'rts.map.deadline',
   cause: 'rts.map.cause', horizon: 'rts.map.horizon',
+  snowfall: 'rts.map.snowfall', firelight: 'rts.map.firelight', boiler: 'rts.map.boiler', thinice: 'rts.map.thinice',
+  hatchery: 'rts.map.hatchery', sunwell: 'rts.map.sunwell', laststove: 'rts.map.laststove',
 };
 const MAP_LINE: Readonly<Record<MapId, UiKey>> = {
   dunes: 'rts.map.dunesLine', saltpan: 'rts.map.saltpanLine', landing: 'rts.map.landingLine', pass: 'rts.map.passLine',
@@ -35,24 +37,26 @@ const MAP_LINE: Readonly<Record<MapId, UiKey>> = {
   hollow: 'rts.map.hollowLine', stilts: 'rts.map.stiltsLine', heart: 'rts.map.heartLine',
   longgrass: 'rts.map.longgrassLine', cutoff: 'rts.map.cutoffLine', granary: 'rts.map.granaryLine',
   deadline: 'rts.map.deadlineLine', cause: 'rts.map.causeLine', horizon: 'rts.map.horizonLine',
+  snowfall: 'rts.map.snowfallLine', firelight: 'rts.map.firelightLine', boiler: 'rts.map.boilerLine', thinice: 'rts.map.thiniceLine',
+  hatchery: 'rts.map.hatcheryLine', sunwell: 'rts.map.sunwellLine', laststove: 'rts.map.laststoveLine',
 };
 const FAMILY_NAME: Readonly<Record<Family, UiKey>> = {
-  warpack: 'rts.family.warpack', steward: 'rts.family.steward', swarm: 'rts.family.swarm',
+  warpack: 'rts.family.warpack', steward: 'rts.family.steward', swarm: 'rts.family.swarm', hewer: 'rts.family.hewer',
 };
 
-const WORLDS: readonly World[] = ['desert', 'jungle', 'steppe'];
+const WORLDS: readonly World[] = ['desert', 'jungle', 'steppe', 'winter'];
 
 /** The map buttons, a row a world. */
 function mapButtons(c: SkirmishChoice): Button[] {
-  return WORLDS.flatMap((world, row) => MAP_IDS.filter((id) => (MAPS[id].world ?? 'desert') === world).map((id, i) => ({
-    id: `map:${id}`, label: t(MAP_NAME[id]), x: LEFT + i * 140, y: Y.maps + row * Y.row, w: 130, h: 44, primary: id === c.map,
+  return WORLDS.flatMap((world, row) => SKIRMISH_MAPS.filter((id) => (MAPS[id].world ?? 'desert') === world).map((id, i) => ({
+    id: `map:${id}`, label: t(MAP_NAME[id]), x: LEFT + i * 140, y: Y.maps + row * Y.row, w: 130, h: 36, primary: id === c.map,
   })));
 }
 
 /** The panel's buttons: `map:<id>`, `fam:<family>`, `lvl:<difficulty>`, `back` and `start`. */
 export function skirmishButtons(c: SkirmishChoice): Button[] {
   const maps = mapButtons(c);
-  const fams = SKIRMISH_FAMILIES.map((f, i) => ({ id: `fam:${f}`, label: t(FAMILY_NAME[f]), x: LEFT + i * 220, y: Y.foes, w: 210, h: 46, primary: f === c.family || f === c.ally }));
+  const fams = familiesOn(c.map).map((f, i) => ({ id: `fam:${f}`, label: t(FAMILY_NAME[f]), x: LEFT + i * 220, y: Y.foes, w: 210, h: 46, primary: f === c.family || f === c.ally }));
   const levels = DIFFICULTIES.map((d, i) => ({ id: `lvl:${d}`, label: difficultyName(d), x: LEFT + i * 180, y: Y.levels, w: 170, h: 48, primary: d === c.level }));
   return [
     ...maps, ...fams, ...levels,
@@ -63,7 +67,7 @@ export function skirmishButtons(c: SkirmishChoice): Button[] {
 
 /** The choice after a tap on a map, enemy or difficulty button; the same choice for any other id. */
 export function pickFrom(c: SkirmishChoice, id: string): SkirmishChoice {
-  const map = MAP_IDS.find((m) => id === `map:${m}`);
+  const map = SKIRMISH_MAPS.find((m) => id === `map:${m}`);
   const family = SKIRMISH_FAMILIES.find((f) => id === `fam:${f}`);
   const level = DIFFICULTIES.find((d) => id === `lvl:${d}`);
   if (map) return onMap(c, map);
@@ -83,8 +87,8 @@ function drawRecords(ctx: CanvasRenderingContext2D, c: SkirmishChoice, records: 
     if (d && b) text(ctx, MEDAL[d].glyph, b.x + b.w - 8, b.y + 16, { size: 13, align: 'right', color: MEDAL[d].color, shadow: true });
   };
   const buttons = skirmishButtons(c);
-  for (const id of MAP_IDS) medal(medalOf(records, id, c.family, onMap(c, id).ally), buttons.find((b) => b.id === `map:${id}`));
-  for (const f of SKIRMISH_FAMILIES) medal(medalOf(records, c.map, f), buttons.find((b) => b.id === `fam:${f}`));
+  for (const id of SKIRMISH_MAPS) medal(medalOf(records, id, c.family, onMap(c, id).ally), buttons.find((b) => b.id === `map:${id}`));
+  for (const f of familiesOn(c.map)) medal(medalOf(records, c.map, f), buttons.find((b) => b.id === `fam:${f}`));
   const best = recordOf(records, c);
   const line = best === null ? t('rts.sk.noBest') : t('rts.sk.best', { time: clock(best) });
   text(ctx, line, 1120, 522, { size: 16, align: 'right', color: best === null ? COLORS.dim : COLORS.gold, maxWidth: 220 });

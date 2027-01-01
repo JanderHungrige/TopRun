@@ -17,15 +17,15 @@ import { WORLD_TITLE } from './map-top';
 // yet". ↑/↓ pick a tape, ←/→ or a tap on a side label pick the side, ENTER / tap plays, ESC or BACK back to the base.
 
 const SLEEVE: Readonly<Record<WorldId, string>> = {
-  1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e', 8: '#c08a4a', 9: '#1f4a34', 10: '#8a7a4a',
+  1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e', 8: '#c08a4a', 9: '#1f4a34', 10: '#8a7a4a', 11: '#6f8494',
 };
 const SCREEN: Rect = { x: 160, y: 168, w: 400, h: 225 };
 
-/** Ten tapes in a column (docs 110, 253, 264): 51 px a row, so the last one ends on the floor. */
-const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 92 + i * 51, w: 470, h: 47 });
+/** Eleven tapes in a column (docs 110, 253, 264, 271): 47 px a row, so the last one ends on the floor. */
+const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 90 + i * 47, w: 470, h: 44 });
 const SIDE_KEY: Readonly<Record<TapeSide, UiKey>> = { welcome: 'tapes.welcome', victory: 'tapes.victory' };
 /** A side's label on the tape (it picks the side when tapped). */
-const sideRect = (r: Rect, k: number): Rect => ({ x: r.x + 136 + k * 150, y: r.y + 26, w: 142, h: 19 });
+const sideRect = (r: Rect, k: number): Rect => ({ x: r.x + 136 + k * 150, y: r.y + 21, w: 142, h: 17 });
 
 export class TapesScene implements Scene {
   private time = 0;
@@ -166,19 +166,19 @@ export class TapesScene implements Scene {
     ctx.fillStyle = recorded ? SLEEVE[tape.world] : '#3a3f48';
     ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = recorded ? '#f0efea' : '#8a90aa';
-    ctx.fillRect(r.x + 120, r.y + 6, r.w - 140, r.h - 12);
+    ctx.fillRect(r.x + 120, r.y + 3, r.w - 140, r.h - 6);
     ctx.fillStyle = '#120b14';
-    ctx.fillRect(r.x + 16, r.y + 7, 88, 36);
+    ctx.fillRect(r.x + 16, r.y + 4, 88, 36);
     for (const cx of [r.x + 38, r.x + 82]) {
       ctx.fillStyle = '#f0efea';
       ctx.beginPath();
-      ctx.arc(cx, r.y + 25, 10, 0, Math.PI * 2);
+      ctx.arc(cx, r.y + 22, 10, 0, Math.PI * 2);
       ctx.fill();
     }
     const ink = recorded ? '#120b14' : '#3a3f48';
     const title = recorded ? `${t('tapes.world', { n: tape.world })} · ${t(WORLD_TITLE[tape.world])}` : t('tapes.world', { n: tape.world });
-    text(ctx, title, r.x + 136, r.y + 22, { size: 17, display: true, color: ink, maxWidth: r.w - 170 });
-    if (!recorded) text(ctx, t('tapes.blank'), r.x + 136, r.y + 40, { size: 13, color: ink, maxWidth: r.w - 170 });
+    text(ctx, title, r.x + 136, r.y + 17, { size: 15, display: true, color: ink, maxWidth: r.w - 170 });
+    if (!recorded) text(ctx, t('tapes.blank'), r.x + 136, r.y + 34, { size: 13, color: ink, maxWidth: r.w - 170 });
     sides.forEach((sd, k) => this.drawSide(ctx, sideRect(r, k), sd, on && sides[Math.min(this.side, sides.length - 1)] === sd));
     if (on) {
       ctx.strokeStyle = COLORS.gold;
@@ -190,7 +190,7 @@ export class TapesScene implements Scene {
   private drawSide(ctx: CanvasRenderingContext2D, r: Rect, side: TapeSide, lit: boolean): void {
     ctx.fillStyle = lit ? COLORS.gold : 'rgba(18,11,20,0.12)';
     ctx.fillRect(r.x, r.y, r.w, r.h);
-    text(ctx, t(SIDE_KEY[side]), r.x + r.w / 2, r.y + 15, { size: 12, display: true, align: 'center', color: '#120b14', maxWidth: r.w - 8 });
+    text(ctx, t(SIDE_KEY[side]), r.x + r.w / 2, r.y + 13, { size: 12, display: true, align: 'center', color: '#120b14', maxWidth: r.w - 8 });
   }
 
   render(ctx: CanvasRenderingContext2D): void {

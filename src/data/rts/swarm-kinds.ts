@@ -9,7 +9,7 @@ export type SwarmUnit =
   | 'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard'
   | 'burster' | 'quill' | 'delver' | 'spinner' | 'nurse' | 'borer' | 'maw'
   | 'feeler' | 'thorn' | 'bearer' | 'drifter';
-export type SwarmBuilding = 'hive' | 'nest' | 'tap' | 'lasher' | 'stalk';
+export type SwarmBuilding = 'hive' | 'nest' | 'tap' | 'lasher' | 'stalk' | 'cocoon';
 
 /** The first six (docs 125, 136). */
 const BROOD_ONE: Readonly<Record<'drone' | 'warrior' | 'spitter' | 'glider' | 'brute' | 'bombard', UnitStats>> = {
@@ -103,6 +103,8 @@ export const SWARM_BUILDINGS: Readonly<Record<SwarmBuilding, BuildingStats>> = {
     ],
   }),
   tap: theirs({ cost: 50, time: 20, hp: 450, armour: 1, size: 2, onVent: true }),
+  /** A frozen nest (doc 269): nobody grows it, it sees nothing. */
+  cocoon: theirs({ cost: 0, time: 1, hp: 260, armour: 0, size: 2, sight: 0 }),
   // its two defences (doc 218): a barbed mound for the ground, an acid stalk for the air
   lasher: theirs({
     cost: 100, time: 30, hp: 700, armour: 2, size: 2, sight: 7,

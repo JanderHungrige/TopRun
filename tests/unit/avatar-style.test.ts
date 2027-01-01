@@ -10,11 +10,11 @@ import { crewFrames, CUSTOM_KEYS, customFrames, customUrls, fixedFrames } from '
 
 const FILES = import.meta.glob<string>('../../src/assets/portraits/**/*.png', { eager: true, query: '?inline', import: 'default' });
 // The chief and Shooter also come in the sea's and space's outfits (doc 76), Duke in each new world's (doc 97); the steppe
-// brings Ortega and Novak (doc 111).
+// brings Ortega and Novak (doc 111); the ground campaign Halvorsen and, in the winter, Nyland (docs 262, 272).
 const FIXED_NAMES = [
   'admiral', 'shooter', 'chief', 'wingman', 'chief-sea', 'chief-space', 'shooter-sea', 'shooter-space', 'chief-jungle', 'shooter-jungle',
   'chief-steppe', 'shooter-steppe', 'wingman-mountain', 'wingman-sea', 'wingman-space', 'wingman-jungle', 'wingman-steppe',
-  'major', 'doc', 'ortega', 'novak', 'reel', 'halvorsen', ...AVATAR_IDS,
+  'major', 'doc', 'ortega', 'novak', 'reel', 'halvorsen', 'nyland', ...AVATAR_IDS,
 ];
 
 /** The bytes of a bundled PNG (Vite inlines it as a base64 data URL here). */
@@ -89,8 +89,8 @@ describe('portrait images', () => {
     expect(fixedFrames('admiral')?.blink).toBeUndefined(); // sunglasses: never a blink frame
   });
 
-  it.each(['desert', 'jungle'])('has a face, an open mouth and closed eyes for everybody who talks in the %s (doc 245)', (world) => {
-    const missing = CREW_IDS.filter((id) => Object.values(crewFrames(id, world) ?? {}).filter(Boolean).length !== 3);
+  it.each(['desert', 'jungle'])('has a face, an open mouth and closed eyes for everybody who talks in the %s (doc 245; the kitchen drives only in the winter)', (world) => {
+    const missing = CREW_IDS.filter((id) => id !== 'kitchen').filter((id) => Object.values(crewFrames(id, world) ?? {}).filter(Boolean).length !== 3);
     expect(missing).toEqual([]);
   });
 

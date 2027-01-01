@@ -9,12 +9,13 @@ import { HUD_BUTTONS } from './match-hud';
 import { say, type Session } from './match-session';
 
 // The gust button (doc 248): it sends a sandstorm over the desert, a cloudburst over the jungle or a wall of dust and torn
-// grass over the steppe (doc 266), and the ground is clean.
+// grass over the steppe (doc 266), a whiteout over the snow (doc 273), and the ground is clean.
 
 const STORM_OF = {
   desert: { sound: 'sandstorm', line: 'rts.m.sandstorm' },
   jungle: { sound: 'cloudburst', line: 'rts.m.cloudburst' },
   steppe: { sound: 'sandstorm', line: 'rts.m.dustwall' },
+  winter: { sound: 'sandstorm', line: 'rts.m.whiteout' },
 } as const satisfies Readonly<Record<World, { sound: string; line: UiKey }>>;
 
 /** The button was pressed: one storm at a time. */

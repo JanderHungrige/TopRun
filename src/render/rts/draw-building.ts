@@ -2,14 +2,17 @@ import { BUILDING_ART } from '../../data/rts/art';
 import { lightBuilding, livingBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import { dirIndex } from '../../game/rts/facing';
-import { DT, type Building, type Patch, type Vent } from '../../game/rts/match';
+import { DT, type Building, type Match, type Patch, type Vent } from '../../game/rts/match';
+import { stirring } from '../../game/rts/sleepers';
 import { siteStage, worked } from '../../game/rts/site-stage';
 import { CELL_PX, worldToScreen } from '../../game/rts/view';
 import { plainName, variantName, variantOf, variantsOf } from './art-variant';
 import { buildingLook, patchFrame } from './building-look';
 import { drawBurning, drawPulse } from './burning';
+import { drawColdHouse } from './cold-look';
 import type { ArtView } from './draw-unit';
 import { gateOpen, isLine, lineFrames, STEP, type Dir, type LineKind, type Neighbours, type Walker } from './line-pieces';
+import { drawHearth } from './hearths';
 import { frameIndex, type Sheet } from './sheet';
 import { drawBar, drawDust } from './site-fx';
 import { drawFinish, drawSite } from './site-look';
@@ -84,7 +87,15 @@ export interface BuildingScene {
   grid: LineGrid;
   cells: number;
   walkers: readonly Walker[];
+  /** The match, for how cold a house is and how near a frozen nest is to waking (docs 267, 269). */
+  m: Match;
 }
+
+/** From here on a frozen nest sweats: a warning in time. */
+const SWEATS = 0.25;
+const sweating = (sc: BuildingScene, b: Building): boolean => b.kind === 'cocoon' && stirring(sc.m, b.id) >= SWEATS;
+/** What the cold slows down: whoever trains or researches. */
+const works = (b: Building): boolean => (BUILDINGS[b.kind].trains?.length ?? 0) > 0 || b.queue.length > 0;
 
 /** A site whose building's picture is still on its way shows its ground and scaffold; anything else gets a stand-in. */
 function drawnBare(ctx: CanvasRenderingContext2D, v: ArtView, b: Building): boolean {
@@ -104,7 +115,7 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
     return true;
   }
   const look = buildingLook(b, BUILDINGS[b.kind].hp);
-  const i = lookFrame(sheet, b, look.frame);
+  const i = lookFrame(sheet, b, look.frame === 'done' && sweating(sc, b) ? 'sweat' : look.frame);
   if (look.site !== null) {
     drawSite(ctx, v, sheet, i, b);
     return true;
@@ -116,6 +127,7 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   ctx.globalAlpha *= look.fade;
   sheet.draw(ctx, i, g.x, g.y, v.cam.zoom * look.grow);
   ctx.restore();
+  if (b.kind === 'brazier' || b.kind === 'heater') drawHearth(ctx, b, g.x, g.y, CELL_PX * v.cam.zoom, v.time);
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
   if (built) drawFinish(ctx, v, b, false);
   const width = b.size * CELL_PX * v.cam.zoom;
@@ -124,6 +136,7 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   if (lightBuilding(b.kind)) drawLightWork(ctx, b, look, g.x, g.y, CELL_PX * v.cam.zoom, height, v.time);
   if (look.burning === 'sparks') drawSparks(ctx, b.id, g.x, g.y, width * 0.8, height, v.time);
   else if (look.burning) drawBurning(ctx, look.burning, b.id, g.x, g.y, width * 0.8, height, v.time);
+  if (b.side === 0) drawColdHouse(ctx, sc.m, b, g.x + width * 0.34, g.y - height * 0.8, works(b));
   return true;
 }
 

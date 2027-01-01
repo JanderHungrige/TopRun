@@ -25,6 +25,7 @@ export type Mode =
   | { type: 'charge' }
   | { type: 'burn' }
   | { type: 'smoke' }
+  | { type: 'burnDown' }
   | { type: 'rally'; all: boolean }
   | { type: 'menu'; menu: Menu }
   | { type: 'place'; kind: BuildingKind; worker: number; at: Cell | null }

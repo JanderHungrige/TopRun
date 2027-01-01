@@ -11,4 +11,5 @@ SHEETS = [PT.sheet('army_portraits', [
     ('flamer', 'flamer', 2.3, 0.28), ('mortar', 'mortar', 2.3, 0.28), ('carrier', 'carrier', 0.9, 0.32),
     ('flakTank', 'flak_tank', 0.92, 0.36), ('commando', 'commando', 2.3, 0.28), ('minelayer', 'minelayer', 0.92, 0.32),
     ('lifter', 'lifter', 0.6, 0.4), ('strafer', 'strafer', 0.72, 0.32),
+    ('kitchen', 'kitchen', 0.9, 0.36),
 ], mask=True)]

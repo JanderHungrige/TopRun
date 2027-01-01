@@ -9,8 +9,8 @@ export type Refusal = 'cost' | 'fuel' | 'locked' | 'place' | 'queue' | 'kind' | 
 
 export type MatchEvent =
   | { type: 'shot'; side: Side; look: Weapon['look']; x0: number; y0: number; x1: number; y1: number; n: number }
-  /** `held`: one of the cut-off outpost's (doc 262). */
-  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number; held?: boolean }
+  /** `held`: one of the cut-off outpost's (doc 262); `burnt`: our own, burnt down for its heat, or a fire drum burnt out (doc 267). */
+  | { type: 'death'; side: Side; kind: UnitKind | BuildingKind; x: number; y: number; building: boolean; size: number; held?: boolean; burnt?: boolean }
   | { type: 'built'; side: Side; kind: BuildingKind; id: number }
   | { type: 'trained'; side: Side; kind: UnitKind; id: number }
   | { type: 'researched'; side: Side; kind: ResearchKind; level: number }
@@ -23,7 +23,7 @@ export type MatchEvent =
   | { type: 'ranked'; side: Side; kind: UnitKind; x: number; y: number; rank: number }
   | { type: 'storm'; side: Side }
   | { type: 'broke'; side: Side; x: number; y: number; n: number }
-  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean }
+  | { type: 'shield'; side: Side; x: number; y: number; broke: boolean; ice: boolean }
   | { type: 'rift'; side: Side; x: number; y: number }
   | { type: 'riftClosed'; side: Side; x: number; y: number }
   | { type: 'stepped'; side: Side; x: number; y: number }
@@ -42,4 +42,16 @@ export type MatchEvent =
   /** Our outpost is reached (doc 262); an allied camp's main has fallen while the other's stands (doc 261). */
   | { type: 'relieved'; side: Side; x: number; y: number }
   | { type: 'campFell'; side: Side; family: Family; x: number; y: number }
+  /** The winter (docs 267–269): a unit's warmth is gone, a heat plant goes out or is lit again, a blizzard, a light of the
+   * Stewards' has gone out and the whole map is colder; the ice cracks, breaks, something sinks; a frozen nest wakes. */
+  | { type: 'cold'; side: Side; x: number; y: number }
+  | { type: 'heat'; side: Side; x: number; y: number; on: boolean }
+  | { type: 'blizzard'; side: Side; phase: 'soon' | 'on' | 'over' }
+  | { type: 'colder'; side: Side; x: number; y: number; by: number }
+  | { type: 'crack'; side: Side; x: number; y: number }
+  | { type: 'iceBroke'; side: Side; x: number; y: number }
+  | { type: 'sunk'; side: Side; kind: UnitKind; x: number; y: number }
+  | { type: 'woke'; side: Side; x: number; y: number }
+  /** The Ice Hewers (doc 274): one of the commander's fires put out; a storm caller blows its horn. */
+  | { type: 'doused' | 'horn'; side: Side; x: number; y: number }
   | { type: 'smoke'; side: Side; x0: number; y0: number; x: number; y: number };

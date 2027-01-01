@@ -56,11 +56,11 @@ the drawing of the world and HUD. Two scenes build on it:
 - `MatchScene` (the skirmish, unchanged in play): the difficulty chooser first, MENU with RESTART, the end screen.
 - `RtsMissionScene` (`mission-scene.ts`): a mission of the COMMAND campaign.
 
-The core asks its scene for: one tick (`stepOnce`), the difficulty shown, the camo scheme, what a tap on the overlay or
+The core asks its scene for: one tick (`stepOnce`), the difficulty shown, the world's camo scheme, what a tap on the overlay or
 the end screen does, and what to draw on top (objectives, radio, debrief).
 
 ## The mission scene
-**Start.** The difficulty is the pilot's COMMAND difficulty (doc 175; Normal if none), the camo scheme theirs. A play of
+**Start.** The difficulty is the pilot's COMMAND difficulty (doc 175; Normal if none). A play of
 this mission in the save is continued: the overlay *replay* shows a bar while `advanceReplay` runs slices of 100 ticks
 for up to 40 ms a frame (so the bar moves smoothly on an iPad); then Brennan welcomes the player back. A log that
 breaks the replay starts the mission afresh. Otherwise a new seed, an empty log, and Brennan's or Ortega's go line. The
@@ -107,7 +107,7 @@ rest out; a kind new in this mission (`Match.fresh`, from `newIn`) carries a gol
 **The debrief** (`mission-end.ts`) comes up 2.5 s after the end, so Brennan's last line on the radio is read over the
 battlefield first (a tap skips the wait); the stars are recorded at once. It shows MISSION ACCOMPLISHED or MISSION FAILED, the mission's name, three stars (gold as
 earned, the best so far shown when it is higher), the goals and bonuses ticked or crossed, the time against the par,
-a camo scheme the new stars opened; NEXT MISSION (won, and a next one exists), RETRY and CAMPAIGN.
+a doctrine the new stars opened; NEXT MISSION (won, and a next one exists), RETRY and CAMPAIGN.
 
 ## Dev
 `?lab=rts-mission&mission=c1m3` opens a mission directly in the dev build (the campaign map opens it in the game,
@@ -121,7 +121,6 @@ doc 177).
   replays to the same checksum.
 - `rts-missions.test.ts`: `fresh` holds the kinds new in the mission (none in mission 1 and the skirmish); a mission
   is won by its goals, not by the enemy HQ falling, and lost with its own HQ.
-- `rts-command-save.test.ts`: `camoOpened` names the schemes a result opened, for the debrief.
 
 ## Since then
 - 2026-12-31: The goals can be hidden and shown again with a tap (doc 257).

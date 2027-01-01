@@ -42,13 +42,17 @@ export function veinsTo(cx: number, cy: number): [number, number][] {
   return out;
 }
 
-/** A cell's sheen as an RGBA pixel: violet where lit or growing, near black where burnt, clear where bare. */
-export function sheen(tone: CellTone, glow: number): [number, number, number, number] {
+/** How much of the sheen lies on the winter's meadows (doc 273): more, and the grass under it looks brown. */
+const MEADOW = 0.22;
+
+/** A cell's sheen as an RGBA pixel: violet where lit or growing (a breath of it on a meadow), near black where burnt, clear where bare. */
+export function sheen(tone: CellTone, glow: number, meadow = false): [number, number, number, number] {
+  const k = meadow ? MEADOW : 1;
   switch (tone) {
     case 'lit':
-      return [80, 14, 92, 64];
+      return [80, 14, 92, Math.round(64 * k)];
     case 'growing':
-      return [80, 14, 92, Math.round((36 * glow) / LIT)];
+      return [80, 14, 92, Math.round((36 * k * glow) / LIT)];
     case 'burnt':
       return [22, 12, 14, 140];
     case null:
@@ -91,7 +95,7 @@ export class GlowLayer {
     for (let i = 0; i < this.cells * this.cells; i++) {
       const [cx, cy] = [i % this.cells, Math.floor(i / this.cells)];
       const tone = this.shows(m, i) ? cellTone(m.glow[i] ?? 0, m.scorch[i] ?? 0) : null;
-      this.image.data.set(sheen(tone, m.glow[i] ?? 0), i * 4);
+      this.image.data.set(sheen(tone, m.glow[i] ?? 0, m.cold !== null), i * 4);
       if (tone !== 'lit') continue;
       const [x0, y0] = knot(cx, cy);
       if (cellHash(cx, cy) % 7 === 0) knots.rect(x0 - 1, y0 - 1, 2, 2);

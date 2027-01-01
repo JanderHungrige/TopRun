@@ -18,13 +18,21 @@ LUMA = np.array([0.3, 0.59, 0.11])
 SCALE, COLOURS = 4, 112
 CROP = (160, 60)  # the salute edit's crop on the 320 x 180 grid (dev/ceremony-sets.py)
 # Per stage: the crew's box on the 320 x 180 grid (x0, y0, x1, y1), how bright the cloth is there, the light's tint.
-CREW = {'confidence': ((43, 88, 139, 126), 0.78, (1.0, 0.98, 0.94))}
+CREW = {
+    'confidence': ((43, 88, 139, 126), 0.78, (1.0, 0.98, 0.94)),
+    'comfort': ((52, 82, 130, 131), 0.8, (0.84, 0.93, 1.1)),
+}
+# Per stage: how dark and how light its undyed uniforms are, and how much bluer than red (moonlight on grey; a tent's canvas is not).
+TONES = {'confidence': ((52, 126), None), 'comfort': ((60, 182), (16, 72))}
 
 
-def uniform(rgb):
-    """Grey and neither black gear nor lit skin: the undyed uniform."""
+def uniform(rgb, stage):
+    """Grey (by moonlight: blue) and neither black gear nor lit skin: the undyed uniform."""
     lum = rgb @ LUMA
-    return (rgb.max(axis=2) - rgb.min(axis=2) < 26) & (lum > 52) & (lum < 126)
+    (lo, hi), cool = TONES[stage]
+    blue = rgb[..., 2] - rgb[..., 0]
+    plain = (blue > cool[0]) & (blue < cool[1]) if cool else rgb.max(axis=2) - rgb.min(axis=2) < 26
+    return plain & (lum > lo) & (lum < hi)
 
 
 def dress(rgb, mask, at, cloth, bright, tint):
@@ -55,7 +63,7 @@ def salute(edits, stage, at, alpha, worn_for):
     part = np.s_[y:y + alpha.shape[0], x:x + alpha.shape[1]]
     src, rgb = (grid(os.path.join(edits, f'{stage}-{k}.png'), CROP)[part] for k in ('crew-src', 'crew'))
     new = np.abs(rgb - src).sum(axis=2) > 40  # the sky and the barn beside an arm are no sleeve
-    return worn_for(rgb, uniform(rgb) & (alpha > 0) & (new | (np.arange(rgb.shape[0])[:, None] + at[1] >= CREW[stage][0][1])), at)
+    return worn_for(rgb, uniform(rgb, stage) & (alpha > 0) & (new | (np.arange(rgb.shape[0])[:, None] + at[1] >= CREW[stage][0][1])), at)
 
 
 def main(edits, root, ts, cloth_path, *stages):
@@ -68,7 +76,8 @@ def main(edits, root, ts, cloth_path, *stages):
 
         plate = grid(os.path.join(edits, f'{stage}.png'))
         mask = np.zeros(plate.shape[:2], bool)
-        mask[y0:y1, x0:x1] = uniform(plate)[y0:y1, x0:x1]
+        mask[y0:y1, x0:x1] = uniform(plate, stage)[y0:y1, x0:x1]
+        mask &= np.roll(mask, 1, 0) | np.roll(mask, -1, 0)  # a line one pixel high is a shadow on the ground
         pal = worn_for(plate, mask, (0, 0)).quantize(COLOURS, method=Image.Quantize.MEDIANCUT, kmeans=6, dither=Image.Dither.NONE)
         pal.save(os.path.join(root, f'{stage}.png'), optimize=True)
         at, over = overlay_at(ts, stage), os.path.join(root, f'{stage}-crew-salute.png')

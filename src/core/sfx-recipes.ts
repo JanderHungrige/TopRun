@@ -1,4 +1,5 @@
 import { filterNode, gainNode, noiseNode, oscNode, SILENT } from './audio-nodes';
+import { WINTER_GAP, WINTER_SFX, WINTER_SPAM, type WinterSfx } from './sfx-winter';
 import { FIELD_GAP, FIELD_HEAVY, FIELD_SFX, FIELD_SPAM, type FieldSfx } from './sfx-field';
 import { arp, hiss, thump, tone, type Layer, type Tone } from './sfx-layers';
 import { syllable } from './sfx-voice';
@@ -15,14 +16,15 @@ type LayerSfx =
   | 'healed' | 'stomp' | 'flame' | 'mortar';
 /** Procedural babble syllables (see sfx-voice.ts). */
 type VoiceSfx = 'voice' | 'radioVoice';
-export type SfxName = LayerSfx | FieldSfx | VoiceSfx;
+export type SfxName = LayerSfx | FieldSfx | WinterSfx | VoiceSfx;
 
 export interface SfxOptions { volume?: number; pan?: number /* -1..1 */; pitch?: number /* rate multiplier */ }
 
 const alarm = (): Tone[] => Array.from({ length: 8 }, (_, i) =>
   tone('square', i % 2 ? 660 : 880, i % 2 ? 640 : 860, 0.04, 0.11, { at: i * 0.17, a: 0.01, h: 0.12 }));
 
-const SFX: Record<LayerSfx | FieldSfx, Layer[]> = {
+const SFX: Record<LayerSfx | FieldSfx | WinterSfx, Layer[]> = {
+  ...WINTER_SFX,
   ...FIELD_SFX, // the Ground Command's guns, works and weather (doc 233)
   gun: [tone('square', 1400, 420, 0.05, 0.2), hiss('highpass', 3200, 1500, 0.04, 0.28), thump(240, 70, 0.03, 0.06, 0.26)],
   // Bofors 40 mm (doc 46): a deep, slow thump with a short bark, well below the gun.
@@ -181,14 +183,14 @@ const SFX: Record<LayerSfx | FieldSfx, Layer[]> = {
 
 /** Rapid-fire sounds: rate-limited, pitch-jittered, and dropped (instead of voice-stealing) at the cap. */
 export const SPAM: Partial<Record<SfxName, number>> = {
-  gun: 0.045, hit: 0.03, enemyShot: 0.06, explosionSmall: 0.04, rocket: 0.05, enemyMissile: 0.09, zap: 0.05, ...FIELD_SPAM,
+  gun: 0.045, hit: 0.03, enemyShot: 0.06, explosionSmall: 0.04, rocket: 0.05, enemyMissile: 0.09, zap: 0.05, ...FIELD_SPAM, ...WINTER_SPAM,
 };
 /** Minimum seconds between two triggers of the same sound. */
 export const GAP: Partial<Record<SfxName, number>> = {
   missile: 0.06, explosionLarge: 0.06, explosionHuge: 0.15, pickup: 0.04, cash: 0.04, uiMove: 0.03,
   flare: 0.08, splash: 0.08, bombDrop: 0.08, warning: 1.4, playerHit: 0.08,
   voice: 0.055, radioVoice: 0.055, radioClick: 0.05, chalk: 0.06, wipe: 0.1, clap: 0.05,
-  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2, flame: 0.25, mortar: 0.2, ...FIELD_GAP,
+  beam: 0.25, rift: 1, renewed: 0.4, shieldBreak: 0.15, podsLost: 1, healed: 0.3, stomp: 0.2, flame: 0.25, mortar: 0.2, ...FIELD_GAP, ...WINTER_GAP,
 };
 
 /** Impacts and launches: played into the low-shelf impact bus (doc 01 Audio). UI sounds never are. */

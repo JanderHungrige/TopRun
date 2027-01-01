@@ -51,8 +51,11 @@ describe('RTS art sets (doc 145)', () => {
           expect([m.dirs, m.frames.length], id).toEqual([16, 16]);
           continue;
         }
-        const poses = isSquad(k) ? [...POSES, 'down'] : POSES; // squads' figures fall (doc 152)
-        expect([m.dirs, m.poses], id).toEqual([16, poses]);
+        // squads' figures fall (doc 152), the storm caller has its horn at the mouth (doc 274); a beast's sheet may fall too
+        const poses: readonly string[] = m.poses ?? [];
+        expect([m.dirs, poses.slice(0, POSES.length)], id).toEqual([16, POSES]);
+        expect(poses.slice(POSES.length).every((p) => p === 'down' || p === 'blow'), id).toBe(true);
+        expect([poses.includes('down') || !isSquad(k), poses.includes('blow')], id).toEqual([true, k === 'stormcaller']);
         expect(m.frames, id).toHaveLength(16 * poses.length);
       }
     }

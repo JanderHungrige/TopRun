@@ -26,6 +26,7 @@ const WORLD_LINES: Readonly<Record<World, { troops: readonly BarkKey[]; staff: r
   desert: { troops: lines('desert'), staff: lines('staffDesert') },
   jungle: { troops: lines('jungle'), staff: lines('staffJungle') },
   steppe: { troops: lines('steppe'), staff: lines('staffSteppe') },
+  winter: { troops: lines('winter'), staff: lines('staffWinter') },
 };
 
 /** Every line of a name with a number behind it: hq1, hq2, … */

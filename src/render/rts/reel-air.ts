@@ -2,7 +2,7 @@ import type { ReelAir } from '../../data/rts/reels';
 import { WINDOW } from '../../game/intro';
 
 // What moves over the Frontier Reel's key frames (doc 221), on their own coarse grid: dust and blown sand, scraps of
-// paper over a parade, rain, straw on the wind, and the light of fires and engines, which flickers and throws sparks.
+// paper over a parade, rain, straw on the wind, snow, and the light of fires and engines, which flickers and throws sparks.
 
 type Ctx = CanvasRenderingContext2D;
 type Cam = { x: number; y: number };
@@ -50,6 +50,17 @@ function drawChaff(ctx: Ctx, t: number): void {
     const lying = Math.sin(t * 7 * near + i) > -0.2;
     ctx.fillStyle = `rgba(232,214,150,${(0.5 * gust * near * (0.35 + 0.65 * hash(i * 7))).toFixed(2)})`;
     ctx.fillRect(snap(x), snap(y), lying ? PX * 3 : PX, lying ? PX : PX * 2);
+  }
+}
+
+/** Snow: big slow flakes in front, small quick ones far off, all swaying down aslant. */
+function drawSnow(ctx: Ctx, t: number): void {
+  for (let i = 0; i < 130; i++) {
+    const near = 0.35 + hash(i * 5) * 0.65;
+    const y = wrap(hash(i * 3) * 800 + t * (60 + 90 * near), 780) - 30;
+    const x = wrap(hash(i) * (W + 120) + t * 46 * near + Math.sin(t * 0.9 * near + i * 1.3) * 26, W + 120) - 60;
+    ctx.fillStyle = `rgba(246,250,255,${(0.22 + 0.6 * near * hash(i * 7)).toFixed(2)})`;
+    ctx.fillRect(snap(x), snap(y), near > 0.84 ? PX * 2 : PX, near > 0.84 ? PX * 2 : PX);
   }
 }
 
@@ -120,6 +131,7 @@ export function drawReelAir(ctx: Ctx, a: ReelAir, cam: Cam, t: number): void {
     case 'paper': return drawPaper(ctx, t);
     case 'rain': return drawRain(ctx, t);
     case 'chaff': return drawChaff(ctx, t);
+    case 'snow': return drawSnow(ctx, t);
     case 'none': return;
     default: throw new Error(`unhandled: ${a.drift satisfies never}`);
   }

@@ -1,3 +1,4 @@
+import { hewn } from '../../game/rts/ice-coat';
 import { shieldMax } from '../../game/rts/shields';
 import type { Building, Unit } from '../../game/rts/match';
 
@@ -10,14 +11,14 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, rat
   ctx.fillRect(x - w / 2, y, w * Math.max(0, ratio), 3);
 }
 
-/** A thing's health bar, with a thin violet shield bar on top when it has a shield (doc 161). */
+/** A thing's health bar, with a thin bar on top for a shield, violet (doc 161), or a coat of ice, pale blue (doc 274). */
 export function bars(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, t: Unit | Building, max: number): void {
   bar(ctx, x, y, w, t.hp / max, t.side);
   const sm = shieldMax(t);
   if (sm <= 0) return;
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
   ctx.fillRect(x - w / 2 - 1, y - 4, w + 2, 3);
-  ctx.fillStyle = '#c9a2ff';
+  ctx.fillStyle = hewn(t) ? '#a9dcf2' : '#c9a2ff';
   ctx.fillRect(x - w / 2, y - 3.5, w * Math.max(0, t.shield / sm), 2);
 }
 

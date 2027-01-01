@@ -65,4 +65,5 @@ export const MEDALS_DE: Readonly<Record<MedalId, { name: string; citation: strin
   frontier1: { name: 'Wüstengrenz-Band', citation: 'Dafür, dass die Wüstenwelt für ihre neuen Besitzer bereit ist.' },
   frontier2: { name: 'Dschungelgrenz-Band', citation: 'Dafür, dass die Dschungelwelt für ihre neuen Besitzer geräumt ist.' },
   frontier3: { name: 'Steppengrenz-Band', citation: 'Dafür, dass die Kornkammer wieder offen ist.' },
+  frontier4: { name: 'Wintergrenz-Band', citation: 'Für vorbildliches Heizen.' },
 };

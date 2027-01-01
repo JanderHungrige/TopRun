@@ -1,7 +1,9 @@
 import type { COMMAND_LINES_EN } from './lines-command-en';
+import { WINTER_LINES_DE } from './lines-winter-de';
 
 // The COMMAND campaign's radio in German (doc 176); same {placeholders} as English.
 export const COMMAND_LINES_DE: Readonly<Record<keyof typeof COMMAND_LINES_EN, readonly string[]>> = {
+  ...WINTER_LINES_DE,
   'cmd.open.adm': ['{callsign}, die Flotte hat eine Bodentruppe auf der Wüstenwelt abgesetzt. Alien-Banden überfallen dort unsere Außenposten. Ich brauche jemanden, der am Boden das Kommando übernimmt – dich.'],
   'cmd.open.major': ['Major Brennan, Bodentruppen. Das hier ist dein Gefechtsstand. Sag mir, wie hart du es willst, dann fangen wir klein an: eine Basis im Sand.'],
   'cmd.go.c1m1': ['Willkommen im Sand, {callsign}. Zuerst die Pioniere: ein Kraftwerk, dann eine Kaserne. Ich bin am Funk.'],

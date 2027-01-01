@@ -1,5 +1,6 @@
 import { UNITS, type Side, type UnitKind } from '../../data/rts/match-kinds';
 import type { MatchMap } from '../../data/rts/match-map';
+import { hewnUnit } from './ice-coat';
 import { addUnit, makeMatch, type Match, type Unit } from './match';
 import { issue } from './match-orders';
 import { stepMatch } from './match-step';
@@ -38,6 +39,11 @@ const FIELD: MatchMap = {
   starts: { 0: { cx: 1, cy: ARENA - 4 }, 1: { cx: ARENA - 4, cy: ARENA - 4 } },
 };
 
+/** The same field in the snow, before any blizzard: the Ice Hewers live nowhere else (doc 274). */
+const SNOWFIELD: MatchMap = { ...FIELD, world: 'winter', degrees: -12 };
+export type Ground = 'plain' | 'cold';
+const fieldOf = (armies: readonly Army[]): Ground => (armies.some((a) => a.some((s) => hewnUnit(s.kind))) ? 'cold' : 'plain');
+
 /** What a unit is worth: minerals plus twice its fuel, the scarcer resource (doc 133). */
 export const valueOf = (kind: UnitKind): number => UNITS[kind].cost + 2 * UNITS[kind].fuel;
 
@@ -67,9 +73,10 @@ function place(m: Match, side: Side, army: Army): Unit[] {
 const lost = (units: readonly Unit[]): number =>
   units.reduce((v, u) => v + valueOf(u.kind) * Math.min(1, Math.max(0, 1 - u.hp / UNITS[u.kind].hp)), 0);
 
-/** Runs one fight to the end (or FIGHT_MAX seconds). */
-export function fight(a: Army, b: Army, seed: number): FightResult {
-  const m = makeMatch(FIELD, seed, { fog: false });
+/** Runs one fight to the end (or FIGHT_MAX seconds), on cold ground where one army is the Ice Hewers'; `ground` overrides it (without
+ * a winter all ground counts as warm to them). */
+export function fight(a: Army, b: Army, seed: number, ground: Ground = fieldOf([a, b])): FightResult {
+  const m = makeMatch(ground === 'cold' ? SNOWFIELD : FIELD, seed, { fog: false });
   const us = place(m, 0, a);
   const them = place(m, 1, b);
   issue(m, 0, { type: 'attackMove', ids: us.map((u) => u.id), x: STARTS[1].x, y: STARTS[1].y });
@@ -98,23 +105,23 @@ export interface PairResult {
 export const SEEDS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 /** A's side of a fight, whichever side of the field it stood on: its exchange and whether it won. */
-function asA(a: Army, b: Army, seed: number): { exchange: number; won: boolean } {
+function asA(a: Army, b: Army, seed: number, ground?: Ground): { exchange: number; won: boolean } {
   if (seed % 2 === 1) {
-    const r = fight(a, b, seed);
+    const r = fight(a, b, seed, ground);
     return { exchange: r.exchangeA, won: r.winner === 0 };
   }
-  const r = fight(b, a, seed);
+  const r = fight(b, a, seed, ground);
   const floor = Math.min(...a.map((s) => valueOf(s.kind))) / 10;
   return { exchange: r.lostA / Math.max(r.lostB, floor), won: r.winner === 1 };
 }
 
 /** Every pair of kinds at equal value, A from `kinds` against B from `against`, over the seeds; odd seeds put A on
  * the commander's side and even seeds on the other, so whoever moves first in a tick has no say. */
-export function matrix(kinds: readonly UnitKind[], against: readonly UnitKind[], budget = 900, seeds: readonly number[] = SEEDS): PairResult[] {
+export function matrix(kinds: readonly UnitKind[], against: readonly UnitKind[], budget = 900, seeds: readonly number[] = SEEDS, ground?: Ground): PairResult[] {
   const out: PairResult[] = [];
   for (const a of kinds) {
     for (const b of against) {
-      const runs = seeds.map((s) => asA(armyOf(a, budget), armyOf(b, budget), s));
+      const runs = seeds.map((s) => asA(armyOf(a, budget), armyOf(b, budget), s, ground));
       const exchange = Math.exp(runs.reduce((v, r) => v + Math.log(Math.max(1e-3, r.exchange)), 0) / runs.length);
       out.push({ a, b, exchange, wins: runs.filter((r) => r.won).length, fights: runs.length });
     }

@@ -1,7 +1,7 @@
 import type { Mission, Objective } from '../../data/rts/mission-types';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Match } from '../../game/rts/match';
-import { objectiveMet, parSeconds, progressOf, type Run } from '../../game/rts/objectives';
+import { isLimit, objectiveMet, parSeconds, progressOf, STOVE_OUT, type Run } from '../../game/rts/objectives';
 import { t } from '../../i18n/i18n';
 import { COLORS, text } from '../../render/text';
 import type { SpeechLayout } from '../../ui/speech';
@@ -46,8 +46,15 @@ export interface Row {
 export function objectiveText(o: Objective, mission: Mission, run: Run): string {
   if (o.type === 'within') return t(o.text, { min: parSeconds(mission, run.hardest) / 60 });
   if (o.type === 'hold') return t(o.text, { min: o.seconds / 60 });
-  if (o.type === 'burn') return t(o.text, { n: o.count });
+  if (o.type === 'burn' || o.type === 'lights') return t(o.text, { n: o.count });
+  if (o.type === 'letSleep' || o.type === 'burnt' || o.type === 'noLoss') return t(o.text, { n: o.most ?? 0 });
   return t(o.text);
+}
+
+/** How long the stove may still be out, while it is. */
+function stoveLeft(m: Match): string {
+  const out = m.cold?.out ?? 0;
+  return out > 0 ? clock(Math.max(0, STOVE_OUT - Math.floor(out))) : '';
 }
 
 function extraOf(o: Objective, m: Match, run: Run, mission: Mission): string {
@@ -57,6 +64,7 @@ function extraOf(o: Objective, m: Match, run: Run, mission: Mission): string {
     case 'train':
     case 'kill':
     case 'burn':
+    case 'lights':
       return p.of > 1 ? `${p.n}/${p.of}` : '';
     case 'destroy':
       return o.kind !== 'main' && p.of > 1 ? `${p.n}/${p.of}` : '';
@@ -64,24 +72,30 @@ function extraOf(o: Objective, m: Match, run: Run, mission: Mission): string {
       return clock(Math.max(0, p.of - p.n));
     case 'within':
       return p.n <= p.of ? t('rts.c.left', { time: clock(p.of - p.n) }) : '';
+    case 'letSleep':
+    case 'burnt':
+    case 'noLoss':
+      return p.of > 0 ? `${p.n}/${p.of}` : '';
+    case 'stove':
+      return stoveLeft(m);
     case 'reach':
     case 'keep':
-    case 'noLoss':
       return '';
     default:
       throw new Error(`unhandled: ${o satisfies never}`);
   }
 }
 
-/** A bonus is done once reached; a no-loss or within-par one stays open until it breaks. */
+/** A bonus is done once reached; a limit stays open until it breaks. */
 function bonusMark(o: Objective, m: Match, run: Run, mission: Mission): Mark {
   const ok = objectiveMet(o, m, run, mission);
-  if (o.type === 'noLoss' || o.type === 'within') return ok ? (m.result === 'won' ? 'done' : 'open') : 'failed';
+  if (isLimit(o)) return ok ? (m.result === 'won' ? 'done' : 'open') : 'failed';
   return ok ? 'done' : m.result ? 'failed' : 'open';
 }
 
-/** A goal to hold something is in danger while that stands at half or less (doc 262). */
+/** A goal to hold something is in danger while that stands at half or less (doc 262), a stove while it is out (doc 271). */
 function inDanger(o: Objective, m: Match): boolean {
+  if (o.type === 'stove') return (m.cold?.out ?? 0) > 0;
   if (o.type !== 'keep' || !m.outpost) return false;
   const core = m.byId.get(m.outpost.core);
   return core?.cat === 'building' && core.hp <= BUILDINGS[core.kind].hp / 2;

@@ -2,8 +2,8 @@
 id: ground-command
 title: Ground Command - A Real-Time Strategy Campaign Against the Aliens, Five Worlds
 status: active
-version: 25
-hash: 93d8d00b
+version: 26
+hash: 92929c78
 created: 2026-12-27
 ---
 
@@ -104,7 +104,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
   (the Swarm waits for the jungle); the officers *"Brennan und Ortega"* — Major "Dozer" Brennan of the ground base
   briefs, Captain "Bastion" Ortega talks in a defence, the admiral opens the campaign; saving in a mission *"Ja,
   automatisch"* (leaving saves, CONTINUE replays); camo *"Mit Sternen freischalten"* (three schemes open, four by
-  stars, picked per pilot on the campaign map). COMMAND stars stay apart from the flying campaign's.
+  stars, picked per pilot on the campaign map; taken back on 2027-01-01: one camouflage a world, nothing to pick, doc 175). COMMAND stars stay apart from the flying campaign's.
 - **Field works, detail and a StarCraft-sized roster** (owner, 2026-12-28, after wave 11 went live): sandbags and
   trenches *"bitte überarbeiten. Die sollen richtig gut aussehen"*; the bunker gets *"ein Tarnnetz halb drüberhängen …
   gerne 4 verschiedene Typen, damit nicht alle gleich aussehen"*; *"alle Einheiten jetzt nochmal überarbeiten mit mehr
@@ -144,7 +144,7 @@ spirit (structure, pacing, depth of the tech tree) with **original** units, name
 - Whether CC0 textures (Poly Haven / ambientCG) may be downloaded for more realism (each download needs the owner's OK).
 - Saving in the middle of a long mission (tablet sessions are short) — wave 11: automatic, by replay (doc 175).
 - What a wear level does in play (veteran bonuses? a run-down unit needs the workshop?) — wave 3.
-- Which camo schemes a player can pick and where (per pilot, per world) — wave 11: per pilot, three open, four by stars.
+- Which camo schemes a player can pick and where — settled 2027-01-01: none, each world has its own (doc 175).
 - Story, the field commander's officers and their faces (generated portraits, doc 33's pipeline) — wave 11: Brennan and
   Ortega, whose portraits exist.
 - The full test (wave 19, doc 216): the steady bot sets the win bands, a casual bot (10 miners, attacks at 32 supply)
@@ -235,6 +235,6 @@ The desert's own camp picture waits for the owner's choice (branch `feat/desert-
 | Wave 22d | waves/ground-command-wave-22d.md | The land: natural cliffs, slopes and ramps; about 30 jungle trees with bushes, ferns and grass to match; ruins; dead trees, shrubs, dunes and drifts in the desert; swaying plants, flies and small animals. | complete |
 | Wave 22e | waves/ground-command-wave-22e.md | The front line, from the owner's notes while playing: the newsreel redone, faces that answer, picture menus, building sites, sister buildings, manned trenches, defences seen from behind, worlds 8 and 9 on the globe, maps that end in the land, rally points (docs 245–258). Goes live. | complete |
 | Wave 23 | waves/ground-command-wave-23.md | World 3 (world 10 on the globe), the steppe: tall grass, wind, running fire, smoke and dust (doc 260), two families allied (doc 261), a cut-off base to reach and keep (doc 262), six maps up to 96 cells (doc 263), six missions (doc 264), Camp Confidence, two reels, a ribbon, faces in the steppe's camouflage (doc 265), the land (doc 266). Goes live. | complete |
-| Wave 24 | — | World 4, winter: the same. | planned |
+| Wave 24 | waves/ground-command-wave-24.md | World 4 (world 11 on the globe), the winter: units that carry their warmth and slow down without it, heat plants, field kitchens and fire drums, blizzards, ground the Stewards keep mild (doc 267), frozen lakes that break (doc 268), frozen nests that wake (doc 269), seven maps (doc 270), six missions and a voluntary one (doc 271), Camp Comfort, two reels, a ribbon, faces in white (doc 272), the land (doc 273); no camouflage to choose any more (doc 175). Goes live. | complete |
 | Wave 25 | — | World 5, the city: the same, and the campaign's finale. | planned |
 | Wave 26 | — | Balance by bot playtests on every difficulty, play time measured, honours, music and polish. | planned |

@@ -30,6 +30,7 @@ STAGES = {
     'field': {'crop': (48, 222), 'window': None},  # Camp Promise's parade ground, the Ground Command's ribbons (doc 222)
     'patience': {'crop': (60, 200), 'window': None},  # Camp Patience's muddy parade ground, the jungle's ribbon (doc 227)
     'confidence': {'crop': (36, 186), 'window': None},  # the farmyard of Camp Confidence, the steppe's ribbon (doc 265); then ceremony-cloth.py
+    'comfort': {'crop': (60, 168), 'window': None},  # the snowed-in yard of Camp Comfort, the winter's ribbon (doc 272); then ceremony-cloth.py
 }
 
 

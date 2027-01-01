@@ -1,6 +1,9 @@
+import { WINTER_LINES_EN } from './lines-winter-en';
+
 // The COMMAND campaign's radio (doc 176): Major Brennan briefs and calls the objectives, Captain Ortega warns and talks a
 // defence through. Same {placeholders} in every variant; German in lines-command-de.ts. Nested in lines-steppe-en.ts.
 export const COMMAND_LINES_EN = {
+  ...WINTER_LINES_EN,
   'cmd.open.adm': ["{callsign}, the Fleet has put a ground force down on the desert world. Alien bands are raiding our outposts there. I need a commander on the ground — and that's you."],
   'cmd.open.major': ["Major Brennan, ground forces. This is your command post. Tell me how hard you want it, then we start small: a base in the sand."],
   'cmd.go.c1m1': ["Welcome to the sand, {callsign}. Engineers first: a generator, then a barracks. I'll be on the radio."],

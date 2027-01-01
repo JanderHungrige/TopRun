@@ -1,10 +1,12 @@
 import { CRANE_SHEET, MAST, SITE_SHEET, TIER } from '../../data/rts/site-art';
+import { iceBuilding } from '../../data/rts/families';
 import { BUILDINGS } from '../../data/rts/match-kinds';
 import type { Building } from '../../game/rts/match';
 import { bays, siteStage, worked, type SiteStage } from '../../game/rts/site-stage';
 import { DT } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen } from '../../game/rts/view';
 import type { ArtView } from './draw-unit';
+import { drawIceGround } from './ice-site';
 import { frameIndex, type Sheet } from './sheet';
 import { drawCrane } from './site-crane';
 import { drawBar, drawDust, drawEarth, drawIdle, drawWelding, FALL, type Spot } from './site-fx';
@@ -18,6 +20,8 @@ const UP = Math.sqrt(1 - DEPTH * DEPTH);
 /** Cells across one bay of wall and up one course of panels. */
 const BAY = 0.27;
 const COURSE = 0.17;
+/** The dust over an Ice Hewers' site is snow. */
+const SNOW_DUST = '240,246,252';
 
 /** Girders in the picture's own pixels: posts, beams a storey, braces in every other field. */
 function girders(g: CanvasRenderingContext2D, w: number, h: number, cell: number): void {
@@ -107,9 +111,11 @@ export function drawSite(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet
   const p: Place = { x: g.x, y: g.y, cell: CELL_PX * v.cam.zoom, zoom: v.cam.zoom };
   const st = siteStage(b.kind, b.progress);
   const kit = v.store.ready(SITE_SHEET);
+  const ice = iceBuilding(b.kind);
   const base = ctx.globalAlpha; // a camo net is drawn see-through (doc 183)
   ctx.globalAlpha = base * st.ground;
   if (kit && st.scaffold) kit.draw(ctx, Math.max(0, frameIndex(kit.manifest, `ground${b.size}`)), p.x, p.y, p.zoom);
+  else if (ice) drawIceGround(ctx, b, p.x, p.y, p.cell);
   else if (b.kind !== 'net') drawEarth(ctx, b, p.x, p.y, p.cell);
   ctx.globalAlpha = base;
   if (kit) tiers(ctx, kit, 'back', b, st.tiers, p);
@@ -120,7 +126,7 @@ export function drawSite(ctx: CanvasRenderingContext2D, v: ArtView, sheet: Sheet
   const clock = b.progress * BUILDINGS[b.kind].time;
   const crane = v.store.ready(CRANE_SHEET);
   if (st.crane && kit && crane) drawCrane(ctx, v.cam, kit, crane, b, clock, (st.tiers * TIER) / MAST);
-  if (busy) drawDust(ctx, b, p.x, p.y, p.cell, v.time, st.scaffold ? 0.5 : 1);
+  if (busy) drawDust(ctx, b, p.x, p.y, p.cell, v.time, st.scaffold ? 0.5 : 1, ice ? SNOW_DUST : undefined);
   if (busy && spot && st.scaffold) drawWelding(ctx, spot, p.cell, v.time, b.id);
   drawBar(ctx, b, p.x, p.y, p.cell);
   if (!busy && b.side === 0) drawIdle(ctx, p.x, p.y - p.cell * 0.2, p.cell, v.time);
@@ -144,5 +150,5 @@ export function drawFinish(ctx: CanvasRenderingContext2D, v: ArtView, b: Buildin
     if (i >= 0) kit.draw(ctx, i, p.x, p.y - k * TIER * UP * cell + drop, p.zoom);
   }
   ctx.restore();
-  if (!before) drawDust(ctx, b, g.x, g.y, cell, v.time, 2.2 * (1 - t));
+  if (!before) drawDust(ctx, b, g.x, g.y, cell, v.time, 2.2 * (1 - t), iceBuilding(b.kind) ? SNOW_DUST : undefined);
 }

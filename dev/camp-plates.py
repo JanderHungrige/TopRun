@@ -14,17 +14,27 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPEC = importlib.util.spec_from_file_location('finale_plates', os.path.join(HERE, 'finale-plates.py'))
-FINALE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(FINALE)
+
+
+def script(name):
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), os.path.join(HERE, f'{name}.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FINALE, REEL = script('finale-plates'), script('reel-plates')
 
 COLOURS, ACCENTS, FAR = 96, 48, 12
 LIGHTS = ('day', 'evening', 'night')
 REELS = os.path.join(HERE, '..', 'src', 'assets', 'rts', 'reels')
 LUM = np.array((0.3, 0.59, 0.11))
+# A country's colours on the map: lowland, rise, hills, heights, water. The winter's is snow, grey rock and ice.
+LAND = ((232, 221, 186), (212, 200, 146), (190, 160, 112), (164, 128, 88), (96, 138, 158))
+SNOW = ((232, 236, 238), (206, 218, 226), (170, 186, 200), (130, 146, 164), (92, 150, 184))
 # Corners on the 1280 x 720 render, clockwise from the top left as the reader of the map (or the audience) sees them.
 CAMPS = {
     'steppe': {'prefix': 'steppe-', 'film': 'steppewa', 'seed': 5,
@@ -33,6 +43,11 @@ CAMPS = {
                'table': ((880, 535), (1072, 494), (1232, 536), (1048, 600)), 'screen': ((648, 300), (906, 297), (904, 411), (648, 408)),
                'moon': (1003, 86, 22), 'sky': (0.78, 0.92, 1.03),
                'lamp': (1036, 384), 'board': (34, 376, 156, 492), 'gun': (528, 352, 704, 440), 'dark': (0.55, 0.57, 0.72)},
+    # The winter's lamp stands over the map in the render itself: its outline stays before the paper.
+    'winter': {'prefix': 'winter-', 'film': 'winterwa', 'seed': 9, 'vivid': True, 'land': SNOW,
+               'table': ((1036, 490), (1231, 537), (1057, 637), (850, 562)), 'screen': ((614, 220), (854, 217), (854, 358), (614, 358)),
+               'before': ((1048, 469), (1066, 469), (1071, 491), (1084, 507), (1084, 518), (1060, 520), (1040, 517), (1025, 505), (1046, 491)),
+               'bulb': (1054, 540)},
 }
 # The film shines by itself once the sun is gone: how much of its light does not come from the cloth.
 SHINE = {'day': 0.0, 'evening': 0.45, 'night': 0.8}
@@ -58,18 +73,17 @@ def line(img, points, colour, wide, dash=0):
         img[near] = colour
 
 
-def chart(seed, w=600, h=360):
+def chart(seed, land_tones=LAND, w=600, h=360):
     """The map on the table: sun-faded paper, high ground, a river, a grid, folds, our arrows in blue, theirs in red."""
     land = noise(w, h, 120, seed) + 0.5 * noise(w, h, 48, seed + 1) + 0.2 * noise(w, h, 18, seed + 2)
-    img = np.zeros((h, w, 3)) + (232, 221, 186)
-    img[land > 0.15] = (212, 200, 146)
-    img[land > 0.45] = (190, 160, 112)
-    img[land > 0.8] = (164, 128, 88)
+    img = np.zeros((h, w, 3)) + land_tones[0]
+    for over, tone in zip((0.15, 0.45, 0.8), land_tones[1:]):
+        img[land > over] = tone
     step = land * 7
     img[np.abs(step - np.round(step)) < 0.06] *= 0.8
     x = np.arange(w)
     bed = h * 0.52 + 46 * np.sin(x / 82 + seed) + 40 * noise(w, 1, 70, seed + 3)[0]
-    img[np.abs(np.arange(h)[:, None] - bed[None]) < 7] = (96, 138, 158)
+    img[np.abs(np.arange(h)[:, None] - bed[None]) < 7] = land_tones[4]
     img[:, ::75] *= 0.82
     img[::72] *= 0.82
     for fold in (w // 3, 2 * w // 3):
@@ -175,10 +189,16 @@ def dress(raw, day, camp, light):
         air = (out[..., 2] > out[..., 0] * 1.03) & (out @ LUM > 150) & (np.arange(720)[:, None] < 340)
         depth = np.clip(1 - np.arange(720) / 340, 0, 1)[:, None, None] ** 0.6
         out = np.where(air[..., None], out * (1 + (np.array(camp['sky']) - 1) * depth), out)
-    paper, on = warp(chart(camp['seed']), camp['table'])
+    paper, on = warp(chart(camp['seed'], camp.get('land', LAND)), camp['table'])
     tint = soft(out, on, 40) / np.maximum(soft(day, on, 40), 1)
     if light == 'night' and 'lamp' in camp:  # under its own lamp, whatever colour the model's map had
         tint = (0.42 + 0.3 * pool(camp['lamp'][0] + 10, camp['lamp'][1] + 160, 150, 60)) * (1.0, 0.86, 0.62)
+    if 'before' in camp:
+        shape = Image.new('L', (1280, 720))
+        ImageDraw.Draw(shape).polygon(camp['before'], fill=255)
+        on &= np.asarray(shape) == 0
+    if 'bulb' in camp:
+        tint = tint * (1 + pool(*camp['bulb'], 110, 44) * ((0.06, 0.03, 0.0) if light == 'day' else (0.35, 0.22, 0.0)))
     out[on] = (paper * tint)[on]
     film, on = warp(np.asarray(Image.open(os.path.join(REELS, camp['film'] + '.png')).convert('RGB')).astype(float), camp['screen'])
     on = cloth(day, on)
@@ -200,7 +220,8 @@ def main():
     for light, raw in raws.items():
         art = dress(raw, raws['day'].astype(float), camp, light).resize(FINALE.GRID, Image.BOX)
         path = os.path.join(out_dir, f"{camp['prefix']}{light}.png")
-        art.quantize(palette=FINALE.shared_palette(art, ACCENTS), dither=Image.Dither.NONE).save(path, optimize=True)
+        palette = REEL.vivid(art) if 'vivid' in camp else FINALE.shared_palette(art, ACCENTS)
+        art.quantize(palette=palette, dither=Image.Dither.NONE).save(path, optimize=True)
         print(path, os.path.getsize(path), 'bytes')
 
 

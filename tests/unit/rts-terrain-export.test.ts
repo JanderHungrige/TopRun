@@ -13,7 +13,7 @@ import { HILL } from './rts-terrain-kit';
 
 const DIR = 'tools/blender/rts/maps';
 /** One letter a kind; a bridge's cells are written as what lies under it (canyon or river). */
-const LETTER: Record<string, string> = { open: '.', cliff: 'c', ramp: 'r', canyon: 'n', river: 'w', ford: 'f', bridge: 'b' };
+const LETTER: Record<string, string> = { open: '.', cliff: 'c', ramp: 'r', canyon: 'n', river: 'w', ford: 'f', bridge: 'b', ice: 'i' };
 
 const inAny = (rects: readonly CellRect[], x: number, y: number): boolean =>
   rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);

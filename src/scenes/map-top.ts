@@ -18,11 +18,12 @@ export const MENU_BTN = { x: 1150, y: 14, w: 110, h: 44 };
 const PILOT_X = 860;
 
 export const WORLD_TITLE: Readonly<Record<WorldId, UiKey>> = {
-  1: 'map.title', 2: 'map.title2', 3: 'map.title3', 4: 'map.title4', 5: 'map.title5', 6: 'map.title6', 7: 'map.title7', 8: 'map.title8', 9: 'map.title9', 10: 'map.title10',
+  1: 'map.title', 2: 'map.title2', 3: 'map.title3', 4: 'map.title4', 5: 'map.title5', 6: 'map.title6', 7: 'map.title7', 8: 'map.title8', 9: 'map.title9', 10: 'map.title10', 11: 'map.title11',
 };
 const WON: Readonly<Record<WorldId, UiKey>> = {
   1: 'map.campaignComplete', 2: 'map.campaign2Complete', 3: 'map.campaign3Complete', 4: 'map.campaign4Complete', 5: 'map.campaign5Complete',
   6: 'map.campaign6Complete', 7: 'map.campaign7Complete', 8: 'map.campaign8Complete', 9: 'map.campaign9Complete', 10: 'map.campaign10Complete',
+  11: 'map.campaign11Complete',
 };
 
 /** The globe: its picker while open, and the note when a closed world was picked. */

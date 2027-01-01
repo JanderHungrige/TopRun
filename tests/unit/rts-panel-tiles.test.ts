@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BASE_KINDS, BUILDINGS, COMMANDER_BUILDS, DEFENCE_KINDS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
 import { BUILDING_PICTURES, portraitSheet } from '../../src/data/rts/art';
 import { SKIRMISH_MAP } from '../../src/data/rts/match-map';
+import { banned } from '../../src/game/rts/match-tech';
 import { makeMatch } from '../../src/game/rts/match';
 import { priceParts, sideParts, SIDE_W, STRIP, tileRow } from '../../src/game/rts/panel-tiles';
 import { panelButtons } from '../../src/scenes/rts/match-panel';
@@ -70,7 +71,7 @@ describe('RTS picture tiles (doc 246)', () => {
     if (!worker) throw new Error('no worker');
     worker.kind = 'engineer';
     const menu = panelButtons(m, [worker.id], { type: 'menu', menu: 'build' });
-    expect(menu).toHaveLength(BASE_KINDS.length + 1);
+    expect(menu).toHaveLength(BASE_KINDS.filter((k) => !banned(m, 0, k)).length + 1); // no heat plant in the desert (doc 267)
     expect(menu.at(-1)?.id).toBe('back');
     expect(menu.find((b) => b.id === 'b:airfield')?.tile?.locked).toBeTruthy();
   });

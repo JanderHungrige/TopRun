@@ -71,5 +71,14 @@ export const CEREMONY_SETS = {
    'y': 84
   },
   'stars': []
+ },
+ 'comfort': {
+  'plate': 'comfort',
+  'crew': {
+   'file': 'comfort-crew-salute',
+   'x': 48,
+   'y': 72
+  },
+  'stars': []
  }
 } as const satisfies Record<string, CeremonySetBox>;

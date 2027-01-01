@@ -1,6 +1,6 @@
 ---
 id: 177-rts-command-map
-title: RTS Command Map - The Way In from the Base, the Campaign Map with Six Missions, Briefings, the Opening, Difficulty and Camo
+title: RTS Command Map - The Way In from the Base, the Campaign Map with Six Missions, Briefings, the Opening and Difficulty
 edition: TopRun
 depends_on: [173-rts-missions, 175-rts-command-save, 176-rts-mission-scene, 30-hangar-base]
 relates: [179-rts-campaign-balance]
@@ -35,7 +35,7 @@ last_synced: 2026-12-31
 status: complete
 phase: 1
 mdd_version: 11
-tags: [rts, campaign, map, briefing, difficulty, camo, base, routes, lazy-loading, ground-command]
+tags: [rts, campaign, map, briefing, difficulty, base, routes, lazy-loading, ground-command]
 path: RTS/Campaign/Map
 integration_contracts: []
 satisfies_contracts: []
@@ -47,7 +47,7 @@ known_issues: []
 
 ## Purpose
 COMMAND is a campaign of its own, reachable from the home base at once (initiative). This doc is the way in, the map
-of world 1's six missions with their briefings, the opening on the first visit, the difficulty and the camo scheme.
+of world 1's six missions with their briefings, the opening on the first visit and the difficulty.
 
 ## The way in
 **The command post** (`src/render/base/command-post.ts`): on every one of the six base looks a code-drawn field post
@@ -72,8 +72,8 @@ as numbered nodes along a dashed route. A node is `locked` (grey, a padlock), `o
 stars under it) or `playing` (a mission left half-way: a pulsing CONTINUE tag). Worlds 2–5 sit as locked tabs along
 the top (Jungle, Steppe, Winter, City — "later").
 
-Top bar: BACK (the base), the total stars, the difficulty (opens the chooser), the camo scheme worn in this
-world (opens the picker: *World's own* first, which follows the world, then the seven schemes of doc 175).
+Top bar: BACK (the base), the total stars, the difficulty (opens the chooser). Under it: SKIRMISH, DOCTRINE and the
+difficulty share the map's width.
 
 **The briefing** (right-hand panel) for the selected node: the mission's number and name, Major Brennan's portrait with
 the brief, the goals and the bonus objectives, what the mission brings in (NEW: its unlocks' names), the par on the
@@ -88,11 +88,6 @@ While `command.opened` is false: the admiral (*the Fleet has set down a ground f
 command post*), each in the speech box; then the difficulty chooser (the four of doc 141 with their lines for the
 Warpacks), the map dimmed behind every overlay. The choice is stored; `opened` turns true. After that the chooser opens from the top bar; a change counts
 for missions started after it.
-
-## Camo (owner: three open, four by stars)
-The picker shows the seven schemes as swatches in their pattern and colours, in the order they open (desert, olive,
-sand, then steppe, jungle, city, winter); open ones can be picked (stored in the save, doc 175), locked ones show the
-stars they need (3, 6, 10, 14).
 
 ## Pure parts (`src/game/command-map.ts`)
 - `nodeState(command, id)`: locked / open / done / playing.
@@ -109,3 +104,4 @@ stars they need (3, 6, 10, 14).
 ## Since then
 - 2026-12-31: The command post on the bases is gone: the ground worlds are worlds 8 and 9 on the globe of the campaign
   map, and each world's own map lists its six missions as 211–216 and 217–222 (doc 253).
+- 2027-01-01: The camo scheme and its picker are gone from the row under the top bar: each world has one camouflage (doc 175).

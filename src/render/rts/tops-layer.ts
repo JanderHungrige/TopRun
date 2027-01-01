@@ -20,6 +20,7 @@ const EDGE = 0.45;
  * steppe's grass brown with last year's stalks. */
 const FLOOR: Readonly<Record<World, { shade: readonly [number, number, number]; strong: number }>> = {
   desert: { shade: [14, 26, 12], strong: 0.5 }, jungle: { shade: [14, 26, 12], strong: 0.5 }, steppe: { shade: [40, 29, 15], strong: 0.46 },
+  winter: { shade: [34, 46, 62], strong: 0.42 },
 };
 
 /** The light a picture pixel gets, in levels; `g` is a map's ground or the padded one with its rim (doc 254). */

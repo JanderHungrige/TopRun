@@ -28,21 +28,24 @@ from kit import sheets as SH  # noqa: E402
 
 SETS = {
     'army': ['tank_light', 'engineer', 'rifleman', 'rocket', 'squad_leader', 'artillery', 'gunship', 'crawler', 'medic',
-             'sniper', 'buggy', 'ambulance', 'stomper', 'flamer', 'mortar', 'carrier', 'flak_tank',
+             'sniper', 'buggy', 'ambulance', 'kitchen', 'stomper', 'flamer', 'mortar', 'carrier', 'flak_tank',
              'commando', 'minelayer', 'lifter', 'strafer', 'hq', 'generator', 'quarters', 'pump', 'barracks', 'depot',
-             'armoury', 'lab', 'airfield', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'clutter',
+             'armoury', 'lab', 'airfield', 'heater', 'brazier', 'lines', 'trench', 'gate', 'mg', 'bunker', 'net', 'tower', 'flak', 'clutter',
              'portraits_army'],
     'hive': ['drone', 'warrior', 'spitter', 'brute', 'bombard', 'glider', 'burster', 'quill', 'delver', 'spinner', 'nurse',
-             'borer', 'maw', 'feeler', 'thorn', 'bearer', 'drifter', 'hive', 'nest', 'tap', 'lasher', 'stalk', 'portraits_hive'],
+             'borer', 'maw', 'feeler', 'thorn', 'bearer', 'drifter', 'hive', 'nest', 'cocoon', 'tap', 'lasher', 'stalk', 'portraits_hive'],
     'warpack': ['scav', 'brawler', 'lobber', 'sapper', 'ringleader', 'kite', 'walker', 'gunner', 'torch', 'harpooner',
                 'skulker', 'patcher', 'drummer', 'racer', 'rattler', 'hauler', 'blimp', 'hurler', 'camp', 'pit', 'yard',
                 'redoubt', 'skyhook', 'portraits_warpack'],
     'steward': ['gleaner', 'lancer', 'seer', 'caller', 'skimmer', 'bulwark', 'duelist', 'glint', 'piercer', 'binder',
                 'weaver', 'shroud', 'glimmer', 'dart', 'ferry', 'sail', 'luminary', 'beacon', 'chamber', 'spire',
                 'cradle', 'renewal', 'rift', 'ward', 'corona', 'portraits_steward'],
+    'hewer': ['cutter', 'axer', 'icethrower', 'damper', 'driftstalker', 'stormcaller', 'sledge', 'shagback', 'glacier', 'stormbird',
+              'icehall', 'lodge', 'sledyard', 'icesling', 'spearmast', 'portraits_hewer'],
     'desert': ['props', 'rocks_desert', 'plants_desert', 'land_desert', 'ground_desert', 'resources', 'wrecks', 'bridges'],
     'jungle': ['ground_jungle', 'props_jungle', 'trees_jungle', 'plants_jungle', 'land_jungle', 'resources_jungle'],
     'steppe': ['ground_steppe', 'props_steppe', 'trees_steppe', 'plants_steppe', 'land_steppe', 'resources_steppe'],
+    'winter': ['ground_winter', 'props_winter', 'trees_winter', 'plants_winter', 'land_winter', 'resources_winter'],
 }
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 

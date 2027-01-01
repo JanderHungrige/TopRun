@@ -1,7 +1,7 @@
 import type { LineKey } from '../../i18n/lines-en';
 
-// The Ground Command's field bases (docs 220, 227, 265): Camp Promise in the desert, Camp Patience in the jungle, Camp
-// Confidence in the steppe, each with a layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own
+// The Ground Command's field bases (docs 220, 227, 265, 272): Camp Promise in the desert, Camp Patience in the jungle, Camp
+// Confidence in the steppe, Camp Comfort in the snow, each with a layout of its own (owner, 2026-12-30). An area is a hotspot on the picture's own
 // object, in logical px on the 1280 × 720 screen; the camps carry no labels (owner, 2026-12-29). Listed left to right,
 // the order ←/→ walks.
 
@@ -12,19 +12,19 @@ export interface FieldArea {
   hot: { x: number; y: number; w: number; h: number };
 }
 
-export type CampId = 'promise' | 'patience' | 'confidence';
+export type CampId = 'promise' | 'patience' | 'confidence' | 'comfort';
 export type WispKind = 'smoke' | 'pot' | 'steam';
 
 export interface FieldCamp {
   id: CampId;
   /** The plates' names in src/assets/rts/field/: `<prefix><light>.png`. */
-  prefix: '' | 'jungle-' | 'steppe-';
+  prefix: '' | 'jungle-' | 'steppe-' | 'winter-';
   areas: readonly FieldArea[];
   /** Brennan's first greeting there and his hellos. */
   first: LineKey;
   hello: LineKey;
   /** What hangs in the air, and what rises: chimney smoke, the soup pot's steam, the jungle wall's steam. */
-  weather: 'dust' | 'rain' | 'chaff';
+  weather: 'dust' | 'rain' | 'chaff' | 'snow';
   wisps: readonly { x: number; y: number; kind: WispKind }[];
   /** The hanging lamp over the map table, and the red light that blinks on the watchtower or the radar mast. */
   lamp: { x: number; y: number };
@@ -78,5 +78,20 @@ export const FIELD_CAMPS: Readonly<Record<CampId, FieldCamp>> = {
     wisps: [{ x: 84, y: 292, kind: 'smoke' }, { x: 446, y: 296, kind: 'smoke' }],
     lamp: { x: 380, y: 384 }, glow: 0.4, beacon: { x: 836, y: 130 }, screen: { x: 504, y: 236, w: 240, h: 124 },
     tentGlows: [{ x: 6, y: 304, w: 108, h: 76 }, { x: 396, y: 306, w: 92, h: 74 }, { x: 756, y: 296, w: 104, h: 52 }],
+  },
+  comfort: {
+    id: 'comfort', prefix: 'winter-', first: 'cmd.base.wfirst', hello: 'cmd.base.whello', weather: 'snow',
+    areas: [
+      // The cinema screen hung with icicles, behind the heating machine.
+      { id: 'reels', hot: { x: 592, y: 200, w: 286, h: 168 } },
+      // The map table in the foreground, under its lamp.
+      { id: 'map', hot: { x: 822, y: 474, w: 436, h: 200 } },
+      // The ribbon board on its post, snow on its little roof.
+      { id: 'ribbons', hot: { x: 1140, y: 326, w: 138, h: 140 } },
+    ],
+    wisps: [{ x: 510, y: 386, kind: 'steam' }],
+    lamp: { x: 1054, y: 512 }, glow: 0.4, beacon: { x: 944, y: 94 }, screen: { x: 614, y: 220, w: 240, h: 138 },
+    // Two small tents, and the heating machine's grille.
+    tentGlows: [{ x: 578, y: 390, w: 36, h: 52 }, { x: 670, y: 388, w: 52, h: 58 }, { x: 550, y: 484, w: 72, h: 62 }],
   },
 };

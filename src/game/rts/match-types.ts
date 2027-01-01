@@ -10,6 +10,7 @@ import type { BurnOrder, Charge, ChargeOrder, Mine, MinesOrder, SmokeOrder } fro
 import type { Smoke } from './smoke';
 import type { Wind } from './wind';
 import type { OutpostState } from './outpost';
+import type { Cold } from './cold-types';
 import type { Patch, Vent, Wreck } from './ground-things';
 import type { Beat } from './drums-types';
 import type { MatchEvent } from './event-types';
@@ -130,6 +131,10 @@ export interface Unit {
   /** Seconds a harpoon's snare still holds it, and the harpooner that hit it last (doc 199). */
   snared: number;
   snaredBy: number;
+  /** The seconds of warmth it has left in the winter (doc 267). */
+  warm: number;
+  /** Out of a frozen nest: nobody's to command (doc 269). */
+  wild: boolean;
 }
 
 /** A flare's light (doc 169): where it burns, for whom, and the seconds it has left. */
@@ -169,13 +174,18 @@ export interface Building {
   /** What is left of its shield, and the seconds since it was last hit (doc 161). */
   shield: number;
   calm: number;
-  /** A rift's seconds left open (0 = it does not close by itself), the caller that opened it and the units it has
+  /** A rift's seconds left open (0 = it does not close by itself), a fire drum's seconds left to burn, the caller that opened it and the units it has
    * pulled through (doc 163). */
   life: number;
   link: number;
   pulled: number;
   /** A renewal gate's fallen, waiting (doc 163). */
   pods: Pod[];
+  /** A heat plant (doc 267): switched off by hand, and its fire burning. */
+  off: boolean;
+  lit: boolean;
+  /** Burnt down for its heat, or a fire drum that has burnt out: no loss, and no rubble. */
+  burnt: boolean;
 }
 
 export type Thing = Unit | Building | Patch | Vent | Wreck;
@@ -255,6 +265,8 @@ export interface Match {
   /** The steppe's wind and the clouds of smoke drifting in it (doc 260); no wind elsewhere. */
   wind: Wind | null;
   smokes: Smoke[];
+  /** The winter's air, heat, ice and frozen nests (docs 267–269); null in every other world. */
+  cold: Cold | null;
   /** Our cut-off outpost in a rescue mission (doc 262). */
   outpost: OutpostState | null;
   /** Mines laid and charges burning (docs 195, 196). */

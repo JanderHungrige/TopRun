@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WINTER_KINDS } from '../../src/data/rts/cold';
 import { COMMANDER_UNITS } from '../../src/data/rts/commander-kinds';
 import { MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, COMMANDER_BUILDS } from '../../src/data/rts/match-kinds';
@@ -18,6 +19,8 @@ import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 const canStand = (m: Match, b: Building): boolean => buildable(m.ground, m.cells, b.cx, b.cy, b.size);
 
 const STEPPE = MISSIONS.filter((m) => m.world === 3);
+
+const WINTER: ReadonlySet<string> = new Set(WINTER_KINDS); // only where it is cold (doc 267)
 
 describe('the steppe missions (doc 264)', () => {
   it('six in order on the steppe maps, the allies in 5 and 6, texts and go lines in both languages', () => {
@@ -42,7 +45,7 @@ describe('the steppe missions (doc 264)', () => {
     for (let i = 1; i < sets.length; i++) for (const k of sets[i - 1]!) expect(sets[i]!.has(k)).toBe(true);
     expect(sets.map((s) => s.has('smoke'))).toEqual([false, false, true, true, true, true]);
     const research = (Object.keys(RESEARCH) as ResearchKind[]).filter((k) => RESEARCH[k].side === 0);
-    for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research]) expect(sets[5]!.has(k as never), k).toBe(true);
+    for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research].filter((x) => !WINTER.has(x))) expect(sets[5]!.has(k as never), k).toBe(true);
   });
 
   it('builds each start on free ground: no building in another, on a field or in the grass', () => {

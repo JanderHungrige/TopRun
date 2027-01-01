@@ -5,7 +5,8 @@ import type { World } from './match-map';
 
 export type CritterKind =
   | 'lizard' | 'beetle' | 'tumbleweed' | 'dustdevil' | 'raptor' | 'flies'
-  | 'hopper' | 'hare' | 'butterfly' | 'midges' | 'firefly' | 'frog' | 'ring' | 'bird' | 'lark';
+  | 'hopper' | 'hare' | 'butterfly' | 'midges' | 'firefly' | 'frog' | 'ring' | 'bird' | 'lark'
+  | 'snowhare' | 'fox' | 'raven' | 'bunting';
 
 /** Where one may turn up: open ground, in the green, on water, on a bank, over a wreck; `none`: only when startled up. */
 export type Haunt = 'open' | 'green' | 'water' | 'bank' | 'wreck' | 'none';
@@ -45,16 +46,21 @@ export const CRITTERS: Readonly<Record<CritterKind, CritterSpec>> = {
   ring: { ...still, haunt: 'water', life: [1.7, 2.2], most: 4, share: 6 },
   bird: { haunt: 'none', speed: 3.6, go: [9, 9], rest: [0, 0], life: [3.2, 4.2], most: 14, share: 0, shy: 0, walks: false },
   lark: { haunt: 'none', speed: 3.1, go: [9, 9], rest: [0, 0], life: [3.4, 4.6], most: 14, share: 0, shy: 0, walks: false },
+  snowhare: { haunt: 'open', speed: 4.4, go: [0.5, 1.4], rest: [1.5, 7], life: [18, 34], most: 3, share: 3, shy: 4.5, walks: true },
+  fox: { haunt: 'open', speed: 1.7, go: [1.5, 4], rest: [1, 5], life: [22, 40], most: 1, share: 1, shy: 6, walks: true },
+  raven: { haunt: 'wreck', speed: 0, go: [0, 0], rest: [0, 0], life: [30, 50], most: 2, share: 2, shy: 0, walks: false },
+  bunting: { haunt: 'none', speed: 3.3, go: [9, 9], rest: [0, 0], life: [3.4, 4.6], most: 14, share: 0, shy: 0, walks: false },
 };
 
 export const LIVES_IN: Readonly<Record<World, readonly CritterKind[]>> = {
   desert: ['lizard', 'beetle', 'tumbleweed', 'dustdevil', 'raptor', 'flies'],
   jungle: ['butterfly', 'midges', 'firefly', 'frog', 'ring', 'flies'],
   steppe: ['hopper', 'hare', 'beetle', 'butterfly', 'tumbleweed', 'raptor', 'flies', 'ring'],
+  winter: ['snowhare', 'fox', 'raven'],
 };
 
 /** What bursts out of a world's green when somebody comes through. */
-export const BIRD_OF: Readonly<Record<World, CritterKind>> = { desert: 'lark', jungle: 'bird', steppe: 'lark' };
+export const BIRD_OF: Readonly<Record<World, CritterKind>> = { desert: 'lark', jungle: 'bird', steppe: 'lark', winter: 'bunting' };
 
 /** The most of all kinds at once. */
 export const CRITTERS_MOST = 40;

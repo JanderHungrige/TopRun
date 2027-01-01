@@ -119,7 +119,7 @@ describe('Which reel plays (doc 221)', () => {
   it('shelves the reels seen; the admin sees every one', () => {
     expect(shelfReels(freshCommand())).toEqual([]);
     expect(shelfReels(markReelSeen(freshCommand(), 'welcome'))).toEqual(['welcome']);
-    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe']);
+    expect(shelfReels({ ...freshCommand(), admin: true })).toEqual(['welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe', 'winterw', 'winter']);
   });
 
   it('brings the jungle special edition with the win that first took the jungle, then its ribbon on Camp Patience (doc 227)', () => {

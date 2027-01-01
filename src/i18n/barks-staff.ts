@@ -7,6 +7,8 @@ export const STAFF_EN = {
   generator1: 'Power is stable. Please do not cook.', generator2: 'It hums. It is supposed to hum.',
   quarters1: 'Eight beds, twelve names on the list.', quarters2: 'Hot water is on Thursdays.',
   pump1: 'Fuel is flowing. No sparks, please.', pump2: 'The ground gives, the Fleet takes.',
+  heater1: 'It burns. Please do not ask what.', heater2: 'Warm feet, empty tank. We had to choose.',
+  brazier1: 'Three minutes. Form a queue.', brazier2: 'That was a chair. A good one.',
   barracks1: 'Fresh volunteers. They even signed something.', barracks2: 'Boots in two sizes: too big and too small.',
   depot1: 'One of them starts. Probably that one.', depot2: 'The keys are in. In all of them.',
   armoury1: 'Improved ammunition. The same, but improved.', armoury2: 'The brochure calls it a peace product.',
@@ -26,6 +28,8 @@ export const STAFF_EN = {
   staffJungle3: 'I read that we are winning.',
   staffSteppe1: 'The post came. It was for the people before us.', staffSteppe2: 'We are down to one form. It covers everything.',
   staffSteppe3: 'The Fleet has a new number. It is always engaged.',
+  staffWinter1: 'The coats have been sent. To the desert.', staffWinter2: 'I write with gloves on. Please excuse the truth.',
+  staffWinter3: 'The thermometer has been corrected. Downwards.',
 } as const;
 
 export const STAFF_DE: Readonly<Record<keyof typeof STAFF_EN, string>> = {
@@ -34,6 +38,8 @@ export const STAFF_DE: Readonly<Record<keyof typeof STAFF_EN, string>> = {
   generator1: 'Der Strom ist stabil. Bitte nicht kochen.', generator2: 'Es brummt. Das soll so.',
   quarters1: 'Acht Betten, zwölf Namen auf der Liste.', quarters2: 'Warmes Wasser gibt es donnerstags.',
   pump1: 'Treibstoff läuft. Bitte keine Funken.', pump2: 'Der Boden gibt, die Flotte nimmt.',
+  heater1: 'Es brennt. Bitte nicht fragen, was.', heater2: 'Warme Füße, leerer Tank. Beides ging nicht.',
+  brazier1: 'Drei Minuten. Bitte anstellen.', brazier2: 'Das war ein Stuhl. Ein guter.',
   barracks1: 'Frische Freiwillige. Sie haben sogar was unterschrieben.', barracks2: 'Stiefel in zwei Größen: zu groß und zu klein.',
   depot1: 'Einer springt an. Wahrscheinlich der da.', depot2: 'Die Schlüssel stecken. Überall.',
   armoury1: 'Verbesserte Munition. Wie vorher, nur verbessert.', armoury2: 'Im Prospekt heißt das Friedensprodukt.',
@@ -53,4 +59,6 @@ export const STAFF_DE: Readonly<Record<keyof typeof STAFF_EN, string>> = {
   staffJungle3: 'Ich lese gerade, dass wir gewinnen.',
   staffSteppe1: 'Post ist da. Für die Leute vor uns.', staffSteppe2: 'Wir haben nur noch ein Formular. Es passt auf alles.',
   staffSteppe3: 'Die Flotte hat eine neue Nummer. Sie ist immer besetzt.',
+  staffWinter1: 'Die Mäntel sind unterwegs. In die Wüste.', staffWinter2: 'Ich schreibe mit Handschuhen. Man liest es.',
+  staffWinter3: 'Das Thermometer wurde berichtigt. Nach unten.',
 };

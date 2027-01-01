@@ -1,18 +1,18 @@
 // The Frontier Reel (docs 221, 227, 265): the Ground Command's propaganda newsreels — a welcome before the first visit to
-// each world's camp and a special edition after the world is won (the desert, the jungle, the steppe). Each has four key frames
+// each world's camp and a special edition after the world is won (the desert, the jungle, the steppe, the winter). Each has four key frames
 // (src/assets/rts/reels/<reel><a–d>.png, 320 × 180) panned slowly like the world intros (doc 97), something moving in the
 // air over each, one line of the announcer's per shot, and a card.
 
-export type ReelId = 'welcome' | 'desert' | 'jwelcome' | 'jungle' | 'steppew' | 'steppe';
+export type ReelId = 'welcome' | 'desert' | 'jwelcome' | 'jungle' | 'steppew' | 'steppe' | 'winterw' | 'winter';
 
-export const REEL_IDS: readonly ReelId[] = Object.freeze(['welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe'] as const);
+export const REEL_IDS: readonly ReelId[] = Object.freeze(['welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe', 'winterw', 'winter'] as const);
 
 /** A pan: the 256 × 144 window's top-left from (x0, y0) to (x1, y1), art px on the 320 × 180 plate. */
 export type Pan = readonly [number, number, number, number];
 
 /** What moves over a shot: something drifting across it, and fires or engines that flicker (x, y, radius on the plate). */
 export interface ReelAir {
-  drift: 'dust' | 'sand' | 'paper' | 'rain' | 'chaff' | 'none';
+  drift: 'dust' | 'sand' | 'paper' | 'rain' | 'chaff' | 'snow' | 'none';
   fires: readonly (readonly [number, number, number])[];
 }
 const air = (drift: ReelAir['drift'], ...fires: ReelAir['fires']): ReelAir => ({ drift, fires });
@@ -23,7 +23,7 @@ export interface ReelDef {
   pans: readonly [Pan, Pan, Pan, Pan];
   air: readonly [ReelAir, ReelAir, ReelAir, ReelAir];
   /** The card's issue line and its slogan (UI keys, doc 221). */
-  issue: 'reel.issue1' | 'reel.special' | 'reel.issue2' | 'reel.special2' | 'reel.issue3' | 'reel.special3';
+  issue: 'reel.issue1' | 'reel.special' | 'reel.issue2' | 'reel.special2' | 'reel.issue3' | 'reel.special3' | 'reel.issue4' | 'reel.special4';
   slogan: `reel.slogan.${ReelId}`;
 }
 
@@ -69,6 +69,20 @@ export const REELS: Readonly<Record<ReelId, ReelDef>> = {
     air: [air('chaff'), air('none'), air('chaff'), air('dust')],
     issue: 'reel.special3',
     slogan: 'reel.slogan.steppe',
+  },
+  winterw: {
+    id: 'winterw',
+    pans: [[0, 20, 64, 20], [32, 36, 32, 4], [0, 30, 64, 20], [64, 24, 0, 24]],
+    air: [air('snow'), air('snow'), air('snow'), air('none')],
+    issue: 'reel.issue4',
+    slogan: 'reel.slogan.winterw',
+  },
+  winter: {
+    id: 'winter',
+    pans: [[0, 24, 64, 16], [32, 0, 32, 34], [0, 30, 64, 24], [64, 24, 0, 30]],
+    air: [air('none'), air('none'), air('none'), air('snow')],
+    issue: 'reel.special4',
+    slogan: 'reel.slogan.winter',
   },
 };
 

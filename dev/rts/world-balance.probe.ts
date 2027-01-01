@@ -8,13 +8,13 @@
 //   mv tests/unit/zz-world-balance.test.ts <scratchpad>/
 // RTS_LEVELS (default easy,normal,hard,brutal), RTS_SEEDS (default 1,2), RTS_MISSIONS (default the whole world, e.g.
 // c2m2). Hard and Brutal run to 1.5 × the par. A whole world on four levels and two seeds takes a little over two
-// minutes. RTS_BOT=casual: the average player (doc 216) instead of the steady one.
+// minutes. RTS_BOT=casual: the average player (doc 216) instead of the steady one; hold: one who stays at home (doc 271).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { it } from 'vitest';
 import type { Difficulty } from '../../src/data/rts/difficulty';
 import { MISSIONS } from '../../src/data/rts/missions';
-import { BOT_CASUAL, BOT_STEADY, commanderBot } from '../../src/game/rts/bot-commander';
+import { BOT_CASUAL, BOT_HOLD, BOT_STEADY, commanderBot } from '../../src/game/rts/bot-commander';
 import { tickMission } from '../../src/game/rts/mission';
 import { parSeconds } from '../../src/game/rts/objectives';
 import { startMission } from '../../src/game/rts/replay';
@@ -28,14 +28,14 @@ it('world balance probe', () => {
   const seeds = list(process.env['RTS_SEEDS'], '1,2').map(Number);
   const only = list(process.env['RTS_MISSIONS'], '');
   const out = process.env['RTS_OUT'] ?? `reports/balance-world-${world}.txt`;
-  const bot = process.env['RTS_BOT'] === 'casual' ? BOT_CASUAL : BOT_STEADY;
+  const bot = { casual: BOT_CASUAL, hold: BOT_HOLD }[process.env['RTS_BOT'] ?? ''] ?? BOT_STEADY;
   const rows: string[] = [];
   for (const mission of MISSIONS.filter((m) => m.world === world && (only.length === 0 || only.includes(m.id)))) {
     for (const d of levels) {
       for (const seed of seeds) {
         const live = startMission(mission, seed, d);
         const brains = [...live.brains, commanderBot(bot)];
-        const cap = parSeconds(mission, d) * (d === 'hard' || d === 'brutal' ? 1.5 : 1);
+        const cap = parSeconds(mission, d) * (d === 'hard' || d === 'brutal' ? 1.5 : 1) + 5;
         while (!live.m.result && live.m.time < cap) tickMission(live.m, brains, mission, live.run);
         const m = live.m;
         const own = m.units.filter((u) => u.side === 0).length;

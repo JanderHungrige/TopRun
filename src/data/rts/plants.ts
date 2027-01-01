@@ -13,10 +13,16 @@ const GRASS: readonly string[] = [
   'grass_a', 'grass_e', 'grass_b', 'grass_i', 'grass_c', 'grass_f', 'grass_l', 'grass_d', 'grass_g', 'grass_j', 'grass_h', 'grass_m', 'grass_k', 'grass_n',
 ];
 
+/** The winter's young spruces (docs 270, 273). */
+const SPRUCES: readonly string[] = [
+  'brush_a', 'brush_e', 'brush_b', 'brush_f', 'brush_c', 'brush_g', 'brush_d', 'brush_h', 'brush_i', 'brush_j', 'brush_k', 'brush_l',
+];
+
 /** What stands on a world's green cells, and on its burnt ones. */
 export const COVER_OF: Readonly<Record<World, { green: readonly string[]; burnt: readonly string[] }>> = {
   desert: { green: BUSHES, burnt: STUMPS }, jungle: { green: BUSHES, burnt: STUMPS },
   steppe: { green: GRASS, burnt: ['ash_a', 'stubble_a', 'ash_b', 'stubble_b'] },
+  winter: { green: SPRUCES, burnt: ['stumps_a', 'ash_a', 'stumps_b', 'ash_b'] },
 };
 
 /** The trees that rise out of deep green. */
@@ -29,6 +35,7 @@ export const GREEN_TREES: readonly string[] = [
 export const TREES_OF: Readonly<Record<World, { frames: readonly string[]; often: number }>> = {
   desert: { frames: GREEN_TREES, often: 0 }, jungle: { frames: GREEN_TREES, often: 0.3 },
   steppe: { frames: ['thorntree_a', 'birch_a', 'snag_a', 'thorntree_b', 'birch_b', 'hedge_b'], often: 0.035 },
+  winter: { frames: ['spruce_a', 'pine_a', 'spruce_d', 'birch_a', 'spruce_b', 'larch_a', 'spruce_f', 'pine_b', 'spruce_c', 'snag_a', 'spruce_g', 'birch_b'], often: 0.26 },
 };
 
 export interface PlantKind {
@@ -57,6 +64,11 @@ export const SMALL: Readonly<Record<World, readonly PlantKind[]>> = {
     { frame: 'dryshrub_a', share: 1.4 }, { frame: 'dryshrub_b', share: 1.2 }, { frame: 'molehills', share: 1.2 }, { frame: 'fencepost', share: 0.5, tall: true },
     { frame: 'bale', share: 0.3 }, { frame: 'bones_a', share: 0.2 },
   ],
+  winter: [
+    { frame: 'tuft_a', share: 6 }, { frame: 'tuft_b', share: 6 }, { frame: 'tuft_c', share: 5 }, { frame: 'heather_a', share: 3 }, { frame: 'berry_a', share: 1.4 },
+    { frame: 'berry_b', share: 1.2 }, { frame: 'icebush_a', share: 2, tall: true }, { frame: 'icebush_b', share: 1.8, tall: true }, { frame: 'cone_a', share: 1.6, tall: true },
+    { frame: 'rock_a', share: 1.6 }, { frame: 'rock_b', share: 1.4 }, { frame: 'bones_a', share: 0.2 },
+  ],
 };
 
 /** How likely an open cell grows something: in the bare open, in a patch where it likes it, beside a cliff, water or green. */
@@ -64,6 +76,7 @@ export const DENSITY: Readonly<Record<World, { bare: number; patch: number; edge
   jungle: { bare: 0.03, patch: 0.12, edge: 0.42 },
   desert: { bare: 0.012, patch: 0.075, edge: 0.13 },
   steppe: { bare: 0.09, patch: 0.3, edge: 0.4 },
+  winter: { bare: 0.022, patch: 0.1, edge: 0.3 },
 };
 
 /** Flat ground pieces (doc 243): their room in cells and the ground they lie on (−1 … 1 on the land's slow noise). */
@@ -99,5 +112,11 @@ export const LAND: Readonly<Record<World, readonly LandKind[]>> = {
     { frame: 'furrows_a', w: 5, h: 3, from: -1, to: -0.15, apart: 14 }, { frame: 'furrows_b', w: 4, h: 3, from: -1, to: -0.1, apart: 14 }, { frame: 'mown_a', w: 4, h: 3, from: 0, to: 1, apart: 12 },
     { frame: 'mown_b', w: 3, h: 2, from: -0.1, to: 1, apart: 12 }, { frame: 'lodged_a', w: 4, h: 3, from: 0.1, to: 1, apart: 9 }, { frame: 'lodged_b', w: 3, h: 2, from: 0, to: 1, apart: 8 },
     { frame: 'gravel_a', w: 3, h: 2, from: -0.5, to: 0.2 }, { frame: 'mudpan_a', w: 3, h: 2, from: -1, to: -0.3 }, { frame: 'track_a', w: 5, h: 2, from: -0.4, to: 0.5, apart: 24 },
+  ],
+  winter: [
+    { frame: 'drift_a', w: 5, h: 2, from: 0, to: 1, apart: 8 }, { frame: 'drift_b', w: 4, h: 3, from: 0.05, to: 1, apart: 8 }, { frame: 'drift_c', w: 3, h: 2, from: -0.2, to: 1, apart: 6 },
+    { frame: 'drift_d', w: 4, h: 2, from: -0.1, to: 1, apart: 7 }, { frame: 'windrow_a', w: 5, h: 2, from: -0.3, to: 0.6, apart: 9 }, { frame: 'windrow_b', w: 4, h: 2, from: -0.3, to: 0.6, apart: 9 },
+    { frame: 'crust_a', w: 4, h: 3, from: -0.8, to: 0.3, apart: 7 }, { frame: 'crust_b', w: 3, h: 2, from: -0.8, to: 0.3, apart: 6 }, { frame: 'bare_a', w: 3, h: 2, from: -1, to: -0.15, apart: 8 },
+    { frame: 'bare_b', w: 4, h: 3, from: -1, to: -0.2, apart: 9 }, { frame: 'trail_a', w: 5, h: 2, from: -0.4, to: 0.5, apart: 24 }, { frame: 'icepatch_a', w: 3, h: 2, from: -0.6, to: 0.2, apart: 12 },
   ],
 };

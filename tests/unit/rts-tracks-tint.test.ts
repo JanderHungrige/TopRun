@@ -31,7 +31,7 @@ describe('Tread tracks (doc 122)', () => {
 });
 
 const scheme = (pattern: CamoScheme['pattern']): CamoScheme =>
-  ({ id: 't', label: 'rts.camo.sand', pattern, colors: [[255, 0, 0], [0, 255, 0], [0, 0, 255]] });
+  ({ id: 't', label: 'rts.camo.desert', pattern, colors: [[255, 0, 0], [0, 255, 0], [0, 0, 255]] });
 
 describe('Camo tint (doc 121)', () => {
   it('multiplies clean paint by the colour of its tone and leaves the rest', () => {
@@ -55,8 +55,8 @@ describe('Camo tint (doc 121)', () => {
     expect([patternChannel('solid'), patternChannel('blotch'), patternChannel('splinter')]).toEqual([-1, 1, 2]);
   });
 
-  it('has seven schemes with unique ids, and clamps wear levels to 0–4', () => {
-    expect(new Set(CAMO_SCHEMES.map((s) => s.id)).size).toBe(7);
+  it('has a scheme for each of the five worlds, with unique ids, and clamps wear levels to 0–4', () => {
+    expect(new Set(CAMO_SCHEMES.map((s) => s.id)).size).toBe(5);
     expect([wearOf(-2), wearOf(2.4), wearOf(9)]).toEqual([0, 2, 4]);
   });
 });

@@ -30,6 +30,7 @@ const SAND: Rgb = [136, 95, 62];
 export class GroundMarks {
   private readonly tiles = new Map<number, Tile>();
   private readonly stamps: ReturnType<typeof gaitStamps>;
+  private readonly hollows: ReturnType<typeof gaitStamps> | null;
   private readonly crater: HTMLCanvasElement;
   private readonly scorch: HTMLCanvasElement;
   private readonly earth: HTMLCanvasElement;
@@ -40,12 +41,12 @@ export class GroundMarks {
   private readonly rowPx: number;
 
   /** `earth`: the world's tone for trodden earth (`WorldLook`'s way); `px`: layer pixels a cell, east–west (half with
-   * reduced pictures, doc 235). */
-  constructor(cells: number, earth: Rgb = SAND, private readonly px = 64) {
+   * reduced pictures, doc 235); `snowAt`: where snow lies, tracks are blue hollows (doc 273). */
+  constructor(cells: number, earth: Rgb = SAND, private readonly px = 64, private readonly snowAt: ((x: number, y: number) => boolean) | null = null) {
     this.across = Math.ceil(cells / TILE);
     this.rowPx = Math.ceil(TILE * px * DEPTH) / TILE;
     this.wear = new GroundWear(cells);
-    this.stamps = gaitStamps(px);
+    [this.stamps, this.hollows] = [gaitStamps(px), snowAt ? gaitStamps(px, true) : null];
     [this.crater, this.scorch, this.earth] = [craterStamp(px), scorchStamp(px), earthStamp(px, earth)];
   }
 
@@ -73,7 +74,8 @@ export class GroundMarks {
     for (const p of prints) {
       const { strength, dab } = this.wear.press(p.x, p.y, p.weight);
       if (dab) this.press(this.earth, p.x, p.y, EARTH, (p.x * 5.1 + p.y * 3.7) % (Math.PI * 2));
-      if (strength > 0) this.press(this.stamps[p.kind], p.x, p.y, null, p.angle, strength * (p.faint ?? 1));
+      const stamps = this.hollows && this.snowAt?.(p.x, p.y) ? this.hollows : this.stamps;
+      if (strength > 0) this.press(stamps[p.kind], p.x, p.y, null, p.angle, strength * (p.faint ?? 1));
     }
   }
 

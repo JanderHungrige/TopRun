@@ -1,0 +1,22 @@
+{
+ "image": "ground_ice.webp",
+ "width": 2304,
+ "height": 1481,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 2304,
+   "h": 1481,
+   "ax": 0.0,
+   "ay": 1481.0
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 72.0,
+ "cells": 32,
+ "anchorCell": [
+  0,
+  32
+ ]
+}

@@ -20,12 +20,12 @@ export const CAMO_SCHEMES: readonly CamoScheme[] = [
   { id: 'desert', label: 'rts.camo.desert', pattern: 'blotch', colors: [[214, 176, 120], [232, 204, 150], [150, 112, 72]] },
   { id: 'jungle', label: 'rts.camo.jungle', pattern: 'blotch', colors: [[158, 170, 112], [196, 186, 142], [86, 106, 58]] },
   { id: 'steppe', label: 'rts.camo.steppe', pattern: 'blotch', colors: [[216, 204, 166], [250, 240, 208], [146, 142, 94]] },
-  { id: 'winter', label: 'rts.camo.winter', pattern: 'blotch', colors: [[236, 236, 232], [196, 200, 200], [120, 126, 96]] },
+  { id: 'winter', label: 'rts.camo.winter', pattern: 'blotch', colors: [[236, 236, 232], [196, 200, 200], [112, 120, 128]] },
   { id: 'urban', label: 'rts.camo.urban', pattern: 'splinter', colors: [[186, 186, 182], [138, 140, 140], [92, 100, 114]] },
 ];
 
 /** What the army wears in a world (doc 175): one camouflage a world, the same for every pilot. */
-export const WORLD_CAMO: Readonly<Record<World, string>> = { desert: 'desert', jungle: 'jungle', steppe: 'steppe' };
+export const WORLD_CAMO: Readonly<Record<World, string>> = { desert: 'desert', jungle: 'jungle', steppe: 'steppe', winter: 'winter' };
 
 export function schemeOf(id: string): CamoScheme {
   const s = CAMO_SCHEMES.find((x) => x.id === id) ?? CAMO_SCHEMES[0];

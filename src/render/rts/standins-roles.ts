@@ -7,11 +7,11 @@ import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view'
 // carrier's MG, the flak tank's twin barrels; wave 16's Warpack machines (doc 202) in scrap brown.
 
 export type RoleMachine =
-  | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer'
+  | 'crawler' | 'buggy' | 'ambulance' | 'kitchen' | 'stomper' | 'carrier' | 'flakTank' | 'minelayer'
   | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
 
 const HULL: Readonly<Record<RoleMachine, string>> = {
-  crawler: '#7a6a3a', buggy: '#8a7f58', ambulance: '#7d8068', stomper: '#545a44', carrier: '#5f6448', flakTank: '#5a5e44',
+  crawler: '#7a6a3a', buggy: '#8a7f58', ambulance: '#7d8068', kitchen: '#86806c', stomper: '#545a44', carrier: '#5f6448', flakTank: '#5a5e44',
   minelayer: '#66603e', racer: '#5b5249', rattler: '#4f463c', hauler: '#463f38', blimp: '#6b6157', hurler: '#544a40',
 };
 

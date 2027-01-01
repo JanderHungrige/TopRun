@@ -9,6 +9,9 @@ import { seedGlow } from './glow';
 import { blockGround, terrainOf } from './terrain';
 import { startWind } from './wind';
 import { openCamps, useCamp } from './allies';
+import { startCold, warmthOf } from './cold';
+import { stampHeat } from './heat';
+import { layNests } from './sleepers';
 
 // One Ground Command match (docs 123, 154): the state and the helpers every part of the simulation shares. stepMatch
 // (match-step.ts) advances it by one 20 Hz tick; issue (match-orders.ts) applies the orders of a player or a brain.
@@ -49,7 +52,7 @@ export function addUnit(m: Match, side: Side, kind: UnitKind, x: number, y: numb
     order: { type: 'idle' }, target: 0, chosen: false, cooldown: 0, scan: 0, hitBy: 0, look: 0, breach: false, helping: false, post: null, carry: 0, carryFuel: false,
     sx: x, sy: y, moving: false, back: false, best: Infinity, stuck: 0, home: false, exp: 0, born: m.time, inside: 0,
     held: false, dealt: 0, kills: 0, reinforce: 'off', refill: 0, refillHp: 0, fear: 0, fearX: 0, fearY: 0, shield: UNITS[kind].shield ?? 0, calm: 0,
-    charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0, snared: 0, snaredBy: 0,
+    charge: 0, heals: 0, still: 0, hidden: false, ambush: 0, cooldown2: 0, snared: 0, snaredBy: 0, warm: m.cold ? warmthOf(kind) : 0, wild: false,
   };
   m.units.push(u);
   m.byId.set(u.id, u);
@@ -62,7 +65,7 @@ export function addBuilding(m: Match, side: Side, kind: BuildingKind, cx: number
     cat: 'building', id: m.nextId++, side, kind, cx, cy, size: s.size, x: cx + s.size / 2, y: cy + s.size / 2,
     hp: done ? s.hp : s.hp * SITE_HP, done, held: false, progress: done ? 1 : 0, builtAt: -1, queue: [], training: false,
     trainLeft: 0, waiting: false, rally: null, cooldown: 0, target: 0, aim: side === 0 ? 0 : Math.PI, research: null,
-    researchLeft: 0, shield: done ? s.shield ?? 0 : 0, calm: 0, life: 0, link: 0, pulled: 0, pods: [],
+    researchLeft: 0, shield: done ? s.shield ?? 0 : 0, calm: 0, life: 0, link: 0, pulled: 0, pods: [], off: false, lit: kind === 'heater', burnt: false,
   };
   m.buildings.push(b);
   m.byId.set(b.id, b);
@@ -117,7 +120,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     explored: cellsOf(map.cells), memory: [new Map(), new Map()], income: [1, 1], paths: [], flares: [],
     family: opts.family ?? map.family ?? 'swarm', camps: [], camp: 0, cry: { level: 0, storm: 0, leaders: [] },
     glow: new Uint8Array(map.cells * map.cells), scorch: new Uint8Array(map.cells * map.cells), lit: 0, map: map.id,
-    ground: terrainOf(map), wind: null, smokes: [], outpost: null, mines: [], charges: [], calls: [], beats: [],
+    ground: terrainOf(map), wind: null, smokes: [], cold: null, outpost: null, mines: [], charges: [], calls: [], beats: [],
     allowed: opts.allowed ?? null, doctrine: null,
     fresh: opts.fresh ?? new Set(),
     byGoals: opts.byGoals ?? false,
@@ -126,6 +129,7 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m.grid.blocked[y * m.cells + x] = 1;
   }
   blockGround(m.ground, m.grid.blocked, m.cells);
+  m.cold = startCold(map, m.ground, m.rng);
   for (const p of map.patches) addPatch(m, p.cx, p.cy, p.amount);
   for (const v of map.vents) addVent(m, v.cx, v.cy);
   for (const h of map.heaps ?? []) addHeap(m, h.x, h.y, h.amount);
@@ -139,6 +143,8 @@ export function makeMatch(map: MatchMap, seed: number, opts: MatchOptions = {}):
   }
   if (m.ground.rule.windy) m.wind = startWind(m.rng);
   seedGlow(m);
+  layNests(m, map);
+  stampHeat(m);
   m.fields.clear();
   return m;
 }

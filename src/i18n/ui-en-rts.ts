@@ -1,10 +1,12 @@
 import { UI_EN_COMMAND } from './ui-en-command';
 import { UI_EN_RTS_NAMES } from './ui-en-rts-names';
+import { UI_EN_WINTER } from './ui-en-winter';
 
 // Ground Command UI strings (initiative ground-command, docs 121+). Nested in ui-en-steppe.ts.
 export const UI_EN_RTS = {
   ...UI_EN_COMMAND,
   ...UI_EN_RTS_NAMES,
+  ...UI_EN_WINTER,
   'rts.lab.title': 'GROUND COMMAND — LOOK TEST',
   'rts.lab.help': 'Tap a tank, then tap the ground · drag to pan · pinch or wheel to zoom',
   'rts.lab.all': 'ALL TANKS',

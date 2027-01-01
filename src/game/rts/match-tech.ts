@@ -1,5 +1,7 @@
 import { BUILDINGS, UNITS, type BuildingKind, type Side, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import { BALLISTICS_RANGE, FUSION_POWER, NEEDS, RESEARCH, type Need, type ResearchKind } from '../../data/rts/research';
+import { WINTER_KINDS } from '../../data/rts/cold';
+import { coldWork } from './cold';
 import type { Building, Makeable, Match, Refusal } from './match';
 import { canPay, lack, pay, refund, researchPrice } from './match-cost';
 
@@ -12,8 +14,10 @@ export function meets(m: Match, side: Side, need: Need): boolean {
   return m.levels[side][need.research] >= need.level;
 }
 
-/** Whether the campaign has not unlocked a kind for side 0 yet (doc 173); the enemy is never banned. */
-export const banned = (m: Match, side: Side, kind: Makeable): boolean => side === 0 && m.allowed !== null && !m.allowed.has(kind);
+/** Whether the campaign has not unlocked a kind for side 0 yet (doc 173), or it is the winter's and this is none (doc 267); the
+ * enemy is never banned. */
+export const banned = (m: Match, side: Side, kind: Makeable): boolean =>
+  side === 0 && ((m.allowed !== null && !m.allowed.has(kind)) || (m.cold === null && WINTER_KINDS.has(kind as BuildingKind | UnitKind)));
 
 /** Whether a building or unit cannot be made yet: banned, or a prerequisite missing. */
 export const locked = (m: Match, side: Side, kind: BuildingKind | UnitKind): boolean => banned(m, side, kind) || missing(m, side, kind) !== null;
@@ -102,7 +106,7 @@ export function cancelResearch(m: Match, b: Building): void {
 /** A building's research this tick: slowed by short power like training (doc 128). */
 export function stepResearch(m: Match, b: Building, dt: number): void {
   if (b.research === null || !b.done) return;
-  b.researchLeft -= dt * m.share[b.side];
+  b.researchLeft -= dt * m.share[b.side] * coldWork(m, b);
   if (b.researchLeft > 0) return;
   const kind = b.research;
   m.levels[b.side][kind] += 1;

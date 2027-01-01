@@ -89,8 +89,8 @@ describe('portrait images', () => {
     expect(fixedFrames('admiral')?.blink).toBeUndefined(); // sunglasses: never a blink frame
   });
 
-  it.each(['desert', 'jungle'])('has a face, an open mouth and closed eyes for everybody who talks in the %s (doc 245)', (world) => {
-    const missing = CREW_IDS.filter((id) => Object.values(crewFrames(id, world) ?? {}).filter(Boolean).length !== 3);
+  it.each(['desert', 'jungle'])('has a face, an open mouth and closed eyes for everybody who talks in the %s (doc 245; the kitchen drives only in the winter)', (world) => {
+    const missing = CREW_IDS.filter((id) => id !== 'kitchen').filter((id) => Object.values(crewFrames(id, world) ?? {}).filter(Boolean).length !== 3);
     expect(missing).toEqual([]);
   });
 

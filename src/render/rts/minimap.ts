@@ -24,7 +24,7 @@ type Rgb = readonly number[];
 /** The green, a fire and burnt ground (doc 223): tones 9–11. */
 const BRUSH: readonly Rgb[] = [[46, 84, 40], [214, 112, 40], [58, 48, 38]];
 /** Ground tones a world (docs 184, 224): low ground, plateau levels 1 and 2, cliff, ramp, canyon, river, ford, bridge;
- * then the green's; and the rocks' (the jungle's trees). */
+ * then the green's and the winter's ice (doc 268); and the rocks' (the jungle's trees). */
 const TONES: Readonly<Record<World, { ground: readonly Rgb[]; rock: Rgb }>> = {
   desert: {
     ground: [[168, 128, 84], [190, 150, 104], [210, 170, 124], [112, 84, 58], [180, 140, 94], [64, 48, 36], [58, 92, 86],
@@ -41,17 +41,23 @@ const TONES: Readonly<Record<World, { ground: readonly Rgb[]; rock: Rgb }>> = {
       [128, 134, 126], [112, 92, 66], [176, 156, 92], [214, 112, 40], [44, 38, 34]],
     rock: [84, 84, 80],
   },
+  winter: {
+    ground: [[186, 196, 208], [204, 212, 222], [222, 229, 236], [92, 102, 118], [168, 176, 186], [62, 72, 90], [50, 74, 92],
+      [112, 138, 152], [140, 128, 112], [58, 84, 74], [214, 112, 40], [96, 92, 92], [140, 190, 208]],
+    rock: [104, 114, 130],
+  },
 };
 
 /** Each cell's index into TONES: its level on open ground, else what it is; a fallen bridge shows what lies under it. */
 function groundTones(m: Match): Uint8Array {
   const g = m.ground;
   const out = new Uint8Array(m.cells * m.cells);
-  const kinds: Readonly<Record<string, number>> = { cliff: 3, ramp: 4, canyon: 5, river: 6, ford: 7, bridge: 8 };
+  const kinds: Readonly<Record<string, number>> = { cliff: 3, ramp: 4, canyon: 5, river: 6, ford: 7, bridge: 8, ice: 12 };
   for (let i = 0; i < out.length; i++) {
     const kind = GROUND_KINDS[g.kind[i] ?? 0] ?? 'open';
     const brush = g.brush[i] ?? 0;
-    out[i] = kind !== 'open' ? (kinds[kind] ?? 0) : brush > 0 ? 8 + brush : Math.min(2, g.level[i] ?? 0);
+    if (kind === 'ice' && m.grid.blocked[i]) out[i] = 6; // a hole in it
+    else out[i] = kind !== 'open' ? (kinds[kind] ?? 0) : brush > 0 ? 8 + brush : Math.min(2, g.level[i] ?? 0);
   }
   for (const b of g.bridges) {
     if (b.up) continue;

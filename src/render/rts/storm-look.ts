@@ -3,7 +3,7 @@ import { frontAt, tailAt, thickness } from '../../game/rts/ground-storm';
 import { CELL_PX, DEPTH, type Camera } from '../../game/rts/view';
 import { drawRainOnGround, drawSandGrains } from './storm-bits';
 
-// The weather that wipes the ground (doc 248): over the desert a sandstorm, over the jungle a cloudburst. It comes in from
+// The weather that wipes the ground (doc 248): over the desert a sandstorm, over the jungle a cloudburst, over the snow a whiteout. It comes in from
 // the west and leaves to the east. Its body — the light, the clouds, the driven sand or the rain — is put together at half
 // size on a canvas of its own, cut to where the storm stands, and laid over the battlefield under the fog and the HUD.
 
@@ -38,6 +38,12 @@ const WEATHER: Readonly<Record<World, Weather>> = {
     cloud: { tone: [170, 158, 128], alpha: 0.4, speed: 520 },
     wall: { deep: [62, 54, 44], lit: [184, 170, 134], alpha: 0.72 },
     streaks: { tone: [226, 210, 158], alpha: 0.5, speed: 1200, fall: 110 },
+  },
+  winter: {
+    light: 'rgba(168,182,204,0.42)',
+    cloud: { tone: [226, 234, 244], alpha: 0.42, speed: 460 },
+    wall: { deep: [132, 148, 172], lit: [240, 245, 250], alpha: 0.74 },
+    streaks: { tone: [250, 252, 255], alpha: 0.6, speed: 980, fall: 240 },
   },
 };
 

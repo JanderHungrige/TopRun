@@ -36,6 +36,7 @@ export const CREW: Readonly<Record<CrewId, CrewMember>> = {
   gunship: { name: 'CPT. NOOR HADDAD', pitch: 1.1 },
   lifter: { name: 'CPT. RUBEN CASTILLO', pitch: 0.9 },
   strafer: { name: 'LT. KIT SORENSEN', pitch: 1.3 },
+  kitchen: { name: 'OLLIE PERTWEE', pitch: 0.84 },
 };
 
 export const CREW_IDS = Object.keys(CREW) as CrewId[];
@@ -47,7 +48,7 @@ export function crewOfUnit(kind: UnitKind): CrewId | null {
 }
 
 const TECH: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['armoury', 'lab', 'airfield']);
-const BASE: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['hq', 'generator', 'quarters', 'pump', 'barracks', 'depot']);
+const BASE: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['hq', 'generator', 'quarters', 'pump', 'barracks', 'depot', 'heater', 'brazier']);
 
 /** The person for one of the commander's buildings; null for an enemy family's. */
 export function crewOfBuilding(kind: BuildingKind): CrewId | null {

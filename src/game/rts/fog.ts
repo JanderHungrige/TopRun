@@ -124,7 +124,7 @@ export function updateVision(m: Match): void {
   if (!m.fog) return;
   for (const side of SIDES) m.seen[side].fill(0);
   for (const u of m.units) if (u.hp > 0 && u.inside === 0) stamp(m, u.side, u.x, u.y, UNITS[u.kind].sight, viewOf(m, u));
-  for (const b of m.buildings) if (b.hp > 0) stamp(m, b.side, b.x, b.y, buildingSight(b), viewOfBuilding(m, b));
+  for (const b of m.buildings) if (b.hp > 0 && b.kind !== 'cocoon') stamp(m, b.side, b.x, b.y, buildingSight(b), viewOfBuilding(m, b));
   for (const f of m.flares) stamp(m, f.side, f.x, f.y, FLARE_RADIUS);
   for (const r of m.ground.reveals) {
     const t = m.byId.get(r.id);

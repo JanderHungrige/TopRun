@@ -20,6 +20,7 @@ export type UnitKind =
   | StewardUnit;
 export type BuildingKind =
   | 'hq' | 'generator' | 'quarters' | 'pump' | 'barracks' | 'depot' | 'armoury' | 'lab' | 'airfield'
+  | 'heater' | 'brazier'
   | 'fence' | 'wall' | 'gate' | 'sandbags' | 'trench' | 'net' | 'mg' | 'bunker' | 'tower' | 'flak'
   | SwarmBuilding
   | WarpackBuilding
@@ -179,9 +180,12 @@ export const UNITS: Readonly<Record<UnitKind, UnitStats>> = {
 
 export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
   hq: ours({
-    cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['crawler', 'engineer'], dropOff: true, sight: 10,
+    cost: 400, time: 90, supply: 10, power: 5, hp: 1500, armour: 1, size: 3, trains: ['crawler', 'engineer', 'kitchen'], dropOff: true, sight: 10,
   }),
   generator: ours({ cost: 100, time: 20, power: 10, hp: 400, armour: 1, size: 2 }),
+  /** The winter's (doc 267): a boiler house that burns fuel, and a drum with a fire in it that burns three minutes. */
+  heater: ours({ cost: 125, time: 25, hp: 500, armour: 1, size: 2 }),
+  brazier: ours({ cost: 20, time: 4, hp: 60, armour: 0, size: 1, solid: false, sight: 2 }),
   quarters: ours({ cost: 100, time: 20, supply: 8, power: -1, hp: 500, armour: 1, size: 2 }),
   pump: ours({ cost: 75, time: 20, hp: 550, armour: 1, size: 2, onVent: true }),
   barracks: ours({ cost: 150, time: 40, power: -2, hp: 1000, armour: 1, size: 3, trains: ['rifleman', 'rocket', 'medic', 'sniper', 'flamer', 'mortar', 'commando'], sight: 7 }),
@@ -215,10 +219,10 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingStats>> = {
 
 /** What the commander's engineers can build: the base and the defences of doc 129 (an enemy family's: families.ts). */
 export const COMMANDER_BUILDS: readonly BuildingKind[] = [
-  'generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
+  'generator', 'heater', 'brazier', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq',
   'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
 ];
-export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
+export const BASE_KINDS: readonly BuildingKind[] = ['generator', 'heater', 'brazier', 'quarters', 'pump', 'barracks', 'depot', 'armoury', 'lab', 'airfield', 'hq'];
 export const DEFENCE_KINDS: readonly BuildingKind[] = [
   'fence', 'wall', 'gate', 'sandbags', 'trench', 'net', 'mg', 'bunker', 'tower', 'flak',
 ];

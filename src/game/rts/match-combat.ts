@@ -5,7 +5,8 @@ import { giveAway, seesThing } from './fog';
 import { angleOf, turnToward } from './facing';
 import { isBuilding, isUnit, targetOf, type Building, type Match, type Target, type Unit } from './match';
 import { fieldTo, footprintClear, orderGroup, steerTo, TURRET_SPEED } from './match-move';
-import { laneOf } from './paths';
+import { strikeIce } from './ice';
+import { wayOf } from './paths';
 import { edgeDist, rectDist } from './match-sites';
 import { armourOf, weaponOf } from './match-tech';
 import type { Buckets } from './spatial';
@@ -130,6 +131,7 @@ export function blastAt(m: Match, side: Side, w: Weapon, x: number, y: number, r
     if (o.side === side || o.hp <= 0 || o.inside !== 0 || UNITS[o.kind].air) continue;
     if (Math.hypot(o.x - x, o.y - y) - UNITS[o.kind].radius <= r) hurt(m, o, w, 1, 1);
   }
+  strikeIce(m, { ...w, splash: r }, x, y);
 }
 
 /** Half damage to the target's enemies standing close round it (those the weapon can hit); what it did. */
@@ -152,6 +154,7 @@ export function shoot(m: Match, by: Unit | Building, w: Weapon, t: Target, bucke
   if (w.chain && isUnit(t)) done += leap(m, by, w, t, scale); // the luminary's chain (doc 205)
   burnHit(m, by.side, w, t.x, t.y); // explosions burn the Stewards' glow (doc 162)
   igniteHit(m, by.side, w, t.x, t.y); // and flame the jungle's green (doc 223)
+  strikeIce(m, w, t.x, t.y); // and shells the winter's ice (doc 268)
   if (isUnit(by)) earn(m, by, done);
   if (w.feeds && isUnit(by)) by.hp = Math.min(UNITS[by.kind].hp, by.hp + done * w.feeds); // the maw feeds (doc 209)
   if (isUnit(t)) t.hitBy = by.id;
@@ -200,7 +203,7 @@ export function letGo(u: Unit): void {
  * tight) does not touch the building. A crowd queueing at a gap is not shut out. */
 function breachFor(m: Match, u: Unit, t: Target): Target | null {
   if (UNITS[u.kind].air) return null;
-  const f = fieldTo(m, laneOf(u), Math.floor(t.x), Math.floor(t.y));
+  const f = fieldTo(m, wayOf(m, u), Math.floor(t.x), Math.floor(t.y));
   const left = f.dist[Math.floor(u.y) * m.cells + Math.floor(u.x)] ?? -1;
   const walled = isBuilding(t) && rectDist(f.gx + 0.5, f.gy + 0.5, t) > TOUCH;
   if (left !== -1 && !walled) return null;

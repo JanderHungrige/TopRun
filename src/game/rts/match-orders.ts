@@ -24,6 +24,7 @@ import { layMines } from './mines';
 import { plantCharge } from './charges';
 import { orderBurn } from './burn-order';
 import { orderSmoke } from './smoke';
+import { burnDown, stokeOrder } from './heat';
 
 // Orders (docs 123, 129, 133, 134): the only way a player or a brain changes a match. issue() checks an order, applies it and returns
 // null, or the reason it was refused. Things of the other side are left alone.
@@ -58,7 +59,8 @@ export type Command =
   | { type: 'mines'; ids: readonly number[]; x: number; y: number }
   | { type: 'charge'; ids: readonly number[]; target: number }
   | { type: 'burn'; ids: readonly number[]; x: number; y: number }
-  | { type: 'smoke'; ids: readonly number[]; x: number; y: number };
+  | { type: 'smoke'; ids: readonly number[]; x: number; y: number }
+  | { type: 'stoke' | 'burnDown'; id: number };
 
 /** Workers mine a patch, pump a vent (one with an extractor of their side on it, doc 133) or loot a wreck (doc 157). */
 function gather(m: Match, side: Side, units: Unit[], patch: number): Refusal | null {
@@ -182,8 +184,8 @@ function riftAt(m: Match, side: Side, id: number): Refusal | null {
   return isUnit(u) && u.hp > 0 ? openRift(m, side, u) : 'kind';
 }
 
-/** The orders of one role or family: sites, repairs, squads, trenches, the war cry, rifts, flares, bridges, mines, charges, burning. */
-type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' | 'smoke' }>;
+/** The orders of one role or family: sites, repairs, squads, trenches, the war cry, rifts, flares, bridges, mines, charges, burning, the winter's fires. */
+type Special = Extract<Command, { type: 'resume' | 'unrally' | 'rally' | 'repair' | 'man' | 'climb' | 'reinforce' | 'retreat' | 'storm' | 'rift' | 'flare' | 'bridge' | 'mines' | 'charge' | 'burn' | 'smoke' | 'stoke' | 'burnDown' }>;
 
 function special(m: Match, side: Side, c: Special): Refusal | null {
   switch (c.type) {
@@ -219,6 +221,10 @@ function special(m: Match, side: Side, c: Special): Refusal | null {
       return orderBurn(m, side, own(m, side, c.ids), c.x, c.y);
     case 'smoke':
       return orderSmoke(m, side, c.ids, c.x, c.y);
+    case 'stoke':
+      return stokeOrder(m, side, c.id);
+    case 'burnDown':
+      return burnDown(m, side, c.id);
     default:
       throw new Error(`unhandled: ${c satisfies never}`);
   }

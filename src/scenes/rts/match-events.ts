@@ -86,6 +86,18 @@ function message(s: Session, e: MatchEvent): string | null {
       return t(FELL[e.family]);
     case 'wind':
       return e.force === 2 ? t('rts.m.windStrong') : null;
+    case 'heat':
+      return t(e.on ? 'rts.m.heaterOn' : 'rts.m.heaterOut');
+    case 'blizzard':
+      return e.phase === 'over' ? null : t(e.phase === 'soon' ? 'rts.m.blizzardSoon' : 'rts.m.blizzard');
+    case 'colder':
+      return t('rts.m.colder', { degrees: e.by });
+    case 'sunk':
+      return t('rts.m.sunk', { name: t(nameKey(e.kind)) });
+    case 'woke':
+      return t('rts.m.woke');
+    case 'cold': case 'crack': case 'iceBroke':
+      return null;
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
   }
@@ -146,6 +158,12 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
       return e.type;
     case 'smoke':
       return 'mortar';
+    case 'crack': case 'iceBroke': case 'woke':
+      return e.type === 'crack' ? 'iceCrack' : 'iceBreak';
+    case 'sunk':
+      return 'splashHeavy';
+    case 'heat':
+      return e.on ? 'flame' : null;
     case 'shield':
       return e.broke ? 'shieldBreak' : null;
     case 'bridge':
@@ -169,7 +187,7 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
   if (e.type === 'burnt') s.marks.addScorch(e.x + 0.4 * Math.sin(e.x * 7 + e.y * 3), e.y + 0.4 * Math.sin(e.x * 5 - e.y * 11), 1.45); // seen or not (doc 224)
-  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost'));
+  const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost')) || e.type === 'colder' || e.type === 'woke';
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)
   const line = message(s, e);
   if (line) say(s, line);

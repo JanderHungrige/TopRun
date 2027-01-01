@@ -1,13 +1,13 @@
 import { BUSHES, COVER_OF, GREEN_TREES, SMALL } from '../../data/rts/plants';
 import type { MatchMap, World } from '../../data/rts/match-map';
 import { RIM } from '../../data/rts/rims';
-import { GROVE_TREES, WINDBREAK } from '../../data/rts/ruins';
+import { GROVE_TREES, SPRUCE_WOOD, WINDBREAK } from '../../data/rts/ruins';
 import { cellHash } from './cell-hash';
 import type { Rim } from './rim';
 import { KIND } from './terrain';
 
 // What grows and lies on the land beyond the map's edge (doc 254), pure: deep forest in the jungle, thorn and rock in
-// the desert, windbreaks, tall grass and rock in the steppe. From fixed cell hashes, once a match. Nothing tall stands close to the map's south side.
+// the desert, windbreaks, tall grass and rock in the steppe, spruce woods and rock in the winter. From fixed cell hashes, once a match. Nothing tall stands close to the map's south side.
 
 export interface Beyond {
   sheet: 'trees' | 'plants' | 'props';
@@ -27,6 +27,7 @@ const LOOSE_BUSHES = 0.5;
 /** The desert and the steppe: small growth, and a rock formation. */
 const OPEN: Readonly<Record<World, { small: number; rocks: number }>> = {
   desert: { small: 0.1, rocks: 0.05 }, jungle: { small: 0, rocks: 0 }, steppe: { small: 0.42, rocks: 0.014 },
+  winter: { small: 0.09, rocks: 0.03 },
 };
 /** The steppe: rows of trees every so many cells of its woods, tall grass between them. */
 const ROWS = 4;
@@ -116,6 +117,21 @@ function windbreaks(n: number, rim: Rim): Beyond[] {
   return out;
 }
 
+/** The winter's woods: dark spruces close together, young ones between them. */
+function spruces(n: number, rim: Rim): Beyond[] {
+  const out: Beyond[] = [];
+  const trees = new Set<number>();
+  outer(n, (x, y, j, south) => {
+    if (rim.kind[j] !== KIND.open || !rim.wood[j]) return;
+    if ((south < 0 || south >= LOW_SOUTH) && roll(x, y, 1) < TREES && !crowded(trees, rim.size, j, true)) {
+      trees.add(j);
+      out.push({ sheet: 'trees', frame: pick(SPRUCE_WOOD, x, y, 3), ...stray(x, y), size: 0.85 + roll(x, y, 7) * 0.4 });
+    }
+    if (roll(x, y, 8) < 0.5) out.push({ sheet: 'plants', frame: pick(COVER_OF.winter.green, x, y, 9), ...stray(x, y, 5), size: 0.75 + roll(x, y, 10) * 0.45 });
+  });
+  return out;
+}
+
 export function beyondOf(map: MatchMap, rim: Rim): Beyond[] {
   const world = map.world ?? 'desert';
   switch (world) {
@@ -125,6 +141,8 @@ export function beyondOf(map: MatchMap, rim: Rim): Beyond[] {
       return openLand(map.cells, rim, world);
     case 'steppe':
       return [...openLand(map.cells, rim, world), ...windbreaks(map.cells, rim)];
+    case 'winter':
+      return [...openLand(map.cells, rim, world), ...spruces(map.cells, rim)];
     default:
       throw new Error(`unhandled: ${world satisfies never}`);
   }

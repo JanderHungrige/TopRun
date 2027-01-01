@@ -23,12 +23,12 @@ describe('Free skirmish: the choice (doc 190)', () => {
     expect(cycle(MAP_IDS, 'dunes', -1)).toBe(MAP_IDS[MAP_IDS.length - 1]);
   });
 
-  it('offers nineteen maps in a row a world, three enemies and four levels, and each button picks just its own part', () => {
+  it('offers twenty-five maps in a row a world, three enemies and four levels, and each button picks just its own part', () => {
     const c = defaultChoice('normal');
     const ids = skirmishButtons(c).map((b) => b.id);
-    expect(ids.filter((id) => id.startsWith('map:'))).toHaveLength(19);
+    expect(ids.filter((id) => id.startsWith('map:'))).toHaveLength(25);
     const rows = new Set(skirmishButtons(c).filter((b) => b.id.startsWith('map:')).map((b) => b.y));
-    expect(rows.size).toBe(3);
+    expect(rows.size).toBe(4);
     expect(skirmishButtons(c).find((b) => b.id === 'map:canopy')?.x).toBe(skirmishButtons(c).find((b) => b.id === 'map:dunes')?.x);
     expect(ids.filter((id) => id.startsWith('fam:'))).toHaveLength(3);
     expect(ids.filter((id) => id.startsWith('lvl:'))).toHaveLength(4);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WINTER_KINDS } from '../../src/data/rts/cold';
 import { COMMANDER_UNITS } from '../../src/data/rts/commander-kinds';
 import { MAPS } from '../../src/data/rts/maps';
 import { COMMANDER_BUILDS } from '../../src/data/rts/match-kinds';
@@ -19,6 +20,8 @@ import { COMMAND_LINES_EN } from '../../src/i18n/lines-command-en';
 const JUNGLE = MISSIONS.filter((m) => m.world === 2);
 
 const burnt = (side: 0 | 1): Match['events'][number] => ({ type: 'burnt', side, x: 5.5, y: 5.5 });
+
+const WINTER: ReadonlySet<string> = new Set(WINTER_KINDS); // only where it is cold (doc 267)
 
 describe('the jungle missions (doc 226)', () => {
   it('six in order on the jungle maps, Swarm then Warpacks, two bonuses each, texts and go lines in both languages', () => {
@@ -47,7 +50,7 @@ describe('the jungle missions (doc 226)', () => {
     expect(sets.map((s) => s.has('incendiary'))).toEqual([false, false, false, true, true, true]);
     expect(MISSIONS.filter((m) => m.world === 1).some((m) => allowedIn(m.id).has('incendiary'))).toBe(false);
     const research = (Object.keys(RESEARCH) as ResearchKind[]).filter((k) => RESEARCH[k].side === 0 && k !== 'smoke'); // smoke shells are the steppe's (doc 260)
-    for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research]) expect(sets[5]!.has(k as never), k).toBe(true);
+    for (const k of [...COMMANDER_BUILDS, ...Object.keys(COMMANDER_UNITS), ...research].filter((x) => !WINTER.has(x))) expect(sets[5]!.has(k as never), k).toBe(true);
   });
 
   it('builds each start on free ground: what stands, the units, the minerals', () => {

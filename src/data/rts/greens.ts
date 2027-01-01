@@ -2,7 +2,7 @@ import type { World } from './match-map';
 
 // What a world's green does (docs 223, 260): the jungle's thicket hides everything on the ground, slows it and burns
 // long; the steppe's tall grass hides only who goes on foot, hardly slows, burns off in seconds with the wind and grows
-// back.
+// back; the winter's young spruces hide like a thicket, slow a little and burn well, and the cold bites half as hard in them (doc 267).
 
 export interface GreenRule {
   /** Whom it hides: every ground unit (the cell itself is not seen into), or only those on foot. */
@@ -28,4 +28,5 @@ export const GREENS: Readonly<Record<World, GreenRule>> = {
   desert: JUNGLE,
   jungle: JUNGLE,
   steppe: { hides: 'foot', see: 2, pace: 0.9, burn: 4, spreadAt: 1, spread: 0.28, regrow: 200, windy: true },
+  winter: { hides: 'all', see: 2, pace: 0.8, burn: 7, spreadAt: 2.5, spread: 0.34, regrow: 0, windy: false },
 };

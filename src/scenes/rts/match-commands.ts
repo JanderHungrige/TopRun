@@ -55,6 +55,7 @@ export function ground(s: Session, w: Point, alt: boolean): void {
   if (s.mode.type === 'mines' || s.mode.type === 'charge') return raidTap(s, s.mode.type, w, alt);
   if (s.mode.type === 'burn') return burnTap(s, w, alt);
   if (s.mode.type === 'rally') return rallyTap(s, s.mode.all, w, alt);
+  if (s.mode.type === 'burnDown') s.mode = { type: 'normal' };
   const attack = s.mode.type === 'attack';
   const intent = intentAt(s.m, 0, s.selected, w.x, w.y, { attack, command: alt });
   if (attack) s.mode = { type: 'normal' };
@@ -161,7 +162,7 @@ function unloadable(s: Session): number[] {
 }
 
 function cancel(s: Session): void {
-  if (placing(s.mode) || s.mode.type === 'rally') {
+  if (placing(s.mode) || s.mode.type === 'rally' || s.mode.type === 'burnDown') {
     s.mode = { type: 'normal' };
     return;
   }
@@ -175,6 +176,7 @@ function modeFor(id: string, mode: Mode): Mode | null {
   if (id === 'build' || id === 'defend') return { type: 'menu', menu: id };
   if (id === 'back') return { type: 'normal' };
   if (id === 'rally') return { type: 'rally', all: false };
+  if (id === 'burnDown') return { type: 'burnDown' };
   return null;
 }
 
@@ -189,6 +191,8 @@ export function press(s: Session, id: string, enabled: boolean, why: string | un
   if (id === 'resume') return goOn(s, b);
   if (id === 'rallyAll' || id === 'unrally') return rallyPress(s, id);
   if (id === 'scrap') return order(s, { type: 'scrap', id: b });
+  if (id === 'stoke') return order(s, { type: 'stoke', id: b });
+  if (id === 'burnSure') return void (order(s, { type: 'burnDown', id: b }), s.mode = { type: 'normal' });
   if (id === 'stopResearch') return order(s, { type: 'cancelResearch', id: b });
   s.mode = modeFor(id, s.mode) ?? s.mode;
   if (id === 'man') return intoTrench(s);

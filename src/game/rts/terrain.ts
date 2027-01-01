@@ -58,6 +58,7 @@ function kinds(map: MatchMap, level: Uint8Array, lay: Lay): Uint8Array {
   const t = map.terrain;
   if (!t) return kind;
   const put = (rects: readonly CellRect[], k: GroundKind): void => rects.forEach((r) => fill(n, r, (i) => (kind[i] = KIND[k])));
+  lay(t.lakes ?? [], (i) => (kind[i] = kind[i] === KIND.open && level[i] === 0 ? KIND.ice : (kind[i] ?? 0)), true);
   put(t.ramps, 'ramp');
   lay(t.canyons, (i) => (kind[i] = KIND.canyon), true);
   lay(t.rivers, (i) => (kind[i] = KIND.river));

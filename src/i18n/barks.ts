@@ -3,7 +3,7 @@ import { STAFF_DE, STAFF_EN } from './barks-staff';
 
 // What the troops answer when they are picked or sent (docs 233, 245): four lines for each kind, some for a mixed group
 // and a badly hurt unit, and a pool for each world. The desert's are cheerful and dim; the jungle's have stopped believing
-// the brochure. The base's staff: barks-staff.ts.
+// the brochure; the winter's talk about socks. The base's staff: barks-staff.ts.
 
 const EN = {
   ...STAFF_EN,
@@ -47,6 +47,8 @@ const EN = {
   lifter3: 'Thank you for having to fly with us.', lifter4: 'On your right you see … never mind.',
   strafer1: 'One pass. Do not blink.', strafer2: 'Already gone.',
   strafer3: 'Did you blink?', strafer4: 'Slow is for people on foot.',
+  kitchen1: 'Soup or directions? Pick one.', kitchen2: 'The pot drives, I only steer.',
+  kitchen3: 'Everybody is my friend at minus twenty.', kitchen4: 'Park me. I am at my best when parked.',
   mixed1: 'Everybody here? Count again.', mixed2: 'All ears. Some of them on purpose.',
   mixed3: 'One army, twelve opinions.', mixed4: 'Moving out. Who has the map?',
   hurt1: 'We could use some help here.', hurt2: 'Still here. More or less.', hurt3: 'All fine. Do not look.',
@@ -56,6 +58,8 @@ const EN = {
   jungle4: 'Did they live here before us?', jungle5: 'Going. Nobody asks where.', jungle6: 'Tell them I liked it. The reel wants that.',
   steppe1: 'There was a table laid in that farmhouse.', steppe2: 'All this sky, and nothing in it for us.', steppe3: 'Walking. You can see where we will be on Friday.',
   steppe4: 'My coat is somebody else\'s. It still has his name in it.', steppe5: 'Who are we holding this for again?', steppe6: 'Fine. At least the wind is behind us.',
+  winter1: 'I wear both pairs of socks. Both are wet.', winter2: 'They ran out of coats at C. I am a W.', winter3: 'It is always warmer where we have not been yet.',
+  winter4: 'Going. Standing is worse.', winter5: 'Is there a stove at the end of this order?', winter6: 'There was grass here yesterday. Before we won.',
 } as const;
 
 export type BarkText = keyof typeof EN;
@@ -102,6 +106,8 @@ const DE: Readonly<Record<BarkText, string>> = {
   lifter3: 'Danke, dass Sie mit uns fliegen mussten.', lifter4: 'Rechts sehen Sie … ach, lassen wir das.',
   strafer1: 'Ein Anflug. Nicht blinzeln.', strafer2: 'Schon wieder weg.',
   strafer3: 'Hast du geblinzelt?', strafer4: 'Langsam ist was für Fußgänger.',
+  kitchen1: 'Suppe oder Auskunft? Nur eins von beiden.', kitchen2: 'Der Topf fährt, ich lenke nur.',
+  kitchen3: 'Bei minus zwanzig sind alle meine Freunde.', kitchen4: 'Stell mich ab. Abgestellt bin ich am besten.',
   mixed1: 'Alle da? Noch mal zählen.', mixed2: 'Alle hören zu. Manche sogar freiwillig.',
   mixed3: 'Eine Armee, zwölf Meinungen.', mixed4: 'Wir rücken aus. Wer hat die Karte?',
   hurt1: 'Wir könnten hier Hilfe brauchen.', hurt2: 'Noch da. Mehr oder weniger.', hurt3: 'Alles gut. Nicht hinsehen.',
@@ -111,6 +117,8 @@ const DE: Readonly<Record<BarkText, string>> = {
   jungle4: 'Haben die hier vor uns gewohnt?', jungle5: 'Gehen schon. Fragt ja keiner, wohin.', jungle6: 'Sagt, mir gefällt es. Die Rundschau will das so.',
   steppe1: 'In dem Hof war noch der Tisch gedeckt.', steppe2: 'So viel Himmel, und nichts darin für uns.', steppe3: 'Wir laufen. Man sieht schon, wo wir am Freitag sind.',
   steppe4: 'Mein Mantel gehört wem anders. Der Name steht noch drin.', steppe5: 'Für wen halten wir das hier noch mal?', steppe6: 'Gut. Wenigstens haben wir Rückenwind.',
+  winter1: 'Ich trage beide Paar Socken. Beide sind nass.', winter2: 'Die Mäntel gingen bis C. Ich heiße mit W.', winter3: 'Warm ist es immer da, wo wir noch nicht waren.',
+  winter4: 'Gehen schon. Stehen ist schlimmer.', winter5: 'Steht am Ende von dem Befehl ein Ofen?', winter6: 'Gestern war hier Gras. Bevor wir gewonnen haben.',
 };
 
 export const BARKS = gameText<BarkText>(EN, DE);

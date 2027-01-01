@@ -22,7 +22,8 @@ describe('Whose is what (doc 261)', () => {
     }
     expect(familyOfBuilding('rift')).toBe('steward');
     for (const k of Object.keys(UNITS) as UnitKind[]) if (UNITS[k].side === 0) expect(familyOfKind(k), k).toBeNull();
-    for (const k of Object.keys(BUILDINGS) as BuildingKind[]) if (BUILDINGS[k].side === 1) expect(familyOfBuilding(k), k).not.toBeNull();
+    for (const k of Object.keys(BUILDINGS) as BuildingKind[]) if (BUILDINGS[k].side === 1 && k !== 'cocoon') expect(familyOfBuilding(k), k).not.toBeNull();
+    expect(familyOfBuilding('cocoon')).toBeNull(); // the frozen nests lie there for nobody (doc 269)
   });
 });
 

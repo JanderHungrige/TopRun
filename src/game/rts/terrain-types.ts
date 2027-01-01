@@ -5,8 +5,8 @@ import type { CellRect } from '../../data/rts/match-map';
 // The match's ground (doc 184): per-cell level, the level a cell counts as for sight, and what it is; the bridges'
 // state (doc 185) and who is shown for firing down from the high ground.
 
-export type GroundKind = 'open' | 'cliff' | 'ramp' | 'canyon' | 'river' | 'ford' | 'bridge';
-export const GROUND_KINDS: readonly GroundKind[] = ['open', 'cliff', 'ramp', 'canyon', 'river', 'ford', 'bridge'];
+export type GroundKind = 'open' | 'cliff' | 'ramp' | 'canyon' | 'river' | 'ford' | 'bridge' | 'ice';
+export const GROUND_KINDS: readonly GroundKind[] = ['open', 'cliff', 'ramp', 'canyon', 'river', 'ford', 'bridge', 'ice'];
 
 export interface BridgeState {
   rect: CellRect;

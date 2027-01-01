@@ -25,7 +25,7 @@ export const GAITS: Readonly<Record<UnitKind, Gait | null>> = {
   // the commander's
   engineer: BOOT, rifleman: BOOT, rocket: BOOT, medic: BOOT, sniper: BOOT, flamer: BOOT, mortar: BOOT, commando: BOOT,
   crawler: tread(0.24), tank: tread(0.285), flakTank: tread(0.285), carrier: tread(0.28), minelayer: tread(0.27),
-  artillery: wheel(0.27, 4), buggy: wheel(0.22), ambulance: wheel(0.23), stomper: stomp(0.3),
+  artillery: wheel(0.27, 4), buggy: wheel(0.22), ambulance: wheel(0.23), kitchen: wheel(0.23), stomper: stomp(0.3),
   gunship: null, lifter: null, strafer: null,
   // the Swarm
   drone: claw(0.14), warrior: claw(0.13), spitter: claw(0.15), burster: claw(0.12), quill: claw(0.16), delver: claw(0.18, 2),

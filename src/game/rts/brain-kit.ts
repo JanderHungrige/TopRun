@@ -14,10 +14,10 @@ import { alongRoute, levelReach, routeBetween } from './brain-route';
 // workers mining, put up a building near a point). Brains only act through issue(), like a player.
 
 export const unitsOf = (m: Match, side: Side, kind?: UnitKind): Unit[] =>
-  m.units.filter((u) => u.side === side && u.hp > 0 && !u.held && (kind === undefined || u.kind === kind) && mineUnit(m, side, u.kind));
+  m.units.filter((u) => u.side === side && u.hp > 0 && !u.held && !u.wild && (kind === undefined || u.kind === kind) && mineUnit(m, side, u.kind));
 
 export const buildingsOf = (m: Match, side: Side, kind?: BuildingKind): Building[] =>
-  m.buildings.filter((b) => b.side === side && b.hp > 0 && !b.held && (kind === undefined || b.kind === kind) && mineBuilding(m, side, b.kind));
+  m.buildings.filter((b) => b.side === side && b.hp > 0 && !b.held && (kind === undefined ? b.kind !== 'cocoon' : b.kind === kind) && mineBuilding(m, side, b.kind));
 
 export const armyOf = (m: Match, side: Side): Unit[] => unitsOf(m, side).filter((u) => !UNITS[u.kind].worker);
 

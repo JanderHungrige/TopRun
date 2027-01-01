@@ -33,4 +33,10 @@ export const WORLD_SOUND: Readonly<Record<World, WorldSound>> = {
       { sfx: 'creak', every: [11, 26], volume: 0.4 }, { sfx: 'lark', every: [9, 22], volume: 0.45 },
     ],
   },
+  winter: {
+    field: 'winterField', fight: 'winterFight',
+    air: [
+      { sfx: 'wind', every: [4, 9], volume: 0.55 }, { sfx: 'iceGroan', every: [13, 30], volume: 0.5 }, { sfx: 'raven', every: [14, 34], volume: 0.35 },
+    ],
+  },
 };

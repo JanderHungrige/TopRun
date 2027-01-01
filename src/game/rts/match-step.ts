@@ -29,6 +29,9 @@ import { stepFires } from './thickets';
 import { stepBurn } from './burn-order';
 import { stepSmoke, stepSmokeOrder } from './smoke';
 import { stepWind } from './wind';
+import { stepCold } from './cold';
+import { fellInWinter } from './heat';
+import { inHole } from './ice';
 import { stepCalls } from './retarget';
 import { anyone, enemyMains, turnOf, turnOfBuilding, turnOfUnit, useCamp } from './allies';
 import { stepOutpost } from './outpost';
@@ -115,7 +118,10 @@ function bury(m: Match): void {
     for (const u of m.units) {
       if (u.hp > 0) continue;
       releasePatch(m, u);
-      wreckOfUnit(m, u);
+      if (!inHole(m, u.x, u.y)) {
+        wreckOfUnit(m, u);
+        fellInWinter(m, u);
+      }
       cryOnDeath(m, u);
       intoGate(m, u);
       m.byId.delete(u.id);
@@ -136,12 +142,13 @@ function bury(m: Match): void {
     if (s.solid && !s.onVent) setCells(m, b.cx, b.cy, b.size, false); // a vent stays blocked under its extractor
     cover ||= s.cover !== undefined;
     turnOfBuilding(m, b.side, b.kind);
-    wreckOfBuilding(m, b);
+    if (!b.burnt) wreckOfBuilding(m, b);
+    fellInWinter(m, b);
     noteRazed(m, b);
     cryOnDeath(m, b);
     gateFell(m, b);
     m.byId.delete(b.id);
-    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size, held: b.held });
+    m.events.push({ type: 'death', side: b.side, kind: b.kind, x: b.x, y: b.y, building: true, size: b.size, held: b.held, burnt: b.burnt });
   }
   m.buildings = m.buildings.filter((b) => b.hp > 0);
   if (cover) refreshCover(m);
@@ -207,6 +214,7 @@ export function stepMatch(m: Match): void {
   stepRoles(m);
   stepGround(m, DT);
   stepWind(m, DT);
+  stepCold(m, DT);
   stepSmoke(m, DT);
   stepFires(m, DT);
   b.fill(m.units);

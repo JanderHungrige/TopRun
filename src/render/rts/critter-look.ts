@@ -1,33 +1,16 @@
 import type { CritterKind } from '../../data/rts/critters';
 import { critterAlpha, type Critter } from '../../game/rts/critters';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
+import { birdShape, facing, hareIn, oval, shade, TAU, type G, type Look } from './critter-shapes';
+import { bunting, fox, raven, snowhare } from './critter-winter';
 import type { LandItem } from './land-look';
 
 // The land's small life (doc 244), drawn in code: a few pixels each, so they are found on a second look. Those on the
 // ground are sorted in with everything that stands, those in the air come over it.
 
-type G = CanvasRenderingContext2D;
-/** What a drawer gets: the ground point on the screen and the size of a cell there. */
-type Look = (g: G, c: Critter, x: number, y: number, s: number) => void;
-
-const TAU = Math.PI * 2;
 const WINGS = ['#f2c14e', '#6fc3df', '#f4f1de', '#e07a5f', '#9b7ede'] as const;
 const FEATHERS = ['#e4572e', '#f2c14e', '#3fa7d6', '#59cd90'] as const;
 const one = (list: readonly string[], own: number): string => list[Math.floor(own * list.length) % list.length] ?? '#ffffff';
-
-function oval(g: G, x: number, y: number, rx: number, ry: number, turn = 0): void {
-  g.beginPath();
-  g.ellipse(x, y, rx, ry, turn, 0, TAU);
-  g.fill();
-}
-
-const shade = (g: G, x: number, y: number, r: number): void => {
-  g.fillStyle = 'rgba(20,14,10,0.28)';
-  oval(g, x, y, r, r * 0.5);
-};
-
-/** Where it looks, on the screen. */
-const facing = (c: Critter): number => Math.atan2(c.vy * DEPTH, c.vx || 0.001);
 
 const lizard: Look = (g, c, x, y, s) => {
   const [a, k] = [facing(c), s * (0.075 + c.own * 0.03)];
@@ -114,33 +97,6 @@ function wings(g: G, x: number, y: number, span: number, turn: number, flap: num
   g.restore();
 }
 
-/** Half a bird's wing outline, forward and sideways of its middle, a wing's length each way: the front edge out to the
- * tip, the spread feathers, the back edge home. */
-const WING: readonly (readonly [number, number])[] = [
-  [0.15, 0.04], [0.24, 0.3], [0.2, 0.58], [0.06, 1], [0.0, 0.88], [-0.08, 0.93], [-0.08, 0.78], [-0.17, 0.8], [-0.13, 0.62], [-0.2, 0.34], [-0.15, 0.05],
-];
-
-/** A bird from above: wings with spread feathers, a head, a fanned tail; `flap` as for `wings`. */
-function birdShape(g: G, x: number, y: number, span: number, turn: number, flap: number): void {
-  g.save();
-  g.translate(x, y);
-  g.rotate(turn);
-  g.beginPath();
-  for (const side of [1, -1]) {
-    WING.forEach(([f, o], i) => (i ? g.lineTo(f * span, o * span * flap * side) : g.moveTo(f * span, o * span * flap * side)));
-    g.closePath();
-  }
-  g.moveTo(-span * 0.15, 0);
-  g.lineTo(-span * 0.5, span * 0.14);
-  g.lineTo(-span * 0.54, 0);
-  g.lineTo(-span * 0.5, -span * 0.14);
-  g.closePath();
-  g.fill();
-  oval(g, 0, 0, span * 0.3, span * 0.085);
-  oval(g, span * 0.31, 0, span * 0.08, span * 0.06);
-  g.restore();
-}
-
 /** Its place on its circle high above the ground point. */
 const circling = (c: Critter): { dx: number; dy: number; turn: number } => {
   const a = c.age * 0.32 + c.own * TAU;
@@ -218,19 +174,7 @@ const hopper: Look = (g, c, x, y, s) => {
 };
 
 /** A hare: sits up with its ears raised, or runs in long bounds. */
-const hare: Look = (g, c, x, y, s) => {
-  const k = s * (0.075 + c.own * 0.015);
-  const d = c.vx < 0 ? -1 : 1;
-  const leap = c.moving ? Math.abs(Math.sin(c.age * 11)) : 0;
-  const [px, py] = [x, y - k * 0.7 - leap * k * 1.1];
-  shade(g, x, y, k * 1.2);
-  g.fillStyle = c.own > 0.5 ? '#8a7350' : '#776446';
-  oval(g, px, py, k * (c.moving ? 1.3 : 0.85), k * (c.moving ? 0.55 : 0.8), c.moving ? -0.15 * d : 0.3 * d);
-  oval(g, px + d * k * (c.moving ? 1.35 : 0.65), py - k * (c.moving ? 0.35 : 0.85), k * 0.46, k * 0.38);
-  for (const e of [0, 0.26]) oval(g, px + d * k * (c.moving ? 0.85 - e : 0.55 - e), py - k * (c.moving ? 0.75 : 1.6), k * 0.13, k * 0.55, c.moving ? -1.1 * d : 0.1 * d);
-  g.fillStyle = '#e6dcc4';
-  oval(g, px - d * k * (c.moving ? 1.25 : 0.8), py + k * 0.05, k * 0.26, k * 0.26);
-};
+const hare: Look = (g, c, x, y, s) => hareIn(g, c, x, y, s, c.own > 0.5 ? '#8a7350' : '#776446', '#e6dcc4');
 
 const ring: Look = (g, c, x, y, s) => {
   const t = c.age / (c.age + c.left);
@@ -262,9 +206,10 @@ const lark: Look = (g, c, x, y, s) => {
 
 const LOOKS: Readonly<Record<CritterKind, Look>> = {
   lizard, beetle, tumbleweed, dustdevil, raptor, flies, butterfly, midges, firefly, frog, ring, bird, hopper, hare, lark,
+  snowhare, fox, raven, bunting,
 };
 /** Those that fly over whatever stands there. */
-const HIGH: ReadonlySet<CritterKind> = new Set<CritterKind>(['raptor', 'bird', 'lark', 'dustdevil']);
+const HIGH: ReadonlySet<CritterKind> = new Set<CritterKind>(['raptor', 'bird', 'lark', 'bunting', 'dustdevil']);
 
 /** Every one on the screen as an item of the ground order. */
 export function critterItems(ctx: G, cam: Camera, list: readonly Critter[], out: LandItem[]): void {

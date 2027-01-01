@@ -115,7 +115,7 @@ export function stepRecon(m: Match, dt: number): void {
     const s = UNITS[u.kind];
     if ((s.flare || s.demolishes || s.smokes) && u.charge > 0) u.charge = Math.max(0, u.charge - dt); // a flare, a charge (doc 196)
     if (u.ambush > 0) u.ambush = Math.max(0, u.ambush - dt);
-    if (!cloaked(cover, u)) continue;
+    if (!cloaked(cover, u) && u.kind !== 'kitchen') continue; // a kitchen's stove reaches further once it stands (doc 267)
     u.still = u.moving && !s.sneaks ? 0 : u.still + dt; // a commando's quiet counts on the move (doc 196)
     if (u.still === 0) u.hidden = false;
   }

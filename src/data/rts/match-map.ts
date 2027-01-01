@@ -1,3 +1,4 @@
+import type { Brood } from './cold';
 import type { Family } from './families';
 import type { Side } from './match-kinds';
 import { turnedTerrain } from './terrain-kit';
@@ -10,14 +11,15 @@ import { turnedTerrain } from './terrain-kit';
 // edges stay open.
 
 /** The maps (docs 165, 174, 187, 225): the wave-2 desert map, the salt pan, the campaign's landing zone, pass, vents and
- * glass desert, the mesas, the jungle's six and the steppe's six (doc 263). */
+ * glass desert, the mesas, the jungle's six, the steppe's six (doc 263) and the winter's seven (doc 270). */
 export type MapId =
   | 'dunes' | 'saltpan' | 'landing' | 'pass' | 'vents' | 'flats' | 'mesas'
   | 'canopy' | 'firebreak' | 'delta' | 'hollow' | 'stilts' | 'heart'
-  | 'longgrass' | 'cutoff' | 'granary' | 'deadline' | 'cause' | 'horizon';
+  | 'longgrass' | 'cutoff' | 'granary' | 'deadline' | 'cause' | 'horizon'
+  | 'snowfall' | 'firelight' | 'boiler' | 'thinice' | 'hatchery' | 'sunwell' | 'laststove';
 
 /** The world a map lies in: what it is drawn with (doc 224). */
-export type World = 'desert' | 'jungle' | 'steppe';
+export type World = 'desert' | 'jungle' | 'steppe' | 'winter';
 
 /** Inclusive cell rectangle: x0, y0, x1, y1. */
 export type CellRect = readonly [number, number, number, number];
@@ -34,6 +36,8 @@ export interface Terrain {
   bridges: readonly { rect: CellRect; along: 'ns' | 'ew' }[];
   /** The jungle's green (doc 223): open cells under thick undergrowth. */
   thickets?: readonly CellRect[];
+  /** Frozen lakes (doc 268): walked on, and broken by what is heavy. */
+  lakes?: readonly CellRect[];
   /** A railway's bed along the top of a bank (doc 266): looks only. */
   rail?: readonly CellRect[];
   /** The seed of the map's wandering outlines (doc 240); without one they stay the rectangles. */
@@ -66,6 +70,10 @@ export interface MatchMap {
   ally?: { cx: number; cy: number };
   workers: number;
   minerals: number;
+  /** The winter's air at the start, in degrees (doc 267). */
+  degrees?: number;
+  /** The Swarm's frozen nests (doc 269), by their top-left cell. */
+  sleepers?: readonly { cx: number; cy: number; brood: Brood }[];
 }
 
 const N = 64;

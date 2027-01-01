@@ -5,7 +5,7 @@ import type { BuildingKind, UnitKind } from '../../data/rts/match-kinds';
 // violet-black with magenta.
 
 export type MachineKind =
-  | 'tank' | 'artillery' | 'gunship' | 'lifter' | 'strafer' | 'crawler' | 'buggy' | 'ambulance' | 'stomper' | 'carrier'
+  | 'tank' | 'artillery' | 'gunship' | 'lifter' | 'strafer' | 'crawler' | 'buggy' | 'ambulance' | 'kitchen' | 'stomper' | 'carrier'
   | 'flakTank' | 'minelayer' | 'racer' | 'rattler' | 'hauler' | 'blimp' | 'hurler';
 export type FigureKind = Exclude<UnitKind, MachineKind>;
 

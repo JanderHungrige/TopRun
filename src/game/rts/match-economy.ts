@@ -1,3 +1,4 @@
+import { coldWork } from './cold';
 import { buildPace, trainPace } from './doctrine';
 import { FAMILY } from '../../data/rts/families';
 import { BUILDINGS, CARRY, haulOf, MINE_TIME, SITE_HP, UNITS, type Side } from '../../data/rts/match-kinds';
@@ -182,6 +183,6 @@ export function stepBuilding(m: Match, b: Building, dt: number): void {
     }
     [b.training, b.trainLeft] = [true, UNITS[kind].time];
   }
-  b.trainLeft -= dt * m.share[b.side] * trainPace(m, b.side, b.kind);
+  b.trainLeft -= dt * m.share[b.side] * trainPace(m, b.side, b.kind) * coldWork(m, b);
   if (b.trainLeft <= 0) spawn(m, b);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALLY_MAPS } from '../../src/data/rts/map-ids';
-import { MAP_IDS } from '../../src/data/rts/maps';
+import { SKIRMISH_MAPS } from '../../src/data/rts/maps';
 import { freshCommand, parseCommand } from '../../src/game/command-save';
 import { PAIRS, type SkirmishChoice } from '../../src/game/rts/skirmish';
 import { beaten, medalOf, noteWin, parseRecords, recordOf } from '../../src/game/rts/skirmish-records';
@@ -24,7 +24,7 @@ describe('Skirmish records (doc 232)', () => {
     const r = noteWin(noteWin({}, { ...c, level: 'hard' }, 900).records, { ...c, level: 'easy' }, 500).records;
     expect(medalOf(r, 'dunes', 'warpack')).toBe('hard');
     expect(medalOf(r, 'dunes', 'swarm')).toBeNull();
-    expect(beaten(r)).toEqual({ n: 1, of: MAP_IDS.length * 3 + ALLY_MAPS.length * PAIRS.length });
+    expect(beaten(r)).toEqual({ n: 1, of: SKIRMISH_MAPS.length * 3 + ALLY_MAPS.length * PAIRS.length });
   });
 
   it('keeps two allied enemies apart from either alone (doc 261)', () => {

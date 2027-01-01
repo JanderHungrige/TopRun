@@ -18,7 +18,7 @@ import { drawMap, drawTopBar, nodeAt, TOP_BUTTONS } from './command-map-view';
 import { DOCTRINE_BUTTON, doctrineButtons, doctrineOf, drawDoctrineButton, drawDoctrinePicker } from './doctrine-panel';
 import { difficultyOf, drawOverlay, overlayButtons } from './match-menu';
 import { cycle, defaultChoice, onMap, skirmishRoute, type SkirmishChoice } from '../../game/rts/skirmish';
-import { MAP_IDS } from '../../data/rts/maps';
+import { SKIRMISH_MAPS } from '../../data/rts/maps';
 import { drawPictureOffer, offerButtons } from './picture-offer';
 import { drawSkirmishPanel, pickFrom, skirmishButtons } from './skirmish-panel';
 
@@ -170,7 +170,7 @@ export class CommandMapScene implements Scene {
     const input = this.game.input;
     if (input.pressed('back')) return void (this.overlay = null);
     if (input.pressed('left') || input.pressed('right')) {
-      lastSkirmish = onMap(this.skirmish, cycle(MAP_IDS, this.skirmish.map, input.pressed('left') ? -1 : 1));
+      lastSkirmish = onMap(this.skirmish, cycle(SKIRMISH_MAPS, this.skirmish.map, input.pressed('left') ? -1 : 1));
     }
     if (input.pressed('confirm')) return this.game.go(skirmishRoute(this.skirmish));
     for (const p of input.taps) {

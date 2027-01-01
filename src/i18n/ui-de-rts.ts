@@ -1,11 +1,13 @@
 import { UI_DE_COMMAND } from './ui-de-command';
 import { UI_DE_RTS_NAMES } from './ui-de-rts-names';
+import { UI_DE_WINTER } from './ui-de-winter';
 import type { UI_EN_RTS } from './ui-en-rts';
 
 // Ground Command UI strings in German (docs 121+); same {placeholders} as English. Nested in ui-de-steppe.ts.
 export const UI_DE_RTS: Readonly<Record<keyof typeof UI_EN_RTS, string>> = {
   ...UI_DE_COMMAND,
   ...UI_DE_RTS_NAMES,
+  ...UI_DE_WINTER,
   'rts.lab.title': 'GROUND COMMAND — LOOK-TEST',
   'rts.lab.help': 'Panzer antippen, dann den Boden · ziehen zum Schieben · Pinch oder Mausrad zum Zoomen',
   'rts.lab.all': 'ALLE PANZER',

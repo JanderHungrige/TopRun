@@ -33,7 +33,7 @@ export function lookFor(m: Match, side: Side, body: Body, w: Weapon, reach: numb
   let bestKey = Infinity;
   const consider = (t: Target): void => {
     if (t.side === side || t.hp <= 0 || !canHit(w, isAir(t)) || !seesThing(m, side, t)) return;
-    if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable) return;
+    if (isUnit(t) ? t.inside !== 0 : !BUILDINGS[t.kind].targetable || t.kind === 'cocoon') return; // let them sleep (doc 269)
     const d = gap(body, t);
     if (d > reach || (w.minRange && d < w.minRange)) return;
     const key = tier(m, t, w) * 1000 + d;

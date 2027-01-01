@@ -29,7 +29,8 @@ function turnedAboutMiddle(map: MatchMap, heaps: boolean): void {
 describe('maps (doc 165)', () => {
   it('holds the dunes, the salt pan, the campaign maps (doc 174) and the mesas (doc 187), read from a URL parameter', () => {
     expect(MAP_IDS).toEqual(['dunes', 'saltpan', 'landing', 'pass', 'vents', 'flats', 'mesas', 'canopy', 'firebreak', 'delta', 'hollow', 'stilts', 'heart',
-      'longgrass', 'cutoff', 'granary', 'deadline', 'cause', 'horizon']);
+      'longgrass', 'cutoff', 'granary', 'deadline', 'cause', 'horizon',
+      'snowfall', 'firelight', 'boiler', 'thinice', 'hatchery', 'sunwell', 'laststove']);
     expect(MAPS.mesas.family).toBe('swarm');
     expect(mapFrom('pass')).toBe('pass');
     expect(MAPS.saltpan.family).toBe('steward');

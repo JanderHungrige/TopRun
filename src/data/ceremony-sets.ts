@@ -76,8 +76,8 @@ export const CEREMONY_SETS = {
   'plate': 'comfort',
   'crew': {
    'file': 'comfort-crew-salute',
-   'x': 40,
-   'y': 84
+   'x': 48,
+   'y': 72
   },
   'stars': []
  }

@@ -150,8 +150,8 @@ export abstract class MatchCore implements Scene {
     this.store.want(sheetsOnMap(m));
     const layers = { fog: new FogLayer(m.cells), floor: new GroundLayers(this.map, m) };
     const minimap = new Minimap(MAPS[this.map]);
-    const px = this.game.settings.pictures === 'full' ? 64 : 32;
-    const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).way, px));
+    const [px, look] = [this.game.settings.pictures === 'full' ? 64 : 32, worldLook(m.map)];
+    const s = newSession(m, this.time, new GroundMarks(m.cells, look.way, px, look.snow));
     const [sound, voices] = [new FieldSound(this.game, s), new FieldVoices(this.game, s)];
     return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, voices, ...layers, minimap };
   }

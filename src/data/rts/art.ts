@@ -140,13 +140,15 @@ export interface WorldLook {
   way: readonly [number, number, number];
   /** The pale dust rim round a footprint. */
   rim: readonly [number, number, number];
+  /** Tracks are blue hollows in snow, not brown ones in earth (doc 273). */
+  snow?: true;
 }
 
 export const WORLD_LOOK: Readonly<Record<World, WorldLook>> = {
   desert: { shadow: [58, 34, 40], shadowAlpha: 0.55, foot: [96, 58, 34], way: [136, 95, 62], rim: [214, 178, 128] },
   jungle: { shadow: [20, 32, 28], shadowAlpha: 0.62, foot: [52, 40, 28], way: [56, 42, 29], rim: [92, 104, 60] }, // doc 224
   steppe: { shadow: [34, 34, 44], shadowAlpha: 0.56, foot: [58, 46, 34], way: [72, 58, 42], rim: [156, 142, 98] }, // doc 266
-  winter: { shadow: [28, 38, 62], shadowAlpha: 0.5, foot: [104, 108, 116], way: [134, 138, 146], rim: [226, 233, 240] }, // doc 273
+  winter: { shadow: [28, 38, 62], shadowAlpha: 0.5, foot: [104, 108, 116], way: [134, 138, 146], rim: [226, 233, 240], snow: true }, // doc 273
 };
 
 /** A world's sheets that are not a unit's or a building's (docs 145, 224, 242, 243): the ground tile, what stands on the

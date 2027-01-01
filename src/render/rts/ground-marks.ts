@@ -40,12 +40,12 @@ export class GroundMarks {
   private readonly rowPx: number;
 
   /** `earth`: the world's tone for trodden earth (`WorldLook`'s way); `px`: layer pixels a cell, east–west (half with
-   * reduced pictures, doc 235). */
-  constructor(cells: number, earth: Rgb = SAND, private readonly px = 64) {
+   * reduced pictures, doc 235); `snow`: tracks are blue hollows (doc 273). */
+  constructor(cells: number, earth: Rgb = SAND, private readonly px = 64, snow = false) {
     this.across = Math.ceil(cells / TILE);
     this.rowPx = Math.ceil(TILE * px * DEPTH) / TILE;
     this.wear = new GroundWear(cells);
-    this.stamps = gaitStamps(px);
+    this.stamps = gaitStamps(px, snow);
     [this.crater, this.scorch, this.earth] = [craterStamp(px), scorchStamp(px), earthStamp(px, earth)];
   }
 

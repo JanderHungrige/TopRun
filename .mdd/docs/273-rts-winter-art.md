@@ -74,7 +74,7 @@ Rock steps of blue-grey stone under an overhanging lip of snow with icicles; gul
 - **Ice (`ice-look.ts`)**: pale ice with drifted snow, cracks by strength, open water with floes.
 - **Cold (`cold-look.ts`)**: breath over standing squads, rime over a cold unit (drawn once more through a small sheet of its own), a snowflake mark, a selected unit's warmth as a thin bar. **Fires (`hearths.ts`)**: light on the ground round every fire, flames in the drum, smoke over the heat plant, steam over the kitchen, what fell burning on, and the glow of the enemy's fires through the fog.
 - **The thermometer (`thermometer.ts`)** where the steppe has its vane.
-- Falling snow (`snowfall.ts`): three layers, thicker in a blizzard; tracks are blue hollows in the snow and brown in the thaw. Storm button (doc 248): a whiteout.
+- Falling snow (`snowfall.ts`): three layers, thicker in a blizzard; tracks are blue hollows in the snow (`WORLD_LOOK.winter.snow`, `mark-stamps.ts` `chill`); on thawed ground the same blue reads as wet earth. Storm button (doc 248): a whiteout.
 - Critters: snow hare, fox, raven, snow bunting; no insects but on the mild ground (butterflies).
 
 ## Checks

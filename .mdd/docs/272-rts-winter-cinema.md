@@ -51,7 +51,7 @@ few big shapes. Day, evening, night. Drafts are **shown to the owner before live
 **Victory** (`winter`): the valley of the lights, green; the lights go out one by one; flowers under clear ice; our flagless column rolling through fresh snow past a stove that is still warm, and nobody at it. Last line: *"Next week: the city! Everybody has been told to leave. We are looking into where to."*
 
 ## The Winter Frontier Ribbon (`frontier4`)
-"For exemplary heating." White, ice blue, a thin ember line. Ceremony at Camp Comfort, stage `comfort`: three soldiers, their breath to be seen; two places in the row are left free and nobody mentions it.
+"For exemplary heating." White, ice blue, a thin ember line. Ceremony at Camp Comfort, stage `comfort`: two soldiers are left in the row (nine in the desert, six in the jungle, five on the steppe), two tracks lead away from it into the snow, and nobody mentions it.
 
 ## The faces (doc 245)
 The same people in the winter's camouflage: soft clouds of snow white, pale blue-grey and stone grey fading into each other, a little dark grey; goggles, hoods, scarves, red noses; behind them snowfields and spruces, no smoke and no chimney. 21 faces and the **field kitchen's driver** × 3 frames;

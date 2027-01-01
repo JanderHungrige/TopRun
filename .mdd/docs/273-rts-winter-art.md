@@ -53,6 +53,9 @@ The winter's look: **blue-white snow under a low sun, black spruce, and wherever
 ## The army's camouflage
 The scheme `winter` (docs 121, 175): snow `236,236,232`, pale blue-grey `196,200,200`, stone `120,126,96` → the last becomes a cooler `112,120,128`; `WORLD_CAMO.winter` wears it. Troops carry darker packs and weapons and a blue shadow, so they stand out from the snow (measured as in doc 121).
 
+The sheets' neutral paint is a warm grey: multiplied by plain white it stayed drab and the troops looked olive in the snow. The scheme's light tones
+therefore stand above 255 (300, 314, 330) and lift it; straps, rifles, packs and boots stay dark, so a squad still shows on the snow.
+
 ## Sheets (set `winter`, camera, sun and scale of docs 121, 224)
 - `ground_winter`: 32 × 32 cells, tiling: wind-packed snow, soft ridges, a few stalks and stones showing through; `ground_thaw`: the same size: wet earth, flattened dead grass, puddles; `ground_mild`: the same size: short green grass with flowers.
 - `props`: formations under the usual frame names, snow-capped; ruins: `ruin_hut` (3 × 2, a log hut, roof down), `ruin_sledge` (2 × 2), `ruin_mast` (2 × 3, a fallen weather mast), `ruin_snowcat` (3 × 2, half buried), `ruin_greenhouse` (3 × 2, broken panes, dead vines), `ruin_boat` (3 × 2, a boat frozen in), `ruin_shelter` (2 × 2).

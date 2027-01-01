@@ -21,6 +21,7 @@ source_files:
   - dev/jungle-cloth.py
   - dev/steppe-cloth.py
   - dev/crew-cloth.py
+  - dev/crew-mend.py
 routes: []
 models: []
 test_files:

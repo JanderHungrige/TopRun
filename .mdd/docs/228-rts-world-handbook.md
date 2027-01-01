@@ -106,7 +106,7 @@ Plus the wave file (`.mdd/waves/ground-command-wave-<n>.md`), the initiative's r
 | What the enemy has at the start | `Mission.guard` | pickets, a ring round the outpost |
 | Its floor shade, paint and storm | `FLOOR`, `WORLD_CAMO`, the storm's table | one entry a world; the compiler asks for most of them |
 | Flat pieces that keep apart | `apart` in `LAND` | anything with a shape one remembers, or it looks stamped (doc 266) |
-| Its cloth | `dev/<world>-cloth.py`, `dev/crew-cloth.py`, `dev/reel-cloth.py` | faces are generated in a plain violet jacket, the pattern is drawn by a script and laid on it: one camouflage for everybody (doc 265) |
+| Its cloth | `dev/<world>-cloth.py`, `dev/crew-mend.py` (first: skin, trim, specks), `dev/crew-cloth.py`, `dev/reel-cloth.py` | faces are generated in a plain violet jacket, the pattern is drawn by a script and laid on it: one camouflage for everybody (doc 265) |
 
 ## What wave 24 added
 | For a new world | Where | Notes |

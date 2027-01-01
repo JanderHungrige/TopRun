@@ -9,6 +9,8 @@ usage: python3 -I dev/crew-mend.py <in.png> <out.png> <step> [<step> ...]     (t
   dim=x0,y0,x1,y1              a yellow glow inside the box (the prompt's warm light caught in a collar) goes out
   dye=x0,y0,x1,y1              grey or navy cloth inside the box turns violet, so it is dressed like the rest
   plain=x0,y0,x1,y1            a number plate or a sign inside the box goes blank
+  sky=x0,y0,x1,y1              what sticks out of a head or a helmet inside the box gives way to the sky beside it
+  twin=x0,y0,x1,y1,dx          a gun barrel inside the box gets a second one dx px beside it, behind the head
 Coordinates are those of one 240 px wide frame; every step works on all frames of the strip alike.
 """
 import sys
@@ -83,7 +85,26 @@ def plain(a, *box):
         part[:] = np.median(part.reshape(-1, 3), axis=0) * np.linspace(1.04, 0.94, part.shape[0])[:, None, None]
 
 
-STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash, 'dim': dim, 'dye': dye, 'plain': plain}
+def sky(a, x0, y0, x1, y1):
+    for part in boxes(a, x0, y0, x1, y1):
+        left, right = part[:, :2].mean(axis=1), part[:, -2:].mean(axis=1)
+        left = np.where(bluish(left)[:, None], left, right)  # no sky on that side
+        k = np.linspace(0, 1, part.shape[1])[None, :, None]
+        part[:] = left[:, None] * (1 - k) + right[:, None] * k
+
+
+def bluish(p):
+    return p[..., 2] > p[..., 0] + 6
+
+
+def twin(a, x0, y0, x1, y1, dx):
+    for one, two in zip(boxes(a, x0, y0, x1, y1), boxes(a, x0 + dx, y0, x1 + dx, y1)):
+        was = one.copy()
+        m = ~bluish(was) & bluish(two)
+        two[m] = was[m]
+
+
+STEPS = {'skin': skin, 'cloth': cloth, 'grey': grey, 'wash': wash, 'dim': dim, 'dye': dye, 'plain': plain, 'sky': sky, 'twin': twin}
 
 
 def main(src, out, *steps):

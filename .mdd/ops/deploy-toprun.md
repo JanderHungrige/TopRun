@@ -145,10 +145,11 @@ Step 4 (Smoke test):
 
 Step 5 (Live check of a Ground Command wave, in the browser pane, with the local ADMIN pilot only):
   Action:  set the tab to 1024 × 768 and open the site; click one at a time (clicks sent together come too fast):
-           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → the globe on the campaign map → world 8, 9 or 10 → LAUNCH for the
-           world's map (its missions and SKIRMISH) or BASE for its camp (doc 253); read the coordinates off a screenshot. The skirmish (since wave 23): maps in rows
-           at y 238 (Dunes 180 … Mesas 851), y 278 (Canopy 180 … Jungle heart 739) and y 318 (Long grass 180, Outpost 292,
-           Granary 404, Dead line 516, Crossroads 628, Horizon 740); enemy at y 402 (Warpacks 212, Stewards 388, Swarm 563;
+           CONTINUE (512, 376) → ADMIN's FLY (260, 311) → the globe (592, 126) on the campaign map → world 8 (668, 169), 9 (707),
+           10 (745) or 11 (784) → LAUNCH (800, 631) for a mission, SKIRMISH (80, 167) or BASE (962, 631) for its camp (doc 253); the first
+           visit plays the welcome film (ESC). The skirmish (since wave 24): maps in rows at y 230 (Dunes 180 … Mesas 851), y 263 (Canopy 180 …
+           Jungle heart 739), y 296 (Long grass 180 … Horizon 740) and y 328 (First Snow 180, Fire to Fire 292, Boiler House 404, Thin Ice 516,
+           Let Them Sleep 628, Sun Under Ice 740); enemy at y 402 (Warpacks 212, Stewards 388, Swarm 563, Ice Hewers 740 on winter maps only;
            on a map for two a second tap adds an ally); level at y 509 (Easy 196, Normal 340, Hard 484, Brutal 628);
            START (814, 586). Leave by MENU (950, 118) → LEAVE (668, 452) and BACK
            (64, 118); reset the tab to the desktop size.

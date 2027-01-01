@@ -20,7 +20,7 @@ test_files:
   - tests/unit/rts-blizzard.test.ts
 data_flow: writes-existing
 last_synced: 2027-01-01
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, winter, cold, heat, fuel, field-kitchen, blizzard, ground-command]

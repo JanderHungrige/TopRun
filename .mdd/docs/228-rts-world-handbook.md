@@ -68,7 +68,7 @@ how the next world is made.
 - **Wave 23, world 3 (world 10 on the globe), the steppe** (docs 260–266; branch `feat/ground-command-wave-23`): tall grass that hides who goes
   on foot, wind that carries fire, smoke and dust, two families allied against the commander, an outpost to reach and keep, maps of up to 96 cells.
   What it left behind for the next world stands under *What wave 23 added*.
-- **Wave 24, world 4 (world 11 on the globe), the winter** (docs 267–276; branch `feat/ground-command-wave-24`), in progress: cold and heat, lakes that
+- **Wave 24, world 4 (world 11 on the globe), the winter** (docs 267–276; branch `feat/ground-command-wave-24`), live since 2027-01-01: cold and heat, lakes that
   break, frozen nests, blizzards, ground the Stewards keep mild, the Ice Hewers as a fourth people. See *What wave 24 added*.
 - **Next: wave 25** the city and the campaign's finale, 26 balance, honours, music and polish (initiative
   `ground-command`, Waves); each only when the owner says so.

@@ -91,6 +91,9 @@ const OF_BUILDING = new Map<BuildingKind, Family>([
   ...FAMILIES.flatMap((f) => FAMILY[f].builds.map((k) => [k, f] as const)), ['rift', 'steward'],
 ]);
 
+/** A building of the Ice Hewers: stacked from blocks of ice, without scaffold or crane (doc 276). */
+export const iceBuilding = (kind: BuildingKind): boolean => FAMILY.hewer.builds.includes(kind);
+
 /** The family whose units include this kind (the commander's kinds have none). */
 export const familyOfKind = (kind: UnitKind): Family | null => OF_UNIT.get(kind) ?? null;
 /** The family that builds this kind (the commander's have none). */

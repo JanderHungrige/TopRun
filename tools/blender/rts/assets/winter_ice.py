@@ -5,11 +5,12 @@ import math
 import numpy as np
 
 from assets import jungle_floor as JF
-from assets.ground_jungle import CELLS, SAMPLES, Relief, _grid
+from assets.ground_jungle import CELLS, Relief, _grid
 from assets.ground_desert import _pnoise
 from kit import materials as M
 from kit import winter_mats as WM
 
+SAMPLES = 24  # points a cell, as fine as the winter's other grounds (ground_winter.py sets the mesh to it)
 N = CELLS * SAMPLES
 
 
@@ -88,4 +89,5 @@ def icefield(r):
     gx, gy = np.meshgrid(g, g)
     for name in ('crack', 'deep', 'snow'):
         values = relief.sample(getattr(relief, name), gx, gy).ravel().astype(np.float32)
-        obj.data.attributes.new(name, 'FLOAT', 'POINT').data.foreach_set('value', values)
+        attr = obj.data.attributes.new(name, 'FLOAT', 'POINT')
+        attr.data.foreach_set('value', values)

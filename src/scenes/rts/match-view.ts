@@ -266,7 +266,7 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam, marksLeft(v.storm, v.m.time));
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
-  const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
+  const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units, m: v.m };
   const seen = (x: number, y: number): boolean => sees(v.m, 0, x, y);
   drawFireLight(ctx, v.m, v.cam, seen);
   watchFalls(v);

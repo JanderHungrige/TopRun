@@ -41,7 +41,7 @@ export function drawEarth(ctx: CanvasRenderingContext2D, b: Building, x: number,
 }
 
 /** Puffs of dust drifting off round its foot; `much` scales how thick they are. */
-export function drawDust(ctx: CanvasRenderingContext2D, b: Building, x: number, y: number, cell: number, time: number, much: number): void {
+export function drawDust(ctx: CanvasRenderingContext2D, b: Building, x: number, y: number, cell: number, time: number, much: number, color = '206,178,140'): void {
   const r = (b.size / 2) * cell;
   const n = 5 + b.size * 2;
   for (let i = 0; i < n; i++) {
@@ -51,8 +51,8 @@ export function drawDust(ctx: CanvasRenderingContext2D, b: Building, x: number, 
     const size = cell * (0.12 + age * 0.3);
     const g = ctx.createRadialGradient(px, py, 0, px, py, size);
     const alpha = Math.min(0.5, 0.3 * much) * Math.sin(Math.PI * age);
-    g.addColorStop(0, `rgba(206,178,140,${alpha.toFixed(3)})`);
-    g.addColorStop(1, 'rgba(206,178,140,0)');
+    g.addColorStop(0, `rgba(${color},${alpha.toFixed(3)})`);
+    g.addColorStop(1, `rgba(${color},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(px - size, py - size, size * 2, size * 2);
   }

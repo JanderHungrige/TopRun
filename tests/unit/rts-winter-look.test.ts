@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ICE } from '../../src/data/rts/cold';
+import { iceBuilding } from '../../src/data/rts/families';
 import { addBuilding, addUnit } from '../../src/game/rts/match';
 import { warmthOf } from '../../src/game/rts/cold';
 import { rimeOf } from '../../src/render/rts/cold-look';
@@ -8,6 +9,7 @@ import { farFires } from '../../src/render/rts/hearths';
 import { cracksOf, FINE, PLATES } from '../../src/render/rts/ice-look';
 import { galeOf } from '../../src/render/rts/snowfall';
 import { depthOf, eased } from '../../src/render/rts/thaw-look';
+import { blocksLeft } from '../../src/render/rts/ice-site';
 import { falling, filled } from '../../src/render/rts/thermometer';
 import { snow, winter } from './rts-winter-kit';
 
@@ -37,6 +39,20 @@ describe('thaw', () => {
       expect(v).toBeGreaterThanOrEqual(-0.05);
       expect(v).toBeLessThanOrEqual(1.05);
     }
+  });
+});
+
+describe('building sites of ice', () => {
+  it('has blocks lying ready that go as the walls rise', () => {
+    const left = [0, 0.3, 0.6, 1].map((progress) => blocksLeft({ size: 3, progress }));
+    expect(left[0]).toBe(15);
+    expect(left[3]).toBe(0);
+    for (let i = 1; i < left.length; i++) expect(left[i] ?? 0).toBeLessThan(left[i - 1] ?? 0);
+  });
+
+  it("is the Ice Hewers' way of building and nobody else's", () => {
+    for (const k of ['icehall', 'lodge', 'sledyard', 'icesling', 'spearmast'] as const) expect(iceBuilding(k), k).toBe(true);
+    for (const k of ['hq', 'heater', 'camp', 'nest', 'beacon'] as const) expect(iceBuilding(k), k).toBe(false);
   });
 });
 

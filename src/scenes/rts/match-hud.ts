@@ -58,7 +58,8 @@ export function drawTopBar(ctx: CanvasRenderingContext2D, m: Match, time: number
   }
   const cx = Math.max(x + 10, 760);
   text(ctx, clock(m.time), cx, 36, { size: 22, display: true, color: COLORS.ink, shadow: true });
-  text(ctx, level, cx + 62, 35, { size: 14, color: COLORS.dim, maxWidth: 90 });
+  const beside = cx + 62 + measure(ctx, level, 14) < HUD_BUTTONS.gust.x - 4; // the winter's thermometer leaves room only under the clock
+  text(ctx, level, beside ? cx + 62 : cx, beside ? 35 : 51, { size: beside ? 14 : 11, color: COLORS.dim, maxWidth: 90 });
   text(ctx, `${fps.toFixed(0)} fps`, 922, 52, { size: 10, align: 'right', color: COLORS.dim });
   const menu: Button = { ...HUD_BUTTONS.menu, label: t('rts.m.menu') };
   drawButton(ctx, menu, false, time);

@@ -114,7 +114,7 @@ def draw(ground, size, look, path, bare, px=64):
     SC.setup_render(scene, int(span * px), int(span * ASPECT * px), 64)
     SC.sun(scene, 5.0)
     SC.camera(scene, (0, 0, 0), span)
-    sheet(*torn(ground, size, B.VARIANTS[look][0], b))
+    sheet(*torn(ground, size, B.VARIANTS[look][0] + 11 * list(B.SIZE).index(size), b))  # no two calibres' bowls alike
     ring(B.DEEP[size] * 1.45, 20)
     SC.render_to(scene, bare)
     _clods(ground, size, look, b)

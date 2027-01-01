@@ -5,12 +5,14 @@
 
 FRAMES is a folder for the single pictures: one that is there is not drawn again, so a broken run goes on where it stopped.
 Options: --looks 0,1,2, --part 0/2 (every second picture, for two runs side by side), --only 3,8 (these pictures alone),
---craters (the craters instead of the bursts). --pack writes src/assets/rts/bursts/<ground>_<calibre> and <ground>_craters.
+--craters (the craters instead of the bursts). --pack writes src/assets/rts/bursts/<ground>_<calibre>_<look> and <ground>_craters.
 """
 import argparse
 import os
 import sys
 import time
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -24,8 +26,10 @@ from kit.burst_scene import Stage  # noqa: E402
 OUT = os.path.join(HERE, '..', '..', '..', 'src', 'assets', 'rts', 'bursts')
 # pixels a cell: what is drawn, and what the sheet keeps of it (a big cloud needs fewer)
 DRAWN = {'grenade': 96, 'tank': 96, 'mine': 80, 'mortar': 80, 'gun155': 64, 'charge': 64}
-KEPT = {'grenade': 64, 'tank': 64, 'mine': 56, 'mortar': 56, 'gun155': 44, 'charge': 32}
+KEPT = {'grenade': 64, 'tank': 64, 'mine': 52, 'mortar': 52, 'gun155': 40, 'charge': 30}
 CRATER_PX, CRATER_KEPT = 64, 56
+SHADOW = {'sand': ((58, 34, 40), 0.62), 'jungle': ((20, 32, 28), 0.68), 'steppe': ((34, 34, 44), 0.62), 'snow': ((28, 38, 62), 0.58),
+          'water': ((20, 32, 40), 0.6), 'ice': ((28, 38, 62), 0.58)}
 
 
 def _args():
@@ -65,14 +69,24 @@ def draw_crater(a, size, look):
     C.draw(a.ground, size, look, picture(a, size, look, 'crater'), picture(a, size, look, 'bare'), CRATER_PX)
 
 
-def pack_bursts(a, size):
+def world_shadow(pic, ground):
+    """The shadow in a picture, black and strong as the catcher leaves it, in the colour and strength of the world's own
+    (WORLD_LOOK in src/data/rts/art.ts)."""
+    color, alpha = SHADOW[ground]
+    dark = np.clip((12 - pic[:, :, :3].max(-1).astype(np.float32)) / 8, 0, 1)[:, :, None]
+    out = pic.astype(np.float32)
+    out[:, :, :3] = out[:, :, :3] * (1 - dark) + np.array(color, np.float32) * dark
+    out[:, :, 3:] *= 1 - dark * (1 - alpha)
+    return (out + 0.5).astype(np.uint8)
+
+
+def pack_burst(a, size, look):
     w, h, east, low = B.frame_of(size)
     px, entries = KEPT[size], []
-    for look in a.looks:
-        for n in B.shown(size):
-            entries.append({'picture': A.shrink(A.load(picture(a, size, look, f'{n:02d}')), px / DRAWN[size]), 'name': f'{look}_{n:02d}',
-                            'ax': (w / 2 - east) * px, 'ay': (h - low) * px})
-    A.pack(entries, os.path.join(OUT, f'{a.ground}_{size}'), False, {'dirs': 1, 'pxPerCell': px}, alpha_q=70, q=80)
+    for n in B.shown(size):
+        small = A.shrink(world_shadow(A.load(picture(a, size, look, f'{n:02d}')), a.ground), px / DRAWN[size])
+        entries.append({'picture': small, 'name': f'{n:02d}', 'ax': (w / 2 - east) * px, 'ay': (h - low) * px})
+    A.pack(entries, os.path.join(OUT, f'{a.ground}_{size}_{look}'), False, {'dirs': 1, 'pxPerCell': px}, alpha_q=70, q=80)
 
 
 def pack_craters(a):
@@ -83,6 +97,7 @@ def pack_craters(a):
             for file, name in (('crater', f'{size}{look}'), ('bare', f'{size}{look}_bare')):
                 small = A.shrink(A.load(picture(a, size, look, file)), CRATER_KEPT / CRATER_PX)
                 entries.append({'picture': small, 'name': name, 'ax': ax, 'ay': ay})
+    entries.sort(key=lambda e: -np.ptp(np.nonzero(e['picture'][:, :, 3])[0]))  # tall ones first: fuller shelves
     A.pack(entries, os.path.join(OUT, f'{a.ground}_craters'), False, {'dirs': 1, 'pxPerCell': CRATER_KEPT}, alpha_q=90, q=84)
 
 
@@ -91,11 +106,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for size in a.calibres:
         os.makedirs(os.path.join(a.frames, a.ground, size), exist_ok=True)
-        if a.pack:
-            pack_bursts(a, size)
-            continue
         for look in a.looks:
-            (draw_crater if a.craters else draw_burst)(a, size, look)
+            (pack_burst if a.pack else draw_crater if a.craters else draw_burst)(a, size, look)
     if a.pack and a.ground not in ('water', 'ice'):
         pack_craters(a)
 

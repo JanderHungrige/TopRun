@@ -1,10 +1,10 @@
-import { burstSheet, craterSheet } from '../../data/rts/burst-art';
-import { BURST_FPS, CALIBRE } from '../../data/rts/calibres';
+import { burstSheet, craterSheet, LOOKS } from '../../data/rts/burst-art';
+import { BURST_FPS, CALIBRE, type Calibre } from '../../data/rts/calibres';
 import type { World } from '../../data/rts/match-map';
 import type { Burst, BurstField } from '../../game/rts/bursts';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { puff } from './puffs';
-import { frameIndex, type SheetManifest } from './sheet';
+import { frameIndex, type Sheet, type SheetManifest } from './sheet';
 import type { SheetStore } from './sheet-store';
 
 // The bursts and the craters they leave, drawn (doc 277): the crater lies on the ground, bare until the burst's clods have
@@ -25,40 +25,36 @@ interface Item {
   draw: () => void;
 }
 
-/** A sheet's frames by look: the number each one starts to show at. */
-const films = new WeakMap<SheetManifest, { at: number; i: number }[][]>();
+/** Which look a burst and its crater have; with reduced pictures (doc 235) always the first. */
+const lookOf = (v: BurstView, pick: number): number => (v.store.still ? 0 : Math.min(LOOKS - 1, Math.floor(pick * LOOKS)));
 
-function filmsOf(m: SheetManifest): { at: number; i: number }[][] {
+/** The numbers a sheet's frames start to show at. */
+const films = new WeakMap<SheetManifest, number[]>();
+
+function filmOf(m: SheetManifest): number[] {
   const have = films.get(m);
   if (have) return have;
-  const out: { at: number; i: number }[][] = [];
-  m.frames.forEach((f, i) => {
-    const [v, at] = (f.name ?? '').split('_').map(Number);
-    if (v === undefined || at === undefined || Number.isNaN(v + at)) throw new Error(`bad burst frame ${f.name ?? i}`);
-    (out[v] ??= []).push({ at, i });
-  });
-  films.set(m, out);
-  return out;
+  const film = m.frames.map((f) => Number(f.name ?? NaN));
+  if (film.some(Number.isNaN)) throw new Error(`bad burst sheet ${m.image}`);
+  films.set(m, film);
+  return film;
 }
 
-/** Which of `n` looks a burst has. */
-const look = (pick: number, n: number): number => Math.min(n - 1, Math.floor(pick * n));
-
-/** The frame of a burst sheet to show at an age in seconds, the last one reached; -1 before it goes off. */
-export function burstFrame(m: SheetManifest, pick: number, age: number): number {
-  const all = filmsOf(m);
-  const film = all[look(pick, all.length)] ?? [];
+/** The frame of a burst sheet to show at an age in seconds: the last one reached. */
+export function burstFrame(m: SheetManifest, age: number): number {
   const now = Math.floor(age * BURST_FPS);
-  let found = -1;
-  for (const f of film) if (f.at <= now) found = f.i;
-  return found;
+  const next = filmOf(m).findIndex((at) => at > now);
+  return next < 0 ? m.frames.length - 1 : Math.max(0, next - 1);
 }
 
 /** The crater's frame: bare while its burst is still in the air. */
-export function craterFrame(m: SheetManifest, c: { calibre: Burst['calibre']; pick: number }, age: number): number {
-  const n = m.frames.filter((f) => f.name?.startsWith(c.calibre) && !f.name.endsWith('_bare')).length;
-  const name = `${c.calibre}${look(c.pick, n)}`;
-  return frameIndex(m, age < CALIBRE[c.calibre].life ? `${name}_bare` : name);
+export const craterFrame = (m: SheetManifest, c: Calibre, look: number, age: number): number =>
+  frameIndex(m, age < CALIBRE[c].life ? `${c}${look}_bare` : `${c}${look}`);
+
+/** A burst's sheet; its first look until its own has arrived. */
+function sheetOf(v: BurstView, b: Burst): Sheet | null {
+  const id = (look: number): string => burstSheet(v.world, b.calibre, b.wet, look);
+  return v.store.ready(id(lookOf(v, b.pick))) ?? v.store.ready(id(0));
 }
 
 const near = (p: { x: number; y: number }, r: number): boolean => p.x > -r && p.x < 1280 + r && p.y > -r && p.y < 720 + r;
@@ -71,7 +67,7 @@ export function drawCraters(ctx: Ctx, v: BurstView, f: BurstField, left: number)
     ctx.globalAlpha = left;
     for (const c of f.craters) {
       const p = worldToScreen(v.cam, c.x, c.y);
-      if (v.time >= c.at && near(p, 4 * s)) sheet.draw(ctx, craterFrame(sheet.manifest, c, v.time - c.at), p.x, p.y, v.cam.zoom);
+      if (v.time >= c.at && near(p, 4 * s)) sheet.draw(ctx, craterFrame(sheet.manifest, c.calibre, lookOf(v, c.pick), v.time - c.at), p.x, p.y, v.cam.zoom);
     }
     ctx.globalAlpha = 1;
   }
@@ -96,13 +92,13 @@ export function burstItems(ctx: Ctx, v: BurstView, f: BurstField, out: Item[]): 
     const age = v.time - b.at;
     const p = worldToScreen(v.cam, b.x, b.y);
     if (age < 0 || !near(p, 8 * s)) continue;
-    const sheet = v.store.ready(burstSheet(v.world, b.calibre, b.wet));
+    const sheet = sheetOf(v, b);
     const { life, deep } = CALIBRE[b.calibre];
     if (!sheet) {
       out.push({ y: b.y, draw: () => dust(ctx, p.x, p.y, Math.min(1, age / life), s * deep * 2) });
       continue;
     }
-    const i = burstFrame(sheet.manifest, b.pick, age);
+    const i = burstFrame(sheet.manifest, age);
     out.push({ y: b.y, draw: () => sheet.draw(ctx, i, p.x, p.y, v.cam.zoom) });
   }
 }

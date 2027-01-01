@@ -12,6 +12,7 @@ import { stepLand } from '../../game/rts/land-life';
 import { campSteps } from '../../game/rts/camp-ways';
 import type { KeyAction } from '../../game/rts/control-groups';
 import { seesThing } from '../../game/rts/fog';
+import { heatAt } from '../../game/rts/heat';
 import { DT, type Brain, type Match } from '../../game/rts/match';
 import { noteMet } from '../../game/rts/matchups';
 import { inMinimap, minimapToWorld } from '../../game/rts/minimap';
@@ -151,7 +152,7 @@ export abstract class MatchCore implements Scene {
     const layers = { fog: new FogLayer(m.cells), floor: new GroundLayers(this.map, m) };
     const minimap = new Minimap(MAPS[this.map]);
     const [px, look] = [this.game.settings.pictures === 'full' ? 64 : 32, worldLook(m.map)];
-    const s = newSession(m, this.time, new GroundMarks(m.cells, look.way, px, look.snow));
+    const s = newSession(m, this.time, new GroundMarks(m.cells, look.way, px, look.snow ? (x, y) => !heatAt(m, x, y) : null));
     const [sound, voices] = [new FieldSound(this.game, s), new FieldVoices(this.game, s)];
     return { s, brains, prints: new Map(), stomp: { last: -Infinity }, assault: newAssault(), sound, voices, ...layers, minimap };
   }

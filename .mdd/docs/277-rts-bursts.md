@@ -3,7 +3,7 @@ id: 277-rts-bursts
 title: RTS Bursts - Earth Fountains for Every Calibre, Clods That Lie Where They Fell, Craters That Stay
 edition: TopRun
 depends_on: [121-rts-art-pipeline, 127-rts-match-scene, 132-rts-battle-marks]
-relates: [191-rts-units-fire, 195-rts-mines, 196-rts-commando, 268-rts-ice, 273-rts-winter-art]
+relates: [191-rts-units-1-art, 195-rts-mines, 196-rts-commando, 268-rts-ice, 273-rts-winter-art]
 source_files: []
 routes: []
 models: []

@@ -1,0 +1,46 @@
+{
+ "image": "icehall.webp",
+ "width": 1533,
+ "height": 812,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 520,
+   "h": 398,
+   "ax": 210.6,
+   "ay": 266.6,
+   "name": "done"
+  },
+  {
+   "x": 520,
+   "y": 0,
+   "w": 496,
+   "h": 435,
+   "ax": 210.6,
+   "ay": 266.6,
+   "name": "damaged"
+  },
+  {
+   "x": 1016,
+   "y": 0,
+   "w": 517,
+   "h": 377,
+   "ax": 202.6,
+   "ay": 237.6,
+   "name": "done_v1"
+  },
+  {
+   "x": 0,
+   "y": 435,
+   "w": 539,
+   "h": 377,
+   "ax": 202.6,
+   "ay": 237.6,
+   "name": "damaged_v1"
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 128,
+ "shadow": "icehall.shadow.webp"
+}

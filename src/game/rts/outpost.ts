@@ -59,7 +59,7 @@ const atTheGate = (o: OutpostState, homes: readonly Building[], u: Unit): boolea
 /** Everything that is left of it is the commander's. */
 function handOver(m: Match, o: OutpostState): void {
   o.relieved = true;
-  for (const t of [...m.units, ...m.buildings]) t.held = false;
+  for (const t of [...m.units, ...m.buildings]) if (t.side === 0) t.held = false; // the enemy's guards stay (doc 271)
   m.minerals[0] += o.minerals;
   m.fuel[0] += o.fuel;
   m.events.push({ type: 'relieved', side: 0, x: o.x, y: o.y });

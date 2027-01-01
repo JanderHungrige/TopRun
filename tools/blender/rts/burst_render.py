@@ -48,7 +48,7 @@ def _args():
 
 
 def picture(a, size, look, name):
-    return os.path.join(a.frames, a.ground, size, f'{look}_{name}.png')
+    return os.path.join(a.frames, G.source(a.ground), size, f'{look}_{name}.png')
 
 
 def draw_burst(a, size, look):
@@ -93,10 +93,10 @@ def main():
     a = _args()
     os.makedirs(OUT, exist_ok=True)
     for size in a.calibres:
-        os.makedirs(os.path.join(a.frames, a.ground, size), exist_ok=True)
+        os.makedirs(os.path.join(a.frames, G.source(a.ground), size), exist_ok=True)
         for look in a.looks:
             (pack_burst if a.pack else draw_crater if a.craters else draw_burst)(a, size, look)
-    if a.pack and a.ground not in ('water', 'ice'):
+    if a.pack and a.ground not in G.NO_CRATER:
         pack_craters(a)
 
 

@@ -230,10 +230,10 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  /** The bursts of a ground with those of the wetter of water and ice, every look or the first alone (doc 277). */
+  /** The bursts of a ground with those of the heaviest water or ice, every look or the first alone (doc 277). */
   const burstsOf = (world: World, looks: 'all' | 'first', of: (test: (file: string) => boolean) => number): number => {
     const has = (ground: string) => (f: string): boolean => f.startsWith(`${ground}_`) && (looks === 'all' || f.includes('_0.') || f.includes('_craters.'));
-    return of(has(GROUND[world])) + Math.max(of(has('water')), of(has('ice')));
+    return of(has(GROUND[world])) + Math.max(...['water', 'mud', 'brine', 'ice'].map((wet) => of(has(wet))));
   };
 
   it('keeps what one match can load in its budget: the army, its world, one enemy family, its map and its bursts (docs 159, 166, 186, 191, 212, 224, 241, 277)', () => {

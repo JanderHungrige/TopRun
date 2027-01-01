@@ -12,10 +12,15 @@ export const LOOKS = 3;
 export type Wet = 'water' | 'ice';
 
 const GROUND: Readonly<Record<World, string>> = { desert: 'sand', jungle: 'jungle', steppe: 'steppe', winter: 'snow' };
+/** A river throws up its own water: clear, the jungle's mud, the desert's green brine. */
+const WET: Readonly<Record<Wet, Readonly<Record<World, string>>>> = {
+  water: { desert: 'brine', jungle: 'mud', steppe: 'water', winter: 'water' },
+  ice: { desert: 'ice', jungle: 'ice', steppe: 'ice', winter: 'ice' },
+};
 /** Nobody lays a mine in a river: water has four calibres, the others borrow one. */
 const WET_CALIBRE: Readonly<Record<Calibre, Calibre>> = { grenade: 'grenade', tank: 'tank', mine: 'mortar', mortar: 'mortar', gun155: 'gun155', charge: 'gun155' };
 
-export const burstSheet = (world: World, c: Calibre, wet: Wet | null, look: number): string => `bursts/${wet ?? GROUND[world]}_${wet ? WET_CALIBRE[c] : c}_${look}`;
+export const burstSheet = (world: World, c: Calibre, wet: Wet | null, look: number): string => `bursts/${wet ? WET[wet][world] : GROUND[world]}_${wet ? WET_CALIBRE[c] : c}_${look}`;
 export const craterSheet = (world: World): string => `bursts/${GROUND[world]}_craters`;
 
 /** The sheets a world fetches when a match opens, those for the water or ice on its map too: every calibre's first look. The

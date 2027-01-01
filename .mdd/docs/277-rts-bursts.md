@@ -58,8 +58,9 @@ crater is the same look's.
 
 ## Grounds
 Each world has its own: `snow` (white crown, black earth), `sand`, `jungle` (wet brown earth, leaves), `steppe` (black soil
-under pale grass). In a river or a ford a hit throws up `water`, on a frozen lake (doc 268) water and broken `ice`; neither
-leaves a crater. Water has four calibres (grenade, tank, mortar, gun155): a charge there borrows the gun155's, a mine the
+under pale grass). In a river or a ford a hit throws up water in the river's own colour: clear `water` on the steppe and in the
+winter, the jungle's `mud`, the desert's green `brine`. On a frozen lake (doc 268) it throws up water and broken `ice`. None of them
+leaves a crater. `mud` and `brine` are the pictures of `water`, coloured when packed (`RIVERS` in `kit/burst_grade.py`). Water has four calibres (grenade, tank, mortar, gun155): a charge there borrows the gun155's, a mine the
 mortar's.
 
 ## Drawing them

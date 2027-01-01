@@ -7,7 +7,7 @@ export const WINTER_LINES_EN = {
   'cmd.go.c4m4': ["That's a lake, {callsign}. The ice takes a squad. It takes a buggy, if the buggy keeps moving. It doesn't take a tank, and it won't say so beforehand."],
   'cmd.go.c4m5': ["Those lumps in the snow are asleep, {callsign}. No fire beside them, no shooting over their heads. Walk past. Whisper, if it helps."],
   'cmd.go.c4m6': ["Look at that. Grass. It's spring in there. Five lights keep it that way, and headquarters wants them out. I'm only passing it on, {callsign}."],
-  'cmd.go.c4x1': ["Ortega. No supplies tonight. We have one stove and fuel for two minutes. After that we burn what we don't need, and then what we do. Nobody goes to sleep, {callsign}."],
+  'cmd.go.c4x1': ["Ortega. No supplies tonight. We have one stove and fuel for two minutes. After that we burn the furniture, and then the houses. Nobody goes to sleep, {callsign}."],
   'cmd.w.cold': ["One of your squads is freezing, {callsign}. Get them to a fire, or they'll never get anywhere.", "They're slowing down out there, {callsign}. Plant, kitchen, drum: anything that burns will do."],
   'cmd.w.storm': ["The barometer has just fallen off the wall. Blizzard in twenty seconds. Get them to a fire!", "Here comes the weather. Everybody inside, or next to something warm!"],
   'cmd.w.crack': ["The ice is talking! Get off it, or spread out!", "Hear that? That's not a good sound. Off the ice!"],
@@ -27,7 +27,7 @@ export const WINTER_LINES_EN = {
   'cmd.ny.start': ["Nyland, end of the road. We have a lamp, a stove and no fuel. I mention it for the record. It's also getting dark."],
   'cmd.ny.in': ["Soup. That is soup. Sergeant Nyland reports the post is yours, {callsign}. So am I, if there's a second bowl."],
   'cmd.ny.hit': ["Nyland here. They've found us after all. I'd rather have had the soup first."],
-  'cmd.base.wfirst': ["Camp Comfort, {callsign}. One stove for everybody, so everybody has become very close. The map is on the table. The pen is frozen, so don't change your mind."],
+  'cmd.base.wfirst': ["Camp Comfort, {callsign}. One heater for everybody, so everybody has become very close. The map is on the table. The pen is frozen, so don't change your mind."],
   'cmd.base.whello': [
     "Camp Comfort, {callsign}. Come in and shut the tent. Shut it properly.",
     "Coffee's cold, {callsign}. It was hot when I left the pot.",

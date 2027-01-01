@@ -51,7 +51,7 @@ The winter's look: **blue-white snow under a low sun, black spruce, and wherever
 | shadow | blue `28,38,62` at 0.5 |
 
 ## The army's camouflage
-The scheme `winter` (docs 121, 175): snow `236,236,232`, pale blue-grey `196,200,200`, stone `120,126,96` → the last becomes a cooler `112,120,128`; `WORLD_CAMO.winter` wears it. Troops carry darker packs and weapons and a blue shadow, so they stand out from the snow (measured as in doc 121).
+The scheme `winter` (docs 121, 175): snow `300,314,330`, pale blue-grey `226,238,252`, stone `112,122,134`; `WORLD_CAMO.winter` wears it. Troops carry darker packs and weapons and a blue shadow, so they stand out from the snow (measured as in doc 121).
 
 The sheets' neutral paint is a warm grey: multiplied by plain white it stayed drab and the troops looked olive in the snow. The scheme's light tones
 therefore stand above 255 (300, 314, 330) and lift it; straps, rifles, packs and boots stay dark, so a squad still shows on the snow.

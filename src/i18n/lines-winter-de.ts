@@ -8,7 +8,7 @@ export const WINTER_LINES_DE: Readonly<Record<keyof typeof WINTER_LINES_EN, read
   'cmd.go.c4m4': ['Das ist ein See, {callsign}. Das Eis trägt einen Trupp. Es trägt einen Buggy, wenn der Buggy nicht stehen bleibt. Einen Panzer trägt es nicht, und es sagt vorher auch nicht Bescheid.'],
   'cmd.go.c4m5': ['Die Klumpen da im Schnee schlafen, {callsign}. Kein Feuer daneben, keine Schießerei über ihren Köpfen. Geht dran vorbei. Flüstert, wenn es hilft.'],
   'cmd.go.c4m6': ['Sieh dir das an. Gras. Da drin ist Frühling. Fünf Lichter halten ihn am Leben, und das Hauptquartier will sie aus haben. Ich gebe das nur weiter, {callsign}.'],
-  'cmd.go.c4x1': ['Ortega. Heute Nacht kommt kein Nachschub. Wir haben einen Ofen und Treibstoff für zwei Minuten. Danach verbrennen wir, was wir nicht brauchen, und dann, was wir brauchen. Niemand schläft ein, {callsign}.'],
+  'cmd.go.c4x1': ['Ortega. Heute Nacht kommt kein Nachschub. Wir haben einen Ofen und Treibstoff für zwei Minuten. Danach verfeuern wir erst die Möbel und dann die Häuser. Niemand schläft ein, {callsign}.'],
   'cmd.w.cold': ['Einer deiner Trupps friert, {callsign}. Bring ihn an ein Feuer, sonst kommt er nie irgendwo an.', 'Die werden langsam da draußen, {callsign}. Heizwerk, Gulaschkanone, Feuertonne: Hauptsache, es brennt.'],
   'cmd.w.storm': ['Das Barometer ist gerade von der Wand gefallen. Schneesturm in zwanzig Sekunden. Bring sie an ein Feuer!', 'Da kommt das Wetter. Alle rein oder neben etwas Warmes!'],
   'cmd.w.crack': ['Das Eis redet! Runter da, oder verteilt euch!', 'Hörst du das? Das ist kein gutes Geräusch. Runter vom Eis!'],
@@ -28,7 +28,7 @@ export const WINTER_LINES_DE: Readonly<Record<keyof typeof WINTER_LINES_EN, read
   'cmd.ny.start': ['Nyland, Ende der Straße. Wir haben eine Lampe, einen Ofen und keinen Treibstoff. Ich erwähne das nur fürs Protokoll. Dunkel wird es auch.'],
   'cmd.ny.in': ['Suppe. Das ist Suppe. Sergeant Nyland meldet: Der Posten gehört dir, {callsign}. Ich auch, wenn es einen zweiten Teller gibt.'],
   'cmd.ny.hit': ['Hier Nyland. Jetzt haben sie uns doch gefunden. Mir wäre die Suppe zuerst lieber gewesen.'],
-  'cmd.base.wfirst': ['Lager Geborgenheit, {callsign}. Ein Ofen für alle, da kommt man sich näher. Die Karte liegt auf dem Tisch. Der Stift ist eingefroren, also überleg es dir nicht anders.'],
+  'cmd.base.wfirst': ['Lager Geborgenheit, {callsign}. Eine Heizung für alle, da kommt man sich näher. Die Karte liegt auf dem Tisch. Der Stift ist eingefroren, also überleg es dir nicht anders.'],
   'cmd.base.whello': [
     'Lager Geborgenheit, {callsign}. Komm rein und mach das Zelt zu. Richtig zu.',
     'Der Kaffee ist kalt, {callsign}. Als ich am Topf losging, war er heiß.',

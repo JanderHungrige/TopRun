@@ -42,7 +42,7 @@ export const UI_EN_WINTER = {
   'rts.c.c4m2.brief': 'At the end of a long road there is a post of ours with one lamp and no fuel. The field kitchen is a stove on wheels: parked it warms everybody round it, driving hardly anybody. Take it from hollow to hollow until it stands at Sergeant Nyland\'s gate. Then the ice hall. They can see a fire from far away, and they send people to put it out.',
   'rts.c.c4m2.g1': 'Bring a field kitchen to the post',
   'rts.c.c4m3.name': 'Night Shift',
-  'rts.c.c4m3.brief': 'The boiler house keeps three camps warm, and the Swarm has noticed. It gets a degree colder every minute until morning. The crystals are inside, the fuel is outside, and the plant burns day and night. The laboratory is back, and so is the artillery. So are the big ones.',
+  'rts.c.c4m3.brief': 'The heat plant keeps three posts warm, and the Swarm has noticed. It gets a degree colder every minute until morning. The crystals are inside, the fuel is outside, and the plant burns day and night. The laboratory is back, and so is the artillery. So are the big ones.',
   'rts.c.c4m3.g1': 'Hold until morning: {min} minutes',
   'rts.c.c4m3.b2': 'Defeat 3 crushers',
   'rts.c.c4m4.name': 'Thin Ice',

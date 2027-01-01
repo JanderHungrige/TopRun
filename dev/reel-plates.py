@@ -6,7 +6,7 @@ Usage: python3 -I dev/reel-plates.py <raw-dir> <out-dir> [reel ...]
 Reads <raw-dir>/<reel>_<shot>-raw_00001_.png (shots a-d; the 1280 x 720 renders of the "Top Gun pixel scene 16:9"
 workflow), box-downscales each to the 320 x 180 art grid and writes indexed PNGs <reel><shot>.png of 48 colours each,
 no dither: a median cut of 40 and 8 accents for the pixels it maps far off (dev/finale-plates.py) - the small strong
-colours a picture lives on, such as the one green lawn in the desert. The jungle's, the steppe's and the winter's reels get 96. Without reels, every reel whose four renders
+colours a picture lives on, such as the one green lawn in the desert. The jungle's and the steppe's reels get 96, the winter's 200 of another cut (`vivid`). Without reels, every reel whose four renders
 exist is converted.
 """
 import importlib.util
@@ -26,14 +26,15 @@ FAR = 34  # a pixel this far from its median-cut colour may take an accent
 SHOTS = 'abcd'
 # The jungle's dusk (doc 259), the steppe's grey light (doc 265) and the winter's blue (doc 272) live on small steps that 48 colours turn grey:
 # colours, accents and the distance from which a pixel may take one, by reel.
-RICH = {'jwelcome': (96, 48, 12), 'jungle': (96, 48, 12), 'steppew': (96, 48, 12), 'steppe': (96, 48, 12),
-        'winterw': (96, 48, 12), 'winter': (96, 48, 12)}
+RICH = {'jwelcome': (96, 48, 12), 'jungle': (96, 48, 12), 'steppew': (96, 48, 12), 'steppe': (96, 48, 12)}
 REELS = ('welcome', 'desert', 'jwelcome', 'jungle', 'steppew', 'steppe', 'winterw', 'winter')
 
 
 # Plates whose small lights would turn grey in the downscale: the eyes in the grass round the outpost (doc 265).
 LIGHTS = ('steppewd',)
 ROWS = 12
+# Reels whose pictures live on few, vivid pixels: a palette of their own kind (200 colours, `vivid`).
+VIVID = ('winterw', 'winter')
 
 
 def shrink(raw, lights):
@@ -56,6 +57,24 @@ def shrink(raw, lights):
     return Image.fromarray(out.astype('uint8')), Image.fromarray(seen.astype('uint8'))
 
 
+def vivid(art, n=200, rounds=8):
+    """A palette that follows the eye, not the area: the cut's colours moved (k-means) to the middle of what they stand for, with a
+    pixel counting the more the stronger its colour is. The cut alone averages a butterfly or a far meadow into brown."""
+    a = np.asarray(art).reshape(-1, 3).astype(np.float32)
+    weight = 1 + ((a.max(1) - a.min(1)) / 70) ** 2
+    thick = np.repeat(a, np.clip(weight, 1, 12).astype(int), axis=0).astype('uint8')[None]
+    cut = Image.fromarray(thick).quantize(n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    mid = np.array(cut.getpalette()[:3 * n], np.float32).reshape(-1, 3)
+    for _ in range(rounds):
+        near = ((a ** 2).sum(1)[:, None] - 2 * a @ mid.T + (mid ** 2).sum(1)[None]).argmin(1)
+        total = np.bincount(near, weight, n)
+        for c in range(3):
+            mid[:, c] = np.where(total > 0, np.bincount(near, weight * a[:, c], n) / np.maximum(total, 1e-6), mid[:, c])
+    pal = Image.new('P', (1, 1))
+    pal.putpalette(np.resize(mid.round().astype('uint8'), (256, 3)).tobytes())
+    return pal
+
+
 def convert(raw_dir, out_dir, reel):
     paths = [os.path.join(raw_dir, f'{reel}_{s}-raw_00001_.png') for s in SHOTS]
     if not all(os.path.exists(p) for p in paths):
@@ -64,8 +83,9 @@ def convert(raw_dir, out_dir, reel):
     FINALE.COLOURS, accents, FINALE.ACCENT = RICH.get(reel, (48, ACCENTS, FAR))
     for s, raw in zip(SHOTS, paths):
         art, seen = shrink(Image.open(raw).convert('RGB'), f'{reel}{s}' in LIGHTS)
+        palette = vivid(art) if reel in VIVID else FINALE.shared_palette(seen, accents)
         path = os.path.join(out_dir, f'{reel}{s}.png')
-        art.quantize(palette=FINALE.shared_palette(seen, accents), dither=Image.Dither.NONE).save(path, optimize=True)
+        art.quantize(palette=palette, dither=Image.Dither.NONE).save(path, optimize=True)
         print(path, os.path.getsize(path), 'bytes')
 
 

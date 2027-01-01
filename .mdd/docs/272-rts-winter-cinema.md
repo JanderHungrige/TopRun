@@ -41,18 +41,18 @@ no columns of beaten soldiers, no railway halts, no long coats with round helmet
 - **Words:** the announcer has found a warm studio.
 
 ## Camp Comfort (Lager Geborgenheit)
-World 11's field base: an army camp dug into the snow round **one large stove**, a converted boiler with a long pipe; tents close about it, the outer ones snowed in and dark; the command truck under a white net; the map table, the cinema screen with rime on it, the ribbon board under a tarpaulin roof. Nobody in the picture, no labels,
+World 11's field base: an army camp dug into the snow round **one army heating machine**, an insulated tank wrapped in quilted blankets with a glowing grille and fat silver hoses that run into the inflated tents close about it; the map table under the command truck's awning, the cinema screen hung with icicles, the ribbon board under a little roof, a radio mast. **No furnace, no chimney, no watchtower, no fence**, and no line about a camp and its stove in German: together they recall what this game must never touch. Nobody in the picture, no labels,
 few big shapes. Day, evening, night. Drafts are **shown to the owner before live**.
 
 ## The reels (realistic pixel art like doc 259)
-**Welcome** (`winterw`): blinding snow under a low sun; crates of summer uniforms being unpacked; a heat plant starting, snow sliding off its roof; the far green valley shimmering in the white. Words: *"Fresh powder! Bracing air! And a heating allowance for every man and woman who can prove they were cold."*
+**Welcome** (`winterw`): blinding snow under a low sun; crates of summer uniforms being unpacked; an army heating machine starting between inflated tents, snow sliding off a roof; the far green valley shimmering in the white. Words: *"Fresh powder! Bracing air! And a heating allowance for every man and woman who can prove they were cold."*
 **Victory** (`winter`): the valley of the lights, green; the lights go out one by one; flowers under clear ice; our flagless column rolling through fresh snow past a stove that is still warm, and nobody at it. Last line: *"Next week: the city! Everybody has been told to leave. We are looking into where to."*
 
 ## The Winter Frontier Ribbon (`frontier4`)
 "For exemplary heating." White, ice blue, a thin ember line. Ceremony at Camp Comfort, stage `comfort`: three soldiers, their breath to be seen; two places in the row are left free and nobody mentions it.
 
 ## The faces (doc 245)
-The same people in the winter's camouflage: soft clouds of snow white, pale blue-grey and stone grey fading into each other, a little dark grey; goggles, hoods, scarves, red noses; behind them snowfields, spruces and a heat plant's plume. 21 faces and the **field kitchen's driver** × 3 frames;
+The same people in the winter's camouflage: soft clouds of snow white, pale blue-grey and stone grey fading into each other, a little dark grey; goggles, hoods, scarves, red noses; behind them snowfields and spruces, no smoke and no chimney. 21 faces and the **field kitchen's driver** × 3 frames;
 the driver in the other three worlds is not needed (the kitchen is winter's only). **Sergeant Nyland** of the far post. Shown to the owner before live.
 Answers of the troops and the staff for world 4 (`barks.ts`, `barks-staff.ts`): shorter; about socks, soup and stoves.
 

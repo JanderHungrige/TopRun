@@ -1,4 +1,4 @@
-"""Dresses the soldiers of the jungle's and the steppe's reels in their world's cloth (docs 245, 259, 265).
+"""Dresses the soldiers of the jungle's, the steppe's and the winter's reels in their world's cloth (docs 245, 259, 265, 272).
 
 usage: python3 -I dev/reel-cloth.py <plates dir> <out dir> <cloth.png> <plate ...>
        e.g. dev/reel-cloth.py src/assets/rts/reels src/assets/rts/reels steppe-cloth.png steppea steppeb stepped
@@ -16,6 +16,17 @@ LUMA = np.array([0.3, 0.59, 0.11])
 SCALE, COLOURS, BLACK, GREY = 3, 128, 17, 0.38  # GREY: how much colour the rain takes
 # plate: (how bright the cloth is there, the tint of the light, the outlines)
 SHOTS = {
+    'winterwb': (1.0, (0.98, 1.0, 1.02), (
+        ((66, 45), (60, 49), (55, 62), (50, 70), (45, 84), (40, 96), (43, 106), (52, 112), (57, 118), (56, 128), (96, 128), (104, 124), (105, 116),
+         (107, 107), (114, 104), (117, 99), (116, 92), (110, 86), (113, 80), (110, 72), (105, 62), (102, 55), (98, 52), (92, 62), (84, 62), (78, 52)),
+        ((58, 130), (88, 131), (78, 143), (76, 166), (72, 168), (55, 166), (54, 150)),
+        ((146, 50), (142, 58), (136, 62), (134, 66), (150, 67), (172, 67), (185, 65), (186, 60), (180, 56), (176, 48), (172, 58), (165, 64), (158, 64), (150, 58)),
+        ((122, 76), (118, 88), (115, 96), (124, 98), (134, 92), (130, 87), (124, 83)), ((204, 72), (206, 80), (206, 92), (203, 98), (192, 97), (189, 91), (197, 89), (202, 83)),
+        ((222, 56), (216, 62), (213, 72), (211, 84), (209, 99), (219, 101), (221, 112), (214, 116), (214, 126), (262, 128), (262, 112), (270, 104),
+         (274, 92), (271, 78), (266, 66), (256, 58), (254, 50), (248, 48), (242, 60), (232, 68), (226, 66)),
+        ((245, 130), (264, 130), (268, 150), (269, 166), (252, 168), (249, 150)))),
+    'winterwd': (1.0, (1, 1, 1), ()),
+    'winterc': (0.9, (0.96, 1.0, 1.04), (((288, 173), (291, 167), (297, 160), (304, 153), (311, 147), (320, 143), (320, 180), (284, 180)),)),
     'jwelcomeb': (0.58, (0.98, 1.0, 1.02), (
         ((88, 92), (97, 91), (105, 92), (111, 97), (115, 106), (119, 117), (117, 124), (106, 126), (103, 121), (109, 117), (106, 110), (98, 106), (93, 99)),
         ((78, 93), (86, 87), (92, 87), (92, 91), (84, 98), (79, 99)),
@@ -62,13 +73,15 @@ SHOTS = {
         ((174, 84), (185, 85), (195, 96), (190, 99), (183, 97), (176, 91)), ((167, 110), (192, 110), (194, 143), (184, 143), (181, 122), (176, 143), (167, 141)))),
 }
 # A round helmet's brim goes, a headset's cup comes: x, y, width, height and the colour (or the column the grass is taken from)
-MEND = {'stepped': ((237, 109, 3, 4, 235), (252, 109, 2, 3, 255), (241, 107, 3, 5, (24, 26, 30)), (242, 108, 1, 2, (66, 74, 84)), (244, 111, 7, 1, (20, 20, 24)))}
+MEND = {'winterwd': ((217, 128, 6, 4, (52, 70, 112)), (259, 135, 7, 7, (44, 60, 100))), 'stepped': ((237, 109, 3, 4, 235), (252, 109, 2, 3, 255), (241, 107, 3, 5, (24, 26, 30)), (242, 108, 1, 2, (66, 74, 84)), (244, 111, 7, 1, (20, 20, 24)))}
 SKY = 2.1        # an outline drawn a little wide also holds sky: that much brighter than the cloth is not cloth
 FAR = {'steppea': 6}  # small figures wear a finer print: cloth pixels to a picture pixel
+DARK = {'winterwb': 84, 'winterc': -1}  # what is darker than this stays as it is: gloves lighter than black, or nothing at all
+BEFORE = {'winterwb': ((258, 72, 12, 13, (158, 160, 166)),)}  # a badge on a sleeve, painted over before the cloth goes on
 NO_SKIN = ('steppea',)  # nothing bare inside the outlines, and a uniform as brown as skin
 
 
-def dress(rgb, cloth, bright, tint, outlines, bare=True, scale=SCALE):
+def dress(rgb, cloth, bright, tint, outlines, bare=True, scale=SCALE, dark=BLACK):
     lum = rgb @ LUMA
     skin = (rgb[..., 0] > rgb[..., 1] + 22) & (rgb[..., 0] > 70) & bare
     n, r = cloth.shape[0], np.random.default_rng(3)
@@ -77,10 +90,10 @@ def dress(rgb, cloth, bright, tint, outlines, bare=True, scale=SCALE):
     for shape in outlines:
         im = Image.new('L', (rgb.shape[1], rgb.shape[0]))
         ImageDraw.Draw(im).polygon(shape, fill=255)
-        mask = (np.asarray(im) > 0) & ~skin & (lum > BLACK)
-        mask &= lum < np.median(lum[mask]) * SKY
+        mask = (np.asarray(im) > 0) & ~skin & (lum > dark)
+        mask &= (lum < np.median(lum[mask]) * SKY) | (dark < 0)
         dy, dx = r.integers(0, n, 2)
-        shade = np.clip(0.35 + 0.65 * lum / np.median(lum[mask]), 0.4, 1.2)[..., None]
+        shade = np.clip(0.35 + 0.65 * lum / max(np.median(lum[mask]), 20), 0.4, 1.2)[..., None]
         worn = cloth[(y + dy) % n, (x + dx) % n] * shade * bright * np.array(tint)
         out[mask] = (worn * (1 - GREY) + (worn @ LUMA)[..., None] * GREY)[mask]
     return np.clip(out, 0, 255)
@@ -92,15 +105,30 @@ def mend(rgb, patches):
     return rgb
 
 
+def own_palette(rgb, art):
+    """The colours the plate had, and 48 more for the cloth."""
+    had = np.unique(rgb.reshape(-1, 3).round().astype('uint8'), axis=0)[:208]
+    more = np.asarray(art.quantize(48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')).reshape(-1, 3)
+    both = np.vstack([had, np.unique(more, axis=0)])
+    pal = Image.new('P', (1, 1))
+    pal.putpalette(np.resize(both, (256, 3)).tobytes())
+    return pal
+
+
 def main(src, dst, cloth_path, *plates):
     cloth = np.asarray(Image.open(cloth_path).convert('RGB')).astype(float)
     for name in plates:
         bright, tint, outlines = SHOTS[name]
         rgb = np.asarray(Image.open(os.path.join(src, f'{name}.png')).convert('RGB')).astype(float)
-        worn = dress(rgb, cloth, bright, tint, outlines, name not in NO_SKIN, FAR.get(name, SCALE))
+        rgb = mend(rgb, BEFORE.get(name, ()))
+        worn = dress(rgb, cloth, bright, tint, outlines, name not in NO_SKIN, FAR.get(name, SCALE), DARK.get(name, BLACK))
         art = Image.fromarray(mend(worn, MEND.get(name, ())).round().astype('uint8'))
         path = os.path.join(dst, f'{name}.png')
-        art.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(path, optimize=True)
+        if name.startswith('winter'):  # the small strong colours (a butterfly, a far meadow) live in the plate's own palette
+            art = art.quantize(palette=own_palette(rgb, art), dither=Image.Dither.NONE)
+        else:
+            art = art.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)
+        art.save(path, optimize=True)
         print(path, os.path.getsize(path), 'bytes')
 
 

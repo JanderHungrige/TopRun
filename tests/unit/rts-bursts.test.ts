@@ -82,6 +82,12 @@ describe('bursts', () => {
     ]);
   });
 
+  it("keep no crater that would reach over a cliff's edge or into a river", () => {
+    const cliffAt = (edge: number) => (x: number): GroundKind => (x < edge ? 'open' : 'cliff');
+    const scar = (by: UnitKind, edge: number): boolean | undefined => burstsOf(shot({ by }), 0, cliffAt(edge))[0]?.scar; // it lands at x = 10
+    expect([scar('artillery', 11), scar('artillery', 10.5), scar('tank', 10.5)]).toEqual([true, false, true]);
+  });
+
   it('show each of their three looks about as often as the others', () => {
     const seen = [0, 0, 0];
     for (let i = 0; i < 900; i++) {

@@ -54,10 +54,16 @@ export type KindAt = (x: number, y: number) => GroundKind;
 
 const burst = (calibre: Calibre, x: number, y: number, at: number, scar: boolean): Burst => ({ calibre, x, y, at, pick: pickAt(x, y, at), scar, wet: null });
 
+const isEarth = (kind: GroundKind): boolean => kind === 'open' || kind === 'ramp';
+
+/** Whether a crater has earth all round: one that reached over a cliff's edge or into a river would hang in the air. */
+const fits = (on: KindAt, x: number, y: number, r: number): boolean => isEarth(on(x, y)) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx = 0, dy = 0]) => isEarth(on(x + dx, y + dy)));
+
 /** A burst where it really lands: water and ice splash, and only earth keeps a crater. */
-function grounded(b: Burst, kind: GroundKind): Burst {
+function grounded(b: Burst, on: KindAt): Burst {
+  const kind = on(b.x, b.y);
   const wet = kind === 'ice' ? 'ice' : kind === 'river' || kind === 'ford' ? 'water' : null;
-  return { ...b, wet, scar: b.scar && (kind === 'open' || kind === 'ramp') };
+  return { ...b, wet, scar: b.scar && fits(on, b.x, b.y, CALIBRE[b.calibre].deep) };
 }
 
 /** Where the shells of one shot land: a squad's side by side, a salvo's one after another, a building's on its front. */
@@ -82,7 +88,7 @@ function shotBursts(e: Shot, time: number): Burst[] {
 }
 
 /** What an event throws up, and where. */
-export const burstsOf = (e: MatchEvent, time: number, on: KindAt): Burst[] => thrownBy(e, time).map((b) => grounded(b, on(b.x, b.y)));
+export const burstsOf = (e: MatchEvent, time: number, on: KindAt): Burst[] => thrownBy(e, time).map((b) => grounded(b, on));
 
 /** Whether an event throws up earth at all. */
 export const bursts = (e: MatchEvent): boolean => thrownBy(e, 0).length > 0;

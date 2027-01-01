@@ -79,6 +79,7 @@ floor (`kit/burst_grade.py`; seen in the game, 2027-01-01).
   ground round it.
 - A hit on a building bursts on its front and leaves no crater, nor does one on a bridge. A building that falls goes up
   in a burst of its size: 2 cells a mortar's, 3 a gun155's, 4 a charge's; a fence post in none.
+- A crater needs earth all round it: none reaches over a cliff's edge or into a river.
 - Craters do **not** fade. A bigger one swallows the smaller ones in it, a shell that falls into a bigger one leaves none.
   While the burst is in the air its crater shows bare; when the clods have come down it shows with them lying where they fell.
   A storm (doc 248) or a blizzard (doc 267) fills them. They are looks only: nothing drives round one or hides in it.

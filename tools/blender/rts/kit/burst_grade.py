@@ -6,7 +6,8 @@ import numpy as np
 SHADOW = {'sand': ((58, 34, 40), 0.62), 'jungle': ((20, 32, 28), 0.68), 'steppe': ((34, 34, 44), 0.62), 'snow': ((28, 38, 62), 0.58),
           'water': ((20, 32, 40), 0.6), 'ice': ((28, 38, 62), 0.58)}
 # gain, lift of the dark tones, tint, the light that reaches even the deepest folds: where the soil is as dark as the ground
-EARTH = {'jungle': (1.4, 1.25, (1.03, 0.98, 0.90), (0.060, 0.048, 0.036))}
+EARTH = {'jungle': (1.4, 1.25, (1.03, 0.98, 0.90), (0.060, 0.048, 0.036)),
+         'steppe': (1.15, 1.14, (1.03, 1.0, 0.94), (0.034, 0.028, 0.021))}
 
 
 def _is_shadow(pic):

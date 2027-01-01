@@ -1,6 +1,6 @@
 import { DIFFICULTIES, type Difficulty } from '../data/rts/difficulty';
 import type { MissionId } from '../data/rts/mission-types';
-import { MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
+import { campaignOf, MISSION_IDS, MISSIONS, missionOf } from '../data/rts/missions';
 import { RULES_VERSION } from '../data/rts/rules-version';
 import { REEL_IDS, type ReelId } from '../data/rts/reels';
 import { doctrineIdOf, DOCTRINES, type DoctrineId } from '../data/rts/doctrines';
@@ -62,24 +62,24 @@ export const pickDoctrine = (c: CommandSave, id: DoctrineId | null): CommandSave
   (id === null || doctrineOpen(c, id) ? { ...c, doctrine: id } : c);
 
 /** The desert's mission 1 is always open; a later world's first once the world before is won (doc 226); every other
- * one once the one before it has a star; every one for the admin. */
+ * one once the one before it has a star, an extra one (doc 271) once the one it waits for has; every one for the admin. */
 export function missionOpen(c: CommandSave, id: MissionId): boolean {
   if (c.admin) return true;
   const m = missionOf(id);
   if (m.number === 1) return m.world === 1 || commandWorldWon(c, m.world - 1);
-  const before = MISSIONS.find((x) => x.world === m.world && x.number === m.number - 1);
+  const before = MISSIONS.find((x) => x.world === m.world && x.number === (m.extra?.after ?? m.number - 1));
   return !before || (c.stars[before.id] ?? 0) >= 1;
 }
 
-/** The first open mission without stars, else the last open one. */
+/** The first open mission without stars, else the last open one; never one that nobody has to play. */
 export function nextMission(c: CommandSave): MissionId {
-  const open = MISSION_IDS.filter((id) => missionOpen(c, id));
+  const open = MISSION_IDS.filter((id) => missionOpen(c, id) && !missionOf(id).extra);
   return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? 'c1m1';
 }
 
-/** Every mission of the Ground Command's world `world` has a star: the world is won (docs 221, 222). */
+/** Every mission of the Ground Command's world `world` has a star: the world is won (docs 221, 222); the extra ones do not count. */
 export const commandWorldWon = (c: CommandSave, world: number): boolean => {
-  const list = MISSIONS.filter((m) => m.world === world);
+  const list = campaignOf(world);
   return list.length > 0 && list.every((m) => (c.stars[m.id] ?? 0) >= 1);
 };
 

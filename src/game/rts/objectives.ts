@@ -66,10 +66,21 @@ const finished = (m: Match, kind: BuildingKind): number =>
   m.buildings.filter((b) => b.side === 0 && b.kind === kind && b.done && b.hp > 0).length;
 const mainGone = (m: Match): boolean => enemyMains(m).length === 0;
 
-/** Every goal but the ones to keep is met: only then is what had to be kept kept (doc 262). */
-const othersMet = (mission: Mission, run: Run): boolean => mission.goals.every((g, i) => g.type === 'keep' || run.met[i] === true);
+/** A goal to keep something from the first minute to the last: an outpost's command post (doc 262), the stove's fire (doc 271). */
+const isVigil = (o: ObjectiveRule): boolean => o.type === 'keep' || o.type === 'stove';
+/** Every goal but the ones to keep is met: only then is what had to be kept kept. */
+const othersMet = (mission: Mission, run: Run): boolean => mission.goals.every((g, i) => isVigil(g) || run.met[i] === true);
 
-/** How far an objective has come: `n` of `of` (a `noLoss` counts the losses, met at none). */
+/** Seconds no heat plant of ours may burn before the camp is lost (doc 271). */
+export const STOVE_OUT = 40;
+const stoveHolds = (m: Match): boolean => (m.cold?.out ?? 0) < STOVE_OUT;
+const LIGHT_KINDS: readonly BuildingKind[] = ['spire', 'beacon'];
+const lightsOut = (run: Run): number => LIGHT_KINDS.reduce((n, k) => n + (run.fallen[k] ?? 0), 0);
+
+/** A limit: met while no more than `of` of it has happened. */
+export const isLimit = (o: ObjectiveRule): boolean => o.type === 'noLoss' || o.type === 'within' || o.type === 'letSleep' || o.type === 'burnt';
+
+/** How far an objective has come: `n` of `of` (a limit counts what it allows at most). */
 export function progressOf(o: ObjectiveRule, m: Match, run: Run, mission: Mission): { n: number; of: number } {
   switch (o.type) {
     case 'build':
@@ -88,8 +99,16 @@ export function progressOf(o: ObjectiveRule, m: Match, run: Run, mission: Missio
       return { n: m.outpost?.relieved ? 1 : 0, of: 1 };
     case 'keep':
       return { n: coreStands(m) && othersMet(mission, run) ? 1 : 0, of: 1 };
+    case 'stove':
+      return { n: stoveHolds(m) && othersMet(mission, run) ? 1 : 0, of: 1 };
+    case 'lights':
+      return { n: Math.min(o.count, lightsOut(run)), of: o.count };
+    case 'letSleep':
+      return { n: m.cold?.woken ?? 0, of: o.most };
+    case 'burnt':
+      return { n: m.cold?.burnt ?? 0, of: o.most };
     case 'noLoss':
-      return { n: run.lost[o.what], of: 0 };
+      return { n: run.lost[o.what], of: o.most ?? 0 };
     case 'within':
       return { n: Math.floor(m.time), of: parSeconds(mission, run.hardest) };
     default:
@@ -97,10 +116,10 @@ export function progressOf(o: ObjectiveRule, m: Match, run: Run, mission: Missio
   }
 }
 
-/** Whether an objective is met now (a `within` while the time is not up, a `noLoss` while nothing was lost). */
+/** Whether an objective is met now (a limit while it is kept: the time not up, nothing more lost than it allows). */
 export function objectiveMet(o: ObjectiveRule, m: Match, run: Run, mission: Mission): boolean {
   const p = progressOf(o, m, run, mission);
-  return o.type === 'noLoss' ? p.n === 0 : o.type === 'within' ? p.n <= p.of : p.n >= p.of;
+  return isLimit(o) ? p.n <= p.of : p.n >= p.of;
 }
 
 /** After a tick: adds its events up, ticks goals off, and wins the mission once every goal is met. */
@@ -110,6 +129,7 @@ export function stepMission(m: Match, mission: Mission, run: Run): void {
     if (!run.met[i] && objectiveMet(g, m, run, mission)) run.met[i] = true;
   });
   if (!m.result && mission.goals.some((g) => g.type === 'keep') && !coreStands(m)) m.result = 'lost';
+  if (!m.result && mission.goals.some((g) => g.type === 'stove') && !stoveHolds(m)) m.result = 'lost';
   if (!m.result && run.met.every(Boolean)) m.result = 'won';
 }
 

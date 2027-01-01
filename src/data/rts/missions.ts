@@ -4,9 +4,11 @@ import { onlyStewards, type StewardParams } from './difficulty-stewards';
 import type { Mission, MissionId, Unlock } from './mission-types';
 import { JUNGLE_MISSIONS } from './missions-jungle';
 import { STEPPE_MISSIONS } from './missions-steppe';
+import { WINTER_MISSIONS } from './missions-winter';
 
 // World 1 of the COMMAND campaign (doc 173): six missions in the desert, the Warpacks in 1–4 and the Stewards in 5–6
-// (owner); then world 2's, the jungle's (doc 226, missions-jungle.ts) and world 3's, the steppe's (doc 264, missions-steppe.ts). Each tunes the family's difficulty table to its
+// (owner); then world 2's, the jungle's (doc 226, missions-jungle.ts) and world 3's, the steppe's (doc 264, missions-steppe.ts) and
+// world 4's, the winter's (doc 271, missions-winter.ts). Each tunes the family's difficulty table to its
 // lesson, so the difficulty picked still counts.
 
 /** A wave or a step that never comes. */
@@ -115,9 +117,12 @@ const DESERT_MISSIONS: readonly Mission[] = [
   },
 ];
 
-export const MISSIONS: readonly Mission[] = [...DESERT_MISSIONS, ...JUNGLE_MISSIONS, ...STEPPE_MISSIONS];
+export const MISSIONS: readonly Mission[] = [...DESERT_MISSIONS, ...JUNGLE_MISSIONS, ...STEPPE_MISSIONS, ...WINTER_MISSIONS];
 
 export const MISSION_IDS: readonly MissionId[] = MISSIONS.map((m) => m.id);
+
+/** A world's numbered missions: what wins it and what the next ones count on from; not those nobody has to play (doc 271). */
+export const campaignOf = (world: number): Mission[] => MISSIONS.filter((m) => m.world === world && !m.extra);
 
 export function missionOf(id: MissionId): Mission {
   const m = MISSIONS.find((x) => x.id === id);
@@ -125,11 +130,12 @@ export function missionOf(id: MissionId): Mission {
   return m;
 }
 
-/** What side 0 may make in a mission: its unlocks and those of every mission before it in its world. */
+/** What side 0 may make in a mission: its unlocks and those of every mission before it in its world; an extra one's are its own. */
 export function allowedIn(id: MissionId): ReadonlySet<Unlock> {
   const mission = missionOf(id);
+  if (mission.extra) return new Set(mission.unlocks);
   const out = new Set<Unlock>(['hq']);
-  for (const m of MISSIONS) if (m.world === mission.world && m.number <= mission.number) for (const k of m.unlocks) out.add(k);
+  for (const m of campaignOf(mission.world)) if (m.number <= mission.number) for (const k of m.unlocks) out.add(k);
   return out;
 }
 

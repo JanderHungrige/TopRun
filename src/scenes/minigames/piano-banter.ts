@@ -25,7 +25,7 @@ const LINES: Readonly<Record<BanterId, Line>> = {
 };
 
 const PITCH: Readonly<Record<CharacterId, number>> = {
-  admiral: 0.85, chief: 0.75, shooter: 1.3, wingman: 1.05, major: 0.7, doc: 1.2, ortega: 1.1, novak: 0.95, reel: 1.15, halvorsen: 1,
+  admiral: 0.85, chief: 0.75, shooter: 1.3, wingman: 1.05, major: 0.7, doc: 1.2, ortega: 1.1, novak: 0.95, reel: 1.15, halvorsen: 1, nyland: 0.86,
 };
 /** A queued line older than this is dropped. */
 const STALE = 2.5;

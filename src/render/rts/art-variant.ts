@@ -9,8 +9,8 @@ import { cellHash } from '../../game/rts/cell-hash';
  * sisters that differ in details only; main buildings and defences have looks of their own (doc 250). */
 export const VARIANTS: Readonly<Partial<Record<BuildingKind, number>>> = {
   sandbags: 4, trench: 3, fence: 3, wall: 3, bunker: 4, net: 4,
-  hq: 3, generator: 3, quarters: 3, pump: 3, barracks: 3, depot: 3, armoury: 3, lab: 3, airfield: 3, mg: 4, tower: 3, flak: 3,
-  hive: 2, nest: 3, tap: 3, lasher: 2, stalk: 2,
+  hq: 3, generator: 3, quarters: 3, pump: 3, barracks: 3, depot: 3, armoury: 3, lab: 3, airfield: 3, heater: 3, brazier: 4, mg: 4, tower: 3, flak: 3,
+  hive: 2, nest: 3, tap: 3, lasher: 2, stalk: 2, cocoon: 3,
   camp: 2, pit: 3, yard: 3, redoubt: 2, skyhook: 2,
   beacon: 2, chamber: 3, spire: 3, cradle: 3, renewal: 3, rift: 3, ward: 2, corona: 2,
 };

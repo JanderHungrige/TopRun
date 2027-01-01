@@ -28,16 +28,26 @@ export function makeMissionMatch(mission: Mission, seed: number, doctrine: Doctr
   const m = makeMatch(MAPS[mission.map], seed, { family: mission.enemy.family, ally: mission.ally?.family, allowed: allowedIn(mission.id), fresh, byGoals: true });
   const s = mission.start;
   if (s.minerals !== undefined) m.minerals[0] = s.minerals;
+  if (s.fuel !== undefined) m.fuel[0] = s.fuel;
   for (const b of s.buildings ?? []) addBuilding(m, 0, b.kind, b.cx, b.cy, true);
   for (const u of s.units ?? []) addUnit(m, 0, u.kind, u.x, u.y);
   if (mission.outpost) raiseOutpost(m, mission.outpost);
   m.minerals[1] += mission.guard?.minerals ?? 0;
   for (const b of mission.guard?.buildings ?? []) addBuilding(m, 1, b.kind, b.cx, b.cy, true);
   for (const u of mission.guard?.units ?? []) addUnit(m, 1, u.kind, u.x, u.y);
+  airOf(m, mission);
   adopt(m, doctrine);
   m.fields.clear();
   putIdleToWork(m, 0);
   return m;
+}
+
+/** A winter mission's own air (doc 271). */
+function airOf(m: Match, mission: Mission): void {
+  const c = m.cold;
+  if (!c || !mission.cold) return;
+  const { degrees = c.degrees, fall = 0, boilerOut = false } = mission.cold;
+  Object.assign(c, { degrees, fall, boiler: !boilerOut });
 }
 
 /** The family's brain on the table of the difficulty picked now, tuned for the mission. */

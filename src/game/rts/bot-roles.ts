@@ -3,6 +3,7 @@ import { seesThing, knownBuildings } from './fog';
 import type { Building, Match, Unit } from './match';
 import { issue } from './match-orders';
 import { FLARE_REACH } from './recon';
+import { kitchenDue } from './bot-winter';
 import { armyOf, buildingsOf, countWithQueued, unitsOf } from './brain-kit';
 
 // The bot commander's new roles (doc 172): a medic team for every four squads, an ambulance once there are tanks (the
@@ -36,6 +37,8 @@ function barracksRole(m: Match, withTech: boolean): UnitKind | null {
 
 /** What the depot trains before its plain mix: an ambulance, a spotter buggy once there is artillery, a Stomper. */
 function depotRole(m: Match, withTech: boolean): UnitKind | null {
+  const soup = kitchenDue(m);
+  if (soup) return soup;
   if (n(m, 'ambulance') === 0 && n(m, 'tank') >= 2) return 'ambulance';
   if (!withTech) return null;
   if (n(m, 'buggy') === 0 && n(m, 'artillery') >= 1) return 'buggy';

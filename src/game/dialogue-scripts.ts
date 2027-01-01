@@ -135,6 +135,8 @@ export const majorLine = (key: LineKey, params?: Params): LineRef => ref('major'
 export const ortegaLine = (key: LineKey, params?: Params): LineRef => ref('ortega', key, 'stern', 'point', params);
 /** Captain Halvorsen, whose outpost was cut off in the steppe (doc 262). */
 export const halvorsenLine = (key: LineKey, params?: Params): LineRef => ref('halvorsen', key, 'stern', 'none', params);
+/** Sergeant Nyland of the post at the road's end in the snow (doc 271). */
+export const nylandLine = (key: LineKey, params?: Params): LineRef => ref('nyland', key, 'neutral', 'none', params);
 /** Dr. Novak in the steppe lab (doc 107). */
 export const novakLine = (key: LineKey, params?: Params): LineRef => ref('novak', key, 'happy', 'none', params);
 export const docLine = (key: LineKey, params?: Params): LineRef => ref('doc', key, 'happy', 'none', params);

@@ -42,13 +42,14 @@ const hash = (n: number): number => {
 };
 
 /** What shows before the plate has loaded. */
-const GROUND: Readonly<Record<FieldCamp['weather'], string>> = { dust: '#c8945a', rain: '#3e4a34', chaff: '#8d8258' };
+const GROUND: Readonly<Record<FieldCamp['weather'], string>> = { dust: '#c8945a', rain: '#3e4a34', chaff: '#8d8258', snow: '#aab8c6' };
 
 function drawWeather(ctx: Ctx, camp: FieldCamp, time: number, light: BaseLight): void {
   switch (camp.weather) {
     case 'dust': return drawDust(ctx, time, light);
     case 'rain': return drawRain(ctx, time, light);
     case 'chaff': return drawChaff(ctx, time, light);
+    case 'snow': return drawSnow(ctx, time, light);
     default: throw new Error(`unhandled: ${camp.weather satisfies never}`);
   }
 }
@@ -113,6 +114,17 @@ function drawChaff(ctx: Ctx, time: number, light: BaseLight): void {
     const y = 330 + hash(i * 3) * 380 + Math.sin(time * 1.9 + i * 1.7) * 14;
     const lying = Math.sin(time * 6 + i) > -0.2;
     ctx.fillRect(snap(x), snap(y), lying ? PX * 2 : PX, PX);
+  }
+}
+
+/** Snow sinking over the camp in two depths (doc 272). */
+function drawSnow(ctx: Ctx, time: number, light: BaseLight): void {
+  for (let i = 0; i < 90; i++) {
+    const near = 0.4 + hash(i * 5) * 0.6;
+    const y = (hash(i * 3) * 780 + time * (34 + 46 * near)) % 760 - 20;
+    const x = (((hash(i) * 1400 + time * 22 * near + Math.sin(time * 0.8 * near + i * 1.3) * 18) % 1400) + 1400) % 1400 - 60;
+    ctx.fillStyle = `rgba(240,246,252,${((light === 'night' ? 0.4 : 0.75) * near).toFixed(2)})`;
+    ctx.fillRect(snap(x), snap(y), PX, PX);
   }
 }
 

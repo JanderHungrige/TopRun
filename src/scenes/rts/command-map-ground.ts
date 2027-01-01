@@ -1,16 +1,18 @@
 import type { WorldNo } from '../../data/rts/mission-types';
+import { snow } from './command-map-snow';
 
-// The COMMAND map's ground a world (docs 177, 226, 264), drawn in code once each: the desert's sand with dunes as contour
+// The COMMAND map's ground a world (docs 177, 226, 264, 271), drawn in code once each: the desert's sand with dunes as contour
 // lines and the salt flats in the east; the jungle's canopy, one notch darker, with blobs of crowns, brown rivers with
-// their fords, contour lines; the steppe's straw in dark ploughed strips, a gully and the broken line of the railway; a grid
+// their fords, contour lines; the steppe's straw in dark ploughed strips, a gully and the broken line of the railway; the winter's
+// snow (command-map-snow.ts); a grid
 // over all. And the ink of the mission names on it.
 
 export const MAP = { x: 20, y: 112, w: 800, h: 588 } as const;
 
-const drawn = new Map<WorldNo, HTMLCanvasElement>();
+const drawn = new Map<string, HTMLCanvasElement>();
 
 /** A name's ink on a world's ground (light on the dark canopy). */
-export const INK: Readonly<Record<WorldNo, string>> = { 1: '#1c2230', 2: '#eef2e2', 3: '#1e1a14' };
+export const INK: Readonly<Record<WorldNo, string>> = { 1: '#1c2230', 2: '#eef2e2', 3: '#1e1a14', 4: '#1a2230' };
 
 function canvas(): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } {
   const c = document.createElement('canvas');
@@ -167,14 +169,22 @@ function railway(g: CanvasRenderingContext2D): void {
   }
 }
 
-const DRAW: Readonly<Record<WorldNo, (g: CanvasRenderingContext2D) => void>> = { 1: desert, 2: jungle, 3: steppe };
+/** The winter (doc 271); its valley goes white with the last mission. */
+function winter(g: CanvasRenderingContext2D, won: boolean): void {
+  snow(g, MAP, won);
+  contours(g, 'rgba(70,92,124,0.2)');
+  grid(g, 'rgba(40,56,80,0.14)');
+}
 
-/** A world's map ground, drawn on first use. */
-export function mapGround(world: WorldNo): HTMLCanvasElement {
-  const have = drawn.get(world);
+const DRAW: Readonly<Record<WorldNo, (g: CanvasRenderingContext2D, won: boolean) => void>> = { 1: desert, 2: jungle, 3: steppe, 4: winter };
+
+/** A world's map ground, before or after its last mission is won, drawn on first use. */
+export function mapGround(world: WorldNo, won: boolean): HTMLCanvasElement {
+  const key = `${world}${won ? 'won' : ''}`;
+  const have = drawn.get(key);
   if (have) return have;
   const { c, g } = canvas();
-  DRAW[world](g);
-  drawn.set(world, c);
+  DRAW[world](g, won);
+  drawn.set(key, c);
   return c;
 }

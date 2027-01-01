@@ -7,6 +7,7 @@ import { enemyMains } from './allies';
 import { bledDry } from './hive-expand';
 import { plumesOf } from './horizon';
 import type { Match } from './match';
+import { afterwards, nightCues, postCues, winterCues } from './mission-cues-winter';
 import type { Run } from './objectives';
 import { heldCore } from './outpost';
 import { hasGreen, inGreen } from './thickets';
@@ -18,7 +19,7 @@ import { hasGreen, inGreen } from './thickets';
 
 export interface Cue {
   id: string;
-  speaker: 'major' | 'ortega' | 'halvorsen';
+  speaker: 'major' | 'ortega' | 'halvorsen' | 'nyland';
   key: LineKey;
   params?: Record<string, number>;
 }
@@ -50,7 +51,7 @@ function battleCues(m: Match, mission: Mission): Cue[] {
   if (m.report.value[1] > 0) out.push({ id: 'first', speaker: 'ortega', key: 'cmd.first' });
   if (m.report.razed[0] > 0) out.push({ id: 'razed', speaker: 'ortega', key: 'cmd.razed' });
   if ((m.report.best?.rank ?? 0) >= 3) out.push({ id: 'elite', speaker: 'major', key: 'cmd.elite' });
-  if (bledDry(m)) out.push({ id: 'dry', speaker: 'major', key: 'cmd.dry' });
+  if (m.patches.length > 0 && bledDry(m)) out.push({ id: 'dry', speaker: 'major', key: 'cmd.dry' });
   const mains = enemyMains(m).filter((b) => seesThing(m, 0, b));
   if (mains.length > 1 && m.camps.length === 0) out.push({ id: 'second', speaker: 'ortega', key: 'cmd.second' });
   if (holdOf(mission) === null && mains.some((b) => b.hp < BUILDINGS[b.kind].hp * MAIN_HIT)) out.push({ id: 'main', speaker: 'major', key: 'cmd.main' });
@@ -90,10 +91,12 @@ function steppeCues(m: Match): Cue[] {
 /** The cut-off outpost's captain (doc 262): at the start, when its command post is hit hard, and when we stand at the gate. */
 function outpostCues(m: Match): Cue[] {
   if (!m.outpost) return [];
+  const core = heldCore(m);
+  const hit = core !== null && core.hp < BUILDINGS[core.kind].hp * OUTPOST_HIT;
+  if (m.cold) return postCues(m, hit);
   const out: Cue[] = [];
   if (m.time >= OUTPOST_AT) out.push({ id: 'outStart', speaker: 'halvorsen', key: 'cmd.out.start' });
-  const core = heldCore(m);
-  if (core && core.hp < BUILDINGS[core.kind].hp * OUTPOST_HIT) out.push({ id: 'outHit', speaker: 'halvorsen', key: 'cmd.out.hit' });
+  if (hit) out.push({ id: 'outHit', speaker: 'halvorsen', key: 'cmd.out.hit' });
   if (m.outpost.relieved) out.push({ id: 'outIn', speaker: 'halvorsen', key: 'cmd.out.in' });
   const own = m.outpost.relieved ? m.byId.get(m.outpost.core) : undefined;
   if (own?.cat === 'building' && own.hp < BUILDINGS[own.kind].hp / 2) out.push({ id: 'outKeep', speaker: 'halvorsen', key: 'cmd.out.keep' });
@@ -104,6 +107,7 @@ function outpostCues(m: Match): Cue[] {
 function holdCues(m: Match, mission: Mission): Cue[] {
   const hold = holdOf(mission);
   if (hold === null) return [];
+  if (m.cold) return nightCues(m, hold);
   const out: Cue[] = [];
   if (m.time >= hold / 2 && m.time < hold - 60) out.push({ id: 'half', speaker: 'ortega', key: 'cmd.half', params: { min: Math.ceil((hold - m.time) / 60) } });
   if (m.time >= hold - 60 && m.time < hold) out.push({ id: 'last', speaker: 'ortega', key: 'cmd.last' });
@@ -112,14 +116,15 @@ function holdCues(m: Match, mission: Mission): Cue[] {
 
 /** Every cue whose moment is now, said or not. */
 function candidates(m: Match, mission: Mission, run: Run): Cue[] {
-  if (m.result) return [{ id: m.result, speaker: 'major', key: m.result === 'won' ? 'cmd.won' : 'cmd.lost' }];
+  if (m.result === 'won') return [{ id: 'won', speaker: 'major', key: 'cmd.won' }, ...afterwards(mission)];
+  if (m.result) return [{ id: m.result, speaker: 'major', key: 'cmd.lost' }];
   const out: Cue[] = [];
   if (m.time >= GO_AT) out.push({ id: 'go', speaker: holdOf(mission) !== null ? 'ortega' : 'major', key: `cmd.go.${mission.id}` });
   const left = run.met.some((x) => !x);
   run.met.forEach((met, i) => {
     if (met && left) out.push({ id: `goal:${i}`, speaker: 'major', key: 'cmd.goal' });
   });
-  if (m.tick % LOOK_EVERY === 0) out.push(...lookCues(m), ...battleCues(m, mission), ...steppeCues(m));
+  if (m.tick % LOOK_EVERY === 0) out.push(...lookCues(m), ...battleCues(m, mission), ...steppeCues(m), ...winterCues(m, run));
   out.push(...outpostCues(m));
   out.push(...holdCues(m, mission));
   return out;

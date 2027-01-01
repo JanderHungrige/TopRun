@@ -5,6 +5,10 @@ edition: TopRun
 depends_on: [266-rts-steppe-art, 121-rts-look-test]
 relates: [267-rts-cold, 268-rts-ice, 270-rts-winter-maps]
 source_files:
+  - src/render/rts/snowfall.ts
+  - src/render/rts/hearths.ts
+  - src/render/rts/ground-layers.ts
+  - src/render/rts/ground-mask.ts
   - src/render/rts/thaw-look.ts
   - src/render/rts/ice-look.ts
   - src/render/rts/cold-look.ts
@@ -63,11 +67,11 @@ The scheme `winter` (docs 121, 175): snow `236,236,232`, pale blue-grey `196,200
 Rock steps of blue-grey stone under an overhanging lip of snow with icicles; gullies drifted half full; rivers black with ice along both banks; fords of stones with water between ice; ramps of trodden, sanded snow. Lakes are not in the sheets: the ice changes during the match and is drawn by the game.
 
 ## In the game
-- **Thaw (`thaw-look.ts`)**: the ground is the snow; where `m.cold.heat` says warm, the thawed ground comes through a soft, ragged mask that grows over a few seconds and freezes again slowly. The Stewards' ground shows `ground_mild` the same way. Drawn into the ground cache in steps, never the whole map in one frame.
+- **Thaw (`thaw-look.ts`)**: the ground is the snow; where `m.cold.heat` says warm, the thawed ground comes through a soft, ragged mask that grows over a few seconds and freezes again slowly. The Stewards' ground shows `ground_mild` the same way. The masks (`ground-mask.ts`) have four pixels a cell and are painted anew only when a cell has changed, at most four times a second.
 - **Ice (`ice-look.ts`)**: pale ice with drifted snow, cracks by strength, open water with floes.
-- **Cold (`cold-look.ts`)**: breath over standing squads, rime over a cold unit (a tinted copy, cached), a snowflake mark; embers and light round every fire, stronger at dusk.
+- **Cold (`cold-look.ts`)**: breath over standing squads, rime over a cold unit (drawn once more through a small sheet of its own), a snowflake mark, a selected unit's warmth as a thin bar. **Fires (`hearths.ts`)**: light on the ground round every fire, flames in the drum, smoke over the heat plant, steam over the kitchen, what fell burning on, and the glow of the enemy's fires through the fog.
 - **The thermometer (`thermometer.ts`)** where the steppe has its vane.
-- Falling snow: three layers, thicker in a blizzard; tracks are blue hollows in the snow and brown in the thaw. Storm button (doc 248): a whiteout.
+- Falling snow (`snowfall.ts`): three layers, thicker in a blizzard; tracks are blue hollows in the snow and brown in the thaw. Storm button (doc 248): a whiteout.
 - Critters: snow hare, fox, raven, snow bunting; no insects but on the mild ground (butterflies).
 
 ## Checks

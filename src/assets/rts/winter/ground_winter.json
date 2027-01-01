@@ -1,0 +1,22 @@
+{
+ "image": "ground_winter.webp",
+ "width": 3072,
+ "height": 1975,
+ "frames": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 3072,
+   "h": 1975,
+   "ax": 0.0,
+   "ay": 1974.8
+  }
+ ],
+ "dirs": 1,
+ "pxPerCell": 96.0,
+ "cells": 32,
+ "anchorCell": [
+  0,
+  32
+ ]
+}

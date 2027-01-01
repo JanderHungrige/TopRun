@@ -1,7 +1,7 @@
 import { worldOf } from '../data/rts/art';
 import type { MapId } from '../data/rts/match-map';
 import type { MissionId, WorldNo } from '../data/rts/mission-types';
-import { MISSIONS, missionOf } from '../data/rts/missions';
+import { campaignOf, MISSIONS, missionOf } from '../data/rts/missions';
 import { missionOpen, nextMission, type CommandSave } from './command-save';
 import { landOf } from './field-worlds';
 
@@ -13,7 +13,8 @@ export type BriefingAction = 'launch' | 'continue' | 'restart';
 
 /** The missions' places on their world's map (logical px): the desert's from the landing zone in the south-west to the
  * gate in the north-east, the jungle's from the south-east landing up the rivers to the heart in the north-east, the
- * steppe's from the west along the railway to the horizon in the east. */
+ * steppe's from the west along the railway to the horizon in the east, the winter's from the southern woods over the lake to
+ * the green valley in the north. */
 export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c1m1: { x: 150, y: 580 },
   c1m2: { x: 318, y: 470 },
@@ -33,6 +34,13 @@ export const NODES: Readonly<Record<MissionId, { x: number; y: number }>> = {
   c3m4: { x: 486, y: 330 },
   c3m5: { x: 604, y: 548 },
   c3m6: { x: 726, y: 236 },
+  c4m1: { x: 120, y: 590 },
+  c4m2: { x: 330, y: 610 },
+  c4m3: { x: 226, y: 436 },
+  c4m4: { x: 454, y: 452 },
+  c4m5: { x: 664, y: 520 },
+  c4m6: { x: 590, y: 246 },
+  c4x1: { x: 110, y: 290 },
 };
 export const NODE_R = 34;
 
@@ -60,7 +68,7 @@ export const CAMPAIGN_WORLDS: readonly WorldNo[] = [...new Set(MISSIONS.map((m) 
 
 /** A world's tab is open once its first mission is. */
 export function worldOpen(c: CommandSave, world: number): boolean {
-  const first = MISSIONS.find((m) => m.world === world && m.number === 1);
+  const first = campaignOf(world)[0];
   return first !== undefined && missionOpen(c, first.id);
 }
 
@@ -70,7 +78,8 @@ export function worldSelected(c: CommandSave, world: number): MissionId | null {
   const open = MISSIONS.filter((m) => m.world === world && missionOpen(c, m.id)).map((m) => m.id);
   const play = c.play?.mission;
   if (play && open.includes(play)) return play;
-  return open.find((id) => !c.stars[id]) ?? open[open.length - 1] ?? null;
+  const road = open.filter((id) => !missionOf(id).extra);
+  return road.find((id) => !c.stars[id]) ?? road[road.length - 1] ?? null;
 }
 
 /** Where a free battle on a map leads back to: its world's map, or — while that world is still closed — wherever the pilot
@@ -80,8 +89,9 @@ export function wayBack(c: CommandSave, map: MapId): { to: 'command'; world?: Wo
   return world !== undefined && worldOpen(c, world) ? { to: 'command', world } : { to: 'command' };
 }
 
-/** A world's missions in order. */
-export const worldMissions = (world: number): MissionId[] => MISSIONS.filter((m) => m.world === world).map((m) => m.id);
+/** A world's missions in order; those nobody has to play (doc 271) apart. */
+export const worldMissions = (world: number): MissionId[] => campaignOf(world).map((m) => m.id);
+export const worldExtras = (world: number): MissionId[] => MISSIONS.filter((m) => m.world === world && m.extra).map((m) => m.id);
 
 /** The world a mission belongs to. */
 export const worldOfMission = (id: MissionId): WorldNo => missionOf(id).world;

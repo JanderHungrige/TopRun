@@ -1,7 +1,7 @@
 import type { WaveParams as HiveParams } from '../../data/rts/difficulty';
 import { FAMILY } from '../../data/rts/families';
 import { other, type Building, type Match, type Unit } from './match';
-import { heldCore } from './outpost';
+import { besieged } from './outpost';
 import { brightest } from './heat';
 import { attackMove, homeStaging, levelAt, mainOf, staging, strengthOf, threat, unengaged } from './brain-kit';
 import { knownDefences } from './wave-intel';
@@ -49,7 +49,7 @@ export const newWaves = (p: HiveParams): WaveState => ({
 export function preyOf(m: Match, s: Pick<WaveState, 'phase' | 'sent'>): Building | null {
   const n = s.phase === 'attack' ? s.sent - 1 : s.sent;
   const fire = n % 3 === 2 ? brightest(m, mainOf(m, SIDE) ?? { x: 0, y: 0 }, true) : null;
-  return (n % 2 === 0 ? heldCore(m) : null) ?? (fire?.cat === 'building' ? fire : null) ?? mainOf(m, other(SIDE));
+  return (n % 2 === 0 ? besieged(m) : null) ?? (fire?.cat === 'building' ? fire : null) ?? mainOf(m, other(SIDE));
 }
 
 /** Whether what the wave goes for stands above the muster point: a wave that has to climb a ramp against an army waits

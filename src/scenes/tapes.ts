@@ -17,12 +17,12 @@ import { WORLD_TITLE } from './map-top';
 // yet". ↑/↓ pick a tape, ←/→ or a tap on a side label pick the side, ENTER / tap plays, ESC or BACK back to the base.
 
 const SLEEVE: Readonly<Record<WorldId, string>> = {
-  1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e', 8: '#c08a4a', 9: '#1f4a34', 10: '#8a7a4a',
+  1: '#b8202a', 2: '#5b2a86', 3: '#3a4a2a', 4: '#0b5a66', 5: '#0a1630', 6: '#2f6a1e', 7: '#a8741e', 8: '#c08a4a', 9: '#1f4a34', 10: '#8a7a4a', 11: '#6f8494',
 };
 const SCREEN: Rect = { x: 160, y: 168, w: 400, h: 225 };
 
-/** Ten tapes in a column (docs 110, 253, 264): 51 px a row, so the last one ends on the floor. */
-const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 92 + i * 51, w: 470, h: 47 });
+/** Eleven tapes in a column (docs 110, 253, 264, 271): 47 px a row, so the last one ends on the floor. */
+const tapeRect = (i: number, picked: boolean): Rect => ({ x: picked ? 676 : 700, y: 90 + i * 47, w: 470, h: 44 });
 const SIDE_KEY: Readonly<Record<TapeSide, UiKey>> = { welcome: 'tapes.welcome', victory: 'tapes.victory' };
 /** A side's label on the tape (it picks the side when tapped). */
 const sideRect = (r: Rect, k: number): Rect => ({ x: r.x + 136 + k * 150, y: r.y + 26, w: 142, h: 19 });

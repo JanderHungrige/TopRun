@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../../src/data/rts/rules-version';
 import { MISSION_IDS } from '../../src/data/rts/missions';
 import {
-  briefingActions, CAMPAIGN_WORLDS, firstSelected, NODE_R, NODES, nodeState, replacesPlay, wayBack, worldMissions, worldOfMission, worldOpen, worldSelected,
+  briefingActions, CAMPAIGN_WORLDS, firstSelected, NODE_R, NODES, nodeState, replacesPlay, wayBack, worldExtras, worldMissions, worldOfMission, worldOpen, worldSelected,
 } from '../../src/game/command-map';
 import { freshCommand, type CommandSave, type MissionPlay } from '../../src/game/command-save';
 
@@ -13,7 +13,7 @@ const save = (stars: CommandSave['stars'], p: MissionPlay | null = null): Comman
 
 describe('the COMMAND map (doc 177)', () => {
   it('a fresh pilot sees mission 1 open and the rest locked', () => {
-    expect(MISSION_IDS.map((id) => nodeState(freshCommand(), id))).toEqual(['open', ...Array<string>(17).fill('locked')]);
+    expect(MISSION_IDS.map((id) => nodeState(freshCommand(), id))).toEqual(['open', ...Array<string>(MISSION_IDS.length - 1).fill('locked')]);
   });
 
   it('stars mark a mission done and open the next; a play marks its mission', () => {
@@ -40,7 +40,7 @@ describe('the COMMAND map (doc 177)', () => {
   });
 
   it('puts every node on the map, left of the briefing, none overlapping within its world', () => {
-    for (const world of CAMPAIGN_WORLDS) nodesOf(worldMissions(world));
+    for (const world of CAMPAIGN_WORLDS) nodesOf([...worldMissions(world), ...worldExtras(world)]);
   });
 
   it('leads back from a free battle to the map\'s own world, whatever mission lies half-played in another (doc 264)', () => {
@@ -55,7 +55,7 @@ describe('the COMMAND map (doc 177)', () => {
 
   it('opens a world\'s tab with its first mission and shows its mission on a tap (doc 226)', () => {
     const desert = save({ c1m1: 3, c1m2: 3, c1m3: 2, c1m4: 1, c1m5: 1, c1m6: 1 });
-    expect(CAMPAIGN_WORLDS).toEqual([1, 2, 3]);
+    expect(CAMPAIGN_WORLDS).toEqual([1, 2, 3, 4]);
     expect([worldOpen(freshCommand(), 1), worldOpen(freshCommand(), 2), worldOpen(desert, 2)]).toEqual([true, false, true]);
     expect(worldOpen(desert, 3)).toBe(false);
     expect(worldSelected(freshCommand(), 2)).toBeNull();

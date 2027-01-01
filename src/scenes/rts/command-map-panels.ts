@@ -4,7 +4,7 @@ import { MISSIONS } from '../../data/rts/missions';
 import { RESEARCH_KINDS, type ResearchKind } from '../../data/rts/research';
 import { briefingActions, replacesPlay } from '../../game/command-map';
 import type { CommandSave } from '../../game/command-save';
-import { missionNumber } from '../../game/field-worlds';
+import { missionLabel, missionNumber } from '../../game/field-worlds';
 import { newRun, parSeconds } from '../../game/rts/objectives';
 import { t } from '../../i18n/i18n';
 import { drawPortrait } from '../../render/portraits';
@@ -64,7 +64,7 @@ function drawGoals(ctx: CanvasRenderingContext2D, m: Mission, level: Difficulty,
 
 function drawFooter(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, level: Difficulty, y0: number): void {
   let y = y0;
-  if (m.number > 1) {
+  if (m.number > 1 && !m.extra) {
     y += 8;
     const list = m.unlocks.map(unlockName).join(', ');
     for (const l of wrap(ctx, t('rts.c.newUnits', { list }), WIDTH, 14)) text(ctx, l, IN, (y += 19), { size: 14, color: COLORS.gold });
@@ -77,11 +77,11 @@ function drawFooter(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, l
 
 export function drawBriefing(ctx: CanvasRenderingContext2D, c: CommandSave, m: Mission, level: Difficulty, time: number): void {
   drawPanel(ctx, BRIEF, { fill: COLORS.panel, edge: COLORS.panelEdge });
-  text(ctx, t('rts.c.mission', { n: missionNumber(m.id) }), IN, BRIEF.y + 30, { size: 13, display: true, color: COLORS.dim });
+  text(ctx, m.extra ? t('rts.c.missionExtra') : t('rts.c.mission', { n: missionLabel(m.id) }), IN, BRIEF.y + 30, { size: 13, display: true, color: COLORS.dim });
   text(ctx, t(m.name), IN, BRIEF.y + 60, { size: 24, display: true, color: COLORS.gold, maxWidth: WIDTH });
   const y0 = BRIEF.y + 76;
   if (briefingActions(c, m.id).length === 0) {
-    const hint = m.number === 1 ? t('rts.c.lockedWorld') : t('rts.c.lockedHint', { n: missionNumber(m.id) - 1 });
+    const hint = m.number === 1 ? t('rts.c.lockedWorld') : t('rts.c.lockedHint', { n: missionNumber(m.id) - (m.extra ? m.number - m.extra.after : 1) });
     text(ctx, hint, IN, y0 + 40, { size: 16, color: COLORS.dim, maxWidth: WIDTH });
     for (const b of briefingButtons(c, m)) drawButton(ctx, b, false, time);
     return;

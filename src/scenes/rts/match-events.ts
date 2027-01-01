@@ -4,6 +4,7 @@ import { cries } from '../../game/rts/cry-state';
 import type { Family } from '../../data/rts/families';
 import { UNITS, type UnitKind, type Weapon } from '../../data/rts/match-kinds';
 import { sees, seesThing } from '../../game/rts/fog';
+import { startStorm } from '../../game/rts/ground-storm';
 import type { Match, MatchEvent } from '../../game/rts/match';
 import { t } from '../../i18n/i18n';
 import type { UiKey } from '../../i18n/ui-en';
@@ -41,6 +42,28 @@ function attacked(s: Session, e: Extract<MatchEvent, { type: 'attacked' }>): str
 
 const FELL: Readonly<Record<Family, UiKey>> = { warpack: 'rts.m.packsFell', steward: 'rts.m.stewardsFell', swarm: 'rts.m.swarmFell' };
 
+type WinterEvent = Extract<MatchEvent, { type: 'heat' | 'blizzard' | 'colder' | 'sunk' | 'woke' | 'cold' | 'crack' | 'iceBroke' }>;
+
+/** The winter's own messages (docs 267–269). */
+function winterMessage(e: WinterEvent): string | null {
+  switch (e.type) {
+    case 'heat':
+      return t(e.on ? 'rts.m.heaterOn' : 'rts.m.heaterOut');
+    case 'blizzard':
+      return e.phase === 'over' ? null : t(e.phase === 'soon' ? 'rts.m.blizzardSoon' : 'rts.m.blizzard');
+    case 'colder':
+      return t('rts.m.colder', { degrees: e.by });
+    case 'sunk':
+      return t('rts.m.sunk', { name: t(nameKey(e.kind)) });
+    case 'woke':
+      return t('rts.m.woke');
+    case 'cold': case 'crack': case 'iceBroke':
+      return null;
+    default:
+      throw new Error(`unhandled: ${e satisfies never}`);
+  }
+}
+
 function message(s: Session, e: MatchEvent): string | null {
   switch (e.type) {
     case 'refused':
@@ -69,16 +92,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t(e.up ? 'rts.m.bridgeUp' : 'rts.m.bridgeDown');
     case 'charge':
       return e.blast ? null : t('rts.m.chargeSet');
-    case 'shot': case 'death': case 'trained':
-    case 'shield':
-    case 'riftClosed':
-    case 'stepped':
-    case 'renewed':
-    case 'healed':
-    case 'flare':
-    case 'mine':
-    case 'fire':
-    case 'burnt': case 'smoke':
+    case 'shot': case 'death': case 'trained': case 'shield': case 'riftClosed': case 'stepped': case 'renewed': case 'healed':
+    case 'flare': case 'mine': case 'fire': case 'burnt': case 'smoke':
       return null;
     case 'relieved':
       return t('rts.m.relieved');
@@ -86,18 +101,8 @@ function message(s: Session, e: MatchEvent): string | null {
       return t(FELL[e.family]);
     case 'wind':
       return e.force === 2 ? t('rts.m.windStrong') : null;
-    case 'heat':
-      return t(e.on ? 'rts.m.heaterOn' : 'rts.m.heaterOut');
-    case 'blizzard':
-      return e.phase === 'over' ? null : t(e.phase === 'soon' ? 'rts.m.blizzardSoon' : 'rts.m.blizzard');
-    case 'colder':
-      return t('rts.m.colder', { degrees: e.by });
-    case 'sunk':
-      return t('rts.m.sunk', { name: t(nameKey(e.kind)) });
-    case 'woke':
-      return t('rts.m.woke');
-    case 'cold': case 'crack': case 'iceBroke':
-      return null;
+    case 'heat': case 'blizzard': case 'colder': case 'sunk': case 'woke': case 'cold': case 'crack': case 'iceBroke':
+      return winterMessage(e);
     default:
       throw new Error(`unhandled: ${e satisfies never}`);
   }
@@ -186,6 +191,7 @@ export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
   if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
+  if (e.type === 'blizzard' && e.phase === 'on') startStorm(s.storm, s.m.time); // it leaves no track behind (docs 248, 267)
   if (e.type === 'burnt') s.marks.addScorch(e.x + 0.4 * Math.sin(e.x * 7 + e.y * 3), e.y + 0.4 * Math.sin(e.x * 5 - e.y * 11), 1.45); // seen or not (doc 224)
   const told = e.type === 'storm' || (seen && (e.type === 'broke' || e.type === 'rift' || e.type === 'podsLost')) || e.type === 'colder' || e.type === 'woke';
   if (e.side !== 0 && !told) return soundOf(e, seen); // the war cry, rifts and lost pods are told (docs 156, 163)

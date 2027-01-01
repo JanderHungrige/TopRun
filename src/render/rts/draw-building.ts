@@ -10,6 +10,7 @@ import { buildingLook, patchFrame } from './building-look';
 import { drawBurning, drawPulse } from './burning';
 import type { ArtView } from './draw-unit';
 import { gateOpen, isLine, lineFrames, STEP, type Dir, type LineKind, type Neighbours, type Walker } from './line-pieces';
+import { drawHearth } from './hearths';
 import { frameIndex, type Sheet } from './sheet';
 import { drawBar, drawDust } from './site-fx';
 import { drawFinish, drawSite } from './site-look';
@@ -116,6 +117,7 @@ export function drawBuildingArt(ctx: CanvasRenderingContext2D, v: ArtView, b: Bu
   ctx.globalAlpha *= look.fade;
   sheet.draw(ctx, i, g.x, g.y, v.cam.zoom * look.grow);
   ctx.restore();
+  if (b.kind === 'brazier' || b.kind === 'heater') drawHearth(ctx, b, g.x, g.y, CELL_PX * v.cam.zoom, v.time);
   if (gun) gun.draw(ctx, dirIndex(b.aim, gun.manifest.dirs), g.x, g.y, v.cam.zoom);
   if (built) drawFinish(ctx, v, b, false);
   const width = b.size * CELL_PX * v.cam.zoom;

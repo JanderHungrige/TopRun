@@ -43,7 +43,7 @@ export const THINICE_MAP: MatchMap = {
 };
 
 /** The nests of one half of `hatchery`; the other half's are these turned about the middle. */
-const HALF: readonly Spot[] = [[14, 17], [22, 13], [31, 14], [38, 16], [13, 27], [21, 23], [29, 23], [18, 34]];
+const HALF: readonly Spot[] = [[14, 17], [22, 13], [31, 14], [37, 15], [13, 27], [21, 23], [29, 23], [18, 34]];
 const OTHER_HALF = HALF.map(([x, y]): Spot => [70 - x, 70 - y]);
 /** What sleeps in them, by turns. */
 const KINDS: readonly Brood[] = ['pack', 'mixed', 'pack', 'brute'];

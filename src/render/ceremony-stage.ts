@@ -58,6 +58,7 @@ const SETS: Readonly<Record<CeremonySet, SetLook>> = {
   field: { ...CEREMONY_SETS.field, gulls: false },
   patience: { ...CEREMONY_SETS.patience, gulls: false },
   confidence: { ...CEREMONY_SETS.confidence, gulls: false },
+  comfort: { ...CEREMONY_SETS.comfort, gulls: false },
 };
 
 const images = new Map<string, HTMLImageElement>();

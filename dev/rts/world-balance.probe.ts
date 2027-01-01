@@ -35,7 +35,7 @@ it('world balance probe', () => {
       for (const seed of seeds) {
         const live = startMission(mission, seed, d);
         const brains = [...live.brains, commanderBot(bot)];
-        const cap = parSeconds(mission, d) * (d === 'hard' || d === 'brutal' ? 1.5 : 1);
+        const cap = parSeconds(mission, d) * (d === 'hard' || d === 'brutal' ? 1.5 : 1) + 5;
         while (!live.m.result && live.m.time < cap) tickMission(live.m, brains, mission, live.run);
         const m = live.m;
         const own = m.units.filter((u) => u.side === 0).length;

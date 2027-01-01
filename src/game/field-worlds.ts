@@ -8,31 +8,33 @@ import { mapOpen } from './progress';
 import type { SaveData } from './save';
 
 // The Ground Command's worlds as the campaign's next maps (doc 253), pure: the desert is world 8, the jungle world 9, the
-// steppe world 10 (doc 264), each opened by the world before and numbered on from its last mission. Inside COMMAND they
-// keep their own count (1, 2, 3).
+// steppe world 10 (doc 264), the winter world 11 (doc 271), each opened by the world before and numbered on from its last mission. Inside COMMAND they
+// keep their own count (1, 2, 3, 4).
 
-export type FieldWorld = 8 | 9 | 10;
+export type FieldWorld = 8 | 9 | 10 | 11;
 /** Every world on the globe, in order. */
 export type WorldId = CampaignId | FieldWorld;
-export const FIELD_WORLDS: readonly FieldWorld[] = Object.freeze([8, 9, 10] as const);
+export const FIELD_WORLDS: readonly FieldWorld[] = Object.freeze([8, 9, 10, 11] as const);
 export const WORLD_IDS: readonly WorldId[] = Object.freeze([...CAMPAIGN_IDS, ...FIELD_WORLDS]);
 
-const FIELD_NO: Readonly<Record<FieldWorld, WorldNo>> = { 8: 1, 9: 2, 10: 3 };
-const WORLD_OF: Readonly<Record<WorldNo, FieldWorld>> = { 1: 8, 2: 9, 3: 10 };
-const LAND_OF: Readonly<Record<WorldNo, World>> = { 1: 'desert', 2: 'jungle', 3: 'steppe' };
-export const isFieldWorld = (w: WorldId): w is FieldWorld => w === 8 || w === 9 || w === 10;
+const FIELD_NO: Readonly<Record<FieldWorld, WorldNo>> = { 8: 1, 9: 2, 10: 3, 11: 4 };
+const WORLD_OF: Readonly<Record<WorldNo, FieldWorld>> = { 1: 8, 2: 9, 3: 10, 4: 11 };
+const LAND_OF: Readonly<Record<WorldNo, World>> = { 1: 'desert', 2: 'jungle', 3: 'steppe', 4: 'winter' };
+export const isFieldWorld = (w: WorldId): w is FieldWorld => w === 8 || w === 9 || w === 10 || w === 11;
 /** COMMAND's own number of a field world, and back. */
 export const fieldNo = (w: FieldWorld): WorldNo => FIELD_NO[w];
 export const worldIdOf = (no: WorldNo): FieldWorld => WORLD_OF[no];
 /** The land a field world is fought on: its maps', its art's and its camouflage's name. */
 export const landOf = (no: WorldNo): World => LAND_OF[no];
 
+const numberedBefore = (world: WorldNo): number => FIELD_MISSIONS.filter((m) => m.world < world && !m.extra).length;
 /** A field mission's number in the whole campaign: 211 is the desert's first. */
-export const missionNumber = (id: MissionId): number =>
-  ALL_MISSIONS.length + FIELD_MISSIONS.filter((m) => m.world < missionOf(id).world).length + missionOf(id).number;
+export const missionNumber = (id: MissionId): number => ALL_MISSIONS.length + numberedBefore(missionOf(id).world) + missionOf(id).number;
+/** How it is shown: its number, or E for one that nobody has to play (doc 271). */
+export const missionLabel = (id: MissionId): string => (missionOf(id).extra ? 'E' : String(missionNumber(id)));
 
 /** The mission that opens a field world: the last one of the world before. */
-export const opensAfter = (w: FieldWorld): number => ALL_MISSIONS.length + FIELD_MISSIONS.filter((m) => m.world < fieldNo(w)).length;
+export const opensAfter = (w: FieldWorld): number => ALL_MISSIONS.length + numberedBefore(fieldNo(w));
 
 const lastFlown = ALL_MISSIONS[ALL_MISSIONS.length - 1];
 /** The steppe's finale is won. */

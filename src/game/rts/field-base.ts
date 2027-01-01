@@ -9,8 +9,9 @@ import type { Route } from '../state';
 // The field bases (docs 220, 227): which camp is a world's base, which area a point is on, ←/→ through the areas,
 // where each one leads and what Brennan says. Pure.
 
-/** Each world's base (doc 253): Camp Promise in the desert, Camp Patience in the jungle, Camp Confidence in the steppe (doc 265). */
-const CAMP_OF: Readonly<Record<WorldNo, FieldCamp>> = { 1: FIELD_CAMPS.promise, 2: FIELD_CAMPS.patience, 3: FIELD_CAMPS.confidence };
+/** Each world's base (doc 253): Camp Promise in the desert, Camp Patience in the jungle, Camp Confidence in the steppe (doc 265), Camp
+ * Comfort in the snow (doc 272). */
+const CAMP_OF: Readonly<Record<WorldNo, FieldCamp>> = { 1: FIELD_CAMPS.promise, 2: FIELD_CAMPS.patience, 3: FIELD_CAMPS.confidence, 4: FIELD_CAMPS.comfort };
 export const campOf = (world: WorldNo): FieldCamp => CAMP_OF[world];
 
 /** Brennan's greeting: the camp's first one until the campaign (or, in the later worlds, their first mission) has begun. */
@@ -50,7 +51,7 @@ export function fieldAction(id: FieldAreaId, world: WorldNo): FieldAction {
 /** The Ground Command's ribbons in catalogue order (the ribbon board's rows). */
 export const COMMAND_RIBBONS: readonly MedalId[] = Object.freeze(MEDAL_IDS.filter((id) => MEDALS[id].group === 'command'));
 
-const RIBBON_LINE: Readonly<Partial<Record<MedalId, LineKey>>> = { frontier1: 'cmd.base.ribbon1', frontier2: 'cmd.base.ribbon2', frontier3: 'cmd.base.ribbon3' };
+const RIBBON_LINE: Readonly<Partial<Record<MedalId, LineKey>>> = { frontier1: 'cmd.base.ribbon1', frontier2: 'cmd.base.ribbon2', frontier3: 'cmd.base.ribbon3', frontier4: 'cmd.base.ribbon4' };
 
 /** Brennan at the ribbon board: about the newest ribbon on it, or how one gets there. */
 export function ribbonLine(earned: readonly MedalId[]): LineKey {

@@ -107,4 +107,6 @@ export const DESIGNS: Readonly<Record<MedalId, Design>> = {
   // The jungle ribbon (doc 227): a palm in ash on the deep green, an ember edge.
   frontier2: { emblem: 'palmtree', enamel: '#1f3a22', mark: '#8a8a84', accent: '#e0742a' },
   frontier3: { emblem: 'peak', enamel: '#2a221c', mark: '#d8c07a', accent: '#6f8aa0' },
+  // The winter ribbon (doc 272): an ember in white and ice blue.
+  frontier4: { emblem: 'peak', enamel: '#8fb4cc', mark: '#f6fafc', accent: '#e0742a' },
 };

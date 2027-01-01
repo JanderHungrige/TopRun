@@ -2,10 +2,10 @@ import { worldOf } from '../../data/rts/art';
 import { worldScheme, type CamoScheme } from '../../data/rts/camo';
 import type { Difficulty } from '../../data/rts/difficulty';
 import type { Mission } from '../../data/rts/mission-types';
-import { MISSIONS } from '../../data/rts/missions';
+import { campaignOf } from '../../data/rts/missions';
 import { doctrinesOpened, missionOpen, recordResult, type PlayEntry } from '../../game/command-save';
 import { randomLight } from '../../game/base-light';
-import { halvorsenLine, majorLine, ortegaLine } from '../../game/dialogue-scripts';
+import { halvorsenLine, majorLine, nylandLine, ortegaLine } from '../../game/dialogue-scripts';
 import { tickMission } from '../../game/rts/mission';
 import { dueCues, type Cue } from '../../game/rts/mission-cues';
 import { afterDebrief, reelAfterMission } from '../../game/rts/newsreel';
@@ -40,7 +40,7 @@ const PRAISE_EVERY = 150;
 const newSeed = (): number => 1 + Math.floor(Math.random() * 999_999);
 
 /** Who speaks a cue. */
-const LINE_OF = { major: majorLine, ortega: ortegaLine, halvorsen: halvorsenLine } as const;
+const LINE_OF = { major: majorLine, ortega: ortegaLine, halvorsen: halvorsenLine, nyland: nylandLine } as const;
 
 export class RtsMissionScene extends MatchCore {
   private live: MissionLive;
@@ -148,7 +148,7 @@ export class RtsMissionScene extends MatchCore {
     const after = recordResult(before, this.mission.id, stars);
     this.game.setSave({ ...this.game.save, command: after });
     this.endAt = this.time;
-    const next = MISSIONS.find((x) => x.world === this.mission.world && x.number === this.mission.number + 1);
+    const next = campaignOf(this.mission.world).find((x) => x.number === this.mission.number + 1);
     this.game.setBaseLight(randomLight(Math.random())); // Camp Promise's light moves on (doc 220)
     this.debrief = {
       stars, best: before.stars[this.mission.id] ?? 0, doctrines: doctrinesOpened(before, after),

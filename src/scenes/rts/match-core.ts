@@ -21,11 +21,10 @@ import { duePrints, type LastPrint } from '../../game/rts/tracks';
 import { panBy, screenToWorld, zoomAt, type Point } from '../../game/rts/view';
 import type { GameContext } from '../../game/state';
 import { FogLayer } from '../../render/rts/fog-layer';
-import { GlowLayer } from '../../render/rts/glow-layer';
+import { GroundLayers } from '../../render/rts/ground-layers';
 import { GroundMarks } from '../../render/rts/ground-marks';
 import { panelArt, sheetsOnMap } from '../../render/rts/match-art';
 import { Minimap } from '../../render/rts/minimap';
-import { SaltLayer } from '../../render/rts/salt-layer';
 import { ShadowLayer } from '../../render/rts/shadow-layer';
 import { SheetStore } from '../../render/rts/sheet-store';
 import { FallenFigures, squadOffsets } from '../../render/rts/squad-figures';
@@ -69,8 +68,7 @@ export interface Round {
   sound: FieldSound;
   voices: FieldVoices;
   fog: FogLayer;
-  glow: GlowLayer;
-  salt: SaltLayer;
+  floor: GroundLayers;
   minimap: Minimap;
 }
 
@@ -150,7 +148,7 @@ export abstract class MatchCore implements Scene {
 
   protected round(m: Match, brains: Brain[]): Round {
     this.store.want(sheetsOnMap(m));
-    const layers = { fog: new FogLayer(m.cells), glow: new GlowLayer(m.cells), salt: new SaltLayer(this.map, m.cells) };
+    const layers = { fog: new FogLayer(m.cells), floor: new GroundLayers(this.map, m) };
     const minimap = new Minimap(MAPS[this.map]);
     const px = this.game.settings.pictures === 'full' ? 64 : 32;
     const s = newSession(m, this.time, new GroundMarks(m.cells, worldLook(m.map).way, px));
@@ -276,11 +274,11 @@ export abstract class MatchCore implements Scene {
 
   render(ctx: CanvasRenderingContext2D): void {
     if (this.covered()) return this.drawTop(ctx);
-    const { s, fog, glow, salt, minimap } = this.r;
+    const { s, fog, floor, minimap } = this.r;
     const { m, cam, marks, fx } = s;
     drawMatchWorld(ctx, {
       m, store: this.store, cam, marks, camp: s.camp, land: s.land, wild: s.wild, loads: s.loads, dug: s.dug, fx, alpha: this.acc / DT, selected: new Set(s.selected), scheme: this.scheme,
-      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, glow, salt, shadows: this.shadows, look: worldLook(m.map),
+      ghosts: ghostsOf(m, s.mode), box: this.touch?.box ?? null, fog, floor, shadows: this.shadows, look: worldLook(m.map),
       fallen: this.fallen, storm: s.storm,
     });
     drawTopBar(ctx, m, this.time, this.fps, difficultyName(this.level));

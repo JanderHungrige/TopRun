@@ -7,16 +7,19 @@ import { marksLeft, stormAge, type GroundStorm } from '../../game/rts/ground-sto
 import type { CampLife } from '../../game/rts/camp-life';
 import type { Wildlife } from '../../game/rts/critters';
 import type { LandLife } from '../../game/rts/land-life';
-import { seesThing } from '../../game/rts/fog';
+import { sees, seesThing } from '../../game/rts/fog';
 import { isSquad, rank, squadSize } from '../../game/rts/squads';
 import { shieldMax } from '../../game/rts/shields';
 import type { Building, Match, Unit } from '../../game/rts/match';
 import { AIR_RISE } from '../../game/rts/match-intent';
-import { CELL_PX, DEPTH, screenToWorld, worldToScreen, type Camera } from '../../game/rts/view';
+import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { bars, chevrons } from '../../render/rts/health-bars';
+import { drawBreath, drawColdMark, rimed, rimeOf, warmthBar } from '../../render/rts/cold-look';
+import { drawEmbers, drawFarFires, drawFireLight, drawSteam } from '../../render/rts/hearths';
+import { drawSnowfall } from '../../render/rts/snowfall';
+import { tiled } from '../../render/rts/ground-mask';
 import type { FogLayer } from '../../render/rts/fog-layer';
-import type { GlowLayer } from '../../render/rts/glow-layer';
-import type { SaltLayer } from '../../render/rts/salt-layer';
+import type { GroundLayers } from '../../render/rts/ground-layers';
 import type { GroundMarks } from '../../render/rts/ground-marks';
 import type { MatchFx } from '../../render/rts/match-fx';
 import { drawBuildingArt, drawBuildingShadow, lineGrid, type BuildingScene } from '../../render/rts/draw-building';
@@ -49,11 +52,10 @@ import { drawWeaveMarks } from '../../render/rts/weave-look';
 import { circleOffset } from '../../render/rts/flight-look';
 import { drawRaids } from '../../render/rts/mine-look';
 
-// Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166, 186): desert, salt, the height terrain, glowing ground, footprints,
+// Drawing the match world (docs 127, 132, 138, 139, 145, 151, 166, 186, 273): the ground and its layers, the terrain, footprints,
 // marks, every shadow in one layer, selection rings, then rocks, patches, vents, buildings and units sorted by ground
 // row (trenches first, fliers last), the fog, health bars, the building ghosts, shots, and the selection box.
-// Everything draws from its Blender sheet once that has loaded, from the stand-in until then. Enemies show only where the commander sees them; enemy buildings out of sight
-// are drawn as it remembers them.
+// Everything draws from its Blender sheet once loaded, from the stand-in until then; enemy buildings out of sight as remembered.
 
 export interface MatchView {
   m: Match;
@@ -73,8 +75,7 @@ export interface MatchView {
   ghosts: readonly Ghost[];
   box: Box | null;
   fog: FogLayer;
-  glow: GlowLayer;
-  salt: SaltLayer;
+  floor: GroundLayers;
   shadows: ShadowLayer;
   look: WorldLook;
   fallen: FallenFigures;
@@ -93,14 +94,7 @@ function drawGround(ctx: CanvasRenderingContext2D, v: MatchView): void {
   ctx.fillRect(0, 0, 1280, 720);
   const g = v.store.ready(art.ground);
   if (!g) return;
-  const [ax, ay] = g.manifest.anchorCell ?? [0, 32];
-  const n = g.manifest.cells ?? 32;
-  const [from, to] = [screenToWorld(v.cam, 0, 0), screenToWorld(v.cam, 1280, 720)];
-  for (let oy = Math.floor(from.y / n) * n; oy < to.y; oy += n) {
-    for (let ox = Math.floor(from.x / n) * n; ox < to.x; ox += n) {
-      g.drawTile(ctx, 0, worldToScreen(v.cam, ox + ax, oy + ay), worldToScreen(v.cam, ox + n, oy + n), v.cam.zoom);
-    }
-  }
+  tiled(ctx, g, v.cam);
 }
 
 function drawRings(ctx: CanvasRenderingContext2D, v: MatchView): void {
@@ -131,6 +125,13 @@ const wearLevel = (m: Match, u: Unit): number => Math.floor((u.exp + ((m.time - 
 const artOf = (v: MatchView): ArtView => ({ store: v.store, world: mapArt(v.m.map), cam: v.cam, scheme: v.scheme, time: v.m.time, blow: v.m.wind, loads: v.loads, dug: v.dug });
 
 function drawUnit(ctx: CanvasRenderingContext2D, v: MatchView, a: ArtView, u: Unit): void {
+  const rime = rimeOf(v.m, u);
+  const p = at(u, v);
+  if (rime > 0) {
+    const g = worldToScreen(v.cam, p.x, p.y);
+    return rimed(ctx, g.x, g.y, CELL_PX * v.cam.zoom * 1.6, rime, (c) => drawUnitBody(c, v, a, u));
+  }
+  drawBreath(ctx, v.m, u, v.cam, v.dug.spots(u, p.x, p.y, v.m.time));
   if (!u.hidden && !u.held) return drawUnitBody(ctx, v, a, u);
   ctx.save();
   ctx.globalAlpha *= u.hidden ? HIDDEN_ALPHA : HELD_ALPHA;
@@ -228,6 +229,8 @@ function drawBars(ctx: CanvasRenderingContext2D, v: MatchView): void {
     const g = worldToScreen(v.cam, p.x, p.y - (UNITS[u.kind].air ? AIR_RISE : 0));
     const top = g.y - s * (u.kind === 'tank' ? 0.95 : isSquad(u.kind) ? 0.75 + spreadOf(squadSize(u.kind)) : 0.75);
     bars(ctx, g.x, top, s * 0.6, u, max);
+    if (v.selected.has(u.id)) warmthBar(ctx, v.m, u, g.x, top, s * 0.6);
+    drawColdMark(ctx, v.m, u, g.x - s * 0.44, top);
     const r = rank(u);
     if (r > 0) chevrons(ctx, g.x, top - 7, r);
     drawFear(ctx, u, g.x, top - (r > 0 ? 12 : 4), v.m.time);
@@ -254,25 +257,31 @@ export function drawMatchWorld(ctx: CanvasRenderingContext2D, v: MatchView): voi
   v.dug.update(v.m);
   wantBuildings(v.store, v.m);
   drawGround(ctx, v);
-  v.salt.draw(ctx, v.cam);
+  v.floor.drawLow(ctx, v.m, v.store, v.cam);
   const a = artOf(v);
   drawLandPieces(ctx, a, v.land);
   drawTerrain(ctx, v.store, v.m, v.cam, v.land.rim);
-  v.glow.draw(ctx, v.m, v.cam);
+  v.floor.drawHigh(ctx, v.m, v.cam);
   drawBurnt(ctx, v.cam, v.m); // the jungle's burnt green (doc 224)
   drawFootprints(ctx, v.cam, v.m, buildings, v.look);
   v.marks.draw(ctx, v.cam, marksLeft(v.storm, v.m.time));
   drawRaids(ctx, v.cam, v.m); // mines and charges (doc 197)
   const sc: BuildingScene = { grid: lineGrid(v.m.buildings, v.m.cells), cells: v.m.cells, walkers: v.m.units };
+  const seen = (x: number, y: number): boolean => sees(v.m, 0, x, y);
+  drawFireLight(ctx, v.m, v.cam, seen);
   watchFalls(v);
   const list = items(ctx, v, a, sc, buildings);
   drawShadows(ctx, v, sc, list, buildings);
   drawRings(ctx, v);
   for (const it of list) it.draw();
+  drawEmbers(ctx, v.m, v.cam);
+  drawSteam(ctx, v.m, v.cam, seen);
   drawFireSmoke(ctx, v.m, v.cam);
   drawSmokes(ctx, v.m, v.cam);
   drawStorm(ctx, worldOf(v.m.map), v.cam, stormAge(v.storm, v.m.time));
+  drawSnowfall(ctx, v.m, v.cam);
   v.fog.draw(ctx, v.m, v.cam);
+  drawFarFires(ctx, v.m, v.cam, seen);
   drawDust(ctx, v.m, v.cam);
   drawPennants(ctx, v.m, v.cam);
   drawBars(ctx, v);

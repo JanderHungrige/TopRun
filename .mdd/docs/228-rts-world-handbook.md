@@ -70,6 +70,11 @@ how the next world is made.
   What it left behind for the next world stands under *What wave 23 added*.
 - **Wave 24, world 4 (world 11 on the globe), the winter** (docs 267–276; branch `feat/ground-command-wave-24`), live since 2027-01-01: cold and heat, lakes that
   break, frozen nests, blizzards, ground the Stewards keep mild, the Ice Hewers as a fourth people. See *What wave 24 added*.
+- **The bursts** (doc 277; branch `feat/ground-command-bursts`), between the waves: every hit throws up the ground it lands on,
+  by its calibre, in three looks, and leaves a crater that stays. A new world needs its own ground there: its earth in `GROUND`
+  (`tools/blender/rts/kit/burst_mats.py`), its shadow in `SHADOW` and, if its river has a colour of its own, that in `RIVERS`
+  (`kit/burst_grade.py`), its six calibres in three looks with their craters drawn by `burst_render.py` (plan hours for it), and
+  its lines in `GROUND` and `WET` (`src/data/rts/burst-art.ts`).
 - **Next: wave 25** the city and the campaign's finale, 26 balance, honours, music and polish (initiative
   `ground-command`, Waves); each only when the owner says so.
 - **Carried to wave 26:** Hard in the skirmish for an average player and Brutal for everybody (doc 229);

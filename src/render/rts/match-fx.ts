@@ -1,3 +1,5 @@
+import { calibreOf } from '../../data/rts/calibres';
+import { bursts } from '../../game/rts/bursts';
 import type { MatchEvent } from '../../game/rts/match';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { drawRoleFx, isRoleFx, ROLE_LIFE, roleFxOf, type RoleFx } from './roles-look';
@@ -6,6 +8,7 @@ import { drawFireFx, FIRE_LIFE, isFireFx, type FireFx } from './fire-look';
 import { drawPackFx, isPackFx, PACK_LIFE, type PackFx } from './pack-fx';
 import { BEAM_LIFE, drawBeamFx, isBeamFx, type BeamFx } from './beam-fx';
 import { drawIceFx, ICE_LIFE, isIceFx, type IceFx } from './ice-fx';
+import { drawShellFx, isShellFx, SHELL_LIFE, type ShellFx } from './shell-fx';
 import { BROOD_LIFE, drawBroodFx, isBroodFx, type BroodFx } from './brood-fx';
 
 // Shots and deaths in the match (docs 127, 129, 138, 152, 155), the Stewards' flashes (doc 166) and the new roles'
@@ -16,7 +19,7 @@ import { BROOD_LIFE, drawBroodFx, isBroodFx, type BroodFx } from './brood-fx';
 type ShotFx =
   | 'rifle' | 'mg' | 'cannon' | 'flak' | 'acid' | 'melee' | 'rocket' | 'charge' | 'puff' | 'blast' | 'ping' | 'pingAttack'
   | 'beam' | 'orb' | 'promo';
-type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx;
+type FxKind = ShotFx | LightFx | RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx | ShellFx;
 
 interface Fx {
   kind: FxKind;
@@ -26,15 +29,19 @@ interface Fx {
   y1: number;
   age: number;
   life: number;
+  /** When it is over: a shell's flight ends where its burst begins (doc 277). */
+  end: number;
 }
 
 const LIFE: Readonly<Record<FxKind, number>> = {
   rifle: 0.08, mg: 0.05, cannon: 0.35, flak: 0.4, acid: 0.3, melee: 0.15, rocket: 0.3, charge: 0.7, puff: 0.6, blast: 1.1,
   ping: 0.5, pingAttack: 0.5, beam: 0.1, orb: 0.8, promo: 1.6, ...LIGHT_LIFE, ...ROLE_LIFE, ...FIRE_LIFE, ...PACK_LIFE, ...BEAM_LIFE, ...BROOD_LIFE, ...ICE_LIFE,
+  ...SHELL_LIFE,
 };
 const MAX = 400;
 const RISE = 0.25; // cells: shots fly from a unit's middle, not its feet
 const SPREAD = 0.4; // cells round a squad's middle its figures fire from
+const TRACER = 0.1; // seconds a shell that lands at once is seen on its way
 
 /** The Stewards' flash an event shows, if any (doc 166); a coat of ice chips and shatters, a horn rings (doc 276). */
 function lightOf(e: MatchEvent): LightFx | IceFx | null {
@@ -51,9 +58,8 @@ export class MatchFx {
   add(e: MatchEvent): void {
     if (this.list.length >= MAX) return;
     if (e.type === 'shot') this.volley(e);
-    if (e.type === 'death') this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
+    if (e.type === 'death' && !bursts(e)) this.push(e.building ? 'blast' : 'puff', e.x, e.y, e.x, e.y);
     if (e.type === 'bridge' && !e.up) this.push('blast', e.x, e.y, e.x, e.y); // a bridge blown (doc 185)
-    if (e.type === 'mine' || (e.type === 'charge' && e.blast)) this.push('blast', e.x, e.y, e.x, e.y); // docs 195, 196
     if (e.type === 'ranked' && e.side === 0) this.push('promo', e.x, e.y, e.x + e.rank, e.y); // doc 232
     const light = lightOf(e);
     if (light && 'x' in e) this.push(light, e.x, e.y, e.x, e.y);
@@ -63,10 +69,20 @@ export class MatchFx {
 
   /** A shot, or a squad's volley: a tracer from each figure that fired, from round the squad's middle (doc 152). */
   private volley(e: Extract<MatchEvent, { type: 'shot' }>): void {
+    const lands = e.air ? null : calibreOf(e.look, e.by);
+    if (e.look === 'cannon' && lands) return this.shell(e, lands.calibre === 'gun155', Math.max(TRACER, lands.flight));
+    const end = lands ? Math.max(TRACER, lands.flight + (e.look === 'salvo' ? 0.18 : 0)) : undefined;
     for (let i = 0; i < e.n; i++) {
       const [ox, oy] = i === 0 ? [0, 0] : [Math.sin(i * 2.4) * SPREAD, Math.cos(i * 2.4) * SPREAD];
-      this.push(e.look, e.x0 + ox, e.y0 + oy - RISE, e.x1 + ox * 0.3, e.y1 + oy * 0.3 - RISE);
+      this.push(e.look, e.x0 + ox, e.y0 + oy - RISE, e.x1 + ox * 0.3, e.y1 + oy * 0.3 - RISE, end);
     }
+  }
+
+  /** A gun's round: the flash at its muzzle, where its barrel points just now, and the shell on its way (doc 277). */
+  private shell(e: Extract<MatchEvent, { type: 'shot' }>, big: boolean, flight: number): void {
+    const [x, y] = e.barrel === undefined ? [e.x1, e.y1] : [e.x0 + Math.sin(e.barrel), e.y0 - Math.cos(e.barrel)];
+    this.push(big ? 'muzzleBig' : 'muzzle', e.x0, e.y0 - RISE, x, y - RISE);
+    this.push(big ? 'howitzer' : 'round', e.x0, e.y0 - RISE, e.x1, e.y1, flight);
   }
 
   /** Marks where an order was given (a move, or an attack in red). */
@@ -74,13 +90,13 @@ export class MatchFx {
     this.push(attack ? 'pingAttack' : 'ping', x, y, x, y);
   }
 
-  private push(kind: FxKind, x0: number, y0: number, x1: number, y1: number): void {
-    this.list.push({ kind, x0, y0, x1, y1, age: 0, life: LIFE[kind] });
+  private push(kind: FxKind, x0: number, y0: number, x1: number, y1: number, end = LIFE[kind]): void {
+    this.list.push({ kind, x0, y0, x1, y1, age: 0, life: LIFE[kind], end });
   }
 
   update(dt: number): void {
     for (const f of this.list) f.age += dt;
-    if (this.list.some((f) => f.age >= f.life)) this.list = this.list.filter((f) => f.age < f.life);
+    if (this.list.some((f) => f.age >= f.end)) this.list = this.list.filter((f) => f.age < f.end);
   }
 
   draw(ctx: CanvasRenderingContext2D, cam: Camera): void {
@@ -92,9 +108,9 @@ export class MatchFx {
 
 type Pt = { x: number; y: number };
 
-type FamilyFx = RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx;
+type FamilyFx = RoleFx | FireFx | PackFx | BeamFx | BroodFx | IceFx | ShellFx;
 
-/** The shots kept in their own files (roles, fire, the Warpacks', the Stewards', the Swarm's and the Ice Hewers'), drawn; false if not
+/** The shots kept in their own files (roles, fire, shells, the Warpacks', the Stewards', the Swarm's and the Ice Hewers'), drawn; false if not
  * one of them. */
 function familyFx(ctx: CanvasRenderingContext2D, kind: Fx['kind'], a: Pt, b: Pt, k: number, s: number): kind is FamilyFx {
   if (isRoleFx(kind)) drawRoleFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
@@ -103,6 +119,7 @@ function familyFx(ctx: CanvasRenderingContext2D, kind: Fx['kind'], a: Pt, b: Pt,
   else if (isBeamFx(kind)) drawBeamFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
   else if (isBroodFx(kind)) drawBroodFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
   else if (isIceFx(kind)) drawIceFx(ctx, kind, a.x, a.y, b.x, b.y, k, s);
+  else if (isShellFx(kind)) drawShellFx(ctx, kind, a, b, k, s);
   else return false;
   return true;
 }

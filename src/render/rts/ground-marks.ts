@@ -2,10 +2,10 @@ import type { Print } from '../../game/rts/tracks';
 import { GroundWear } from '../../game/rts/ground-wear';
 import { CELL_PX, DEPTH, worldToScreen, type Camera } from '../../game/rts/view';
 import { onPixel } from './sheet';
-import { CRATER, craterStamp, earthStamp, gaitStamps, scorchStamp } from './mark-stamps';
+import { earthStamp, gaitStamps, scorchStamp } from './mark-stamps';
 
-// The ground-marks layer (docs 122, 132, 236): tracks of every kind, trodden ways, shell craters and the scorch a fallen
-// building leaves. It lies on the ground, foreshortened like it, in tiles of TILE × TILE cells that exist only where
+// The ground-marks layer (docs 122, 132, 236): tracks of every kind, trodden ways and the scorch a fallen
+// building leaves (the craters are bursts.ts's, doc 277). It lies on the ground, foreshortened like it, in tiles of TILE × TILE cells that exist only where
 // something left a mark. Marks fade over many minutes; where many units pass, the ground wears to bare earth instead of
 // piling up prints. A tile nobody touched for FREE_AFTER seconds is freed.
 
@@ -31,7 +31,6 @@ export class GroundMarks {
   private readonly tiles = new Map<number, Tile>();
   private readonly stamps: ReturnType<typeof gaitStamps>;
   private readonly hollows: ReturnType<typeof gaitStamps> | null;
-  private readonly crater: HTMLCanvasElement;
   private readonly scorch: HTMLCanvasElement;
   private readonly earth: HTMLCanvasElement;
   readonly wear: GroundWear;
@@ -47,7 +46,7 @@ export class GroundMarks {
     this.rowPx = Math.ceil(TILE * px * DEPTH) / TILE;
     this.wear = new GroundWear(cells);
     [this.stamps, this.hollows] = [gaitStamps(px), snowAt ? gaitStamps(px, true) : null];
-    [this.crater, this.scorch, this.earth] = [craterStamp(px), scorchStamp(px), earthStamp(px, earth)];
+    [this.scorch, this.earth] = [scorchStamp(px), earthStamp(px, earth)];
   }
 
   get tileCount(): number {
@@ -95,11 +94,6 @@ export class GroundMarks {
         t.ctx.drawImage(img, -img.width / 2, -img.height / 2);
       }
     }
-  }
-
-  /** A crater where a shell landed. */
-  addCrater(x: number, y: number): void {
-    this.press(this.crater, x, y, CRATER, (x * 7.3 + y * 3.1) % (Math.PI * 2));
   }
 
   /** The scorch a fallen building leaves, the size of its footprint. */

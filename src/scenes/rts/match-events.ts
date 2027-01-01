@@ -1,3 +1,5 @@
+import { kindAt } from '../../game/rts/terrain';
+import { addBursts, burstsOf } from '../../game/rts/bursts';
 import { bledDry } from '../../game/rts/hive-expand';
 import type { SfxName } from '../../core/audio';
 import { cries } from '../../game/rts/cry-state';
@@ -196,8 +198,7 @@ export function soundOf(e: MatchEvent, seen: boolean): SfxName | null {
 export function onMatchEvent(s: Session, e: MatchEvent): SfxName | null {
   const seen = shown(s.m, e);
   if (seen) s.fx.add(e);
-  if (seen && e.type === 'shot' && e.look === 'cannon') s.marks.addCrater(e.x1, e.y1);
-  if (seen && e.type === 'mine') s.marks.addCrater(e.x, e.y);
+  if (seen) addBursts(s.bursts, burstsOf(e, s.m.time, (x, y) => kindAt(s.m.ground, s.m.cells, x, y))); // doc 277
   if (seen && e.type === 'death' && e.building) s.marks.addScorch(e.x, e.y, e.size);
   if (e.type === 'blizzard' && e.phase === 'on') startStorm(s.storm, s.m.time); // it leaves no track behind (docs 248, 267)
   if (e.type === 'horn' || e.type === 'doused') s.alerts = [...s.alerts.slice(1 - ALERTS_KEPT), { x: e.x, y: e.y, time: s.m.time }]; // doc 274

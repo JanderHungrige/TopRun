@@ -1,3 +1,4 @@
+import { newBursts, type BurstField } from '../../game/rts/bursts';
 import { CrawlerLoads } from '../../game/rts/crawler-load';
 import { DugFigures } from '../../render/rts/trench-figures';
 import { newGroundStorm, type GroundStorm } from '../../game/rts/ground-storm';
@@ -38,6 +39,8 @@ export interface Session {
   time: number;
   fx: MatchFx;
   marks: GroundMarks;
+  /** Shells going off, and their craters (doc 277). */
+  bursts: BurstField;
   /** The clutter and the trodden ways of the commander's camp (doc 239). */
   camp: CampLife;
   ways: Ways;
@@ -69,7 +72,7 @@ export interface Session {
 /** A new session, its camera on the commander's HQ (`startCamera`); `marks`: its ground-marks layer, in the world's tone. */
 export const newSession = (m: Match, time: number, marks = new GroundMarks(m.cells)): Session => ({
   m, cam: startCamera(m), selected: [], mode: { type: 'normal' }, messages: [], time, fx: new MatchFx(),
-  marks, camp: newCamp(), ways: newWays(), land: newLand(m), wild: newWildlife(m.cells + m.patches.length), loads: new CrawlerLoads(), dug: new DugFigures(), storm: newGroundStorm(), groups: newGroups(), alerts: [],
+  marks, bursts: newBursts(), camp: newCamp(), ways: newWays(), land: newLand(m), wild: newWildlife(m.cells + m.patches.length), loads: new CrawlerLoads(), dug: new DugFigures(), storm: newGroundStorm(), groups: newGroups(), alerts: [],
   lastPick: { id: 0, time: -1 }, lastGroup: { n: 0, time: -1 },
   cryWarned: false, dryTold: false, orders: 0, met: new Map(),
 });

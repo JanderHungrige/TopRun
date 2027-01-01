@@ -62,3 +62,5 @@ limit, the memory is: unpacked, every pixel takes 4 bytes.
 ## The budget
 `rts-art-sets.test.ts` guards both numbers for the worst match (army, one world, one family, the largest terrain):
 download and unpacked memory. The figures are in the test and here; raise them only on purpose.
+Raised on 2027-01-01 for the bursts (doc 277): 1050 MB unpacked with full pictures, 250 MB with reduced ones; 25 MB of download with
+every burst's first look, 29 MB once all three looks have come.

@@ -44,6 +44,24 @@ def _specks(alpha, strong=24, reach=8):
     return (alpha > 0) & (alpha < strong) & ~near
 
 
+def _boxes(n, m):
+    """How much each of `n` pixels gives to each of `m` larger ones."""
+    a, b = np.arange(m)[:, None] * n / m, np.arange(1, m + 1)[:, None] * n / m
+    i = np.arange(n)[None, :]
+    return np.clip(np.minimum(b, i + 1) - np.maximum(a, i), 0, 1) * m / n
+
+
+def shrink(arr, k):
+    """A picture at `k` of its size, every new pixel the mean of what it covers (doc 277)."""
+    h, w = arr.shape[:2]
+    a = arr.astype(np.float32)
+    a[:, :, :3] *= a[:, :, 3:] / 255
+    down, along = _boxes(h, round(h * k)).astype(np.float32), _boxes(w, round(w * k)).astype(np.float32)
+    out = np.stack([down @ a[:, :, c] @ along.T for c in range(4)], -1)
+    out[:, :, :3] *= 255 / np.maximum(out[:, :, 3:], 1)
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
 def save_png(arr, path):
     h, w = arr.shape[:2]
     img = bpy.data.images.new('atlas', w, h, alpha=True)
@@ -150,7 +168,7 @@ def _pack_masks(entries, crops, pos, width, height, out_base):
 def pack(entries, out_base, uniform, meta, alpha_q=100, q=88, bleed=0):
     """`bleed`: a border of each frame's own edge pixels round it, for frames laid edge to edge (the terrain): the lossy
     colour would else mix the atlas's black gaps into their edges, a dark hairline between two tiles (doc 241). entries: [{'path', 'ax', 'ay', 'name'?}] -> <out_base>.webp + <out_base>.json; returns the manifest."""
-    arrays = [load(e['path']) for e in entries]
+    arrays = [e['picture'] if 'picture' in e else load(e['path']) for e in entries]
     shadows = [load(e['shadow']) for e in entries] if all('shadow' in e for e in entries) else None
     boxes = [bbox(a) for a in arrays]
     if shadows:
@@ -158,7 +176,7 @@ def pack(entries, out_base, uniform, meta, alpha_q=100, q=88, bleed=0):
     for a, b, e in zip(arrays, boxes, entries):
         h, w = a.shape[:2]
         if a[:, :, 3].min() == 0 and (b[0] == 0 or b[1] == 0 or b[2] == w or b[3] == h):
-            print(f'WARNING {os.path.basename(e["path"])}: the picture touches the frame edge {b} of {w}x{h}')
+            print(f'WARNING {e.get("name") or os.path.basename(e["path"])}: the picture touches the frame edge {b} of {w}x{h}')
     if uniform:
         u = _union(boxes)
         boxes = [u] * len(boxes)

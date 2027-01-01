@@ -1,10 +1,9 @@
 import type { GaitKind } from '../../data/rts/gaits';
 
 // The marks pressed into the ground (docs 122, 132, 236), painted once each: a tread's cleats, a tyre's rut, a boot's
-// sole, a claw's scratches, a giant's foot, a shell crater, a building's scorch, and a dab of trodden earth in the
+// sole, a claw's scratches, a giant's foot, a building's scorch, and a dab of trodden earth in the
 // world's tone. All face north and are drawn at PX layer pixels a cell.
 
-export const CRATER = 0.42; // cells: a shell crater's radius
 /** A stamp's width and length in cells. */
 export const STAMP_SIZE: Readonly<Record<GaitKind, readonly [number, number]>> = {
   tread: [0.17, 0.17], wheel: [0.07, 0.18], boot: [0.055, 0.1], claw: [0.12, 0.13], stomp: [0.3, 0.34],
@@ -106,11 +105,6 @@ function radial(g: CanvasRenderingContext2D, s: number, stops: readonly (readonl
   g.fillStyle = grad;
   g.fillRect(0, 0, s, s);
 }
-
-/** A shell crater: a dark bowl with a lighter thrown-up rim. */
-export const craterStamp = (px: number): HTMLCanvasElement => canvas(CRATER * 2 * px, CRATER * 2 * px, (g, s) => radial(g, s, [
-  [0, 'rgba(30,18,10,0.7)'], [0.55, 'rgba(52,34,20,0.5)'], [0.78, 'rgba(210,180,130,0.22)'], [1, 'rgba(210,180,130,0)'],
-]));
 
 /** Scorched ground: soot, darkest in the middle, ragged at the edge. */
 export const scorchStamp = (px: number): HTMLCanvasElement => canvas(2 * px, 2 * px, (g, s) => {

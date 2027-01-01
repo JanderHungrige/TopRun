@@ -1,11 +1,13 @@
+import { burstSheets, type Wet } from '../../data/rts/burst-art';
 import { CLUTTER_SHEET } from '../../data/rts/camp-clutter';
-import { BUILDING_ART, BUILDING_PICTURES, buildingSheets, mapSheets, PORTRAITS, portraitSheet, UNIT_ART, worldLook, worn, type WorldLook } from '../../data/rts/art';
+import { BUILDING_ART, BUILDING_PICTURES, buildingSheets, mapSheets, PORTRAITS, portraitSheet, UNIT_ART, worldLook, worldOf, worn, type WorldLook } from '../../data/rts/art';
 import { CRANE_SHEET, SITE_SHEET } from '../../data/rts/site-art';
 import type { CamoScheme } from '../../data/rts/camo';
 import { buildsOf } from '../../data/rts/families';
 import { UNITS, type BuildingKind, type UnitKind } from '../../data/rts/match-kinds';
 import { enemies } from '../../game/rts/allies';
 import type { Match } from '../../game/rts/match';
+import { KIND } from '../../game/rts/terrain';
 import { frameIndex } from './sheet';
 import type { KindPicture } from './tile-look';
 import type { SheetStore } from './sheet-store';
@@ -15,10 +17,13 @@ import { rimSheet, terrainSheet } from './terrain-layer';
 // The match's art beyond single things (doc 145): the sheets to fetch when a match opens, and the portrait of the
 // selected kind in the bottom panel.
 
-/** The ground, the map's terrain and bridges, rocks, resources, wrecks, the two sides' portraits and the sheets of
+/** What of the map's ground a shell splashes in (doc 277). */
+const wetOf = (m: Match): Wet[] => [...(m.ground.kind.includes(KIND.river) ? ['water' as const] : []), ...(m.ground.kind.includes(KIND.ice) ? ['ice' as const] : [])];
+
+/** The ground, the map's terrain and bridges, its bursts and craters, rocks, resources, wrecks, the two sides' portraits and the sheets of
  * everything on the map now (new paint for vehicles). */
 export function sheetsOnMap(m: Match): string[] {
-  const ids = new Set<string>([...mapSheets(m.map), CLUTTER_SHEET, SITE_SHEET, CRANE_SHEET, BUILDING_PICTURES, PORTRAITS.army, ...enemies(m).map((f) => PORTRAITS[f])]);
+  const ids = new Set<string>([...mapSheets(m.map), ...burstSheets(worldOf(m.map), wetOf(m)), CLUTTER_SHEET, SITE_SHEET, CRANE_SHEET, BUILDING_PICTURES, PORTRAITS.army, ...enemies(m).map((f) => PORTRAITS[f])]);
   for (const terrain of [terrainSheet(m), rimSheet(m)]) if (terrain) ids.add(terrain);
   if (m.ground.bridges.length) ids.add(BRIDGE_SHEET);
   for (const u of m.units) {

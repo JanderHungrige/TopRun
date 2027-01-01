@@ -5,20 +5,27 @@ import { BUILDING_ART, buildingSheets, dugSheet, hasSheet, PORTRAITS, portraitSh
 import { FAMILIES, FAMILY } from '../../src/data/rts/families';
 import { MAP_IDS, MAPS } from '../../src/data/rts/maps';
 import { BUILDINGS, UNITS, type BuildingKind, type UnitKind } from '../../src/data/rts/match-kinds';
-import { sheetMemory, type Pictures } from '../../src/game/rts/pictures';
+import type { World } from '../../src/data/rts/match-map';
+import { PICTURES, sheetMemory, type Pictures } from '../../src/game/rts/pictures';
 import { isSquad } from '../../src/game/rts/squads';
 import { variantName, variantsOf } from '../../src/render/rts/art-variant';
 import { frameIndex, parseSheet, type SheetManifest } from '../../src/render/rts/sheet';
 
 // The Blender art of world 1 (docs 145–151): every unit and building has its sheets, each sheet exists and parses, its
 // frames are where the game looks for them, shadows come apart from the pictures, and the sets stay inside the
-// download budget (re-set to 16 MB in doc 191, to 20 MB in doc 212 and to 24 MB in doc 241: sheets load lazily and the hashed files stay in
-// the browser's cache).
+// download budget (re-set to 16 MB in doc 191, to 20 MB in doc 212, to 24 MB in doc 241 and to 25 MB, 29 with every burst, in doc 277: sheets
+// load lazily and the hashed files stay in the browser's cache).
 
 const ROOT = 'src/assets/rts';
-const ENEMY_SETS = ['hive', 'warpack', 'steward'];
-/** What one match may unpack, in MB (doc 235). */
-const MEMORY_MB: Readonly<Record<Pictures, number>> = { full: 1000, reduced: 250 };
+const ENEMY_SETS = ['hive', 'warpack', 'steward', 'hewer'];
+/** What one match may unpack, in MB (docs 235, 277). */
+const MEMORY_MB: Readonly<Record<Pictures, number>> = { full: 1050, reduced: 250 };
+/** What one match may download, in MB: with the first look of every burst, and once every look has gone off (docs 241, 277). */
+const DOWNLOAD_MB = { first: 25, all: 29 } as const;
+const GROUND: Readonly<Record<World, string>> = { desert: 'sand', jungle: 'jungle', steppe: 'steppe', winter: 'snow' };
+/** What every world takes from the desert's set. */
+const borrowed = (file: string): boolean => file.startsWith('wrecks.') || file.startsWith('bridges.');
+const mapFile = (id: string) => (file: string): boolean => file.startsWith(`${id}.`) || file.startsWith(`${id}_rim.`);
 const POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'act0', 'act1'];
 
 function manifest(id: string): SheetManifest {
@@ -223,30 +230,35 @@ describe('RTS art sets (doc 145)', () => {
     }
   });
 
-  it('keeps what one match can load under 24 MB: the army, one world, one enemy family and the terrain of one map (docs 159, 166, 186, 191, 212, 224, 241)', () => {
-    const size = (set: string, prefix = ''): number =>
-      readdirSync(join(ROOT, set)).filter((f) => f.startsWith(prefix)).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0);
-    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json') && !f.includes('_rim')).map((f) => f.slice(0, -5));
-    expect(maps.length).toBeGreaterThan(0);
-    const terrain = Math.max(...maps.map((id) => size('terrain', `${id}.`) + size('terrain', `${id}_rim.`)));
-    // The jungle draws its own ground, props and fields, and the desert's wrecks and bridges.
-    const jungle = size('jungle') + size('desert', 'wrecks.') + size('desert', 'bridges.');
-    for (const enemy of ENEMY_SETS) {
-      expect(size('army') + Math.max(size('desert'), jungle) + size(enemy) + terrain, enemy).toBeLessThan(24 * 1024 * 1024);
+  /** The bursts of a ground with those of the heaviest water or ice, every look or the first alone (doc 277). */
+  const burstsOf = (world: World, looks: 'all' | 'first', of: (test: (file: string) => boolean) => number): number => {
+    const has = (ground: string) => (f: string): boolean => f.startsWith(`${ground}_`) && (looks === 'all' || f.includes('_0.') || f.includes('_craters.'));
+    return of(has(GROUND[world])) + Math.max(...['water', 'mud', 'brine', 'ice'].map((wet) => of(has(wet))));
+  };
+
+  it('keeps what one match can load in its budget: the army, its world, one enemy family, its map and its bursts (docs 159, 166, 186, 191, 212, 224, 241, 277)', () => {
+    const size = (set: string, test: (file: string) => boolean = () => true): number =>
+      readdirSync(join(ROOT, set)).filter(test).reduce((n, f) => n + statSync(join(ROOT, set, f)).size, 0) / 2 ** 20;
+    const enemy = Math.max(...ENEMY_SETS.map((set) => size(set)));
+    for (const id of MAP_IDS) {
+      const world = MAPS[id].world ?? 'desert';
+      const rest = size('army') + enemy + size(world) + (world === 'desert' ? 0 : size('desert', borrowed)) + size('terrain', mapFile(id));
+      const bursts = (looks: 'all' | 'first'): number => burstsOf(world, looks, (test) => size('bursts', test));
+      expect(rest + bursts('first'), id).toBeLessThan(DOWNLOAD_MB.first);
+      expect(rest + bursts('all'), id).toBeLessThan(DOWNLOAD_MB.all);
     }
   });
 
-  it('keeps what one match unpacks inside the memory budget, full and reduced (doc 235)', () => {
-    const need = (set: string, p: Pictures, prefix = ''): number => readdirSync(join(ROOT, set))
-      .filter((f) => f.endsWith('.json') && f.startsWith(prefix))
+  it('keeps what one match unpacks inside the memory budget, full and reduced (docs 235, 277)', () => {
+    const need = (set: string, p: Pictures, test: (file: string) => boolean = () => true): number => readdirSync(join(ROOT, set))
+      .filter((f) => f.endsWith('.json') && test(f))
       .reduce((n, f) => n + sheetMemory(manifest(`${set}/${f.slice(0, -5)}`), p), 0) / 2 ** 20;
-    const maps = readdirSync(join(ROOT, 'terrain')).filter((f) => f.endsWith('.json') && !f.includes('_rim')).map((f) => f.slice(0, -5));
-    const match = (enemy: string, p: Pictures): number => need('army', p) + need(enemy, p)
-      + Math.max(need('desert', p), need('jungle', p) + need('desert', p, 'wrecks.') + need('desert', p, 'bridges.'))
-      + Math.max(...maps.map((id) => need('terrain', p, `${id}.`) + need('terrain', p, `${id}_rim.`)));
-    for (const enemy of ENEMY_SETS) {
-      expect(match(enemy, 'full'), enemy).toBeLessThan(MEMORY_MB.full);
-      expect(match(enemy, 'reduced'), enemy).toBeLessThan(MEMORY_MB.reduced);
+    for (const p of PICTURES) {
+      const shared = need('army', p) + Math.max(...ENEMY_SETS.map((set) => need(set, p)));
+      const land = (world: World): number => need(world, p) + (world === 'desert' ? 0 : need('desert', p, borrowed))
+        + burstsOf(world, p === 'full' ? 'all' : 'first', (test) => need('bursts', p, test)); // reduced pictures keep to the first look
+      const worlds: Readonly<Record<World, number>> = { desert: land('desert'), jungle: land('jungle'), steppe: land('steppe'), winter: land('winter') };
+      for (const id of MAP_IDS) expect(shared + worlds[MAPS[id].world ?? 'desert'] + need('terrain', p, mapFile(id)), `${id} ${p}`).toBeLessThan(MEMORY_MB[p]);
     }
   });
 });

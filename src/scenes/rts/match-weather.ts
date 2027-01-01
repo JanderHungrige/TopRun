@@ -1,5 +1,6 @@
 import { worldOf } from '../../data/rts/art';
 import type { World } from '../../data/rts/match-map';
+import { fillCraters, stepBursts } from '../../game/rts/bursts';
 import { startStorm, STORM_TIME, stormAge, wipeDue } from '../../game/rts/ground-storm';
 import type { GameContext } from '../../game/state';
 import { t } from '../../i18n/i18n';
@@ -26,10 +27,13 @@ export function sendStorm(game: GameContext, s: Session): void {
   say(s, t(line));
 }
 
-/** The marks on the ground, a step further: fading over the minutes, wiped by a storm. */
+/** The marks on the ground, a step further: fading over the minutes, wiped by a storm, which fills the craters too. */
 export function stepMarks(s: Session, dt: number): void {
   s.marks.update(dt);
-  if (wipeDue(s.storm, s.m.time)) s.marks.clear();
+  stepBursts(s.bursts, s.m.time);
+  if (!wipeDue(s.storm, s.m.time)) return;
+  s.marks.clear();
+  fillCraters(s.bursts, s.m.time);
 }
 
 export function drawGustButton(ctx: CanvasRenderingContext2D, s: Session): void {

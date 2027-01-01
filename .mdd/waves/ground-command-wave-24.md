@@ -3,11 +3,11 @@ id: ground-command-wave-24
 title: "Wave 24: World 4, the winter — cold and heat, ice, frozen nests, blizzards, ground the Stewards keep mild, the Ice Hewers as a fourth people, seven maps, Camp Comfort, and a voluntary mission"
 initiative: ground-command
 initiative_version: 26
-status: in_progress
+status: complete
 depends_on: ground-command-wave-23
 demo_state: "On the live site world 11 stands on the globe behind the steppe: six winter missions where units slow down without a fire near them, heat plants burn the fuel tanks need, field kitchens carry warmth with the army, tanks break the ice, frozen nests wake beside a fire, and the ground freezes wherever a light of the Stewards goes out; a seventh, voluntary mission keeps one last stove burning; Camp Comfort, two reels, a ribbon and the crew in white frame it."
 created: 2027-01-01
-hash: 0f48c805
+hash: df14f014
 ---
 
 # Wave 24: World 4, the winter
@@ -30,16 +30,16 @@ hash: 0f48c805
 | Feature | Doc | Depends on | Status |
 |---------|-----|------------|--------|
 | One camouflage a world, the choice removed | 175-rts-command-save | 121, 176 | complete |
-| Cold and heat, heat plant, field kitchen, fire drum, blizzards, mild ground | 267-rts-cold | 133, 128, 223, 162 | in_progress |
-| Frozen lakes that break | 268-rts-ice | 184, 140 | in_progress |
-| Frozen nests that wake | 269-rts-sleepers | 125, 267 | in_progress |
-| Seven winter maps | 270-rts-winter-maps | 263, 267–269 | in_progress |
-| The Ice Hewers: a fourth people of winter | 274-rts-hewers | 155, 267 | in_progress |
-| Their brain: storms, snuffers, vigils | 275-rts-hewer-brain | 274, 158 | in_progress |
-| Their look: pelts, rime and blue ice | 276-rts-hewer-art | 274, 121 | in_progress |
-| The winter campaign, world 11, and the voluntary mission | 271-rts-winter-campaign | 264, 270, 262, 274 | in_progress |
-| Camp Comfort, reels, ribbon, faces, sound | 272-rts-winter-cinema | 265, 271 | in_progress |
-| The winter's art: snow that thaws round every fire | 273-rts-winter-art | 266, 121 | in_progress |
+| Cold and heat, heat plant, field kitchen, fire drum, blizzards, mild ground | 267-rts-cold | 133, 128, 223, 162 | complete |
+| Frozen lakes that break | 268-rts-ice | 184, 140 | complete |
+| Frozen nests that wake | 269-rts-sleepers | 125, 267 | complete |
+| Seven winter maps | 270-rts-winter-maps | 263, 267–269 | complete |
+| The Ice Hewers: a fourth people of winter | 274-rts-hewers | 155, 267 | complete |
+| Their brain: storms, snuffers, vigils | 275-rts-hewer-brain | 274, 158 | complete |
+| Their look: pelts, rime and blue ice | 276-rts-hewer-art | 274, 121 | complete |
+| The winter campaign, world 11, and the voluntary mission | 271-rts-winter-campaign | 264, 270, 262, 274 | complete |
+| Camp Comfort, reels, ribbon, faces, sound | 272-rts-winter-cinema | 265, 271 | complete |
+| The winter's art: snow that thaws round every fire | 273-rts-winter-art | 266, 121 | complete |
 
 ## Order
 Docs → the rules with tests (cold and heat, ice, nests) beside the Blender land set (in the background) → maps, terrain export and renders → missions, balance → the look in the game (thaw, ice, rime, snowfall) → faces, camp and reels (Couch,

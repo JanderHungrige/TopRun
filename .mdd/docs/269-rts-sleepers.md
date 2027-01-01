@@ -13,7 +13,7 @@ test_files:
   - tests/unit/rts-sleepers.test.ts
 data_flow: writes-existing
 last_synced: 2027-01-01
-status: in_progress
+status: complete
 phase: 1
 mdd_version: 11
 tags: [rts, winter, swarm, sleepers, heat, ground-command]
